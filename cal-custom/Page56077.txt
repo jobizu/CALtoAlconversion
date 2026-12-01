@@ -1,0 +1,334 @@
+OBJECT Page 56077 ICT Helpdesk Assign
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/14/23;
+    Time=12:35:30 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table56050;
+    SourceTableView=WHERE(Status=FILTER(Assigned));
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 37      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 36      ;1   ;Action    ;
+                      Name=Assign;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Image=Delegate;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 IF CONFIRM('Are you sure you want to assign the ICT helpdesk issue?'+' '+ "Job No.") =TRUE THEN
+                                 BEGIN
+                                   "Assigned Date":=TODAY;
+                                   "Assigned Time":=TIME;
+                                   Status:=Status::Assigned;
+                                   MODIFY;
+                                 END;
+                               END;
+                                }
+      { 35      ;1   ;Action    ;
+                      Name=Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 SETFILTER("Job No.","Job No.");
+                                 REPORT.RUN(56238,TRUE,TRUE,Rec);
+                               END;
+                                }
+      { 43      ;1   ;Action    ;
+                      Name=Resolve;
+                      Promoted=Yes;
+                      Image=Close;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 TESTFIELD("Action Taken");
+                                 IF CONFIRM('Are you sure you want to Close the ICT helpdesk issue?') =TRUE THEN
+                                 BEGIN
+                                   "Attended Date":=TODAY;
+                                   "Attended By":=UPPERCASE(USERID);
+                                   "Attended Time":=TIME;
+                                   Status:=Status::Resolved;
+                                   MODIFY;
+                                 END;
+
+                                 //Release the  Officer
+                                 Mapping.RESET;
+                                 Mapping.SETRANGE(Mapping.UserName,"Attended By");
+                                 Mapping.SETRANGE(Mapping."Help Desk Category","ICT Issue Category");
+                                 IF Mapping.FINDSET THEN BEGIN
+                                    Mapping.Assigned:=FALSE;
+                                    Mapping.MODIFY;
+                                   END;
+                                  //Release the  Officer
+
+                                 //Notify the requester that the issue has been closed
+                                  ObjComInfo.GET;
+                                  SenderEmailAddress:=ObjComInfo."Administrator Email";
+                                  SenderName:=COMPANYNAME;
+                                  IF UserSetup.GET("Requesting Officer") THEN
+                                  Recipient:=UserSetup."E-Mail";
+                                  Subject:='Issue Resolved'+ ' '+"Job No.";
+                                  Body:='Please note that the issue on the subject above has been resolved by'+ '  '+"Attended By"+ 'and shall be closed after 24 hours. Kinldy login to the system and confirm.';
+                                  ObjNotify.FnSendEmail(SenderEmailAddress,SenderName,Recipient,Subject,Body);
+                               END;
+                                }
+      { 41      ;1   ;Action    ;
+                      Name=Escalate;
+                      Promoted=Yes;
+                      Image=Forecast;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 IF CONFIRM('Are you sure you want to escalate the ICT helpdesk issue?'+' '+"Job No.") =TRUE THEN
+                                  BEGIN
+                                   "Escalated By":=UPPERCASE(USERID);
+                                   "Escalated Date":=TODAY;
+                                   "Escalated Time":=TIME;
+                                   "Assigned To":="Assigned To";
+                                    //"Assigned To":="Escalated To";
+                                    Status:=Status::Escalated;
+                                   MODIFY(TRUE);
+                                  END;
+
+                                 //Notify the requester that the issue has been escalated
+                                  ObjComInfo.GET;
+                                  SenderEmailAddress:=ObjComInfo."Administrator Email";
+                                  SenderName:=COMPANYNAME;
+                                  IF UserSetup.GET("Requesting Officer") THEN
+                                  Recipient:=UserSetup."E-Mail";
+                                  Subject:='ICT ISSUE ESCALATION'+ ' '+"Job No.";
+                                  Body:='Please note that the issue on the subject above has been escalatd to '+ '  '+"Escalated To";
+                                  ObjNotify.FnSendEmail(SenderEmailAddress,SenderName,Recipient,Subject,Body);
+
+                                 //Notify the Escalted To that the issue has been escalated
+                                  ObjComInfo.GET;
+                                  SenderEmailAddress:=ObjComInfo."Administrator Email";
+                                  SenderName:=COMPANYNAME;
+                                  IF UserSetup.GET("Escalated To") THEN
+                                  Recipient:=UserSetup."E-Mail";
+                                  Subject:='ICT ISSUE ESCALATION'+ ' '+"Job No.";
+                                  Body:='Please note that the issue on the subject above has been escalatd to you by'+' '+"Assigned To";
+                                  ObjNotify.FnSendEmail(SenderEmailAddress,SenderName,Recipient,Subject,Body);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 34  ;    ;Container ;
+                CaptionML=ENU=ICT Service Request;
+                ContainerType=ContentArea }
+
+    { 33  ;1   ;Group     ;
+                Name=Part 1: User Information;
+                Editable=false;
+                GroupType=Group }
+
+    { 32  ;2   ;Field     ;
+                SourceExpr="Job No." }
+
+    { 31  ;2   ;Field     ;
+                SourceExpr=Department;
+                Visible=FALSE }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr="Department Name";
+                Visible=FALSE }
+
+    { 29  ;2   ;Field     ;
+                SourceExpr="Physical Station";
+                Visible=FALSE }
+
+    { 28  ;2   ;Field     ;
+                SourceExpr="Nature of Service";
+                Visible=FALSE }
+
+    { 42  ;2   ;Field     ;
+                CaptionML=ENU=Region Name;
+                SourceExpr="Global Dimension 1 Code" }
+
+    { 44  ;2   ;Field     ;
+                CaptionML=ENU=Constituency Name;
+                SourceExpr="Global Dimension 2 Code";
+                Visible=False }
+
+    { 45  ;2   ;Field     ;
+                CaptionML=ENU=Department Name;
+                SourceExpr="Shortcut Dimension 1 Code" }
+
+    { 27  ;2   ;Field     ;
+                SourceExpr=EXT;
+                Visible=false }
+
+    { 26  ;2   ;Field     ;
+                SourceExpr="Requesting Officer" }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="Requesting Officer Name" }
+
+    { 24  ;2   ;Field     ;
+                SourceExpr=Phone }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr=Email }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="Request Date" }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr="Request Time" }
+
+    { 40  ;2   ;Field     ;
+                SourceExpr=Status }
+
+    { 20  ;1   ;Group     ;
+                Name=Part 2.1: Hardware Issues;
+                Visible=FALSE;
+                Editable=FALSE;
+                GroupType=Group }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr="Computer not Starting up" }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Keyboard, Mouse Failure" }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Printer Failure" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="UPS Failure" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="LCD /Monitor Failure" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Storage Device Failure" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Hardware Installation" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Others, specify HW" }
+
+    { 11  ;1   ;Group     ;
+                Name=Part 2.2: Software Issues;
+                Visible=FALSE;
+                Editable=FALSE;
+                GroupType=Group }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Computer Running /Loading Slow" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Network Access Problems" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Antivirus Inefficiency" }
+
+    { 7   ;2   ;Field     ;
+                CaptionML=ENU=Applications Software (MS Word, MS Excel, MS Access, MS PowerPoint etc);
+                SourceExpr=Applications }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Software Installation" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Others, specify SW" }
+
+    { 38  ;1   ;Group     ;
+                Name=Please describe the issue here;
+                Editable=False;
+                GroupType=Group }
+
+    { 55  ;2   ;Field     ;
+                SourceExpr="HelpDesk Category" }
+
+    { 54  ;2   ;Field     ;
+                SourceExpr="Shared Inventory";
+                Editable=false }
+
+    { 53  ;2   ;Field     ;
+                CaptionML=ENU=Asset Involved;
+                SourceExpr="ICT Inventory";
+                Visible=True;
+                Editable=false }
+
+    { 39  ;2   ;Field     ;
+                SourceExpr="Description of the issue";
+                MultiLine=Yes }
+
+    { 4   ;1   ;Group     ;
+                CaptionML=ENU=Assigned;
+                Enabled=True;
+                Editable=False;
+                GroupType=Group }
+
+    { 47  ;2   ;Field     ;
+                SourceExpr="Assigned To" }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Assigned Date";
+                Visible=FALSE;
+                Editable=FALSE }
+
+    { 48  ;1   ;Group     ;
+                CaptionML=ENU=Diagnosis;
+                GroupType=Group }
+
+    { 49  ;2   ;Field     ;
+                CaptionML=ENU=Describe the action taken to resolve the issue here;
+                SourceExpr="Action Taken";
+                MultiLine=Yes;
+                ShowMandatory=TRUE }
+
+    { 46  ;1   ;Group     ;
+                CaptionML=ENU=Escalation Details;
+                GroupType=Group }
+
+    { 50  ;2   ;Field     ;
+                CaptionML=ENU=Escalation Details;
+                SourceExpr="Ascalation Details" }
+
+    { 52  ;2   ;Field     ;
+                SourceExpr="Escalated To" }
+
+    { 51  ;2   ;Field     ;
+                SourceExpr="Escalated By";
+                Visible=FALSE }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Escalated Date";
+                Visible=FALSE }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Escalated Time";
+                Visible=False;
+                Editable=FALSE }
+
+  }
+  CODE
+  {
+    VAR
+      ObjNotify@1008 : Codeunit 50005;
+      SenderEmailAddress@1007 : Text[250];
+      SenderName@1006 : Text[250];
+      Recipient@1005 : Text[250];
+      Subject@1004 : Text[250];
+      Body@1003 : Text[250];
+      ObjComInfo@1002 : Record 79;
+      UserSetup@1001 : Record 91;
+      ICTHelpdesk@1000 : Record 56050;
+      Mapping@1009 : Record 56054;
+
+    BEGIN
+    END.
+  }
+}
+

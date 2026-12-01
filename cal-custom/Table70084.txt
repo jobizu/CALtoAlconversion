@@ -1,0 +1,557 @@
+OBJECT Table 70084 Request For Information
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/10/23;
+    Time=[ 5:39:34 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Code = '' THEN BEGIN
+
+                IF "Document Type"="Document Type"::"Invitation For Prequalification" THEN BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD("IFP Nos.");
+                 NoSeriesMgt.InitSeries(PurchSetup."IFP Nos.",xRec.Code,0D,Code,"No. Series");
+                 END ELSE BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD("EOI No. Series");
+                 NoSeriesMgt.InitSeries(PurchSetup."EOI No. Series",xRec.Code,0D,Code,"No. Series");
+                   END;
+               END;
+
+
+               "Created by":=USERID;
+               "Created Date/Time":=CURRENTDATETIME;
+
+               //Company info Details
+               CompanyInfo.GET;
+               Name:=CompanyInfo.Name;
+               Address:=CompanyInfo.Address;
+               "Address 2":=CompanyInfo."Address 2";
+               "Post Code":=CompanyInfo."Post Code";
+               City:=CompanyInfo.City;
+               "Country/Region Code":=CompanyInfo."Country/Region Code";
+               "Phone No.":=CompanyInfo."Phone No.";
+               "E-Mail":=CompanyInfo."E-Mail";
+             END;
+
+    OnModify=BEGIN
+               //IF Status<>Status::Open THEN
+                //ERROR('You cannot modify a document that is already approved or pending approval');
+             END;
+
+    OnDelete=BEGIN
+               IF Status<>Status::Open THEN
+               ERROR('You cannot delete a document that is already approved or pending approval');
+             END;
+
+    CaptionML=ENU=Request For Information;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code22        ;Description=Link to  No Series on the E-Procurement Setup Table (Different No. Series shall be defined for different Request for Information e.g. IFP,EOI }
+    { 3   ;   ;Description         ;Text100       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Tender Summary      ;Text250       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Primary Target Vendor Cluster;Option;
+                                                   DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Suppliers,Consultants,Contractors,Suppliers consultants contractors;
+                                                   OptionString=,Suppliers,Consultants,Contractors,Suppliers consultants contractors;
+                                                   Description=This is used for categorization of the prequalifications since the different supplier clusters may have different sets of unique requirements. NB: We separate Contractors because of the dedicated Contractors Portal used during Project execution }
+    { 6   ;   ;Document Date       ;Date           }
+    { 7   ;   ;External Document No;Code50        ;DataClassification=ToBeClassified;
+                                                   Description=For external references such as Memo etc }
+    { 8   ;   ;Period Start Date   ;Date          ;DataClassification=ToBeClassified;
+                                                   Description=Indicate the Prequalification Start Date (To define period of prequalification of the vendor) }
+    { 9   ;   ;Period End Date     ;Date          ;DataClassification=ToBeClassified;
+                                                   Description=Indicate the Prequalification End Date (To define period of prequalification of the vendor) }
+    { 10  ;   ;Status              ;Option        ;CaptionML=ENU=Status;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released;
+                                                   Editable=Yes }
+    { 11  ;   ;Name                ;Text100       ;CaptionML=ENU=Name;
+                                                   Description=Used to record submission details of the Procuring entity such as Name, Office, Address etc }
+    { 12  ;   ;Name 2              ;Text50        ;CaptionML=ENU=Name 2 }
+    { 13  ;   ;Address             ;Text100       ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Address }
+    { 14  ;   ;Address 2           ;Text50        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Address 2 }
+    { 15  ;   ;Post Code           ;Code20        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code"
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code" WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidatePostCode(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              PostCode.LookupPostCode(City,"Post Code",County,"Country/Region Code");
+                                                            END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Post Code }
+    { 16  ;   ;City                ;Text30        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code".City
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code".City WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidateCity(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              PostCode.LookupPostCode(City,"Post Code",County,"Country/Region Code");
+                                                            END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=City }
+    { 17  ;   ;Country/Region Code ;Code10        ;TableRelation=Country/Region;
+                                                   OnValidate=BEGIN
+                                                                PostCode.CheckClearPostCodeCityCounty(City,"Post Code",County,"Country/Region Code",xRec."Country/Region Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Country/Region Code }
+    { 18  ;   ;Phone No.           ;Text30        ;OnValidate=VAR
+                                                                Char@1000 : DotNet "'mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089'.System.Char";
+                                                                i@1001 : Integer;
+                                                              BEGIN
+                                                                FOR i := 1 TO STRLEN("Phone No.") DO
+                                                                  IF Char.IsLetter("Phone No."[i]) THEN
+                                                                    ERROR(PhoneNoCannotContainLettersErr);
+                                                              END;
+
+                                                   ExtendedDatatype=Phone No.;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Phone No. }
+    { 19  ;   ;E-Mail              ;Text80        ;OnValidate=VAR
+                                                                MailManagement@1000 : Codeunit 9520;
+                                                              BEGIN
+                                                                MailManagement.ValidateEmailAddressField("E-Mail");
+                                                              END;
+
+                                                   ExtendedDatatype=E-Mail;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Email;
+                                                   Description=Copy default Procurement Email from E-Procurement Setup Table }
+    { 20  ;   ;Tender Box Location Code;Code50    ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Tender Box Location Code }
+    { 21  ;   ;Prequalification Charge Code;Code30;TableRelation="Bid Charges Schedule".Code;
+                                                   OnValidate=BEGIN
+                                                                RFIfee.RESET;
+                                                                RFIfee.SETRANGE(Code,"Prequalification Charge Code");
+                                                                IF RFIfee.FINDSET THEN BEGIN
+                                                                  "Charge Amount (LCY)":=RFIfee.Amount
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Linked to Prequalification Charges Schedule Table. Used to define all charges that a potential vendor/bidder should pay in advance before submission of the IFP. It should be defaulted from the E-Procurement Setup Table }
+    { 22  ;   ;Published           ;Boolean       ;DataClassification=ToBeClassified;
+                                                   Description=To determine IFPs that have been published to the E-Procurement portal }
+    { 23  ;   ;Created by          ;Code50         }
+    { 24  ;   ;Submission Start Date;Date         ;DataClassification=ToBeClassified;
+                                                   Description=To determine earliest Date when potential bidders can submit their prequalification proposals }
+    { 25  ;   ;Submission Start Time;Time         ;DataClassification=ToBeClassified;
+                                                   Description=To determine earliest Time when potential bidders can submit their prequalification proposals }
+    { 26  ;   ;Submission End Date ;Date          ;DataClassification=ToBeClassified }
+    { 27  ;   ;Submission End Time ;Time          ;DataClassification=ToBeClassified }
+    { 28  ;   ;No. of Submission   ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("RFI Response" WHERE (RFI Document No.=FIELD(Code)));
+                                                   Description=Calcfield that counts the total number of submissions made against a specific IFP;
+                                                   Editable=No }
+    { 29  ;   ;Enforce Mandatory E-Receipt;Boolean;DataClassification=ToBeClassified;
+                                                   Description=When this is enforced, the system will require that all IFP receipts are processed on the system in advance, and each submission will only proceed once the user has selected a valid E-Receipt No. If not enforced, the user shall be allowed to put the payment reference only, which shall be validated later on by Back-office operations }
+    { 30  ;   ;Procurement Document Template;Code10;
+                                                   TableRelation="Procurement Document Template"."Template ID";
+                                                   DataClassification=ToBeClassified }
+    { 31  ;   ;Display Scoring Criteria Vendo;Boolean;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=When this is enabled for the IFP, the selected Scoring Criteria shall be available in the portal based on the selected scoring template. The default Display Scoring Criteria to Vendors field in the E-Procurement Setup shall generally be inherited for all IFPs and other Solicitation Types }
+    { 32  ;   ;RFI Scoring Template;Code10        ;TableRelation="Bid Scoring Template";
+                                                   DataClassification=ToBeClassified }
+    { 33  ;   ;Created Date/Time   ;DateTime      ;DataClassification=ToBeClassified }
+    { 34  ;   ;Summarized Terms & Conditions;Text250;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=BLOB field that shall include T&C applicable to the IFP. }
+    { 35  ;   ;No. Series          ;Code10        ;TableRelation="No. Series";
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 36  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 1 Code":="Global Dimension 1 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                END;
+
+                                                                PurchaseReqDet.VALIDATE(PurchaseReqDet."No."); }
+                                                              END;
+
+                                                   CaptionML=ENU=Department;
+                                                   CaptionClass='1,1,1' }
+    { 37  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN  BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 2 Code":="Global Dimension 2 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                 END;}
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 1 Code;
+                                                   CaptionClass='1,1,2' }
+    { 38  ;   ;Global Dimension 3 Code;Code20     ;OnValidate=BEGIN
+                                                                Dimen:="Global Dimension 3 Code";
+                                                                Dimen:=COPYSTR(Dimen, 1, 3);
+                                                                "Global Dimension 2 Code":=Dimen;
+                                                                Dimens:="Global Dimension 3 Code";
+                                                                Dimens:=COPYSTR(Dimens, 1 , 1);
+                                                                "Global Dimension 1 Code":=Dimens;
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 3 Code":="Global Dimension 3 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+
+                                                                 END;
+
+                                                                {IF "Global Dimension 2 Code" = '' THEN
+                                                                  EXIT;
+                                                                GetGLSetup;
+                                                                ValidateDimValue(GLSetup."Global Dimension 2 Code","Global Dimension 2 Code");
+
+                                                                }  }
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 3 Code;
+                                                   CaptionClass='1,2,3' }
+    { 39  ;   ;County              ;Text30        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=County;
+                                                   CaptionClass='5,1,' + "Country/Region Code" }
+    { 40  ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Invitation For Registration,EOI Invitation;
+                                                   OptionString=,Invitation For Prequalification,EOI Invitation }
+    { 41  ;   ;Assigned Procurement Officer;Code20;TableRelation=Salesperson/Purchaser.Code WHERE (Role Type=CONST(Procurement Officer));
+                                                   DataClassification=ToBeClassified }
+    { 42  ;   ;Procurement Type    ;Code30        ;TableRelation="Procurement Types".Code;
+                                                   DataClassification=ToBeClassified }
+    { 43  ;   ;Solicitation Type   ;Code30        ;TableRelation="Solicitation Type".Code;
+                                                   DataClassification=ToBeClassified }
+    { 44  ;   ;Region              ;Code30        ;TableRelation="Responsibility Center".Code WHERE (Operating Unit Type=CONST(Region));
+                                                   DataClassification=ToBeClassified }
+    { 45  ;   ;Charge Amount (LCY) ;Decimal       ;DataClassification=ToBeClassified }
+    { 46  ;   ;Charge Bank Code    ;Code20        ;TableRelation="Bank Account".No.;
+                                                   OnValidate=BEGIN
+                                                                Bank.RESET;
+                                                                Bank.SETRANGE("No.","Charge Bank Code");
+                                                                IF Bank.FINDSET THEN BEGIN
+                                                                  "Bank Name":=Bank.Name;
+                                                                  "Account Holder Name":=Bank.Name;
+                                                                  "Charge Bank Branch":=Bank."Bank Branch Name";
+                                                                  "Charge Bank A/C No":=Bank."Bank Account No.";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 47  ;   ;Bank Name           ;Text50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 48  ;   ;Account Holder Name ;Text50        ;DataClassification=ToBeClassified }
+    { 49  ;   ;Charge Bank Branch  ;Code50        ;DataClassification=ToBeClassified }
+    { 50  ;   ;Charge Bank A/C No  ;Code50        ;DataClassification=ToBeClassified }
+    { 51  ;   ;Date/Time Published ;DateTime      ;DataClassification=ToBeClassified }
+    { 52  ;   ;RFI Document Status ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Draft,Published,Submissions Closed,Canceled,Evaluation Stage,Closed;
+                                                   OptionString=Draft,Published,Submissions Closed,Canceled,Evaluation Stage,Closed }
+    { 53  ;   ;Evaluation Committee;Code10        ;TableRelation="IFS Tender Committee"."Document No.";
+                                                   DataClassification=ToBeClassified }
+    { 480 ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   OnValidate=BEGIN
+                                                                DimMgt.UpdateGlobalDimFromDimSetID("Dimension Set ID","Global Dimension 1 Code","Global Dimension 2 Code");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              ShowDocDim;
+                                                            END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Dimension Set ID;
+                                                   Editable=No }
+    { 481 ;   ;Constituency        ;Code50        ;OnValidate=BEGIN
+                                                                // ResponsibilityCenter.RESET;
+                                                                // ResponsibilityCenter.SETRANGE(Code,Constituency);
+                                                                // IF ResponsibilityCenter.FINDSET THEN
+                                                                //  "Constituency description":=ResponsibilityCenter.Name;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 5796;   ;Date Filter         ;Date          ;FieldClass=FlowFilter;
+                                                   CaptionML=ENU=Date Filter }
+    { 5797;   ;Type                ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Main IFP,Sub IFP;
+                                                   OptionString=Main IFP,Sub IFP }
+    { 5798;   ;Linked to IFP No.   ;Code50        ;DataClassification=ToBeClassified }
+    { 5799;   ;Responsibility Center descr;Text250;DataClassification=ToBeClassified }
+    { 5800;   ;Constituency description;Text250   ;DataClassification=ToBeClassified }
+    { 70000;  ;Opening Committee   ;Code10        ;TableRelation="IFS Tender Committee"."Document No.";
+                                                   DataClassification=ToBeClassified }
+    { 70001;  ;Applicable to All Regions;Option   ;OnValidate=BEGIN
+                                                                // //IF CONFIRM('Are you Sure To apply to all Regions?')=TRUE THEN
+                                                                // IF "Applicable to All Regions"="Applicable to All Regions"::"All Location" THEN BEGIN
+                                                                //
+                                                                // RFIResp.RESET;
+                                                                // RFIResp.SETRANGE("Document No",Code);
+                                                                // IF RFIResp.FINDSET THEN
+                                                                //  RFIResp.DELETEALL;
+                                                                // RFIPrequalificationCategory.RESET;
+                                                                // RFIPrequalificationCategory.SETRANGE("Document No",Code);
+                                                                // IF RFIPrequalificationCategory.FINDSET THEN BEGIN
+                                                                //  REPEAT
+                                                                //    ResponsibilityCenter.RESET;
+                                                                //    ResponsibilityCenter.SETRANGE("Operating Unit Type",ResponsibilityCenter."Operating Unit Type"::Region);
+                                                                //    IF ResponsibilityCenter.FINDSET THEN BEGIN
+                                                                //       REPEAT
+                                                                //       // RFIPrequalificationCategory.TESTFIELD("Prequalification Category ID");
+                                                                //        RFIResp.INIT;
+                                                                //        RFIResp."Document Type":=RFIPrequalificationCategory."Document Type";
+                                                                //        RFIResp."Document No":=RFIPrequalificationCategory."Document No";
+                                                                //        RFIResp."Procurement Category":=RFIPrequalificationCategory."Prequalification Category ID";
+                                                                //        RFIResp."Operating Unit Type":=RFIResp."Operating Unit Type"::Region;
+                                                                //        RFIResp."Entry No":=RFIResp."Entry No"+100;
+                                                                //        RFIResp."Responsibility Center ID":=ResponsibilityCenter.Code;
+                                                                //        RFIResp.Description:=ResponsibilityCenter.Name;
+                                                                //        RFIResp.INSERT:=TRUE;
+                                                                //        UNTIL ResponsibilityCenter.NEXT=0;
+                                                                //      END;
+                                                                //    UNTIL RFIPrequalificationCategory.NEXT=0;
+                                                                //  END;
+                                                                //  //MESSAGE('Applied Successfully');
+                                                                // END;
+                                                                // IF "Applicable to All Regions"="Applicable to All Regions"::"Single Location" THEN BEGIN
+                                                                //   TESTFIELD("Responsibility Centre");
+                                                                // RFIResp.RESET;
+                                                                // RFIResp.SETRANGE("Document No",Code);
+                                                                // IF RFIResp.FINDSET THEN
+                                                                //  RFIResp.DELETEALL;
+                                                                // RFIPrequalificationCategory.RESET;
+                                                                // RFIPrequalificationCategory.SETRANGE("Document No",Code);
+                                                                // IF RFIPrequalificationCategory.FINDSET THEN BEGIN
+                                                                //    REPEAT
+                                                                //    //RFIPrequalificationCategory.TESTFIELD("Prequalification Category ID");
+                                                                //        RFIResp.INIT;
+                                                                //        RFIResp."Document Type":=RFIPrequalificationCategory."Document Type";
+                                                                //        RFIResp."Document No":=RFIPrequalificationCategory."Document No";
+                                                                //        RFIResp."Procurement Category":=RFIPrequalificationCategory."Prequalification Category ID";
+                                                                //        RFIResp."Operating Unit Type":=RFIResp."Operating Unit Type"::Region;
+                                                                //        RFIResp."Entry No":=RFIResp."Entry No"+100;
+                                                                //        RFIResp."Responsibility Center ID":="Responsibility Centre";
+                                                                //        RFIResp.Description:="Responsibility Center descr";
+                                                                //        RFIResp.INSERT:=TRUE;
+                                                                //    UNTIL RFIPrequalificationCategory.NEXT=0;
+                                                                //  END;
+                                                                //  IF "Applicable to All Regions"="Applicable to All Regions"::" " THEN BEGIN
+                                                                //      RFIResp.RESET;
+                                                                //      RFIResp.SETRANGE("Document No",Code);
+                                                                //      IF RFIResp.FINDSET THEN
+                                                                //        RFIResp.DELETEALL;
+                                                                //      MODIFY(TRUE);
+                                                                //          END;
+                                                                // // MESSAGE('Applied Successfully');
+                                                                //
+                                                                //
+                                                                //  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Single Location,All Location";
+                                                   OptionString=[ ,Single Location,All Location] }
+    { 70002;  ;Registration Period ;Code50        ;DataClassification=ToBeClassified }
+    { 70003;  ;Document Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Draft,Submitted,Evaluation,Closed,Cancelled,Opened;
+                                                   OptionString=Draft,Submitted,Evaluation,Closed,Cancelled,Opened }
+    { 70004;  ;Invitation Opening Date;Date       ;DataClassification=ToBeClassified }
+    { 70005;  ;Invitation Opening Time;Time       ;DataClassification=ToBeClassified }
+    { 70006;  ;Procurement Method  ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Open Tender,RFQ,RFP,Two-Stage Tender,Design Competition Tender,Restricted Tender,Direct Procurement,Low Value Procurement,Force Account,Framework Agreement,Reverse Auction,Public Private Partnership;
+                                                   OptionString=,Open Tender,RFQ,RFP,Two-Stage Tender,Design Competition Tender,Restricted Tender,Direct Procurement,Low Value Procurement,Force Account,Framework Agreement,Reverse Auction,Public Private Partnership }
+    { 70007;  ;Invitation for Supply No.;Code50   ;TableRelation="Standard Purchase Code".Code WHERE (Procurement Method=FIELD(Procurement Method),
+                                                                                                      Invitation Notice Type=CONST(Two Stage Tender));
+                                                   OnValidate=BEGIN
+                                                                // StandardPurchaseCode.RESET;
+                                                                // StandardPurchaseCode.SETRANGE(Code,"Invitation for Supply No.");
+                                                                // IF StandardPurchaseCode.FINDSET THEN
+                                                                //  "Tender Name":=StandardPurchaseCode."Tender Name";
+                                                                //  Description:='Expression of Interest for '+StandardPurchaseCode."Tender Name";
+                                                                //  "Tender Summary":='Expression of Interest for '+StandardPurchaseCode."Tender Name";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 70008;  ;Tender Name         ;Text2000      ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Code,Document Type                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Code,Status,Field2,Description           }
+  }
+  CODE
+  {
+    VAR
+      Empl@1000000000 : Record 5200;
+      PurchSetup@1000000001 : Record 70060;
+      NoSeriesMgt@1000000002 : Codeunit 396;
+      UsersRec@1000000003 : Record 91;
+      PurchLine@1000000005 : Record 70020;
+      Vend@1000 : Record 23;
+      PurchaseHeader@1002 : Record 38;
+      PurchaseLine@1001 : Record 39;
+      PurchaseRecLine@1003 : Record 70020;
+      Text000@1004 : TextConst 'ENU=Please Select the Supplier';
+      Text001@1005 : TextConst 'ENU=Purchase Order No %1 has been created';
+      Dimen@1006 : Text;
+      Dimens@1007 : Text;
+      PostCode@1008 : Record 225;
+      PhoneNoCannotContainLettersErr@1009 : TextConst 'ENU=You cannot enter letters in this field.';
+      Bank@1010 : Record 270;
+      DimMgt@1011 : Codeunit 408;
+      CompanyInfo@1012 : Record 79;
+      RFIfee@1013 : Record 70066;
+
+    PROCEDURE PurchLinesExist@3() : Boolean;
+    BEGIN
+      PurchLine.RESET;
+      //PurchLine.SETRANGE("Document Type","Document Type");
+      PurchLine.SETRANGE("Requisition No",Code);
+      EXIT(PurchLine.FINDFIRST);
+    END;
+
+    PROCEDURE QuantityExist@1000000000() : Boolean;
+    BEGIN
+      PurchLine.RESET;
+      PurchLine.SETRANGE("Requisition No",Code);
+      IF PurchLine.FIND('-') THEN
+         REPEAT
+          IF PurchLine.Quantity<=0 THEN
+            EXIT(FALSE)
+           ELSE
+            EXIT(TRUE);
+         UNTIL
+         PurchLine.NEXT=0;
+    END;
+
+    PROCEDURE LocationCodeExist@1() LocationExist : Boolean;
+    BEGIN
+      PurchLine.RESET;
+      PurchLine.SETRANGE("Requisition No",Code);
+      IF PurchLine.FIND('-') THEN
+         REPEAT
+          IF PurchLine."Location Code"='' THEN
+            LocationExist:=FALSE
+           ELSE
+            LocationExist:=TRUE;
+         UNTIL
+         PurchLine.NEXT=0;
+      EXIT(LocationExist);
+    END;
+
+    PROCEDURE CreatePurchaseOrder@4(VAR PurchaseRec@1000 : Record 70019);
+    BEGIN
+
+      WITH PurchaseRec DO BEGIN
+
+      IF PurchaseRec."Supplier Code" = '' THEN
+      ERROR(Text000);
+
+
+      //Purchase Header
+      PurchaseHeader.INIT;
+      PurchaseHeader."Document Type":=PurchaseHeader."Document Type"::Order;
+      PurchaseHeader."No.":='';
+      PurchaseHeader."Buy-from Vendor No.":=PurchaseRec."Supplier Code";
+      PurchaseHeader.VALIDATE(PurchaseHeader."Buy-from Vendor No.");
+      //IF NOT PurchaseHeader.GET(PurchaseHeader."No.") THEN
+      PurchaseHeader.INSERT(TRUE);
+
+
+      PurchaseRecLine.RESET;
+      PurchaseRecLine.SETRANGE("Requisition No",PurchaseRec."No.");
+      IF PurchaseRecLine.FIND('-') THEN BEGIN
+      REPEAT
+      //Purchase Lines
+      PurchaseLine.RESET;
+      PurchaseLine.SETRANGE(PurchaseLine."Document Type",PurchaseLine."Document Type"::Order);
+      PurchaseLine.SETRANGE(PurchaseLine."Document No.",PurchaseHeader."No.");
+      PurchaseLine.SETRANGE(PurchaseLine."Line No.",PurchaseRecLine."Line No");
+      PurchaseLine.SETRANGE(PurchaseLine."Buy-from Vendor No.",PurchaseRec."Supplier Code");
+      IF NOT PurchaseLine.FINDFIRST THEN BEGIN
+      PurchaseLine.INIT;
+      PurchaseLine."Document Type":=PurchaseLine."Document Type"::Order;
+      PurchaseLine."Document No.":=PurchaseHeader."No.";
+      PurchaseLine."Line No.":=PurchaseRecLine."Line No";//PurchaseLine.VALIDATE(PurchaseLine."No.");
+      PurchaseLine."Buy-from Vendor No.":=PurchaseRec."Supplier Code";
+      PurchaseLine.Type:=PurchaseRecLine.Type;
+      PurchaseLine."No.":=PurchaseRecLine.No;
+      PurchaseLine.Description:=PurchaseRecLine.Description;
+      PurchaseLine."Unit of Measure":=PurchaseRecLine."Unit of Measure";
+      PurchaseLine.Quantity:=PurchaseRecLine.Quantity;
+      PurchaseLine."Direct Unit Cost":=PurchaseRecLine."Unit Cost";
+      PurchaseLine.VALIDATE(PurchaseLine."Direct Unit Cost");
+      PurchaseLine."Location Code":=PurchaseRecLine."Location Code";
+      PurchaseLine."Procurement Plan":=PurchaseRecLine."Procurement Plan";
+      PurchaseLine."Procurement Plan Item":=PurchaseRecLine."Procurement Plan Item";
+      IF NOT PurchaseLine.GET(PurchaseLine."Document Type"::Order,PurchaseHeader."No.",PurchaseRecLine."Line No") THEN
+      PurchaseLine.INSERT(TRUE);
+      END;
+      UNTIL PurchaseRecLine.NEXT = 0;
+      //CODEUNIT.RUN(CODEUNIT::"Purch.-Quote to Order",PurchaseHeader);
+      END;
+
+      MESSAGE(Text001,PurchaseHeader."No.");
+
+
+      END;
+    END;
+
+    [External]
+    PROCEDURE ShowDocDim@32();
+    VAR
+      OldDimSetID@1000 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet2(
+          "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type",Code),
+          "Global Dimension 1 Code","Global Dimension 2 Code");
+
+      {IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+        MODIFY;
+        IF PurchLinesExist THEN
+          UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;}
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

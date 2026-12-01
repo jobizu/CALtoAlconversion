@@ -1,0 +1,66 @@
+OBJECT Table 56037 Case Schedule
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/17/17;
+    Time=[ 2:40:36 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Case ID"= '' THEN BEGIN
+                 NoSetup.GET;
+                 NoSetup.TESTFIELD(NoSetup."Case Nos");
+                 NoSeriesMgt.InitSeries(NoSetup."Case Nos",xRec."No. Series",0D,"Case ID","No. Series");
+               END;
+
+               "Date Created":=TODAY;
+               "Created By":=USERID;
+               "Time Created":="Time Created";
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Case ID             ;Code20        ;OnValidate=BEGIN
+                                                                IF "Case ID"<> xRec."Case ID" THEN BEGIN
+                                                                NoSetup.GET;
+                                                                NoSeriesMgt.TestManual(NoSetup."Case Nos");
+                                                                "No. Series" := '';
+                                                                END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Court Date          ;Date           }
+    { 3   ;   ;Type of Proceedings ;Code10        ;TableRelation="Case Document Types".Code;
+                                                   OnValidate=BEGIN
+                                                                IF proceed.GET("Type of Proceedings") THEN
+                                                                "Proceedings Description":=proceed.Description;
+                                                              END;
+                                                               }
+    { 4   ;   ;Proceedings Description;Text60      }
+    { 5   ;   ;Date Created        ;Date          ;Editable=No }
+    { 6   ;   ;Time Created        ;Date          ;Editable=No }
+    { 7   ;   ;Created By          ;Code20        ;Editable=No }
+    { 8   ;   ;No. Series          ;Code20         }
+  }
+  KEYS
+  {
+    {    ;Case ID                                 ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSetup@1001 : Record 56019;
+      NoSeriesMgt@1000 : Codeunit 396;
+      proceed@1002 : Record 56029;
+
+    BEGIN
+    END.
+  }
+}
+

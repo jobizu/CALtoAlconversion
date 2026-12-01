@@ -1,0 +1,205 @@
+OBJECT Table 69220 Training Requests
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/13/19;
+    Time=12:15:58 PM;
+    Modified=Yes;
+    Version List=Training Management V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Code = '' THEN BEGIN
+                    HRSetup.GET;
+                    HRSetup.TESTFIELD(HRSetup."Training Application Nos.");
+                    NoSeriesMgt.InitSeries(HRSetup."Training Application Nos.",xRec."No. Series",0D,Code,"No. Series");
+               END;
+
+                "User ID":=USERID;
+                "Application Date":=TODAY;
+             END;
+
+    OnDelete=BEGIN
+
+                                       IF Status <> Status::Open THEN
+                                       ERROR(mcontent);
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code20        ;OnValidate=BEGIN
+                                                                IF "Employee No." <> xRec."Employee No." THEN BEGIN
+                                                                  HRSetup.GET;
+                                                                  NoSeriesMgt.TestManual(HRSetup."Training Application Nos.");
+                                                                  "No. Series":= '';
+                                                                END;
+                                                              END;
+
+                                                   Editable=Yes }
+    { 2   ;   ;Course Title        ;Code20        ;TableRelation="Training Needs".No.;
+                                                   OnValidate=BEGIN
+                                                                HRTrainingNeeds.RESET ;
+                                                                IF HRTrainingNeeds.GET("Course Title") THEN
+                                                                BEGIN
+                                                                    Description:=HRTrainingNeeds.Description;
+                                                                    "Start DateTime":=HRTrainingNeeds."Start Date";
+                                                                    "End DateTime":=HRTrainingNeeds."End Date";
+                                                                    "Bondage Period" := HRTrainingNeeds."Bondage Duration";
+                                                                    "Duration Units":=HRTrainingNeeds."Duration Units";
+                                                                    Duration:=HRTrainingNeeds.Duration;
+                                                                    Cost:=HRTrainingNeeds."Cost Of Training";
+                                                                    "Purpose of Training":=FORMAT(HRTrainingNeeds."Need Source");
+                                                                    Location:=HRTrainingNeeds.Location;
+                                                                    Provider:=HRTrainingNeeds.Provider;
+                                                                    "Provider Name":=HRTrainingNeeds."Provider Name";
+                                                                    "Approved Cost" := HRTrainingNeeds."Cost Of Training";
+                                                                 END ELSE
+                                                                 BEGIN
+                                                                    Description:='';
+                                                                    "Start DateTime":=0D;
+                                                                    "End DateTime":=0D;
+                                                                    //"Duration Units":=0dt;
+                                                                   // Duration:=;
+                                                                    Cost:=0;
+                                                                    "Purpose of Training":='';
+                                                                    Location:='';
+                                                                    Provider:='';
+                                                                    "Provider Name":='';
+
+                                                                 END;
+
+                                                                CALCFIELDS("No. of Participants");
+                                                              END;
+
+                                                   NotBlank=No }
+    { 3   ;   ;Start DateTime      ;Date          ;Editable=No }
+    { 4   ;   ;End DateTime        ;Date          ;Editable=No }
+    { 5   ;No ;Duration Units      ;Option        ;OptionString=Hours,Days,Weeks,Months,Years;
+                                                   Editable=No }
+    { 6   ;   ;Duration            ;Decimal       ;Editable=No }
+    { 7   ;   ;Cost                ;Decimal       ;OnValidate=BEGIN
+                                                                IF Posted THEN BEGIN
+                                                                IF Duration <> xRec.Duration THEN BEGIN
+                                                                ERROR('%1','You cannot change the costs after posting');
+                                                                Duration := xRec.Duration;
+                                                                END
+                                                                END
+                                                              END;
+
+                                                   Editable=No }
+    { 8   ;   ;Location            ;Text30        ;Editable=No }
+    { 11  ;   ;Posted              ;Boolean       ;Editable=Yes }
+    { 12  ;   ;Description         ;Text100       ;Editable=No }
+    { 28  ;   ;Training Evaluation Results;Option ;OptionString=Not Evaluated,Passed,Failed }
+    { 29  ;   ;Year                ;Integer        }
+    { 30  ;   ;Provider            ;Code20        ;OnValidate=BEGIN
+                                                                        Vend.RESET;
+                                                                        Vend.SETRANGE(Vend."No.",Provider);
+                                                                        IF Vend.FIND('-') THEN
+                                                                        BEGIN
+                                                                            "Provider Name":=Vend.Name;
+                                                                        END;
+                                                              END;
+
+                                                   Editable=No }
+    { 31  ;   ;Purpose of Training ;Text100        }
+    { 32  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Pending,Approved,Rejected;
+                                                   OptionString=Open,Pending,Approved,Rejected;
+                                                   Editable=No }
+    { 33  ;   ;Employee No.        ;Code10        ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+                                                                IF HREmp.GET("Employee No.") THEN
+                                                                BEGIN
+                                                                  "Employee Department":=HREmp."Global Dimension 2 Code";
+                                                                  "Employee Name":=HREmp.FullName;
+                                                                  "Date of First Appointment" := HREmp."Employment Date";
+                                                                  HREmp.CALCFIELDS(HREmp."Job Title");
+                                                                  Designation := HREmp."Job Title";
+                                                                END;
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 35  ;   ;Application Date    ;Date          ;Editable=No }
+    { 36  ;   ;No. Series          ;Code10         }
+    { 37  ;   ;Address             ;Text50        ;CaptionML=ENU=Address }
+    { 39  ;   ;Recommendations     ;Code20         }
+    { 40  ;   ;User ID             ;Code50         }
+    { 41  ;   ;Responsibility Center;Code10       ;TableRelation="Responsibility Center".Code }
+    { 42  ;   ;Employee Department ;Code10        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2)) }
+    { 43  ;   ;Employee Name       ;Text50         }
+    { 44  ;   ;Provider Name       ;Text50         }
+    { 45  ;   ;Training Group No.  ;Code10        ;TableRelation="Training Applications Group"."Line No.";
+                                                   NotBlank=Yes }
+    { 46  ;   ;No. of Participants ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Training Participants" WHERE (Training Code=FIELD(Course Title))) }
+    { 47  ;   ;Approved Cost       ;Decimal        }
+    { 48  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionClass='1,1,1' }
+    { 49  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionClass='1,1,2' }
+    { 50  ;   ;Actual Start Date   ;Date          ;OnValidate=VAR
+                                                                NullDate@1000000000 : DateFormula;
+                                                              BEGIN
+                                                                  {IF Duration <> NullDate THEN
+                                                                  IF "Actual Start Date" <> 0D THEN BEGIN
+                                                                  "Actual End Date" := CALCDATE(Duration,"Actual Start Date");
+                                                                  END
+                                                                  ELSE
+                                                                  "Actual End Date" :=  0D;
+                                                                  }
+                                                              END;
+                                                               }
+    { 51  ;   ;Actual End Date     ;Date          ;OnValidate=BEGIN
+                                                                  IF FORMAT("Bondage Period")<> '' THEN
+                                                                  IF "Actual End Date" <> 0D THEN BEGIN
+                                                                   "Bondage End Date":= CALCDATE("Bondage Period","Actual End Date");
+                                                                  END
+                                                                  ELSE
+                                                                  "Bondage End Date" :=  0D;
+                                                              END;
+                                                               }
+    { 52  ;   ;Bondage Period      ;DateFormula   ;OnValidate=BEGIN
+                                                                  IF FORMAT("Bondage Period")<> '' THEN
+                                                                  IF "Actual End Date" <> 0D THEN BEGIN
+                                                                   "Bondage End Date":= CALCDATE("Bondage Period","Actual End Date");
+                                                                  END
+                                                                  ELSE
+                                                                  "Bondage End Date" :=  0D;
+                                                              END;
+                                                               }
+    { 53  ;   ;Bondage End Date    ;Date           }
+    { 54  ;   ;Estimated Cost      ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Training Cost".Cost WHERE (Training ID=FIELD(Course Title))) }
+    { 55  ;   ;Mode of study       ;Text100       ;DataClassification=ToBeClassified }
+    { 56  ;   ;Date of First Appointment;Date     ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 57  ;   ;Designation         ;Text100       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+    { No ;                                        ;Clustered=Yes }
+    { No ;                                         }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      HRTrainingNeeds@1102755000 : Record 69124;
+      HRSetup@1102755001 : Record 5218;
+      NoSeriesMgt@1102755002 : Codeunit 396;
+      mcontent@1102755003 : TextConst 'ENU=Status must be new on Training Application No.';
+      mcontent2@1102755004 : TextConst 'ENU=. Please cancel the approval request and try again';
+      HREmp@1102755005 : Record 5200;
+      Vend@1102755006 : Record 23;
+
+    BEGIN
+    END.
+  }
+}
+

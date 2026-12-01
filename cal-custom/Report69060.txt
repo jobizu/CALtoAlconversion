@@ -1,0 +1,265 @@
+OBJECT Report 69060 Send PDF p9
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/06/20;
+    Time=11:55:47 AM;
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    ProcessingOnly=Yes;
+    OnPreReport=BEGIN
+
+                  PayPeriodtext:=Employee.GETFILTER("Date Filter");
+                  //PayPeriodtext:='010116';
+                    EVALUATE(PayrollMonth,FORMAT(PayPeriodtext));
+                    PayrollMonthText:=FORMAT(PayrollMonth,1,4);
+                    {
+                    PayPeriod.GET(PayrollMonth);
+                    IF PayPeriod."Pay Date"=0D THEN
+                    ERROR('Please specify Pay date on Pay period setup!!');
+                    }
+                  //MESSAGE('%1',PayrollMonthText);
+                END;
+
+  }
+  DATASET
+  {
+    { 1000000013;;DataItem;                  ;
+               DataItemTable=Table5200;
+               OnAfterGetRecord=BEGIN
+
+                                   Emp.RESET;
+                                  Emp.SETRANGE(Emp."No.","No.");
+                                  IF Emp.FIND('-') THEN BEGIN
+                                  //REPEAT
+                                    CompInfo.GET;
+                                    HRSetup.GET;
+
+
+
+                                  FileDirectory :=  'C:\DOCS\';
+                                  //FileName := 'example.pdf';
+                                  //FileName := 'Payslip'+vendor."No."+FORMAT(TODAY, 0, '_<Day,2>_<Month,2>_<Year,2>')+'.pdf';
+                                  //FileName := 'Payslip_'+vendor."No."+FORMAT(PayPeriod."Pay Date", 0, '_<Day,2>_<Month,2>_<Year,2>')+'.pdf';
+
+                                  //FileName := 'Statement_'+Vendor."No."+'_'+UPPERCASE(FORMAT(PayrollMonth,0,'<month text> <year4>'))+'.pdf';
+                                  FileName := 'P9_'+Employee."No."+'.pdf';
+                                  //Window.OPEN('processing');
+                                  Window.OPEN('PROCESSING Employee ######################1##');
+                                    Window.UPDATE(1,Employee."No."+'-'+Employee."First Name");
+
+                                  WindowisOpen := TRUE;
+                                  IF FileName = '' THEN
+                                    ERROR('Please specify what the file should be saved as');
+
+                                  //
+                                  // PDFCreator.cStart('/NoProcessingAtStartup',TRUE);
+                                   //Emp.RESET;
+                                   ///Emp.SETRANGE(Emp."No.",vendor."No.");
+                                   //Emp.SETRANGE(Emp."Pay Period Filter",vendor."Pay Period Filter");
+
+                                    FromDate:=StartDate;
+                                   ToDate:=EndDAte;
+                                   EVALUATE(FromDateS,FORMAT(FromDate));
+                                   EVALUATE(ToDateS,FORMAT(ToDate));
+                                  DateFilter:=FromDateS  +'..'+ ToDateS;
+                                   Emp.SETFILTER(Emp."No.",Employee."No.");
+                                   Emp.SETFILTER(Emp."Date Filter",FORMAT(DateFilter));
+
+
+                                   REPORT.SAVEASPDF(69019,FileDirectory+FileName,Emp);
+
+
+
+
+                                  IF EXISTS(FileDirectory+FileName) THEN BEGIN
+                                      //   MESSAGE('Nimeiona!!!');
+                                  Counter:=Counter+1;
+
+
+                                  //Create message
+
+                                  //IF UserSetup.GET(USERID) THEN
+                                  //SenderAddress:=UserSetup."E-Mail";
+                                  IF HRSetup."HR E-mail Address"='' THEN
+                                    ERROR('Please specify Hr Admin email address under Human Resource setup page!!');
+                                  SenderAddress:=HRSetup."HR E-mail Address";;
+                                  CustEmail:=Employee."Company E-Mail";
+                                  IF CustEmail='' THEN
+                                    CurrReport.SKIP;
+
+                                  cu400.CreateMessage(CompInfo.Name,SenderAddress,
+                                  CustEmail,'P9 -'+'Employee No : '+Employee."No."+'-',
+                                  'Dear '+Employee."First Name"+',<BR><BR>'+
+                                  'Please find attached your P9 for Period ('+FORMAT(StartDate)+'...'+ FORMAT(EndDAte)+' )'+'.<BR>'+
+                                  'Kindly be Compliant.<BR><BR>',TRUE);
+
+
+
+                                  cu400.AppendBody(
+                                  '<BR><BR>Kind Regards,');
+
+
+                                  cu400.AppendBody('<BR>'+CompInfo.Name);
+
+
+                                  cu400.AddAttachment(FileDirectory+FileName,FileName);
+
+                                  //Send email
+                                  cu400.Send;
+                                  //MESSAGE('sent');
+                                  SendingDate:=TODAY;
+                                  SendingTime:=TIME;
+
+
+
+                                  //record sending details
+
+                                  {
+
+                                  DocLog.INIT;
+                                  DocLog."Entry No":=0;
+                                  DocLog."Customer No":=Vendor."No.";
+                                  DocLog."E-mailed To":=Vendor."E-Mail";
+                                  DocLog.Date:=SendingDate;
+                                  DocLog."Document Type":=DocLog."Document Type"::Payslip;
+                                  DocLog."File Extension":=FileDirectory+FileName;
+                                  DocLog.Time:=SendingTime;
+                                  DocLog."S/no":=Counter;
+                                  DocLog."Profit Centre":=Vendor."Global Dimension 1 Code";
+                                  DocLog."Branch code":=Vendor."Global Dimension 2 Code";
+                                  DocLog."Sender ID":=USERID;
+                                  DocLog.INSERT(TRUE);
+                                  }
+
+                                  //END ELSE
+
+                                  //CurrReport.SKIP;
+                                  //SLEEP(1000);
+                                  IF EXISTS(FileDirectory+FileName) THEN
+                                  ERASE(FileDirectory+FileName);
+                                  FileDirectory := '';
+                                  FileName := '';
+
+
+
+
+
+
+                                   SLEEP(1000);
+                                   Window.CLOSE;
+                                   END;
+                                  //UNTIL vend.NEXT=0;
+
+                                  END ELSE
+                                  CurrReport.SKIP;
+
+
+
+                                  //END ELSE
+                                  //CurrReport.SKIP;
+                                END;
+
+               ReqFilterFields=No. }
+
+    { 1000000000;1;Column;No_Employee        ;
+               SourceExpr=Employee."No." }
+
+    { 1000000004;1;Column;Counter            ;
+               SourceExpr=Counter }
+
+    { 1   ;1   ;Column  ;Name_Employee       ;
+               SourceExpr=Employee."First Name" }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+      { 1   ;    ;Container ;
+                  Name=s;
+                  ContainerType=ContentArea }
+
+      { 2   ;1   ;Field     ;
+                  Name=Start Date;
+                  SourceExpr=StartDate }
+
+      { 3   ;1   ;Field     ;
+                  Name=End Date;
+                  SourceExpr=EndDAte }
+
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      LastFieldNo@1000000000 : Integer;
+      FooterPrinted@1000000001 : Boolean;
+      FileDirectory@1000000011 : Text[100];
+      FileName@1000000010 : Text[100];
+      ReportID@1000000009 : Integer;
+      Object@1000000008 : Record 2000000001;
+      Window@1000000006 : Dialog;
+      RunOnceFile@1000000005 : Text[1000];
+      TimeOut@1000000004 : Integer;
+      Customer2@1000000002 : Record 18;
+      Cust@1000000012 : Record 18;
+      cr@1000000017 : Integer;
+      lf@1000000016 : Integer;
+      EmailBody@1000000015 : ARRAY [2] OF Text[30];
+      BodyText@1000000014 : Text[250];
+      mymail@1000000013 : Codeunit 397;
+      DefaultPrinter@1000000021 : Text[200];
+      WindowisOpen@1000000019 : Boolean;
+      FileDialog@1000000018 : Codeunit 412;
+      SendingDate@1000000020 : Date;
+      SendingTime@1000000025 : Time;
+      Counter@1000000026 : Integer;
+      cu400@1000000027 : Codeunit 400;
+      DocLog@1000000028 : Record 50004;
+      BranchName@1000000029 : Code[80];
+      DimValue@1000000030 : Record 349;
+      SenderAddress@1000000031 : Text[100];
+      CustEmail@1000000032 : Text[100];
+      UserSetup@1000000033 : Record 91;
+      HRSetup@1000000007 : Record 5218;
+      Customer_Statements_Sent_By_E_mailCaptionLbl@1000869948 : TextConst 'ENU=Customer Statements Sent By E-mail';
+      CurrReport_PAGENOCaptionLbl@1000897509 : TextConst 'ENU=Page';
+      CUST_NO_CaptionLbl@1000718341 : TextConst 'ENU=CUST NO.';
+      CUSTOMER_NAMECaptionLbl@1000033015 : TextConst 'ENU=CUSTOMER NAME';
+      BRANCHCaptionLbl@1000406432 : TextConst 'ENU=BRANCH';
+      DATECaptionLbl@1000247641 : TextConst 'ENU=DATE';
+      TIMECaptionLbl@1000124547 : TextConst 'ENU=TIME';
+      S_NO_CaptionLbl@1000380195 : TextConst 'ENU=S/NO.';
+      Emp@1000000034 : Record 5200;
+      PayrollMonth@1000000035 : Date;
+      PayrollMonthText@1000000003 : Text[30];
+      PayPeriodtext@1000000036 : Text;
+      PayPeriod@1000000037 : Record 69000;
+      CompInfo@1000000022 : Record 79;
+      DateFilter@1001 : Text;
+      FromDate@1002 : Date;
+      ToDate@1003 : Date;
+      FromDateS@1004 : Text;
+      ToDateS@1005 : Text;
+      Employer@1006 : Record 5200;
+      StartDate@1007 : Date;
+      EndDAte@1008 : Date;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+  }
+}
+

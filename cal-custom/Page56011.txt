@@ -1,0 +1,1056 @@
+OBJECT Page 56011 Copyright Application Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/09/18;
+    Time=10:09:27 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Copyright Application Card;
+    DeleteAllowed=No;
+    SourceTable=Table56022;
+    PageType=Card;
+    PromotedActionCategoriesML=ENU=New,Process,Reports,Approval,Budgetary Control,Cancellation,Category7_caption,Category8_caption,Category9_caption,Category10_caption;
+    OnOpenPage=BEGIN
+                 SetControlAppearance;
+                 {
+                 InsertBenvVisisble:=FALSE;
+                 IF Status=Status::Approved THEN
+                   CurrPage.EDITABLE:=FALSE;
+                 }
+                 //UpdateControls;
+               END;
+
+    OnNextRecord=BEGIN
+                   {IF Status=Status::Approved THEN
+                     CurrPage.EDITABLE:=FALSE;
+                     }
+                 END;
+
+    OnAfterGetRecord=BEGIN
+                       {IF Status=Status::Approved THEN
+                         CurrPage.EDITABLE:=FALSE;
+                         }
+                         SetControlAppearance;
+                         UpdateControls;
+                         CALCFIELDS("Copyright Work Abstract");
+                       "Copyright Work Abstract".CREATEINSTREAM(ObjInstr);
+                       Obj.READ(ObjInstr);
+                       ObjText:=FORMAT(Obj);
+                     END;
+
+    OnNewRecord=BEGIN
+
+                  //"Customer Posting Group":='MEMBER';
+                  //"Global Dimension 1 Code":='BOSA';
+                  //"Vendor Type":="Vendor Type"::Member;
+                  //"Pension Type":="Pension Type"::Live;
+                  "Registration Date":=TODAY;
+                  "Captured by":=USERID;
+                END;
+
+    OnInsertRecord=BEGIN
+                     IF Status=Status::Approved THEN
+                       CurrPage.EDITABLE:=FALSE;
+
+                     MembAppl.RESET;
+                     //MembAppl.SETRANGE(MembAppl.Created,FALSE);
+                     MembAppl.SETRANGE(MembAppl.Status,MembAppl.Status::Open);
+                     MembAppl.SETRANGE(MembAppl."Captured by",USERID);
+                     IF MembAppl.FIND('-') THEN BEGIN
+                     IF MembAppl.COUNT >0 THEN BEGIN
+                     //ERROR(Text0014);   //users say they dont want limitation on the same
+                     END;
+                     END;
+                   END;
+
+    OnAfterGetCurrRecord=BEGIN
+
+                           //UpdateControls();
+                           ClassBCategory:=FALSE;
+                           PrincipalMemberVisible:=FALSE;
+                           PrincipalVisible:=FALSE;
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1102755051;1 ;ActionGroup;
+                      CaptionML=ENU=Function }
+      { 4       ;2   ;ActionGroup;
+                      Name=Approvals;
+                      CaptionML=ENU=- }
+      { 5       ;2   ;Action    ;
+                      Name=Send Approval Request;
+                      CaptionML=ENU=Send Approval Request;
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 Text001@1102755000 : TextConst 'ENU=This request is already pending approval';
+                               BEGIN
+                                 GenSetUp.GET();
+
+                                 TESTFIELD("Copyright Title");
+                                 TESTFIELD("Copyright Work Abstract");
+                                 //TESTFIELD("Agent ID. No.");jackie
+                                 //TESTFIELD("Agent P.I.N");
+                                 //TESTFIELD("Author Email");
+                                 //TESTFIELD("Author ID. No.");
+                                 //TESTFIELD("Author P.I.N");
+                                 TESTFIELD("Copyright Work Category");
+                                 TESTFIELD("Copyright Work SubCategory");
+                                 IF "ID. No." <>'' THEN BEGIN
+                                 Cust.RESET;
+                                 Cust.SETRANGE(Cust."ID. No.","ID. No.");
+                                 Cust.SETRANGE(Cust."Customer Type",Cust."Customer Type"::Trade);
+                                 IF Cust.FIND('-') THEN BEGIN
+                                   IF Cust."No." <> "Applicant Account" THEN
+                                     ERROR(Text006);
+                                   END;
+                                  END;
+                                 //IF ("Copyright Work Category"=Text0021) AND ("Copyright Work SubCategory"=Text0022) THEN
+                                  // TESTFIELD(ISBN);
+                                   //Machira
+                                 IF Status<>Status::Open THEN BEGIN
+                                 ERROR(Text001);
+                                   END ELSE BEGIN
+                                     IF Status=Status::Pending THEN
+                                       TESTFIELD("Receipt No");
+                                 IF ApprovalsMgmt.CheckCopyRegApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendCopyRegForApproval(Rec);
+                                 END
+                               END;
+                                }
+      { 3       ;2   ;Action    ;
+                      Name=Approval Request Entries;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      Image=Approval;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 ApprovalEntries@1102755000 : Page 658;
+                               BEGIN
+                                 ApprovalEntries.Setfilters(56022, entries."Document Type"::"Imprest Memo", "No.");
+
+
+                                 //Setfilters(DATABASE::"Copyright Registration Table",16,"No.");
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+      { 1000000004;2 ;Action    ;
+                      Name=Approved Request Entries;
+                      RunObject=Page 658;
+                      RunPageLink=Document No.=FIELD(No.);
+                      Promoted=Yes;
+                      Visible=false;
+                      Image=approval;
+                      PromotedCategory=Category4 }
+      { 6       ;2   ;Action    ;
+                      Name=Cancel Approval Request;
+                      CaptionML=ENU=Cancel Approval Request;
+                      Promoted=Yes;
+                      Enabled=OpenApprovalEntriesExist;
+                      Image=Cancel;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+
+                                 TESTFIELD(Status,Status::Pending);//status must be open.
+                                 TESTFIELD("Captured by",USERID); //control so that only the initiator of the document can send for approval
+                                 ApprovalsMgmt.OnCancelCopyRegApprovalRequest(Rec);
+                               END;
+                                }
+      { 7       ;2   ;Separator ;
+                      CaptionML=ENU="       -" }
+      { 24      ;2   ;Action    ;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      RunObject=Page 540;
+                      RunPageLink=No.=FIELD(No.);
+                      Image=Dimensions }
+      { 1000000066;1 ;ActionGroup;
+                      CaptionML=ENU=Print;
+                      Image=Print }
+      { 14      ;2   ;Action    ;
+                      Name=Submit Works;
+                      CaptionML=ENU=Submit Works;
+                      Promoted=Yes;
+                      Image=Customer;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 categoriesNoSetup.RESET;
+                                 categoriesNoSetup.SETRANGE(categoriesNoSetup."copyright Category Code", "Copyright Work Category");
+                                 IF categoriesNoSetup.FINDSET THEN BEGIN
+                                  NoSeriesMgt.InitSeries(categoriesNoSetup."no series",categoriesNoSetup."no series",0D,worksNo,categoriesNoSetup."no series");
+
+
+                                 IF Invoiced=TRUE THEN
+                                 ERROR(Text005);
+                                 TESTFIELD("Receipt No");
+                                 IF Status<>Status::Approved THEN
+                                 ERROR(Text008);
+
+                                 IF CONFIRM(Text009,FALSE)=TRUE THEN BEGIN
+
+                                 GenSetUp.GET;
+                                 Scheme.GET;
+                                 //create a list of registered works
+                                 Service."No.":=worksNo;
+                                 Service."Copyright Registration No":=CopyrightRegistrationNumber;
+                                 Service.Address:=Address;
+                                 Service."Address 2":="Address 2";
+                                 Service."Agent City":="Agent City";
+                                 Service."Agent Contact":="Agent Contact";
+                                 Service."Agent Contact":="Agent Contact";
+                                 Service."Agent First Name":="Agent First Name";
+                                 Service."Agent ID. No.":="Agent ID. No.";
+                                 Service."Agent Middle Name":="Agent Middle Name";
+                                 Service."Agent P.I.N":="Agent P.I.N";
+                                 Service."Author Phone No.":="Author Phone No.";
+                                 Service."Author Address":="Author Postal Address";
+                                 Service."Assignment/License Date":="Assignment/License Date";
+                                 Service."Author Address 2":="Author Physical Address";
+                                 Service."Agent Phone No.":="Agent Phone No.";
+                                 Service."Agent Surname":="Agent Surname";
+                                 Service."Author Agent Surname":="Author Surname";
+                                 Service."Author City":="Author City";
+                                 Service."Author Contact":="Author Contact";
+                                 Service."Author First Name":="Author First Name";
+                                 Service."Author ID. No.":="Author ID. No.";
+                                 Service."Author Middle Name":="Author Middle Name";
+                                 Service."Author P.I.N":="Author P.I.N";;
+                                 Service."Author Phone No.":="Author Phone No.";
+                                 Service."Applicant Account":="Applicant Account";
+                                 Service.City:=City;
+                                 Service."Company Reg No":="Company Reg No";
+                                 Service.Contact:=Contact;
+                                 Service."Copyright Category Description":="Copyright Category Description";
+                                 Service."Customer No.":="Applicant Account";
+                                 Service."Customer Type":="Customer Type";
+                                 Service."Customer Category":="Customer Category";;
+                                 Service."Copyright SubCategory Desc":="Copyright SubCategory Desc";
+                                 Service."Copyright Title":="Copyright Title";
+                                 Service."Copyright Work Abstract":="Copyright Work Abstract";
+                                 Service."Copyright Work Category":="Copyright Work Category";
+                                 Service."Copyright Work SubCategory":="Copyright Work SubCategory";
+                                 Service."Date of Fixation/Reduction":="Date of Fixation/Reduction";
+                                 Service."ID. No.":="ID. No.";
+                                 Service.Language:=Language;
+                                 Service.Name:=Name;
+                                 Service."Name 2":="Name 2";
+                                 Service."P.I.N":="P.I.N";
+                                 Service."Payemnt Reference No":="Payemnt Reference No";
+                                 Service."Phone No.":="Phone No.";
+                                 Service."Post Code":="Post Code";
+                                 Service."Prod/Pub Email":="Prod/Pub Email";
+                                 Service."Prod/Pub ID No/Company Reg No":="Prod/Pub ID No/Company Reg No";
+                                 Service."Prod/Pub Name":="Prod/Pub Name";
+                                 Service."Prod/Pub P.I.N":="Prod/Pub P.I.N";
+                                 Service."Prod/Pub Phone No.":="Prod/Pub Phone No.";
+                                 Service."Production Category":="Production Category";
+                                 Service."Receipt Amount":="Receipt Amount";
+                                 Service."Receipt No":="Receipt No";
+                                 Service."Registration Date":="Registration Date";
+                                 Service.Title:=Title;
+                                 Service.Type:=Type;
+                                 Service."Copyright?":=TRUE;
+                                 Service.Description:="Copyright Title";
+                                 Service."Description 2":="Copyright Title";
+                                 //Service."Vendor No.":="Vendor No.";
+                                 //Service."Vendor Name":="Vendor Name";
+                                 Service.INSERT(TRUE);
+
+
+
+                                 Cust.RESET;
+                                 IF Cust.GET(BOSAACC) THEN BEGIN
+                                 Cust.VALIDATE(Cust.Name);
+                                 Cust.VALIDATE(Cust."Global Dimension 1 Code");
+                                 Cust.VALIDATE(Cust."Global Dimension 2 Code");
+                                 Cust.MODIFY;
+                                 END;
+
+
+                                 //End Updating Advice Buffer
+                                 {
+                                 GenSetUp.GET();
+                                 SMTPMailSet.GET;
+                                 Notification.CreateMessage('Dynamics NAV',SMTPMailSet."Email Sender Address","E-Mail",'Member Acceptance Notification',
+                                                 'Member application '+ "No." + ' has been approved'
+                                                + ' (Dynamics NAV ERP)',FALSE);
+                                 Notification.Send;
+                                 //Send SMS
+                                 }
+                                 //
+                                 {
+                                 Sms:='Your Account No. '+ "No." +' has been opened successfully. CIC PENSION LTD ';
+                                 SendSms1.SendSms('MEMBAPP',"Phone No.",Sms);
+                                 }
+                                 SendNotMail();
+                                 MESSAGE(Text007);
+                                 Status:=Status::Approved;
+
+                                 "Created By":=USERID;
+                                 Invoiced:=TRUE;
+                                 MODIFY;
+
+                                 END ELSE
+                                 ERROR(Text008);
+
+                                 END ELSE BEGIN
+                                 ERROR('Number series for this category has not been setup');
+                                 END;
+                               END;
+                                }
+      { 1000000051;2 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print CR1;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+                                 TESTFIELD("Copyright Title");
+                                 TESTFIELD("Copyright Work Abstract");
+                                 TESTFIELD("Agent ID. No.");
+                                 TESTFIELD("Agent P.I.N");
+                                 TESTFIELD("Author Email");
+                                 TESTFIELD("Author ID. No.");
+                                 TESTFIELD("Author P.I.N");
+                                 TESTFIELD("Copyright Work Category");
+                                 TESTFIELD("Copyright Work SubCategory");
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(56230,TRUE,TRUE,Rec)
+                               END;
+                                }
+      { 10      ;2   ;Action    ;
+                      Name=Other Participants;
+                      RunObject=Page 56028;
+                      RunPageLink=Copyright Reg No=FIELD(No.);
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      PromotedIsBig=Yes;
+                      Image=Relatives;
+                      PromotedCategory=Process }
+      { 15      ;2   ;Action    ;
+                      Name=Tracks;
+                      RunObject=Page 56082;
+                      RunPageLink=Copyright No=FIELD(No.);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Link;
+                      PromotedCategory=Process }
+      { 16      ;2   ;Action    ;
+                      Name=Invoice Application Fee;
+                      CaptionML=ENU=Invoice Application Fee;
+                      Promoted=Yes;
+                      Visible=TRUE;
+                      PromotedIsBig=Yes;
+                      Image=Invoice;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 TESTFIELD("Receipt No");
+                                 GenSetUp.GET();
+                                 IF "Receipt Amount"<>GenSetUp."Copyright Amount" THEN
+                                   ERROR(Text0021);
+
+                                 SalesInv.RESET;
+                                 SalesInv.SETRANGE("Bill-to Customer No.","Applicant Account");
+                                 SalesInv.SETRANGE("External Document No.","No.");
+                                 IF SalesInv.FIND('-') THEN BEGIN
+                                   ERROR('The Sales Order has already been created.');
+
+                                 END ELSE BEGIN
+
+                                 SalesInv.INIT;
+                                 SalesInv."Document Type":=SalesInv."Document Type"::Invoice;
+                                 SalesInv."No.":='';
+                                 SalesInv.VALIDATE(SalesInv."Sell-to Customer No.","Applicant Account");
+                                 SalesInv."Document Date":=TODAY;
+                                 SalesInv."Order Date":=TODAY;
+                                 SalesInv."Posting Date":=TODAY;
+                                 SalesInv."External Document No.":="No.";
+                                 SalesInv.Type:=SalesInv.Type::Normal;
+                                 //SalesInv.VALIDATE(SalesInv."Currency Code","Currency Code");
+                                 SalesInv."Prepayment %":=100;//enforce prepayment`
+                                 SalesInv.INSERT(TRUE);
+
+                                 SalesLine.INIT;
+                                 SalesLine."Document Type":=SalesLine."Document Type"::Invoice;
+                                 SalesLine."Document No.":=SalesInv."No.";
+                                 SalesLine.Type:=SalesLine.Type::Resource;
+                                 //get resource No & Worktype
+                                 {serviceFee.RESET;
+                                 serviceFee.SETRANGE("Line No","Application Service type");
+                                 IF serviceFee.FINDSET THEN BEGIN
+                                 ResourceNo:=serviceFee."Default Resource No";
+                                 workType:=serviceFee."Default Work Type";
+                                 END;
+                                 }
+                                 SalesLine.VALIDATE(SalesLine."No.",GenSetUp.Resource);
+                                 //SalesLine.VALIDATE(SalesLine."Work Type Code",workType);
+                                 SalesLine.VALIDATE(SalesLine.Quantity,1);
+                                 SalesLine.VALIDATE(SalesLine."Unit Price",GenSetUp."Copyright Amount");
+                                 SalesLine.INSERT(TRUE);
+
+                                 Invoiced:=TRUE;
+                                 MODIFY;
+                                 MESSAGE('Invoice %1 has been created Successfully',SalesInv."No.");
+                                 END;
+
+                                 //salesheader.Post(CODEUNIT::"Sales-Post (Yes/No)",NavigateAfterPost::"Posted Document");
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1102755000;1;Group  ;
+                CaptionML=ENU=General }
+
+    { 1000000000;2;Field  ;
+                SourceExpr="No.";
+                Editable=FALSE }
+
+    { 1000000050;2;Field  ;
+                SourceExpr="Applicant Account";
+                Editable=applicantAccountEditable }
+
+    { 1000000056;2;Field  ;
+                SourceExpr=Type;
+                Visible=false;
+                Editable=isEditable }
+
+    { 1000000037;2;Field  ;
+                SourceExpr="Customer Category";
+                Editable=isEditable }
+
+    { 1000000036;2;Field  ;
+                SourceExpr="Customer Type";
+                Editable=isEditable }
+
+    { 1000000061;2;Field  ;
+                SourceExpr="Registration Date";
+                Editable=isEditable }
+
+    { 1000000001;2;Field  ;
+                SourceExpr=Name;
+                Editable=isEditable }
+
+    { 1000000070;2;Field  ;
+                SourceExpr="P.I.N";
+                Editable=isEditable }
+
+    { 1000000065;2;Field  ;
+                SourceExpr="Company Reg No";
+                Editable=isEditable }
+
+    { 1000000063;2;Field  ;
+                SourceExpr="ID. No.";
+                Editable=isEditable }
+
+    { 1000000040;2;Field  ;
+                SourceExpr=Address;
+                Editable=isEditable }
+
+    { 1000000052;2;Field  ;
+                CaptionML=ENU=Address 2(County);
+                SourceExpr="Address 2";
+                Editable=isEditable;
+                ShowMandatory=true }
+
+    { 1000000053;2;Field  ;
+                SourceExpr=City;
+                Editable=isEditable }
+
+    { 1000000054;2;Field  ;
+                SourceExpr=Contact;
+                Editable=isEditable }
+
+    { 1000000055;2;Field  ;
+                SourceExpr="Phone No.";
+                Editable=isEditable }
+
+    { 1000000060;2;Field  ;
+                SourceExpr="Post Code";
+                Editable=isEditable }
+
+    { 1000000062;2;Field  ;
+                SourceExpr="E-Mail";
+                Editable=isEditable }
+
+    { 1000000071;2;Field  ;
+                SourceExpr=Title;
+                Editable=isEditable }
+
+    { 1000000064;2;Field  ;
+                SourceExpr="Customer Posting Group";
+                Visible=false;
+                Editable=isEditable }
+
+    { 1000000058;2;Field  ;
+                SourceExpr="Gen. Bus. Posting Group";
+                Visible=false;
+                Editable=isEditable }
+
+    { 1000000059;2;Field  ;
+                SourceExpr="Country/Region Code";
+                Editable=isEditable }
+
+    { 1000000057;2;Field  ;
+                SourceExpr="VAT Bus. Posting Group";
+                Visible=false;
+                Editable=isEditable }
+
+    { 1000000072;2;Field  ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 1000000073;2;Field  ;
+                SourceExpr="Captured by";
+                Visible=FALSE }
+
+    { 1000000076;2;Field  ;
+                SourceExpr="Created By";
+                Editable=FALSE }
+
+    { 1000000027;1;Group  ;
+                CaptionML=ENU=Agent Details;
+                GroupType=Group }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Agent First Name";
+                Editable=isEditable }
+
+    { 1000000018;2;Field  ;
+                SourceExpr="Agent Surname";
+                Editable=isEditable }
+
+    { 1000000028;2;Field  ;
+                SourceExpr="Agent Middle Name";
+                Editable=isEditable }
+
+    { 1000000029;2;Field  ;
+                SourceExpr="Agent Address";
+                Editable=isEditable }
+
+    { 1000000030;2;Field  ;
+                SourceExpr="Agent Address 2";
+                Editable=isEditable }
+
+    { 1000000031;2;Field  ;
+                SourceExpr="Agent City";
+                Editable=isEditable }
+
+    { 1000000032;2;Field  ;
+                SourceExpr="Agent Contact";
+                Editable=isEditable }
+
+    { 1000000033;2;Field  ;
+                SourceExpr="Agent Phone No.";
+                Editable=isEditable }
+
+    { 1000000034;2;Field  ;
+                SourceExpr="Agent ID. No.";
+                Editable=isEditable;
+                ShowMandatory=false }
+
+    { 1000000035;2;Field  ;
+                SourceExpr="Agent P.I.N";
+                Editable=isEditable;
+                ShowMandatory=false }
+
+    { 1000000012;1;Group  ;
+                CaptionML=ENU=Authorship Details;
+                GroupType=Group }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Author First Name";
+                Editable=isEditable;
+                ShowMandatory=true }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Author Surname";
+                Editable=isEditable;
+                ShowMandatory=true }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="Author Middle Name";
+                Editable=isEditable }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Author Stage Name";
+                Editable=isEditable }
+
+    { 1000000017;2;Field  ;
+                SourceExpr="Author Postal Address";
+                Editable=isEditable }
+
+    { 1000000019;2;Field  ;
+                CaptionML=ENU=Author Address 2;
+                SourceExpr="Author Physical Address";
+                Editable=isEditable }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Author Email";
+                Editable=isEditable;
+                ShowMandatory=true }
+
+    { 1000000020;2;Field  ;
+                SourceExpr="Author City";
+                Editable=isEditable }
+
+    { 1000000024;2;Field  ;
+                SourceExpr="Author Phone No.";
+                Editable=isEditable }
+
+    { 1000000025;2;Field  ;
+                SourceExpr="Author ID. No.";
+                Editable=isEditable;
+                ShowMandatory=true }
+
+    { 1000000026;2;Field  ;
+                SourceExpr="Author P.I.N";
+                Editable=isEditable;
+                ShowMandatory=false }
+
+    { 1000000005;1;Group  ;
+                CaptionML=ENU=Copyright Work Details;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Copyright Title";
+                Editable=isEditable }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Copyright Work Category";
+                Editable=isEditable }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Copyright Work SubCategory";
+                Editable=isEditable }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Copyright Category Description" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Copyright SubCategory Desc" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Date of Fixation/Reduction";
+                Editable=isEditable;
+                ShowMandatory=true }
+
+    { 1000000038;2;Field  ;
+                SourceExpr=Language;
+                Editable=isEditable }
+
+    { 1000000039;2;Field  ;
+                Name=Copyright Works Abstract;
+                SourceExpr=ObjText;
+                Editable=isEditable;
+                MultiLine=Yes;
+                OnValidate=BEGIN
+                             CALCFIELDS("Copyright Work Abstract");
+                             "Copyright Work Abstract".CREATEINSTREAM(ObjInstr);
+                             Obj.READ(ObjInstr);
+
+                             IF ObjText<>FORMAT(Obj) THEN
+                             BEGIN
+                              CLEAR("Copyright Work Abstract");
+                              CLEAR(Obj);
+                              Obj.ADDTEXT(ObjText);
+                              "Copyright Work Abstract".CREATEOUTSTREAM(ObjOutStr);
+                              Obj.WRITE(ObjOutStr);
+                              //MODIFY;
+                             END;
+                           END;
+
+                ShowMandatory=True }
+
+    { 1000000041;1;Group  ;
+                CaptionML=ENU=Production Details;
+                GroupType=Group }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Prod/Pub Name";
+                Editable=isEditable;
+                ShowMandatory=true }
+
+    { 1000000042;2;Field  ;
+                SourceExpr="Prod/Pub ID No/Company Reg No";
+                Editable=isEditable;
+                ShowMandatory=true }
+
+    { 1000000043;2;Field  ;
+                SourceExpr="Prod/Pub P.I.N";
+                Editable=isEditable;
+                ShowMandatory=false }
+
+    { 1000000044;2;Field  ;
+                SourceExpr="Assignment/License Date";
+                Editable=isEditable }
+
+    { 1000000045;2;Field  ;
+                SourceExpr="1st Country of Production";
+                Editable=isEditable;
+                ShowMandatory=true }
+
+    { 1000000046;2;Field  ;
+                SourceExpr=ISBN;
+                Editable=isEditable }
+
+    { 1000000047;2;Field  ;
+                SourceExpr="Production Category";
+                Editable=isEditable;
+                ShowMandatory=true }
+
+    { 1000000048;2;Field  ;
+                SourceExpr="Prod/Pub Phone No.";
+                Editable=isEditable }
+
+    { 1000000049;2;Field  ;
+                SourceExpr="Prod/Pub Email";
+                Editable=isEditable }
+
+    { 1   ;1   ;Group     ;
+                CaptionML=ENU=Payments;
+                GroupType=Group }
+
+    { 9   ;2   ;Field     ;
+                Name=Payement Reference No;
+                SourceExpr="Payemnt Reference No";
+                Editable=isEditable }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Receipt No";
+                Editable=receiptEditable }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Receipt Amount" }
+
+    { 1000000009;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000021;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000022;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+  }
+  CODE
+  {
+    VAR
+      Cust@1102755001 : Record 18;
+      ApprovalsMgmt@1003 : Codeunit 1535;
+      Accounts@1102755002 : Record 23;
+      AcctNo@1102755003 : Code[20];
+      Sms@1015 : Text;
+      Acc@1102755010 : Record 23;
+      UsersID@1102755009 : Record 2000000120;
+      BOSAACC@1102755007 : Code[20];
+      MembAppl@1000000058 : Record 56022;
+      InsBbfVisible@1000000048 : Boolean;
+      i@1000000056 : Integer;
+      PrincipalMemberVisible@1000000050 : Boolean;
+      PrincipalVisible@1000000051 : Boolean;
+      ClassBCategory@1000000049 : Boolean;
+      PictureExists@1102755014 : Boolean;
+      text001@1102755016 : TextConst 'ENU=Status must be open';
+      UserMgt@1012 : Codeunit 5700;
+      NotificationMAIL@1011 : Codeunit 400;
+      NotificationE@1010 : Codeunit 397;
+      MailBody@1009 : Text[250];
+      ccEmail@1008 : Text[1000];
+      toEmail@1007 : Text[1000];
+      GenSetUp@1006 : Record 56019;
+      ClearingAcctNo@1005 : Code[20];
+      AdvrAcctNo@1004 : Code[20];
+      DocumentType@1102755017 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,JV,Member Closure,Account Opening,Batches,Payment Voucher,Petty Cash,Requisition,Loan,Imprest,ImprestSurrender,Interbank,Copyright registration';
+      DivAcctNo@1000 : Code[20];
+      NameEditable@1102755015 : Boolean;
+      AddressEditable@1102755018 : Boolean;
+      GlobalDim1Editable@1102755019 : Boolean;
+      GlobalDim2Editable@1102755020 : Boolean;
+      CustPostingGroupEdit@1102755021 : Boolean;
+      PhoneEditable@1102755022 : Boolean;
+      MaritalstatusEditable@1102755023 : Boolean;
+      IDNoEditable@1102755024 : Boolean;
+      RegistrationDateEdit@1102755025 : Boolean;
+      OfficeBranchEditable@1102755026 : Boolean;
+      DeptEditable@1102755027 : Boolean;
+      SectionEditable@1102755028 : Boolean;
+      OccupationEditable@1102755029 : Boolean;
+      DesignationEdiatble@1102755030 : Boolean;
+      EmployerCodeEditable@1102755031 : Boolean;
+      DOBEditable@1102755032 : Boolean;
+      EmailEdiatble@1102755033 : Boolean;
+      StaffNoEditable@1102755034 : Boolean;
+      GenderEditable@1102755035 : Boolean;
+      MonthlyContributionEdit@1102755036 : Boolean;
+      PostCodeEditable@1102755037 : Boolean;
+      CityEditable@1102755038 : Boolean;
+      WitnessEditable@1102755039 : Boolean;
+      StatusEditable@1102755040 : Boolean;
+      BankCodeEditable@1000000002 : Boolean;
+      BranchCodeEditable@1000000001 : Boolean;
+      BankAccountNoEditable@1000000000 : Boolean;
+      VillageResidence@1102755041 : Boolean;
+      SignatureExists@1102755042 : Boolean;
+      ForceNo@1000000003 : Boolean;
+      ContPhone@1000000004 : Boolean;
+      ContRelation@1000000005 : Boolean;
+      ContOcuppation@1000000006 : Boolean;
+      Recruitedby@1000000007 : Boolean;
+      PassEditable@1000000008 : Boolean;
+      EmployerEditable@1000000009 : Boolean;
+      CountryEditable@1000000010 : Boolean;
+      SalesEditable@1000000011 : Boolean;
+      text002@1102755043 : TextConst 'ENU=Kindly specify the next of kin';
+      AccountCategory@1102755045 : Boolean;
+      text003@1102755046 : TextConst 'ENU=You must specify Signatories for this type of membership';
+      Text004@1000000014 : TextConst 'ENU=You MUST specify the next of kin Benevolent';
+      CustMember@1000000016 : Record 18;
+      "BenvNo."@1000000017 : Code[10];
+      BankAEditable@1000000018 : Boolean;
+      MemEditable@1000000019 : Boolean;
+      BenvEditable@1000000020 : Boolean;
+      BankNEditable@1000000021 : Boolean;
+      InserFEditable@1000000022 : Boolean;
+      FosAEditable@1000000023 : Boolean;
+      Text005@1000000025 : TextConst 'ENU=This Application has been created';
+      Text006@1000000026 : TextConst 'ENU="Customer account does not match applicant "';
+      Text007@1000000027 : TextConst 'ENU=This Account Has Been created Successfully';
+      Text008@1000000028 : TextConst 'ENU=Application Not approved.Kindly send for Approval';
+      Text009@1000000029 : TextConst 'ENU=Are you sure you want to Create Account Application?';
+      Text0010@1000000030 : TextConst 'ENU=All Members are created  must have a FOSA Account.Please Check General Setup.';
+      Text0011@1000000033 : TextConst 'ENU=Does this member have a Benevolent Fund Application?';
+      Text0012@1000000035 : TextConst 'ENU=Traansaction Type Must a value in Application -%1, It cannot be empty';
+      InsertBenV@1000000038 : Boolean;
+      IdentityEditable@1000000039 : Boolean;
+      RecriutedEditable@1000000040 : Boolean;
+      ActivicodeEditable@1000000041 : Boolean;
+      applicantAccountEditable@1000000042 : Boolean;
+      CustPostEditable@1000000043 : Boolean;
+      InsertBenvVisisble@1000000045 : Boolean;
+      Text0013@1000000047 : TextConst 'ENU=Member contributions must have values';
+      iEntryNo@1000000053 : Integer;
+      Vendor@1000000054 : Record 23;
+      Text0014@1000000059 : TextConst 'ENU=There are still some pending Applications. Please utilise them first';
+      Text0015@1000000060 : TextConst 'ENU=This information is not needed for this Membership application category- %1';
+      Text0016@1000000061 : TextConst 'ENU=This category is eligible for BBF enrollment';
+      UserSetup@1000000062 : Record 91;
+      SMTPMailSet@1000000063 : Record 409;
+      Text0017@1000000066 : TextConst 'ENU=Insurance Contributions Must have a value in application No. -%1.It cannot be null.';
+      Text0018@1000000067 : TextConst 'ENU=Deposit Contributions Must have a value.It cannot be null';
+      Text0019@1000000069 : TextConst 'ENU=Either Benevolent Fund or Entrance fee must have a value in application No. -%1';
+      Text0020@1000000070 : TextConst 'ENU=Deposit Contributions Must have a value in application No. -%1.It cannot be null.';
+      SposnorCode@1002 : Record 18;
+      Scheme@1013 : Record 79;
+      Service@1001 : Record 5940;
+      Obj@1018 : BigText;
+      ObjInstr@1017 : InStream;
+      ObjOutStr@1016 : OutStream;
+      ObjText@1014 : Text;
+      OpenApprovalEntriesExist@1019 : Boolean;
+      ServiceItem@1020 : Record 5940;
+      LITERARY@1021 : Text;
+      BOOKS@1022 : Text;
+      Text0021@1023 : TextConst 'ENU=LITERARY';
+      Text0022@1024 : TextConst 'ENU=BOOKS';
+      SalesInv@1025 : Record 36;
+      SalesLine@1026 : Record 37;
+      salesheader@1029 : Page 43;
+      isEditable@1027 : Boolean;
+      entries@1028 : Record 454;
+      receiptEditable@1030 : Boolean;
+      categoriesNoSetup@1032 : Record 56052;
+      NoSeriesMgt@1031 : Codeunit 396;
+      worksNo@1033 : Code[20];
+
+    PROCEDURE UpdateControls@1102755003();
+    BEGIN
+      IF Status=Status::Approved THEN BEGIN
+        NameEditable:=FALSE;
+           AddressEditable:=FALSE;
+           GlobalDim1Editable:=FALSE;
+           GlobalDim2Editable:=FALSE;
+           CustPostingGroupEdit:=FALSE;
+           PhoneEditable:=FALSE;
+           MaritalstatusEditable:=FALSE;
+           IDNoEditable:=FALSE;
+           PhoneEditable:=FALSE;
+           RegistrationDateEdit:=FALSE;
+           OfficeBranchEditable:=FALSE;
+           DeptEditable:=FALSE;
+           SectionEditable:=FALSE;
+           OccupationEditable:=FALSE;
+           DesignationEdiatble:=FALSE;
+           EmployerCodeEditable:=FALSE;
+           DOBEditable:=FALSE;
+           EmailEdiatble:=FALSE;
+           StaffNoEditable:=FALSE;
+           GenderEditable:=FALSE;
+           MonthlyContributionEdit:=FALSE;
+           PostCodeEditable:=FALSE;
+           CityEditable:=FALSE;
+           WitnessEditable:=FALSE;
+           BankCodeEditable:=FALSE;
+           BranchCodeEditable:=FALSE;
+           BankAccountNoEditable:=FALSE;
+           VillageResidence:=FALSE;
+           ForceNo:=FALSE;
+           ContPhone:=FALSE;
+           ContRelation:=FALSE;
+           ContOcuppation:=FALSE;
+           Recruitedby:=FALSE;
+           PassEditable:=FALSE;
+           EmployerEditable:=FALSE;
+           CountryEditable:=FALSE;
+           SalesEditable:=FALSE;
+           AccountCategory:=FALSE;
+           BankAEditable:=FALSE;
+           MemEditable:=FALSE;
+           BenvEditable:=FALSE;
+           BankNEditable:=FALSE;
+           InsertBenV:=FALSE;
+           IdentityEditable:=FALSE;
+           RecriutedEditable:=FALSE;
+           ActivicodeEditable:=FALSE;
+           applicantAccountEditable:=FALSE;
+           CustPostEditable:=FALSE;
+           PrincipalMemberVisible:=FALSE;
+           PrincipalVisible:=FALSE;
+           ClassBCategory:=FALSE;
+           isEditable:= FALSE;
+
+
+           END;
+           IF Status=Status::Pending  THEN
+             receiptEditable:=TRUE;
+           IF Status=Status::Open THEN BEGIN
+           NameEditable:=TRUE;
+           //PrincipalMemberVisible:=TRUE;
+           //PrincipalVisible:=TRUE;
+           //ClassBCategory:=TRUE;
+           AddressEditable:=TRUE;
+           GlobalDim1Editable:=FALSE;
+           GlobalDim2Editable:=TRUE;
+           CustPostingGroupEdit:=FALSE;
+           PhoneEditable:=TRUE;
+           MaritalstatusEditable:=TRUE;
+           IDNoEditable:=TRUE;
+           PhoneEditable:=TRUE;
+           RegistrationDateEdit:=TRUE;
+           OfficeBranchEditable:=TRUE;
+           DeptEditable:=TRUE;
+           SectionEditable:=TRUE;
+           OccupationEditable:=TRUE;
+           DesignationEdiatble:=TRUE;
+           EmployerCodeEditable:=TRUE;
+           DOBEditable:=TRUE;
+           EmailEdiatble:=TRUE;
+           StaffNoEditable:=TRUE;
+           GenderEditable:=TRUE;
+           MonthlyContributionEdit:=TRUE;
+           PostCodeEditable:=TRUE;
+           CityEditable:=FALSE;
+           WitnessEditable:=TRUE;
+           BankCodeEditable:=TRUE;
+           BranchCodeEditable:=TRUE;
+           BankAccountNoEditable:=TRUE;
+           VillageResidence:=TRUE;
+           ForceNo:=TRUE;
+           ContPhone:=TRUE;
+           ContRelation:=TRUE;
+           ContOcuppation:=TRUE;
+           Recruitedby:=TRUE;
+           PassEditable:=TRUE;
+           EmployerEditable:=TRUE;
+           CountryEditable:=TRUE;
+           SalesEditable:=TRUE;
+           AccountCategory:=TRUE;
+           BankAEditable:=TRUE;
+           MemEditable:=TRUE;
+           BenvEditable:=TRUE;
+           BankNEditable:=TRUE;
+           InsertBenV:=TRUE;
+           IdentityEditable:=TRUE;
+           RecriutedEditable:=TRUE;
+           ActivicodeEditable:=TRUE;
+           applicantAccountEditable:=TRUE;
+           CustPostEditable:=TRUE;
+           isEditable:= TRUE;
+           END
+    END;
+
+    PROCEDURE SendSMS@1000000001();
+    BEGIN
+      {
+      SMSMessages.RESET;
+      IF SMSMessages.FIND('+') THEN BEGIN
+      iEntryNo:=SMSMessages."Entry No";
+      iEntryNo:=iEntryNo+1;
+      END ELSE BEGIN
+      iEntryNo:=1;
+      END;
+
+      SMSMessages.INIT;
+      SMSMessages."Entry No":=iEntryNo;
+      SMSMessages."Account No":="No.";
+      SMSMessages."Date Entered":=TODAY;
+      SMSMessages."Time Entered":=TIME;
+      SMSMessages.Source:='Member Application';
+      SMSMessages."Entered By":=USERID;
+      SMSMessages."System Created Entry":=TRUE;
+      SMSMessages."Document No":="No.";
+      SMSMessages."Sent To Server":=SMSMessages."Sent To Server"::No;
+      SMSMessages."SMS Message":='Your Account No. '+ "No." +' of type ' + "FOSA Account Type" + ' has been opened successfully. MWALIMU SACCCO';
+      IF Vendor."Phone No."<> '' THEN BEGIN
+      SMSMessages."Telephone No":=Vendor."Phone No.";
+      END ELSE BEGIN
+      SMSMessages."Telephone No":=Vendor."MPESA Mobile No";
+      END;
+      SMSMessages.INSERT;
+      }
+    END;
+
+    PROCEDURE CheckMemberCat@1000000004();
+    BEGIN
+
+      //IF "Member Category"="Member Category"::"Class A" THEN
+      //ERROR(Text0015,"Member Category");
+    END;
+
+    PROCEDURE SendNotMail@1000000000();
+    VAR
+      Notification@1000 : Codeunit 400;
+      FileDirectory@1002 : Text[100];
+      FileName@1001 : Text[100];
+    BEGIN
+    END;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

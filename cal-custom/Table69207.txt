@@ -1,0 +1,239 @@
+OBJECT Table 69207 HR Leave Planner Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/20/17;
+    Time=[ 2:39:43 PM];
+    Modified=Yes;
+    Version List=Human Resource V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               {
+               //POPULATE FIELDS
+               "Application Date":=TODAY;
+                IF HREmp.GET("Employee No") THEN
+                Names:=HREmp.FullName;
+               }
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Application Code    ;Code20         }
+    { 3   ;   ;Leave Type          ;Code50        ;TableRelation="HR Leave Types".Code;
+                                                   OnValidate=BEGIN
+
+                                                                //RESET;
+                                                                //SETRANGE("Employee No",LeaveHeader."Employee No");
+                                                                IF LeaveHeader.FIND('-') THEN
+                                                                "Employee No":= LeaveHeader."Employee No";
+                                                                 {
+                                                                HRLeaveTypes.GET("Leave Type");
+                                                                HREmp.GET("Employee No");
+                                                                IF HREmp.Gender=HRLeaveTypes.Gender THEN
+                                                                EXIT
+                                                                ELSE
+                                                                ERROR('This leave type is restricted to the '+ FORMAT(HRLeaveTypes.Gender) +' gender')
+                                                                }
+                                                              END;
+                                                               }
+    { 4   ;   ;Days Applied        ;Decimal       ;OnValidate=BEGIN
+
+
+                                                                TESTFIELD("Leave Type");
+                                                                //CALCULATE THE END DATE AND RETURN DATE
+                                                                BEGIN
+                                                                IF ("Days Applied" <> 0) AND ("Start Date" <> 0D) THEN
+                                                                "Return Date" := DetermineLeaveReturnDate("Start Date","Days Applied");
+                                                                "End Date" := DeterminethisLeaveEndDate("Return Date");
+                                                                MODIFY;
+                                                                END;
+                                                              END;
+
+                                                   DecimalPlaces=2:2 }
+    { 5   ;   ;Start Date          ;Date          ;OnValidate=BEGIN
+
+                                                                IF "Start Date"=0D THEN BEGIN
+                                                                "Return Date":=0D;
+                                                                EXIT;
+                                                                END ELSE BEGIN
+                                                                      IF DetermineIfIsNonWorking("Start Date")= TRUE THEN BEGIN;
+                                                                      ERROR('Start date must be a working day');
+                                                                      END;
+                                                                      VALIDATE("Days Applied");
+                                                                END;
+                                                              END;
+                                                               }
+    { 6   ;   ;Return Date         ;Date          ;CaptionML=ENU=Return Date;
+                                                   Editable=No }
+    { 7   ;   ;Application Date    ;Date           }
+    { 15  ;   ;Applicant Comments  ;Text250        }
+    { 17  ;   ;No series           ;Code30         }
+    { 28  ;   ;Selected            ;Boolean        }
+    { 31  ;   ;Current Balance     ;Decimal       ;FieldClass=Normal }
+    { 3900;   ;End Date            ;Date          ;Editable=No }
+    { 3901;   ;Total Taken         ;Decimal       ;DecimalPlaces=2:2 }
+    { 3902;   ;Line No.            ;Integer       ;AutoIncrement=Yes }
+    { 3921;   ;E-mail Address      ;Date          ;Editable=No }
+    { 3924;   ;Entry No            ;Integer        }
+    { 3929;   ;Start Date Filter   ;Date          ;FieldClass=FlowFilter }
+    { 3936;   ;Cell Phone Number   ;Text50         }
+    { 3937;   ;Request Leave Allowance;Boolean     }
+    { 3939;   ;Picture             ;BLOB           }
+    { 3940;   ;Names               ;Text100        }
+    { 3942;   ;Leave Allowance Entittlement;Boolean }
+    { 3943;   ;Leave Allowance Amount;Decimal      }
+    { 3945;   ;Details of Examination;Text200      }
+    { 3947;   ;Date of Exam        ;Date           }
+    { 3949;   ;Reliever            ;Code50        ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+                                                                                    //DISPLAY RELEIVERS NAME
+                                                                                    IF HREmp.GET(Reliever) THEN
+                                                                                    "Reliever Name":=HREmp.FullName;
+                                                              END;
+                                                               }
+    { 3950;   ;Reliever Name       ;Text100        }
+    { 3952;   ;Description         ;Text30         }
+    { 3956;   ;Number of Previous Attempts;Text200 }
+    { 3961;   ;Employee No         ;Code20         }
+    { 3969;   ;Responsibility Center;Code10       ;TableRelation=Table39006016.Field1 }
+    { 3970;   ;Approved days       ;Integer       ;OnValidate=BEGIN
+                                                                 IF "Approved days">"Days Applied" THEN
+                                                                 ERROR(TEXT001);
+                                                              END;
+                                                               }
+    { 3971;   ;Annual Leave Account;Decimal        }
+    { 3972;   ;Compassionate Leave Acc.;Decimal    }
+    { 3973;   ;Maternity Leave Acc.;Decimal        }
+    { 3974;   ;Paternity Leave Acc.;Decimal        }
+    { 3975;   ;Sick Leave Acc.     ;Decimal        }
+    { 3976;   ;Study Leave Acc     ;Decimal        }
+    { 3977;   ;OffDays             ;Decimal        }
+  }
+  KEYS
+  {
+    {    ;Line No.,Application Code               ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      HRSetup@1102755001 : Record 5218;
+      NoSeriesMgt@1102755000 : Codeunit 396;
+      UserSetup@1102755002 : Record 91;
+      HREmp@1102755008 : Record 5200;
+      varDaysApplied@1102755003 : Integer;
+      HRLeaveTypes@1102755004 : Record 69206;
+      BaseCalendarChange@1102755006 : Record 7600;
+      ReturnDateLoop@1102755005 : Boolean;
+      mSubject@1102755007 : Text[250];
+      ApplicantsEmail@1102755009 : Text[30];
+      SMTP@1102755010 : Codeunit 400;
+      LeaveGjline@1102755011 : Record 69212;
+      "LineNo."@1102755012 : Integer;
+      ApprovalComments@1102755013 : Record 455;
+      URL@1102755014 : Text[500];
+      sDate@1102755015 : Record 2000000007;
+      Customized@1102755016 : Record 7600;
+      HREmailParameters@1102755017 : Record 69213;
+      HRLeavePeriods@1102755018 : Record 69210;
+      HRJournalBatch@1102755019 : Record 69209;
+      LeaveHeader@1000000000 : Record 69217;
+      TEXT001@1000000001 : TextConst 'ENU=Days Approved cannot be more than applied days';
+      Names@1000000002 : Text[100];
+
+    PROCEDURE DetermineLeaveReturnDate@1102760002(VAR fBeginDate@1102760000 : Date;VAR fDays@1102760001 : Decimal) fReturnDate : Date;
+    BEGIN
+      varDaysApplied := fDays;
+      fReturnDate := fBeginDate;
+      REPEAT
+        IF DetermineIfIncludesNonWorking("Leave Type") =FALSE THEN BEGIN
+          fReturnDate := CALCDATE('1D', fReturnDate);
+          IF DetermineIfIsNonWorking(fReturnDate) THEN
+            varDaysApplied := varDaysApplied + 1
+          ELSE
+            varDaysApplied := varDaysApplied;
+          varDaysApplied := varDaysApplied - 1
+        END
+        ELSE BEGIN
+          fReturnDate := CALCDATE('1D', fReturnDate);
+          varDaysApplied := varDaysApplied - 1;
+        END;
+      UNTIL varDaysApplied = 0;
+      EXIT(fReturnDate);
+    END;
+
+    PROCEDURE DetermineIfIncludesNonWorking@1102760001(VAR fLeaveCode@1102760000 : Code[10]) : Boolean;
+    BEGIN
+      IF HRLeaveTypes.GET(fLeaveCode) THEN BEGIN
+      IF HRLeaveTypes."Inclusive of Non Working Days" = TRUE THEN
+      EXIT(TRUE);
+      END;
+    END;
+
+    PROCEDURE DetermineIfIsNonWorking@1102760000(VAR bcDate@1102760000 : Date) Isnonworking : Boolean;
+    BEGIN
+      {
+      HRSetup.FIND('-');
+      HRSetup.TESTFIELD(HRSetup."Base Calendar");
+      BaseCalendarChange.SETFILTER(BaseCalendarChange."Base Calendar Code",HRSetup."Base Calendar");
+
+      BaseCalendarChange.SETRANGE(BaseCalendarChange.Date,bcDate);
+      IF BaseCalendarChange.FIND('-') THEN BEGIN
+      IF BaseCalendarChange.Nonworking = TRUE THEN
+      //ERROR('Start date can only be a Working Day Date');
+      EXIT(TRUE);
+      END;
+       }
+    END;
+
+    PROCEDURE DeterminethisLeaveEndDate@1102760025(VAR fDate@1102760000 : Date) fEndDate : Date;
+    BEGIN
+      ReturnDateLoop := TRUE;
+      fEndDate := fDate;
+      IF fEndDate <> 0D THEN BEGIN
+        fEndDate := CALCDATE('-1D', fEndDate);
+        WHILE (ReturnDateLoop) DO BEGIN
+        IF DetermineIfIsNonWorking(fEndDate) THEN
+          fEndDate := CALCDATE('-1D', fEndDate)
+         ELSE
+          ReturnDateLoop := FALSE;
+        END
+        END;
+      EXIT(fEndDate);
+    END;
+
+    PROCEDURE NotifyApplicant@1102755001();
+    BEGIN
+      {
+      HREmp.GET("Employee No");
+      HREmp.TESTFIELD(HREmp."Company E-Mail");
+
+      //GET E-MAIL PARAMETERS FOR GENERAL E-MAILS
+      HREmailParameters.RESET;
+      HREmailParameters.SETRANGE(HREmailParameters."Employee Code",HREmailParameters."Employee Code"::"2");
+      IF HREmailParameters.FIND('-') THEN
+      BEGIN
+
+
+           HREmp.TESTFIELD(HREmp."Company E-Mail");
+           SMTP.CreateMessage(HREmailParameters."Transaction Code",HREmailParameters."Transaction Name",HREmp."Company E-Mail",
+           HREmailParameters.Balance,'Dear'+' '+ HREmp."First Name" +' '+
+           HREmailParameters."Period Month"+' '+"Application Code"+' '+ HREmailParameters."Period Year",TRUE);
+           SMTP.Send();
+
+
+      MESSAGE('Leave applicant has been notified successfully');
+      END;
+                                                   }
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

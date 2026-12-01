@@ -1,0 +1,166 @@
+OBJECT Page 69134 Overtime Claims Approved
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/05/17;
+    Time=[ 9:18:32 AM];
+    Modified=Yes;
+    Version List=Overtime;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table69126;
+    SourceTableView=WHERE(Status=CONST(Approved));
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 1000000005;  ;ActionContainer;
+                      ActionContainerType=NewDocumentItems }
+      { 1000000007;1 ;Action    ;
+                      Name=Convert To leave;
+                      OnAction=BEGIN
+                                 IF "Convert to Leave" = TRUE THEN
+                                 "Convert Overtime"();
+                               END;
+                                }
+      { 1000000008;1 ;Action    ;
+                      Name=Convert to Pay }
+      { 1000000010;1 ;Action    ;
+                      Name=Send Approval Request;
+                      CaptionML=ENU=Send A&pproval Request;
+                      Promoted=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 ApprovalMgt@1102756001 : Codeunit 1535;
+                                 Text001@1102755001 : TextConst 'ENU=This transaction is already pending approval';
+                               BEGIN
+
+
+
+                                 {
+                                 IF "Paying Type"="Paying Type"::" " THEN
+                                 ERROR('Kindly spceify the paying type')
+
+                                 ELSE IF ("Paying Vendor Account"<>'') AND ("Paying Bank Account"<>'') THEN
+                                 ERROR('You cannot have both paying bank and paying vendor, choose one')
+
+                                 ELSE IF ("Paying Type"="Paying Type"::Vendor) AND ("Paying Vendor Account"='') THEN
+                                 ERROR('Kindly spceify the paying vendor account')
+
+                                 ELSE IF ("Paying Type"="Paying Type"::Bank) AND ("Paying Bank Account"='') THEN
+                                 ERROR('Kindly spceify the paying bank account');
+
+
+                                 IF NOT LinesExists THEN
+                                    ERROR('There are no Lines created for this Document');
+                                 //Ensure No Items That should be committed that are not
+                                 IF LinesCommitmentStatus THEN
+                                   ERROR('There are some lines that have not been committed');
+
+                                 PayLine.RESET;
+                                 PayLine.SETRANGE(PayLine.No,"No.");
+                                 PayLine.SETRANGE(PayLine.Type,'MEMBER');
+                                 IF PayLine.FIND('-') THEN BEGIN
+                                 IF PayLine."Transaction Type"=PayLine."Transaction Type"::" " THEN
+                                 ERROR('Transaction Type cannot be blank in payment lines');
+                                 END;
+
+                                 TESTFIELD(Payee);
+                                 //Release the PV for Approval
+
+
+                                 BankAcc.RESET;
+                                 BankAcc.SETRANGE(BankAcc."No.","Paying Bank Account");
+                                 BankAcc.SETRANGE(BankAcc."Bank Type",BankAcc."Bank Type"::Cash);
+                                 IF BankAcc.FIND('-') THEN BEGIN
+                                 BankAcc.CALCFIELDS(BankAcc.Balance);
+
+                                 IF  BankAcc.Balance<0 THEN
+                                 ERROR('Kindly ensure that the petty cash float is enough') ;
+                                 END;
+                                 }
+                                 //ApprovalMgt.SendOvertimeApprovalReq(Rec) ;
+                               END;
+                                }
+      { 1000000009;1 ;Action    ;
+                      Name=Cancel Approval REquest;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      Promoted=Yes;
+                      Image=Cancel;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 ApprovalMgt@1102756001 : Codeunit 1535;
+                               BEGIN
+                                 //IF ApprovalMgt.CancelOvertimeAppRequest(Rec,TRUE,TRUE) THEN;
+                               END;
+                                }
+      { 1000000018;1 ;Action    ;
+                      Name=Fill Overtime Details`;
+                      RunObject=Page 52018537 }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Application Code" }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="EMp No." }
+
+    { 1000000015;2;Field  ;
+                SourceExpr=Name }
+
+    { 1000000013;2;Field  ;
+                SourceExpr=Status }
+
+    { 1000000014;2;Field  ;
+                SourceExpr="Convert to pay" }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Convert to Leave" }
+
+    { 1000000019;2;Field  ;
+                SourceExpr="Weekend Hours" }
+
+    { 1000000020;2;Field  ;
+                SourceExpr="Application Date" }
+
+    { 1000000022;2;Field  ;
+                SourceExpr="Dim Code 1" }
+
+    { 1000000023;2;Field  ;
+                SourceExpr="Dim Code 2" }
+
+    { 1000000021;2;Field  ;
+                SourceExpr="Responsibility Center" }
+
+    { 1000000017;1;Group  ;
+                CaptionML=ENU=Overtime Details;
+                GroupType=Group }
+
+    { 1000000004;2;Part   ;
+                SubPageLink=EmpNo.=FIELD(EMp No.),
+                            Application Code=FIELD(Application Code);
+                PagePartID=Page69131;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      HRSETUP@1000000000 : Record 5218;
+      DocumentType@1000000001 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,JV,Member Closure,Account Opening,Batches,Payment Voucher,Petty Cash,Requisition,Loan,Imprest,ImprestSurrender,Interbank,Overtime';
+
+    BEGIN
+    END.
+  }
+}
+

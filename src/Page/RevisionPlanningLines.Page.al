@@ -1,0 +1,78 @@
+page 65119 "Revision Planning Lines"
+{
+    Caption = 'Budget Planning Lines';
+    SourceTable = "Project Budget Planning Line";
+    DataCaptionExpression = Caption;
+    PageType = ListPart;
+    PromotedActionCategories = 'New,Process,Report,Outlook';
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Control1)
+            {
+                field("Project Budget ID"; "Project Budget ID")
+                {
+                    Editable = false;
+                }
+                field("Line Type"; "Line Type")
+                {
+                    ToolTip = 'Specifies the type of planning line.';
+                    ApplicationArea = Jobs;
+                    Editable = false;
+                }
+                field("Job No."; "Job No.")
+                {
+                    Editable = false;
+                }
+                field("Job Task No."; "Job Task No.")
+                {
+                    Caption = 'Source Job Task No.';
+                    ToolTip = 'Specifies the number of the related job task.';
+                    ApplicationArea = All;
+                }
+                field(Quantity; Quantity)
+                {
+                    Caption = 'Source Quantity';
+                    ToolTip = 'Specifies the number of units of the resource, item, or general ledger account that should be specified on the planning line. If you later change the No., the quantity you have entered remains on the line.';
+                    ApplicationArea = Jobs;
+                }
+                field("Destination job Task No."; "Destination job Task No.")
+                {
+                    Caption = 'Destination job Task No.';
+                }
+                field("Destination Quantity"; "Destination Quantity")
+                {
+                    Caption = 'Destination Quantity';
+                }
+                field("Budget Type"; "Budget Type")
+                {
+                }
+                field("Job Budget Templates"; "Job Budget Templates")
+                {
+                }
+                field("Total Cost (LCY)"; "Total Cost (LCY)")
+                {
+                    ToolTip = 'Specifies the total cost for the planning line. The amount is in the local currency.';
+                    ApplicationArea = Jobs;
+                    Editable = false;
+                }
+            }
+        }
+    }
+
+    trigger OnInit()
+    var
+        SMTPMailSetup: Record "Email Account" temporary;
+        smtpmailsetupScenario: Codeunit "Email Scenario";
+        MailManagement: Codeunit "Mail Management";
+    begin
+    end;
+
+    trigger OnOpenPage()
+    var
+        Job: Record Job;
+    begin
+    end;
+}

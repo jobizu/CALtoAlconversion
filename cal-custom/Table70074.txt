@@ -1,0 +1,181 @@
+OBJECT Table 70074 Vendor Past Experience
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/27/20;
+    Time=[ 1:31:13 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V2;
+  }
+  PROPERTIES
+  {
+    OnDelete=VAR
+               Task@1000 : Record 5080;
+               SegLine@1001 : Record 5077;
+               ContIndustGrp@1002 : Record 5058;
+               ContactWebSource@1003 : Record 5060;
+               ContJobResp@1004 : Record 5067;
+               ContMailingGrp@1005 : Record 5056;
+               ContProfileAnswer@1006 : Record 5089;
+               RMCommentLine@1007 : Record 5061;
+               ContAltAddr@1008 : Record 5051;
+               ContAltAddrDateRange@1009 : Record 5052;
+               InteractLogEntry@1010 : Record 5065;
+               Opp@1011 : Record 5092;
+               Cont@1015 : Record 5050;
+               ContBusRel@1014 : Record 5054;
+               IntrastatSetup@1013 : Record 247;
+               CampaignTargetGrMgt@1016 : Codeunit 7030;
+               VATRegistrationLogMgt@1012 : Codeunit 249;
+             BEGIN
+             END;
+
+    CaptionML=ENU=Contact;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Entry No.           ;Integer       ;AltSearchField=Search Name;
+                                                   AutoIncrement=Yes;
+                                                   CaptionML=ENU=Entry No. }
+    { 2   ;   ;Vendor No.          ;Code30        ;TableRelation=Vendor;
+                                                   CaptionML=ENU=Vendor No. }
+    { 3   ;   ;Client Name         ;Code100       ;CaptionML=ENU=Client Name }
+    { 4   ;   ;Name 2              ;Text50        ;CaptionML=ENU=Name 2 }
+    { 5   ;   ;Address             ;Text100       ;CaptionML=ENU=Address }
+    { 6   ;   ;Address 2           ;Text50        ;CaptionML=ENU=Address 2 }
+    { 7   ;   ;City                ;Text30        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code".City
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code".City WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidateCity(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              PostCode.LookupPostCode(City,"Post Code",County,"Country/Region Code");
+                                                            END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=City }
+    { 9   ;   ;Phone No.           ;Text30        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Phone No. }
+    { 10  ;   ;Nationality ID      ;Code10         }
+    { 11  ;   ;Citizenship Type    ;Option        ;TableRelation=Territory;
+                                                   CaptionML=ENU=Citizenship Type;
+                                                   OptionCaptionML=ENU=,Birth,Naturalization,Registration;
+                                                   OptionString=,Birth,Naturalization,Registration }
+    { 12  ;   ;Date of Birth       ;Date           }
+    { 13  ;   ;Entity Ownership %  ;Decimal       ;DataClassification=ToBeClassified;
+                                                   MinValue=0;
+                                                   MaxValue=100 }
+    { 14  ;   ;Share Types         ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=ORDINARY,PREFERENCE,OTHER;
+                                                   OptionString=ORDINARY,PREFERENCE,OTHER }
+    { 15  ;   ;No. of Shares       ;Decimal       ;DataClassification=ToBeClassified }
+    { 16  ;   ;Nominal Value/Share ;Decimal       ;DataClassification=ToBeClassified }
+    { 17  ;   ;Total Nominal Value ;Decimal       ;DataClassification=ToBeClassified }
+    { 18  ;   ;Ownership Effective Date;Date      ;DataClassification=ToBeClassified }
+    { 19  ;   ;Country/Region Code ;Code10        ;TableRelation=Country/Region;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Country/Region Code }
+    { 20  ;   ;Post Code           ;Code20        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code"
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code" WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidatePostCode(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              PostCode.LookupPostCode(City,"Post Code",County,"Country/Region Code");
+                                                            END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Post Code }
+    { 21  ;   ;County              ;Text30        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=County;
+                                                   CaptionClass='5,1,' + "Country/Region Code" }
+    { 22  ;   ;E-Mail              ;Text80        ;OnValidate=VAR
+                                                                MailManagement@1000 : Codeunit 9520;
+                                                              BEGIN
+                                                                MailManagement.ValidateEmailAddressField("E-Mail");
+                                                              END;
+
+                                                   ExtendedDatatype=E-Mail;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Email }
+    { 23  ;   ;Blocked             ;Boolean       ;DataClassification=ToBeClassified }
+    { 24  ;   ;No. Series          ;Code10        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified }
+    { 25  ;   ;Primary Contact Person;Code20      ;DataClassification=ToBeClassified }
+    { 26  ;   ;Primary Contact Designation;Code20 ;DataClassification=ToBeClassified }
+    { 27  ;   ;Primary Contact Tel ;Text30        ;DataClassification=ToBeClassified }
+    { 28  ;   ;Primary Contact Email;Text80       ;OnLookup=VAR
+                                                              MailManagement@1000 : Codeunit 9520;
+                                                            BEGIN
+                                                              MailManagement.ValidateEmailAddressField("Primary Contact Email");
+                                                            END;
+
+                                                   DataClassification=ToBeClassified }
+    { 29  ;   ;Assignment Name     ;Text100       ;DataClassification=ToBeClassified }
+    { 30  ;   ;Project Scope Summary;Text100      ;DataClassification=ToBeClassified;
+                                                   Description=Scope of Goods/Works/Services Offered }
+    { 31  ;   ;Delivery Location   ;Code50        ;DataClassification=ToBeClassified }
+    { 32  ;   ;Contract Ref No     ;Code30        ;DataClassification=ToBeClassified }
+    { 33  ;   ;Assignment Start Date;Date         ;DataClassification=ToBeClassified }
+    { 34  ;   ;Assignment End Date ;Date          ;DataClassification=ToBeClassified }
+    { 35  ;   ;Assignment Value LCY;Decimal       ;DataClassification=ToBeClassified }
+    { 36  ;   ;Assignment Status   ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Ongoing,Completed,Cancelled;
+                                                   OptionString=,Ongoing,Completed,Cancelled }
+  }
+  KEYS
+  {
+    {    ;Entry No.,Vendor No.                    ;Clustered=Yes }
+    {    ;Client Name                              }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Entry No.,Vendor No.,Field5050,City,Field91,Phone No. }
+    { 2   ;Brick               ;Entry No.,Vendor No.,Field5050,City,Phone No.,Field140 }
+  }
+  CODE
+  {
+    VAR
+      CannotDeleteWithOpenTasksErr@1000 : TextConst '@@@="%1 = Contact No.";ENU=You cannot delete contact %1 because there are one or more tasks open.';
+      Text001@1001 : TextConst 'ENU=You cannot delete the %2 record of the %1 because the contact is assigned one or more unlogged segments.';
+      Text002@1002 : TextConst 'ENU=You cannot delete the %2 record of the %1 because one or more opportunities are in not started or progress.';
+      Text003@1003 : TextConst 'ENU=%1 cannot be changed because one or more interaction log entries are linked to the contact.';
+      CannotChangeWithOpenTasksErr@1005 : TextConst '@@@="%1 = Contact No.";ENU=%1 cannot be changed because one or more tasks are linked to the contact.';
+      Text006@1006 : TextConst 'ENU=%1 cannot be changed because one or more opportunities are linked to the contact.';
+      Text007@1007 : TextConst 'ENU=%1 cannot be changed because there are one or more related people linked to the contact.';
+      RelatedRecordIsCreatedMsg@1009 : TextConst '@@@=The Customer record has been created.;ENU=The %1 record has been created.';
+      Text010@1010 : TextConst 'ENU=The %2 record of the %1 is not linked with any other table.';
+      RMSetup@1012 : Record 5079;
+      Salesperson@1927 : Record 13;
+      PostCode@1028 : Record 225;
+      DuplMgt@1015 : Codeunit 5060;
+      NoSeriesMgt@1016 : Codeunit 396;
+      UpdateCustVendBank@1017 : Codeunit 5055;
+      CampaignMgt@1050 : Codeunit 7030;
+      ContChanged@1018 : Boolean;
+      SkipDefaults@1019 : Boolean;
+      Text012@1020 : TextConst 'ENU=You cannot change %1 because one or more unlogged segments are assigned to the contact.';
+      Text019@1022 : TextConst 'ENU=The %2 record of the %1 already has the %3 with %4 %5.';
+      CreateCustomerFromContactQst@1021 : TextConst 'ENU=Do you want to create a contact as a customer using a customer template?';
+      Text021@1023 : TextConst 'ENU=You have to set up formal and informal salutation formulas in %1  language for the %2 contact.';
+      Text022@1034 : TextConst 'ENU=The creation of the customer has been aborted.';
+      Text033@1008 : TextConst 'ENU=Before you can use Online Map, you must fill in the Online Map Setup window.\See Setting Up Online Map in Help.';
+      SelectContactErr@1004 : TextConst 'ENU=You must select an existing contact.';
+      AlreadyExistErr@1024 : TextConst '@@@="%1=Contact table caption;%2=Contact number;%3=Contact Business Relation table caption;%4=Contact Business Relation Link to Table value;%5=Contact Business Relation number";ENU=%1 %2 already has a %3 with %4 %5.';
+      HideValidationDialog@1025 : Boolean;
+      PrivacyBlockedPostErr@1013 : TextConst '@@@="%1=contact no.";ENU=You cannot post this type of document because contact %1 is blocked due to privacy.';
+      PrivacyBlockedCreateErr@1011 : TextConst '@@@="%1=contact no.";ENU=You cannot create this type of document because contact %1 is blocked due to privacy.';
+      PrivacyBlockedGenericErr@1014 : TextConst '@@@="%1=contact no.";ENU=You cannot use contact %1 because they are marked as blocked due to privacy.';
+      ParentalConsentReceivedErr@1026 : TextConst '@@@="%1=contact no.";ENU=Privacy Blocked cannot be cleared until Parental Consent Received is set to true for minor contact %1.';
+      ProfileForMinorErr@1027 : TextConst 'ENU=You cannot use profiles for contacts marked as Minor.';
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,51 @@
+OBJECT Table 70143 IFS Tender Document Source
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/26/20;
+    Time=[ 3:59:43 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No.        ;Code30        ;TableRelation="Standard Purchase Code";
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Tender Source ID    ;Code50        ;TableRelation="Tender Document Source".Code;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Linked to Tender Document Source table }
+    { 3   ;   ;Description         ;Text60        ;DataClassification=ToBeClassified }
+    { 4   ;   ;Url Link            ;Text60        ;DataClassification=ToBeClassified }
+    { 5   ;   ;Date Published      ;Date          ;DataClassification=ToBeClassified }
+    { 6   ;   ;Bid Charge Code     ;Code30        ;TableRelation="Bid Charges Schedule".Code;
+                                                   OnValidate=BEGIN
+                                                                BidCharge.RESET;
+                                                                BidCharge.SETRANGE(Code,"Bid Charge Code");
+                                                                IF BidCharge.FINDSET THEN
+                                                                  "IFS Application Fees (LCY)":=BidCharge.Amount
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Linked to Bid Charge Schedule to determine default charges for accessing/obtaining tender documents }
+    { 7   ;   ;IFS Application Fees (LCY);Decimal ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Document No.,Tender Source ID           ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      BidCharge@1000 : Record 70066;
+
+    BEGIN
+    END.
+  }
+}
+

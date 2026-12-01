@@ -1,0 +1,130 @@
+OBJECT Table 57020 Casual Labours
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/11/16;
+    Time=[ 4:20:45 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Imprest Memo No.    ;Code20        ;TableRelation="Imprest Memo" }
+    { 2   ;   ;Type                ;Option        ;OptionCaptionML=ENU=Skilled,Unskilled;
+                                                   OptionString=Skilled,Unskilled }
+    { 3   ;   ;No. Required        ;Integer       ;OnValidate=BEGIN
+                                                                {VALIDATE("Work Type");}
+                                                              END;
+                                                               }
+    { 4   ;   ;Work Type           ;Option        ;OnValidate=BEGIN
+                                                                //Ushindi
+                                                                {
+                                                                CALCFIELDS(Project);
+                                                                //Ushindi
+                                                                IF "Work Type"<>'' THEN
+                                                                  BEGIN
+                                                                    IF ResourceRec.GET("Resource No.") THEN;
+                                                                    IF ResourceRec."Resource Group No."<>'' THEN
+                                                                      BEGIN
+                                                                        IF ResourceCost.GET(ResourceCost.Type::Resource,"Resource No.","Work Type") THEN
+                                                                          BEGIN
+                                                                            Amount:=ResourceCost."Direct Unit Cost"*"No. of Days"*"No. Required";
+                                                                            Rate:=ResourceCost."Direct Unit Cost";
+                                                                          END
+                                                                        ELSE
+                                                                        IF ResourceCost.GET(ResourceCost.Type::"Group(Resource)",ResourceRec."Resource Group No.","Work Type") THEN
+                                                                          BEGIN
+                                                                           Rate:=ResourceCost."Direct Unit Cost";
+                                                                           Amount:=ResourceCost."Direct Unit Cost"*"No. of Days"*"No. Required";
+                                                                          END
+                                                                      END ELSE
+                                                                      BEGIN
+                                                                       IF ResourceCost.GET(ResourceCost.Type::Resource,"Resource No.","Work Type") THEN
+                                                                         BEGIN
+                                                                          Rate:=ResourceCost."Direct Unit Cost";
+                                                                          Amount:=ResourceCost."Direct Unit Cost"*"No. of Days"*"No. Required";
+                                                                         END
+                                                                       ELSE BEGIN
+                                                                        IF ResourceCost.GET(ResourceCost.Type::All,'',"Work Type") THEN
+                                                                          BEGIN
+                                                                           Rate:=ResourceCost."Direct Unit Cost";
+                                                                           Amount:=ResourceCost."Direct Unit Cost"*"No. of Days"*"No. Required";
+                                                                          END
+                                                                        ELSE
+                                                                          ERROR(Text000);
+                                                                       END;
+                                                                      END;
+                                                                  END ELSE
+                                                                  ERROR(Text001);
+                                                                  }
+                                                              END;
+
+                                                   OptionString=Skilled,Unskilled }
+    { 5   ;   ;No. of Days         ;Decimal       ;OnValidate=BEGIN
+                                                                //VALIDATE("Work Type");
+                                                                Amount:=Rate*"No. of Days";
+                                                              END;
+                                                               }
+    { 6   ;   ;Rate                ;Decimal       ;OnValidate=BEGIN
+                                                                Amount:=Rate*"No. of Days";
+                                                              END;
+
+                                                   Editable=Yes }
+    { 7   ;   ;Amount              ;Decimal       ;OnValidate=BEGIN
+                                                                Amount:=Rate*"No. of Days";
+                                                              END;
+
+                                                   Editable=No }
+    { 8   ;   ;Activity            ;Text250        }
+    { 9   ;   ;Resource No.        ;Code20         }
+    { 10  ;   ;Posted              ;Boolean        }
+    { 11  ;   ;Linked              ;Boolean        }
+    { 24  ;   ;Project             ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Imprest Memo".Project WHERE (No.=FIELD(Imprest Memo No.))) }
+    { 25  ;   ;Task No.            ;Code20        ;TableRelation="Job Task"."Job Task No." WHERE (Job Task Type=CONST(Posting),
+                                                                                                  Job No.=FIELD(Project));
+                                                   OnValidate=BEGIN
+                                                                {
+                                                                CALCFIELDS(Project);
+
+                                                                IF TaskRec.GET(Project,"Task No.") THEN;
+                                                                "Job Task Description":=TaskRec.Description;
+                                                                }
+                                                              END;
+                                                               }
+    { 26  ;   ;Actual No. of Days  ;Decimal       ;OnValidate=BEGIN
+                                                                //VALIDATE("Work Type");
+                                                              END;
+                                                               }
+    { 27  ;   ;Surrendered         ;Boolean        }
+    { 57000;  ;Job Task Description;Text50        ;CaptionML=ENU=Job Task Description;
+                                                   Editable=No }
+    { 57001;  ;Actual Rate         ;Decimal        }
+    { 57002;  ;Actual Amount       ;Decimal        }
+    { 57003;  ;Name                ;Text60         }
+  }
+  KEYS
+  {
+    {    ;Imprest Memo No.,Type,Resource No.      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      WTRec@1000000000 : Record 200;
+      ResourceRec@1000000001 : Record 156;
+      ResourceCost@1000000002 : Record 202;
+      Text000@1000000003 : TextConst 'ENU=Kindly setup resource costs';
+      Text001@1000000004 : TextConst 'ENU=Kindly insert the work type';
+      TaskRec@1000000005 : Record 1001;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,135 @@
+OBJECT Table 69224 Training Evaluation Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/13/19;
+    Time=12:39:25 PM;
+    Modified=Yes;
+    Version List=Training Management V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+               IF No = '' THEN BEGIN
+                 HRSetup.GET();
+                 HRSetup.TESTFIELD(HRSetup."Training Evaluation Nos");
+                 NoSeriesMgt.InitSeries(HRSetup."Training Evaluation Nos",xRec."No. Series",0D, No,"No. Series");
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20         }
+    { 2   ;   ;Name                ;Text200        }
+    { 3   ;   ;Department Code     ;Code30        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(3));
+                                                   OnValidate=BEGIN
+                                                                 DimVal.RESET;
+                                                                 DimVal.SETRANGE(DimVal.Code,"Department Code");
+                                                                 IF DimVal.FIND('-') THEN
+                                                                 "Department Name" := DimVal.Name;
+                                                              END;
+                                                               }
+    { 4   ;   ;Training Code       ;Code30        ;TableRelation="Training Requests".Code;
+                                                   OnValidate=BEGIN
+                                                                //Course.RESET;
+                                                                IF Course.GET("Training Code") THEN
+                                                                BEGIN
+                                                                  "Training Description" := Course.Description;
+                                                                  "Start Date" := Course."Actual Start Date";
+                                                                  "End Date" := Course."Actual End Date";
+                                                                END;
+                                                              END;
+                                                               }
+    { 5   ;   ;Training Description;Text50         }
+    { 6   ;   ;No. Series          ;Code20         }
+    { 7   ;   ;Start Date          ;Date           }
+    { 8   ;   ;End Date            ;Date           }
+    { 9   ;   ;Comments            ;Text250        }
+    { 10  ;   ;Department Name     ;Text30         }
+    { 11  ;   ;What did you Learn  ;Text250        }
+    { 12  ;   ;What did you not undestand;Text250  }
+    { 13  ;   ;Emp No.             ;Code20        ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+                                                                IF HRRec.GET("Emp No.") THEN
+                                                                BEGIN
+                                                                  Name := HRRec."First Name" + ' '+ HRRec."Last Name";
+                                                                  "Department Code" := HRRec."Global Dimension 1 Code";
+                                                                  VALIDATE("Department Code");
+                                                                END;
+                                                              END;
+                                                               }
+    { 14  ;   ;Submitted           ;Boolean        }
+    { 17  ;   ;Supervisor's Remarks;Text250       ;DataClassification=ToBeClassified }
+    { 18  ;   ;Challenges          ;Text250       ;DataClassification=ToBeClassified }
+    { 19  ;   ;Course content      ;Option        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Did the course content meet your needs;
+                                                   OptionCaptionML=ENU=" ,Yes,No";
+                                                   OptionString=[ ,Yes,No] }
+    { 20  ;   ;Training Gaps       ;Text250       ;DataClassification=ToBeClassified }
+    { 21  ;   ;Presentation match  ;Option        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Did the presentation match the descriptionin course content;
+                                                   OptionCaptionML=ENU=" ,Yes,No";
+                                                   OptionString=[ ,Yes,No] }
+    { 22  ;   ;Objectives          ;Text250       ;DataClassification=ToBeClassified }
+    { 23  ;   ;Training Objectives Achieved?;Boolean;
+                                                   DataClassification=ToBeClassified }
+    { 24  ;   ;Training Gaps Adressed?;Boolean    ;DataClassification=ToBeClassified }
+    { 25  ;   ;Any Challenge Encountered?;Boolean ;DataClassification=ToBeClassified }
+    { 26  ;   ;Topics delivered as stated;Option  ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Were topics delivered as stated in the course time-table;
+                                                   OptionCaptionML=ENU=" ,Yes,No";
+                                                   OptionString=[ ,Yes,No] }
+    { 27  ;   ;Material Relevance  ;Option        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Were Textbooks/Materials/Handouts relevant to the course;
+                                                   OptionCaptionML=ENU=" ,Yes,No";
+                                                   OptionString=[ ,Yes,No] }
+    { 28  ;   ;Adequate training aids;Option      ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Were there adequate training aids & equipment;
+                                                   OptionCaptionML=ENU=" ,Yes,No";
+                                                   OptionString=[ ,Yes,No] }
+    { 29  ;   ;Comments About the Facilitator;Text250;
+                                                   DataClassification=ToBeClassified }
+    { 30  ;   ;Knowledge and adherence;Option     ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Knowledge and adherence to the subject matter;
+                                                   OptionCaptionML=ENU=" ,Poor,Fair,Good,Very Good,Excellent";
+                                                   OptionString=[ ,Poor,Fair,Good,Very Good,Excellent] }
+    { 31  ;   ;Preparation for each class;Option  ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Poor,Fair,Good,Very Good,Excellent";
+                                                   OptionString=[ ,Poor,Fair,Good,Very Good,Excellent] }
+    { 32  ;   ;Communicated material;Option       ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Communicated material effectively;
+                                                   OptionCaptionML=ENU=" ,Poor,Fair,Good,Very Good,Excellent";
+                                                   OptionString=[ ,Poor,Fair,Good,Very Good,Excellent] }
+    { 33  ;   ;Responded well      ;Option        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Responded well to participants questions;
+                                                   OptionCaptionML=ENU=" ,Poor,Fair,Good,Very Good,Excellent";
+                                                   OptionString=[ ,Poor,Fair,Good,Very Good,Excellent] }
+    { 34  ;   ;Positive rapport    ;Option        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Established positive rapport with participants;
+                                                   OptionCaptionML=ENU=" ,Poor,Fair,Good,Very Good,Excellent";
+                                                   OptionString=[ ,Poor,Fair,Good,Very Good,Excellent] }
+    { 35  ;   ;Give suggestions    ;Text250       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      HRSetup@1000000000 : Record 5218;
+      NoSeriesMgt@1000000001 : Codeunit 396;
+      Course@1000000002 : Record 69220;
+      DimVal@1000000003 : Record 349;
+      HRRec@1000 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,196 @@
+OBJECT Table 69164 Employee Absentism
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/22/11;
+    Time=12:34:32 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Absent No." = '' THEN BEGIN
+                 HumanResSetup.GET;
+                 HumanResSetup.TESTFIELD(HumanResSetup."Employee Absentism");
+                 NoSeriesMgt.InitSeries(HumanResSetup."Employee Absentism",xRec."No. Series",0D,"Absent No.","No. Series");
+               END;
+
+               //"Absent From":=TODAY;
+
+               {IF UserSetup.GET(USERID) THEN
+               BEGIN
+                "Employee No":=UserSetup."Employee No.";
+                 VALIDATE("Employee No");
+               END;
+               FindMaturityDate;
+               "Maturity Date":=MaturityDate;
+               "Fiscal Start Date":=FiscalStart;}
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee No         ;Code20        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                  IF Emp.GET("Employee No") THEN
+                                                                  BEGIN
+                                                                   "Employee Name":=Emp."First Name"+''+Emp."Middle Name"+''+ Emp."Last Name";
+                                                                  END;
+                                                                  IF "Employee No"='' THEN
+                                                                  DELETE;
+                                                              END;
+                                                               }
+    { 3   ;   ;Absent From         ;Date          ;ValidateTableRelation=No }
+    { 4   ;   ;Approved            ;Boolean       ;OnValidate=BEGIN
+
+                                                                    { "Leave Types".RESET;
+                                                                     "Leave Types".SETRANGE("Leave Types"."Off/Holidays Days Leave",TRUE);
+                                                                     IF "Leave Types".FIND('-') THEN;
+                                                                          "Employee Leave".RESET;
+                                                                          "Employee Leave".SETRANGE("Employee Leave"."Employee No","Employee No");
+                                                                          "Employee Leave".SETRANGE("Employee Leave"."Leave Code","Leave Types".Code);
+                                                                          IF "Employee Leave".FIND('-') THEN;
+                                                                               IF Approved= TRUE THEN BEGIN;
+                                                                               "Employee Leave".Balance := "Employee Leave".Balance + 1;
+                                                                               "Employee Leave".MODIFY;
+                                                                               END
+                                                                               ELSE BEGIN
+                                                                               "Employee Leave".Balance := "Employee Leave".Balance - 1;
+                                                                               "Employee Leave".MODIFY;
+                                                                               END;
+                                                                               }
+                                                              END;
+                                                               }
+    { 5   ;   ;Absentism code      ;Code20        ;TableRelation="Employee Leave Application" WHERE (Status=CONST(Released));
+                                                   OnValidate=BEGIN
+                                                                 GeneralOptions.GET;
+                                                                { IF LeaveApplication.GET("Leave Application") THEN
+                                                                 BEGIN
+                                                                   NoOfDaysOff:=0;
+                                                                     "Leave Ending Date":=LeaveApplication."End Date";
+                                                                   IF LeaveApplication."End Date"<>0D THEN
+                                                                   BEGIN
+                                                                   NextDate:="Recall Date";
+                                                                   REPEAT
+                                                                   IF NOT CalendarMgmt.CheckDateStatus(GeneralOptions."Base Calendar Code",NextDate,Description) THEN
+                                                                   NoOfDaysOff:=NoOfDaysOff+1;
+
+                                                                   NextDate:=CALCDATE('1D',NextDate);
+                                                                   UNTIL NextDate=LeaveApplication."End Date";
+                                                                   END;
+
+                                                                 END;  }
+                                                                  "No. of  Days Absent":=NoOfDaysOff;
+                                                              END;
+                                                               }
+    { 6   ;   ;Absent To           ;Date          ;OnValidate=BEGIN
+                                                                 { VALIDATE("Leave Application");   }
+                                                              END;
+                                                               }
+    { 7   ;   ;No. of  Days Absent ;Decimal       ;OnValidate=BEGIN
+                                                                IF "No. of  Days Absent"<0 THEN
+                                                                MESSAGE('Invalid entry, Enter a positive value');
+                                                                EXIT;
+                                                                //get base calendar to use
+                                                                HumanResSetup.RESET();
+                                                                HumanResSetup.GET();
+                                                                HumanResSetup.TESTFIELD(HumanResSetup."Base Calender Code");
+                                                                NonWorkingDay:=FALSE;
+                                                                IF "Absent From"<>0D THEN
+                                                                  BEGIN
+                                                                   IF "Absent From"<"Absent To"  THEN  BEGIN
+                                                                      WHILE       "Absent From"<>"Absent To"
+                                                                            DO
+                                                                        BEGIN
+                                                                          NonWorkingDay:= CalendarMgmt.CheckDateStatus(HumanResSetup."Base Calender Code", "Absent From",Dsptn);
+                                                                          IF NonWorkingDay THEN
+                                                                            BEGIN
+                                                                              NonWorkingDay:=FALSE;
+                                                                              Days:=+1;
+                                                                              "Absent From":=CALCDATE('1D',"Absent From");
+                                                                            END
+                                                                          ELSE
+                                                                            BEGIN
+                                                                             NonWorkingDay:=TRUE;
+                                                                            END;
+                                                                        END;
+                                                                    END;
+                                                                  END;
+                                                                 // MESSAGE('');
+                                                                // dEDUCT THE NUMBER OF DAYS FROM LEAVE ENTITLE
+
+                                                                IF "No. of  Days Absent"=0 THEN
+                                                                DELETE;
+                                                                LeaveApplication.SETRANGE("Employee No",xRec."Employee No");
+
+                                                                         LeaveApplication."Leave Entitlment":=LeaveApplication."Leave Entitlment"-"No. of  Days Absent";
+                                                                //MESSAGE(FORMAT("No. of  Days Absent"));
+                                                              END;
+                                                               }
+    { 9   ;   ;Maturity Date       ;Date           }
+    { 10  ;   ;No. Series          ;Code10         }
+    { 11  ;   ;Employee Name       ;Text30         }
+    { 12  ;   ;Absent No.          ;Code20         }
+    { 13  ;   ;Status              ;Option        ;OptionString=Open,Released,Pending Approval,Pending Prepayment }
+    { 14  ;   ;Fiscal Start Date   ;Date           }
+    { 15  ;   ;Reported  By        ;Code20        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                  IF Emp.GET("Reported  By") THEN
+                                                                  Name:=Emp."First Name"+''+Emp."Middle Name"+''+ Emp."Last Name";
+                                                              END;
+                                                               }
+    { 16  ;   ;Name                ;Text50        ;Editable=No }
+    { 17  ;   ;Reason for Absentism;Text130        }
+    { 18  ;   ;Penalty             ;Option        ;OptionCaptionML=ENU=" ,Leave,Salary";
+                                                   OptionString=[ ,Leave,Salary] }
+  }
+  KEYS
+  {
+    {    ;Absent No.                              ;Clustered=Yes }
+    {    ;Employee No,Maturity Date               ;SumIndexFields=No. of  Days Absent }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Holidays@1000000000 : Record 69131;
+      "Employee Leave"@1000000001 : Record 69129;
+      "Leave Types"@1000000002 : Record 69130;
+      HumanResSetup@1000000003 : Record 5218;
+      NoSeriesMgt@1000000004 : Codeunit 396;
+      UserSetup@1000000005 : Record 91;
+      FiscalStart@1000000006 : Date;
+      MaturityDate@1000000007 : Date;
+      Emp@1000000008 : Record 5200;
+      LeaveApplication@1000000009 : Record 69132;
+      NextDate@1000000010 : Date;
+      NoOfDaysOff@1000000011 : Decimal;
+      CalendarMgmt@1000000012 : Codeunit 7600;
+      GeneralOptions@1000000013 : Record 79;
+      Description@1000000014 : Text[30];
+      NonWorkingDay@1000000015 : Boolean;
+      Dsptn@1000000016 : Text[30];
+      Days@1000000017 : Integer;
+
+    PROCEDURE FindMaturityDate@1000000001();
+    VAR
+      AccPeriod@1000000000 : Record 69000;
+    BEGIN
+      AccPeriod.RESET;
+      AccPeriod.SETRANGE(AccPeriod."Starting Date",0D,TODAY);
+      AccPeriod.SETRANGE(AccPeriod."New Fiscal Year",TRUE);
+      IF AccPeriod.FIND('+') THEN
+      BEGIN
+      FiscalStart:=AccPeriod."Starting Date";
+      MaturityDate:=CALCDATE('1Y',AccPeriod."Starting Date")-1;
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

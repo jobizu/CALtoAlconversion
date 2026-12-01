@@ -1,0 +1,165 @@
+OBJECT Page 59100 Pending File Requsition Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=01/17/20;
+    Time=[ 5:13:50 PM];
+    Modified=Yes;
+    Version List=File Movement;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Approved File Requsition Card;
+    DeleteAllowed=No;
+    SourceTable=Table59070;
+    PageType=Card;
+    OnInit=BEGIN
+             IF Status = Status::Approved THEN
+               CurrPage.EDITABLE:=FALSE;
+           END;
+
+    OnOpenPage=BEGIN
+                 IF Status = Status::Approved THEN
+                   CurrPage.EDITABLE:=FALSE;
+                 "Issuing File Location":='REGISRTY';
+               END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000024;  ;ActionContainer;
+                      ActionContainerType=NewDocumentItems }
+      { 1000000027;1 ;Action    ;
+                      Name=Approvals;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      Image=Approvals;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 DocumentType:=DocumentType::"File Movement";
+                                 ApprovalEntries.Setfilters(DATABASE::"File Movement Header",25,"No.");
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+      { 2       ;1   ;Action    ;
+                      Name=Send Approval Request;
+                      CaptionML=ENU=Send A&pproval Request;
+                      Promoted=Yes;
+                      Visible=True;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+
+                                  IF ApprovalsMgmt.CheckFileMovementApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendFileMovementForApproval(Rec);
+                               END;
+                                }
+      { 1       ;1   ;Action    ;
+                      Name=Cancel Approval Request;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      Promoted=Yes;
+                      Image=Reject;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                    ApprovalsMgmt.OnCancelFileMovementApprovalRequest(Rec);
+                               END;
+                                }
+      { 1000000005;1 ;Action    ;
+                      Name=Dispatch File;
+                      CaptionML=ENU=Dispatch File;
+                      Promoted=Yes;
+                      Visible=False;
+                      PromotedIsBig=Yes;
+                      Image=Allocate;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 "Retrieved By":=USERID;
+                               END;
+                                }
+      { 1000000006;1 ;Action    ;
+                      Name=Receive File;
+                      CaptionML=ENU=Receive File;
+                      Promoted=Yes;
+                      Visible=False;
+                      Image=Add;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 "Returned By":=USERID
+                               END;
+                                }
+      { 1000000014;1 ;Action    ;
+                      Name=Transfer File;
+                      CaptionML=ENU=Transfer File;
+                      Promoted=Yes;
+                      Visible=False;
+                      Image=AssemblyBOM;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 "Current File Location":='REGISRTY';
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No." }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Date Requested" }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Requested By" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Responsiblity Center";
+                ShowMandatory=TRUE }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Duration Requested" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Expected Return Date" }
+
+    { 1000000018;2;Field  ;
+                CaptionML=ENU=Department Code;
+                SourceExpr="Global Dimension 1 Code";
+                ShowMandatory=TRUE }
+
+    { 1000000020;2;Field  ;
+                SourceExpr=Status }
+
+    { 1000000021;2;Field  ;
+                SourceExpr="User ID" }
+
+    { 1000000022;2;Field  ;
+                SourceExpr="Issuing File Location";
+                Editable=False }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="File Movement Status" }
+
+    { 1000000023;1;Part   ;
+                SubPageLink=Document No.=FIELD(No.);
+                PagePartID=Page59091;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      DocumentType@1000000000 : ' ,Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,JV,Member Withdrawal,Membership Reg,Loan Batches,Payment Voucher,Petty Cash,Loan,Interbank,Checkoff,Savings Product Opening,Standing Order,ChangeRequest,Custodial,File Movement';
+      ApprovalEntries@1000000001 : Page 658;
+      ApprovalsMgmt@1000000002 : Codeunit 1535;
+
+    BEGIN
+    END.
+  }
+}
+

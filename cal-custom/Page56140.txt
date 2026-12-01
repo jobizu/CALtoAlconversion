@@ -1,0 +1,247 @@
+OBJECT Page 56140 ICT Movement Voucher card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/27/21;
+    Time=12:54:29 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table56061;
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 {IF "Document Status"="Document Status"::Submitted THEN
+                   CurrPage.EDITABLE:=FALSE;
+                 MODIFY(TRUE);
+                 }
+
+                 corec:=TRUE;
+                 IF Status=Status::Released THEN
+                 corec:=FALSE;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       // IF "Document Status"="Document Status"::Submitted THEN
+                       //  CurrPage.EDITABLE:=FALSE;
+                       // MODIFY(TRUE);
+                       corec:=TRUE;
+                       IF Status=Status::Released THEN
+                       corec:=FALSE;
+                     END;
+
+    OnNewRecord=BEGIN
+                  Type:=Type::Movement;
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 22      ;    ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 21      ;1   ;Action    ;
+                      Name=Print;
+                      Promoted=Yes;
+                      Image=Report;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+                                 RESET;
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(56243,TRUE,TRUE,Rec);
+                               END;
+                                }
+      { 26      ;1   ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=ENU=Send A&pproval Request;
+                      ToolTipML=ENU=Request approval of the document.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 TESTFIELD(Status,Status::Open);
+                                 Status:=Status::Released;
+                                 MODIFY(TRUE);
+                                 MESSAGE('Approved Successfully');
+                                 //IF ApprovalsMgmt.CheckIFSApprovalPossible(Rec) THEN
+                                   //ApprovalsMgmt.OnSendIFSForApproval(Rec);
+
+                               END;
+                                }
+      { 27      ;1   ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      ToolTipML=ENU=Cancel the approval request.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                                 WorkflowWebhookMgt@1000 : Codeunit 1543;
+                               BEGIN
+                                 TESTFIELD(Status,Status::Released);
+                                 Status:=Status::Open;
+                                 MODIFY(TRUE);
+                                 MESSAGE('Approval Request Cancelled');
+                                 //ApprovalsMgmt.OnCancelIFSApprovalRequest(Rec);
+                                 //WorkflowWebhookMgt.FindAndCancel(RECORDID);
+                               END;
+                                }
+      { 28      ;1   ;Action    ;
+                      Name=Submit;
+                      CaptionML=ENU=Move;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=PostApplication;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 TESTFIELD(Status,Status::Released);
+                                 TESTFIELD(Posted,FALSE);
+                                 ICTIssuanceVoucherLines.RESET;
+                                 ICTIssuanceVoucherLines.SETRANGE("No.","No.");
+                                 ICTIssuanceVoucherLines.SETRANGE(Type,Type);
+                                 IF ICTIssuanceVoucherLines.FINDSET THEN BEGIN
+                                   REPEAT
+                                     ICTIssuanceEntries.INIT;
+                                     ICTIssuanceEntries."Entry No":=ICTIssuanceEntries."Entry No"+100;
+                                     ICTIssuanceEntries."No.":="No.";
+                                     ICTIssuanceEntries."Shortcut Dimension 1 Code":="Shortcut Dimension 1 Code";
+                                     ICTIssuanceEntries.Directorate:=Directorate;
+                                     ICTIssuanceEntries.Department:=Department;
+                                     ICTIssuanceEntries."Division/Unit":="Division/Unit";
+                                     ICTIssuanceEntries.Code:=ICTIssuanceVoucherLines.Code;
+                                     ICTIssuanceEntries.Description:=ICTIssuanceVoucherLines.Description;
+                                     ICTIssuanceEntries."Serial No.":=ICTIssuanceVoucherLines."Serial No.";
+                                     ICTIssuanceEntries."FA No":=ICTIssuanceVoucherLines."FA No";
+                                     ICTIssuanceEntries.Type:=ICTIssuanceVoucherLines.Type;
+                                     ICTIssuanceEntries."Reason For Movement":=ICTIssuanceVoucherLines."Reason For Movement";
+                                     ICTIssuanceEntries."Issued To User ID":="Issued To User ID";
+                                     ICTIssuanceEntries."Issued To No.":="Issued To No.";
+                                     ICTIssuanceEntries."Issued By":="Issued By";
+                                     ICTIssuanceEntries."Issued Date":="Issued Date";
+                                     ICTIssuanceEntries.Name:=Name;
+                                     ICTIssuanceEntries."Duration of Use":=ICTIssuanceVoucherLines."Duration of Use";
+                                     ICTIssuanceEntries."Duration of Use end date":=ICTIssuanceVoucherLines."Duration of Use end date";
+                                     ICTIssuanceEntries."Duration of Use start date":=ICTIssuanceVoucherLines."Duration of Use start date";
+                                     ICTIssuanceEntries."Previously Assigned Dpt":=ICTIssuanceVoucherLines."Dpt Current Assigned";
+                                     ICTIssuanceEntries."Previously Assigned To":=ICTIssuanceVoucherLines."Current Assigned Employee";
+                                     ICTIssuanceEntries.INSERT:=TRUE;
+                                     UNTIL ICTIssuanceVoucherLines.NEXT=0;
+                                     ICTInventory.RESET;
+                                     ICTInventory.SETRANGE(Code,ICTIssuanceVoucherLines.Code);
+                                     IF ICTInventory.FINDSET THEN BEGIN
+                                       ICTInventory."Current Assigned Employee":="Issued To No.";
+                                       ICTInventory."Current Assigned Division/Unit":=Department;
+                                       ICTInventory.MODIFY(TRUE);
+                                      END;
+                                   END;
+                                 Posted:=TRUE;
+                                 "Posting Date":=TODAY;
+                                 MODIFY(TRUE);
+                                 MESSAGE('Moved Successfully');
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                Editable=corec;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="No.";
+                Editable=false }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Issued To User ID" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Issued To No." }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr=Name }
+
+    { 7   ;2   ;Field     ;
+                CaptionML=ENU=Date of Movement;
+                SourceExpr="Issued Date" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 9   ;2   ;Field     ;
+                CaptionML=ENU=Branch;
+                SourceExpr="Shortcut Dimension 1 Code" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr=Directorate }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr=Department }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Division/Unit" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=false }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr="Document Status";
+                Editable=false }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Location Code" }
+
+    { 15  ;2   ;Field     ;
+                CaptionML=ENU=Processed By;
+                SourceExpr="Issued By" }
+
+    { 6   ;1   ;Part      ;
+                SubPageLink=No.=FIELD(No.),
+                            Type=CONST(Movement);
+                PagePartID=Page56141;
+                Editable=corec;
+                PartType=Page }
+
+    { 16  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 17  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 18  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 19  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 20  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      ICTIssuanceEntries@1001 : Record 56064;
+      ICTIssuanceVoucherLines@1000 : Record 56062;
+      ICTInventory@1002 : Record 56060;
+      corec@1003 : Boolean;
+
+    BEGIN
+    END.
+  }
+}
+

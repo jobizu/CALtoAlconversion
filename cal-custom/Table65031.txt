@@ -1,0 +1,62 @@
+OBJECT Table 65031 Contract Funding Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/03/19;
+    Time=[ 5:01:24 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Project Contract No.;Code20        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Line No             ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Year Code           ;Code50        ;TableRelation="Funding Year Codes";
+                                                   OnValidate=BEGIN
+                                                                IF FundingYear.GET("Year Code") THEN BEGIN
+                                                                  Description:=FundingYear.Description;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Description         ;Code100       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Budget Start Date   ;Date          ;DataClassification=ToBeClassified }
+    { 6   ;   ;Budget End Date     ;Date          ;DataClassification=ToBeClassified }
+    { 7   ;   ;Funding Customer    ;Code50        ;TableRelation=Customer WHERE (Funding Class=CONST(Grant));
+                                                   DataClassification=ToBeClassified }
+    { 8   ;   ;Grant ID            ;Code50        ;TableRelation="Grant Funding Application" WHERE (Application Status=CONST(Won));
+                                                   DataClassification=ToBeClassified }
+    { 9   ;   ;Funding Currency    ;Code50        ;TableRelation=Currency;
+                                                   DataClassification=ToBeClassified }
+    { 10  ;   ;Approved Funding Limit;Decimal     ;DataClassification=ToBeClassified }
+    { 11  ;   ;Job No              ;Code50        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Job.No. WHERE (Project Funding Contract No=FIELD(Project Contract No.),
+                                                                                     Country Entry Code=FIELD(Year Code))) }
+    { 12  ;   ;Job Status          ;Option        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Job.Status WHERE (Project Funding Contract No=FIELD(Project Contract No.),
+                                                                                        Country Entry Code=FIELD(Year Code)));
+                                                   OptionCaptionML=ENU=Planning,Quote,Open,Completed;
+                                                   OptionString=Planning,Quote,Open,Completed }
+  }
+  KEYS
+  {
+    {    ;Project Contract No.,Line No,Year Code,Funding Customer,Grant ID,Funding Currency;
+                                                   Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      FundingYear@1000 : Record 65030;
+
+    BEGIN
+    END.
+  }
+}
+

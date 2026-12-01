@@ -1,0 +1,76 @@
+OBJECT Table 70211 Bid Personnel Compliance
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/09/20;
+    Time=10:48:48 AM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V2;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Document Type;
+                                                   OptionCaptionML=ENU=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Store Requisition,Purchase Requisition,,,,,,IEC Materials;
+                                                   OptionString=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Store Requisition,Purchase Requisition,,,,,,IEC Materials }
+    { 2   ;   ;Document No.        ;Code20        ;TableRelation="Purchase Header".No.;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Document No. }
+    { 3   ;   ;Staff Role Code     ;Code20        ;TableRelation="IFS Key Staff"."Staff Role Code";
+                                                   OnValidate=BEGIN
+                                                                IfsKeyStaff.RESET;
+                                                                IfsKeyStaff.SETRANGE("Staff Role Code","Staff Role Code");
+                                                                IF IfsKeyStaff.FINDSET THEN BEGIN
+                                                                  CALCFIELDS("Actual No. of Proposed Staff");
+                                                                  Description:=IfsKeyStaff."Title/Designation Description";
+                                                                  "Staff Category":=IfsKeyStaff."Staff Category";
+                                                                  "Minimum No. of Required Staff":=IfsKeyStaff."Min No. of Recomm Staff";
+                                                                  IF "Minimum No. of Required Staff"<= "Actual No. of Proposed Staff" THEN
+                                                                    "Compliance Check":='COMPLIANT'
+                                                                  ELSE
+                                                                    "Compliance Check":='NON-COMPLIANT';
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Staff Role Code }
+    { 4   ;   ;Description         ;Text70        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 5   ;   ;Staff Category      ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Management/Executive Staff,Technical Staff,Consultant,Project Mgt Staff,Site/Delivery Staff,Support Staff,Other;
+                                                   OptionString=,Management/Executive Staff,Technical Staff,Consultant,Project Mgt Staff,Site/Delivery Staff,Support Staff,Other;
+                                                   Editable=No }
+    { 6   ;   ;Minimum No. of Required Staff;Integer;
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 7   ;   ;Requirement Type    ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Mandatory,Optional;
+                                                   OptionString=Mandatory,Optional;
+                                                   Editable=Yes }
+    { 8   ;   ;Actual No. of Proposed Staff;Integer;
+                                                   FieldClass=FlowField;
+                                                   CalcFormula=Count("Bid Key Staff" WHERE (Proposed Project Role ID=FIELD(Staff Role Code)));
+                                                   Editable=No }
+    { 9   ;   ;Compliance Check    ;Text60        ;Editable=No }
+  }
+  KEYS
+  {
+    {    ;Document Type,Document No.,Staff Role Code;
+                                                   Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      IfsKeyStaff@1000 : Record 70151;
+
+    BEGIN
+    END.
+  }
+}
+

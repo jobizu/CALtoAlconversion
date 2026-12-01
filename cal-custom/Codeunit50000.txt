@@ -1,0 +1,278 @@
+OBJECT Codeunit 50000 Dynasoft Workflow Events
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/18/19;
+    Time=[ 6:11:38 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnRun=BEGIN
+          END;
+
+  }
+  CODE
+  {
+    VAR
+      WFHandler@1001 : Codeunit 1520;
+      WorkflowManagement@1000 : Codeunit 1501;
+      "....daudi added...."@1011 : TextConst;
+      ImpMemoSendForApprovalEventDescTxt@1010 : TextConst 'ENU=Approval of an Imprest Memo is requested.;ESM=Se ha solicitado la aprobaci¢n de un documento de ventas.;FRC=L''approbation d''un document vente est exig‚e.;ENC=Approval of a sales document is requested.';
+      ImpMemoApprReqCancelledEventDescTxt@1009 : TextConst 'ENU=An approval request for an Imprest Memo has been canceled.;ESM=Se cancel¢ una solicitud de aprobaci¢n de un documento de venta.;FRC=Une demande d''approbation de document vente est annul‚e.;ENC=An approval request for a sales document is cancelled.';
+      ImpMemoReleasedEventDescTxt@1008 : TextConst 'ENU=An Imprest Memo has been released.;ESM=Se ha lanzado un documento de ventas.;FRC=Un document de vente est lib‚r‚.;ENC=A sales document is released.';
+      PaymentsSendForApprovalEventDescTxt@1007 : TextConst 'ENU=Approval of a payment is requested.;ESM=Se ha solicitado la aprobaci¢n de un documento de ventas.;FRC=L''approbation d''un document vente est exig‚e.;ENC=Approval of a sales document is requested.';
+      PaymentsApprReqCancelledEventDescTxt@1006 : TextConst 'ENU=An approval request for a payment has been canceled.;ESM=Se cancel¢ una solicitud de aprobaci¢n de un documento de venta.;FRC=Une demande d''approbation de document vente est annul‚e.;ENC=An approval request for a sales document is cancelled.';
+      PaymentsReleasedEventDescTxt@1005 : TextConst 'ENU=A payment has been released.;ESM=Se ha lanzado un documento de ventas.;FRC=Un document de vente est lib‚r‚.;ENC=A sales document is released.';
+      PayPeriodSendForApprovalEventDescTxt@1004 : TextConst 'ENU=Approval of a Payroll Period is requested.;ESM=Se ha solicitado la aprobaci¢n de un documento de ventas.;FRC=L''approbation d''un document vente est exig‚e.;ENC=Approval of a sales document is requested.';
+      PayPeriodApprReqCancelledEventDescTxt@1003 : TextConst 'ENU=An approval request for a Payroll Period has been canceled.;ESM=Se cancel¢ una solicitud de aprobaci¢n de un documento de venta.;FRC=Une demande d''approbation de document vente est annul‚e.;ENC=An approval request for a sales document is cancelled.';
+      PayPeriodReleasedEventDescTxt@1002 : TextConst 'ENU=A Payroll Period has been released.;ESM=Se ha lanzado un documento de ventas.;FRC=Un document de vente est lib‚r‚.;ENC=A sales document is released.';
+      LeaveAppSendForApprovalEventDescTxt@1014 : TextConst 'ENU=Approval of a Leave Application is requested.;ESM=Se ha solicitado la aprobaci¢n de un documento de ventas.;FRC=L''approbation d''un document vente est exig‚e.;ENC=Approval of a sales document is requested.';
+      LeaveAppApprReqCancelledEventDescTxt@1013 : TextConst 'ENU=An approval request for a Leave Application has been canceled.;ESM=Se cancel¢ una solicitud de aprobaci¢n de un documento de venta.;FRC=Une demande d''approbation de document vente est annul‚e.;ENC=An approval request for a sales document is cancelled.';
+      LeaveAppReleasedEventDescTxt@1012 : TextConst 'ENU=A Leave Application has been released.;ESM=Se ha lanzado un documento de ventas.;FRC=Un document de vente est lib‚r‚.;ENC=A sales document is released.';
+
+    PROCEDURE AddEventsToLib@1000000000();
+    BEGIN
+      //---------------------------------------------1. Approval Events--------------------------------------------------------------
+        //leave application
+        WFHandler.AddEventToLibrary(RunWorkflowOnSendLeaveAppForApprovalCode,
+                                    DATABASE::"HR Leave Application",LeaveAppSendForApprovalEventDescTxt,0,FALSE);
+        WFHandler.AddEventToLibrary(RunWorkflowOnCancelLeaveAppApprovalRequestCode,
+                                    DATABASE::"HR Leave Application",LeaveAppApprReqCancelledEventDescTxt,0,FALSE);
+        WFHandler.AddEventToLibrary(RunWorkflowOnAfterReleaseLeaveAppCode,DATABASE::"HR Leave Application",
+        LeaveAppReleasedEventDescTxt,0,FALSE);
+
+        //Payment Header
+        {WFHandler.AddEventToLibrary(RunWorkflowOnSendPaymentsForApprovalCode,
+                                    DATABASE::Payments,PaymentsSendForApprovalEventDescTxt,0,FALSE);
+        WFHandler.AddEventToLibrary(RunWorkflowOnCancelPaymentApprovalRequestCode,
+                                    DATABASE::Payments,PaymentsApprReqCancelledEventDescTxt,0,FALSE);
+        WFHandler.AddEventToLibrary(RunWorkflowOnAfterReleasePaymentsCode,DATABASE::Payments,
+        PaymentsReleasedEventDescTxt,0,FALSE);}
+
+        {
+        //Receipt Header
+        WFHandler.AddEventToLibrary(RunWorkflowOnSendReceiptDocForApprovalCode,
+                                    DATABASE::"Receipt Header",'Approval of a Receipt Document is Requested.',0,FALSE);
+        WFHandler.AddEventToLibrary(RunWorkflowOnCancelReceiptApprovalRequestCode,
+                                    DATABASE::"Receipt Header",'An Approval request for a Receipt Document is Canceled.',0,FALSE);
+        //Client Application
+        WFHandler.AddEventToLibrary(RunWorkflowOnSendClientApplicationForApprovalCode,
+                                    DATABASE::"Membership Applications",'Approval of a Member Application is Requested.',0,FALSE);
+        WFHandler.AddEventToLibrary(RunWorkflowOnCancelClientApplicationApprovalRequestCode,
+                                    DATABASE::"Membership Applications",'An Approval request for a Member Application is canceled.',0,FALSE);
+        //Loan Booking
+        WFHandler.AddEventToLibrary(RunWorkflowOnSendLoanBookingForApprovalCode,
+                                    DATABASE::"Loans Register",'Approval of a Loan Application is Requested.',0,FALSE);
+        WFHandler.AddEventToLibrary(RunWorkflowOnCancelLoanBookingApprovalRequestCode,
+                                    DATABASE::"Loans Register",'An Approval request for a Loan Application is canceled.',0,FALSE);
+        //Loan Disbursement
+        WFHandler.AddEventToLibrary(RunWorkflowOnSendLoanDisbursementForApprovalCode,
+                                    DATABASE::"Loan Disburesment-Batching",'Approval of a Loan Disbursement is Requested.',0,FALSE);
+        WFHandler.AddEventToLibrary(RunWorkflowOnCancelLoanDisbursementApprovalRequestCode,
+                                    DATABASE::"Loan Disburesment-Batching",'An Approval request for a Loan Disbursement is canceled.',0,FALSE);
+                                    }
+        //-------------------------------------------End Approval Events-------------------------------------------------------------
+    END;
+
+    PROCEDURE AddEventsPredecessor@1000000003();
+    BEGIN
+      //--------------------------------------1.Approval,Rejection,Delegation Predecessors------------------------------------------------
+         //WFHandler.AddEventPredecessor(WFHandler.runworkflowon,RunWorkflowOnCancelLeaveAppApprovalRequestCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnApproveApprovalRequestCode,RunWorkflowOnSendLeaveAppForApprovalCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnRejectApprovalRequestCode,RunWorkflowOnSendLeaveAppForApprovalCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnDelegateApprovalRequestCode,RunWorkflowOnSendLeaveAppForApprovalCode);
+
+
+        //Payment Header
+        {WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnCancelPaymentsApprovalRequestCode,RunWorkflowOnCancelPaymentsApprovalRequestCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnApproveApprovalRequestCode,RunWorkflowOnSendPaymentsForApprovalCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnRejectApprovalRequestCode,RunWorkflowOnSendPaymentsForApprovalCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnDelegateApprovalRequestCode,RunWorkflowOnSendPaymentsForApprovalCode);}
+
+        {//Receipt Header
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnApproveApprovalRequestCode,RunWorkflowOnSendReceiptDocForApprovalCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnRejectApprovalRequestCode,RunWorkflowOnSendReceiptDocForApprovalCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnDelegateApprovalRequestCode,RunWorkflowOnSendReceiptDocForApprovalCode);
+        //Client Application
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnApproveApprovalRequestCode,RunWorkflowOnSendClientApplicationForApprovalCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnRejectApprovalRequestCode,RunWorkflowOnSendClientApplicationForApprovalCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnDelegateApprovalRequestCode,RunWorkflowOnSendClientApplicationForApprovalCode);
+        //Loan Booking
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnApproveApprovalRequestCode,RunWorkflowOnSendLoanBookingForApprovalCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnRejectApprovalRequestCode,RunWorkflowOnSendLoanBookingForApprovalCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnDelegateApprovalRequestCode,RunWorkflowOnSendLoanBookingForApprovalCode);
+        //Loan Disbursement
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnApproveApprovalRequestCode,RunWorkflowOnSendLoanDisbursementForApprovalCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnRejectApprovalRequestCode,RunWorkflowOnSendLoanDisbursementForApprovalCode);
+          WFHandler.AddEventPredecessor(WFHandler.RunWorkflowOnDelegateApprovalRequestCode,RunWorkflowOnSendLoanDisbursementForApprovalCode);}
+      //---------------------------------------End Approval,Rejection,Delegation Predecessors---------------------------------------------
+    END;
+
+    PROCEDURE RunWorkflowOnSendPaymentDocForApprovalCode@1000000005() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnSendPaymentDocForApproval'));
+    END;
+
+    PROCEDURE RunWorkflowOnCancelPaymentApprovalRequestCode@1000000004() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnCancelPaymentApprovalRequest'));
+    END;
+
+    LOCAL PROCEDURE ".........Daudi added......"@74();
+    BEGIN
+    END;
+
+    PROCEDURE RunWorkflowOnSendImpMemoForApprovalCode@4() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnSendImpMemoForApproval'));
+    END;
+
+    PROCEDURE RunWorkflowOnCancelImpMemoApprovalRequestCode@1000000002() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnCancelImpMemoApprovalRequest'));
+    END;
+
+    PROCEDURE RunWorkflowOnAfterReleaseImpMemoCode@1000000001() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnAfterReleaseImpMemo'));
+    END;
+
+    [EventSubscriber(Codeunit,1535,OnSendImpMemoForApproval)]
+    PROCEDURE RunWorkflowOnSendImpMemoForApproval@3(VAR ImprestMemo@1000 : Record 57008);
+    BEGIN
+      WorkflowManagement.HandleEvent(RunWorkflowOnSendImpMemoForApprovalCode,ImprestMemo);
+    END;
+
+    [EventSubscriber(Codeunit,1535,OnCancelImpMemoApprovalRequest)]
+    PROCEDURE RunWorkflowOnCancelImpMemoApprovalRequest@2(VAR ImprestMemo@1000 : Record 57008);
+    BEGIN
+      WorkflowManagement.HandleEvent(RunWorkflowOnCancelImpMemoApprovalRequestCode,ImprestMemo);
+    END;
+
+    [EventSubscriber(Codeunit,57002,OnAfterReleaseImpMemo)]
+    PROCEDURE RunWorkflowOnAfterReleaseImpMemoDoc@1(VAR ImprestMemo@1000000000 : Record 57008);
+    BEGIN
+      WorkflowManagement.HandleEvent(RunWorkflowOnAfterReleaseImpMemoCode,ImprestMemo);
+    END;
+
+    LOCAL PROCEDURE "--------------additions for Payments-----------------------------------------"@1000000012();
+    BEGIN
+    END;
+
+    PROCEDURE RunWorkflowOnSendPaymentsForApprovalCode@1000000011() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnSendPaymentsForApproval'));
+    END;
+
+    PROCEDURE RunWorkflowOnCancelPaymentsApprovalRequestCode@1000000010() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnCancelPaymentsApprovalRequest'));
+    END;
+
+    PROCEDURE RunWorkflowOnAfterReleasePaymentsCode@1000000009() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnAfterReleasePayments'));
+    END;
+
+    [EventSubscriber(Codeunit,1535,OnSendPaymentsForApproval)]
+    PROCEDURE RunWorkflowOnSendPaymentsForApproval@1000000008(VAR Payments@1000 : Record 57000);
+    BEGIN
+
+      WorkflowManagement.HandleEvent(RunWorkflowOnSendPaymentsForApprovalCode,Payments);
+    END;
+
+    [EventSubscriber(Codeunit,1535,OnCancelPaymentsApprovalRequest)]
+    PROCEDURE RunWorkflowOnCancelPaymentsApprovalRequest@1000000007(VAR Payments@1000 : Record 57000);
+    BEGIN
+      WorkflowManagement.HandleEvent(RunWorkflowOnCancelPaymentsApprovalRequestCode,Payments);
+    END;
+
+    [EventSubscriber(Codeunit,57003,OnAfterReleasePayments)]
+    PROCEDURE RunWorkflowOnAfterReleasePaymentsDoc@1000000006(VAR Payments@1000000000 : Record 57000);
+    BEGIN
+      WorkflowManagement.HandleEvent(RunWorkflowOnAfterReleasePaymentsCode,Payments);
+    END;
+
+    LOCAL PROCEDURE "--------------additions for PayPeriods-----------------------------------------"@1000000019();
+    BEGIN
+    END;
+
+    PROCEDURE RunWorkflowOnSendPayPeriodForApprovalCode@1000000018() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnSendPayPeriodForApproval'));
+    END;
+
+    PROCEDURE RunWorkflowOnCancelPayPeriodApprovalRequestCode@1000000017() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnCancelPayPeriodApprovalRequest'));
+    END;
+
+    PROCEDURE RunWorkflowOnAfterReleasePayPeriodCode@1000000016() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnAfterReleasePayPeriod'));
+    END;
+
+    [EventSubscriber(Codeunit,1535,OnSendPayPeriodForApproval)]
+    PROCEDURE RunWorkflowOnSendPayPeriodForApproval@1000000015(VAR PayPeriod@1000000000 : Record 69000);
+    BEGIN
+
+      WorkflowManagement.HandleEvent(RunWorkflowOnSendPayPeriodForApprovalCode,PayPeriod);
+    END;
+
+    [EventSubscriber(Codeunit,1535,OnCancelPayPeriodApprovalRequest)]
+    PROCEDURE RunWorkflowOnCancelPayPeriodApprovalRequest@1000000014(VAR PayPeriod@1000 : Record 69000);
+    BEGIN
+      WorkflowManagement.HandleEvent(RunWorkflowOnCancelPayPeriodApprovalRequestCode,PayPeriod);
+    END;
+
+    [EventSubscriber(Codeunit,69005,OnAfterReleasePayPeriod)]
+    PROCEDURE RunWorkflowOnAfterReleasePayPeriodDoc@1000000013(VAR PayPeriod@1000000000 : Record 69000);
+    BEGIN
+      WorkflowManagement.HandleEvent(RunWorkflowOnAfterReleasePayPeriodCode,PayPeriod);
+    END;
+
+    LOCAL PROCEDURE "--------------additions for Leave Application-----------------------------------------"@12();
+    BEGIN
+    END;
+
+    PROCEDURE RunWorkflowOnSendLeaveAppForApprovalCode@11() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnSendLeaveAppForApproval'));
+    END;
+
+    PROCEDURE RunWorkflowOnCancelLeaveAppApprovalRequestCode@10() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnCancelLeaveAppApprovalRequest'));
+    END;
+
+    PROCEDURE RunWorkflowOnAfterReleaseLeaveAppCode@9() : Code[128];
+    BEGIN
+      EXIT(UPPERCASE('RunWorkflowOnAfterReleaseLeaveApp'));
+    END;
+
+    [EventSubscriber(Codeunit,1535,OnSendLeaveAppForApproval)]
+    PROCEDURE RunWorkflowOnSendLeaveAppForApproval@8(VAR LeaveApp@1000 : Record 69205);
+    BEGIN
+
+      WorkflowManagement.HandleEvent(RunWorkflowOnSendLeaveAppForApprovalCode,LeaveApp);
+    END;
+
+    [EventSubscriber(Codeunit,1535,OnCancelLeaveAppApprovalRequest)]
+    PROCEDURE RunWorkflowOnCancelLeaveAppApprovalRequest@7(VAR LeaveApp@1000 : Record 69205);
+    BEGIN
+      WorkflowManagement.HandleEvent(RunWorkflowOnCancelLeaveAppApprovalRequestCode,LeaveApp);
+    END;
+
+    [EventSubscriber(Codeunit,57003,OnAfterReleaseLeaveApp)]
+    PROCEDURE RunWorkflowOnAfterReleaseLeaveAppDoc@6(VAR LeaveApp@1000000000 : Record 69205);
+    BEGIN
+      WorkflowManagement.HandleEvent(RunWorkflowOnAfterReleaseLeaveAppCode,LeaveApp);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

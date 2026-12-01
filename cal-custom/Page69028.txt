@@ -1,0 +1,154 @@
+OBJECT Page 69028 Pay Periods-Self Service
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/16/22;
+    Time=[ 4:49:31 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    ModifyAllowed=No;
+    SourceTable=Table69000;
+    SourceTableView=WHERE(Closed=CONST(Yes));
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 10      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 11      ;1   ;Action    ;
+                      Name=Send Payslip to my Company Email;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Currencies;
+                      PromotedCategory=Process;
+                      PromotedOnly=Yes;
+                      OnAction=BEGIN
+                                 CompanyInfo.GET();
+                                 SMTPMailSet.GET;
+                                 SenderAddress := SMTPMailSet."Email Sender Address";
+                                 SenderName :=CompanyInfo.Name+'  PAYROLL';
+                                 Subject := STRSUBSTNO('Employee Payslip');
+
+                                    Emp.RESET;
+                                    Emp.SETRANGE(Emp."User ID",USERID);
+                                    Emp.SETFILTER(Emp."Pay Period Filter",FORMAT("Starting Date"));
+                                    IF Emp.FINDFIRST THEN BEGIN
+                                     Body := STRSUBSTNO('Dear %2,<br><br>Please find attached your Payslip for the month starting: %1',Rec."Starting Date",Emp."First Name");
+                                     ProgressWindow.OPEN('Sending Payslip to your email #1#######');
+                                      ProgressWindow.UPDATE(1,Emp."Company E-Mail");
+                                     FileName:=FileMangement.ServerTempFileName('.pdf');
+                                     REPORT.SAVEASPDF(REPORT::"New Payslip Self Service",FileName,Emp);
+
+                                     IF Emp."Company E-Mail" <> '' THEN BEGIN
+                                     Recipients :=Emp."Company E-Mail";
+                                     SMTPSetup.CreateMessage(SenderName,SenderAddress,Recipients,Subject,Body,TRUE);
+                                     SMTPSetup.AddAttachment(FileName,Rec.Name+' Payslip.PDF');
+                                     SMTPSetup.AppendBody('<br><br>');
+                                     SMTPSetup.AppendBody('This email is system generated. Please do not reply to this email ID.');
+                                     SMTPSetup.Send;
+                                      ProgressWindow.CLOSE;
+                                     MESSAGE('Your Payslip for period %1 Send to %2',Name,Emp."Company E-Mail");
+
+                                     END ELSE
+                                       ERROR('Employee number: %1 do not have an email address ',Emp."No.");
+                                     END ELSE
+                                       ERROR('The user do not have a valid Employee setup');
+                                    //CurrReport.QUIT;
+                               END;
+                                }
+      { 12      ;1   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=[ENU=&Print Payslip;
+                                 ESM=&Obtener diarios est ndar;
+                                 FRC=&Extraire journaux standard;
+                                 ENC=&Generate Principal Journals];
+                      Promoted=Yes;
+                      Visible=False;
+                      PromotedIsBig=Yes;
+                      Image=Report;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 StdGenJnl@1000 : Record 750;
+                               BEGIN
+                                 //IM.GenerateAcquisitionJournal(Rec);
+                                 Emp.RESET;
+                                 Emp.SETRANGE(Emp."User ID",USERID);
+                                 //Emp.SETRANGE(Employee."No.","No.");
+                                 {
+                                 PayPeriod.RESET;
+                                 PayPeriod.SETRANGE(PayPeriod.Closed,FALSE);
+                                 IF PayPeriod.FIND('-') THEN
+                                  CurrentMonth:=PayPeriod."Starting Date";
+                                    Employee.SETRANGE(Employee."No.","No.");
+                                    Employee.SETRANGE(Employee."Pay Period Filter",CurrentMonth);
+                                    }
+                                     //REPORT.RUN(50053,TRUE,FALSE,Employee);
+                                    // REPORT.RUN(69045,TRUE,FALSE,Employee);
+                                  REPORT.RUN(89028,TRUE,FALSE,Employee);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Starting Date" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Name }
+
+    { 5   ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 6   ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 7   ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 8   ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 9   ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      SMTPSetup@1013 : Codeunit 400;
+      CompanyInfo@1012 : Record 79;
+      UserSetup@1011 : Record 91;
+      SenderAddress@1010 : Text[80];
+      Recipients@1009 : Text[80];
+      SenderName@1008 : Text[70];
+      Body@1007 : Text[250];
+      Subject@1006 : Text[80];
+      Emp@1005 : Record 5200;
+      FileName@1004 : Text;
+      FileMangement@1003 : Codeunit 419;
+      AssignmentMatrixX@1002 : Record 69009;
+      ProgressWindow@1001 : Dialog;
+      SMTPMailSet@1000 : Record 409;
+      Employee@1014 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,123 @@
+OBJECT Page 70005 Procurement Plan 1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/05/26;
+    Time=[ 4:04:53 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table95;
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000005;1 ;ActionGroup;
+                      CaptionML=ENU=Procurement Plan }
+      { 1000000006;2 ;Action    ;
+                      CaptionML=ENU=Request for Approval;
+                      Visible=TRUE;
+                      OnAction=BEGIN
+                                    SendForApproval() ;
+                               END;
+                                }
+      { 1000000004;2 ;Action    ;
+                      Name=<Action1000000041>;
+                      CaptionML=ENU=Send Approval Request;
+                      Promoted=Yes;
+                      Visible=TRUE;
+                      PromotedIsBig=Yes;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalMgt@1000000000 : Codeunit 1535;
+                               BEGIN
+                                 // IF ApprovalMgt.SendPrcmntPlanApprovalRequest(Rec) THEN;
+                               END;
+                                }
+      { 1000000002;2 ;Action    ;
+                      Name=<Action1000000042>;
+                      CaptionML=ENU=Cancel Approval Request;
+                      Promoted=Yes;
+                      Visible=TRUE;
+                      PromotedIsBig=Yes;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalMgt@1000000000 : Codeunit 1535;
+                               BEGIN
+                                   //IF ApprovalMgt.CancelPrcmntPlaApprovalRequest(Rec,TRUE,TRUE) THEN;
+                               END;
+                                }
+      { 1000000007;2 ;Action    ;
+                      CaptionML=ENU=Copy Procurement Plan;
+                      RunObject=Report 57022 }
+      { 1       ;2   ;Action    ;
+                      Name=Import Procurement Plan;
+                      RunObject=XMLport 50020;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      PromotedCategory=Process;
+                      PromotedOnly=Yes }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                CaptionML=ENU=General;
+                Editable=TRUE }
+
+    { 1000000001;2;Field  ;
+                SourceExpr=Name;
+                Editable=TRUE }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Description;
+                Editable=TRUE }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Department Filter" }
+
+    { 1000000012;2;Field  ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 1000000008;1;Part   ;
+                SubPageLink=Plan Year=FIELD(Name),
+                            Department Code=FIELD(Department Filter);
+                PagePartID=Page70006 }
+
+  }
+  CODE
+  {
+    VAR
+      Approval@1000000000 : Record 95;
+      ApprovalMgt@1000000001 : Codeunit 1535;
+
+    PROCEDURE SendForApproval@1000000000();
+    BEGIN
+
+      IF Rec.Status=Rec.Status::New THEN
+          BEGIN
+              Approval.RESET;
+              //Approval.SETRANGE(Approval."No.",Rec."No.");
+              Rec.Status:=Rec.Status::Approved;
+             // Rec."Document Type":=Rec."Document Type"::"Approval Form";
+             // "Prepared By":=DATABASE.USERID;
+            //"Procurement Plan"."Department Code":="G/L Budget Name"."Department Filter" ;
+              Rec.MODIFY;
+          MESSAGE('Document Successfully sent for Approval');
+
+          END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

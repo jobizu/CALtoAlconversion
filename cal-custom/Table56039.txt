@@ -1,0 +1,76 @@
+OBJECT Table 56039 Case File Movement Register
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/12/17;
+    Time=12:55:45 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Code= '' THEN BEGIN
+                 NoSetup.GET;
+                 NoSetup.TESTFIELD(NoSetup."Case File Movement Nos");
+                 NoSeriesMgt.InitSeries(NoSetup."Case File Movement Nos",xRec."No. Series",0D,Code,"No. Series");
+               END;
+
+               "Date Created":=TODAY;
+               "Created By":=USERID;
+               "Time Created":="Time Created";
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code20        ;OnValidate=BEGIN
+                                                                IF Code<> xRec.Code THEN BEGIN
+                                                                NoSetup.GET;
+                                                                NoSeriesMgt.TestManual(NoSetup."Case File Movement Nos");
+                                                                "No. Series" := '';
+                                                                END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Movement Reason Code;Code20        ;TableRelation="Movement Reasons set-ups".Code;
+                                                   OnValidate=BEGIN
+                                                                IF Movmnt.GET("Movement Reason Code") THEN
+                                                                "Movement Reason":=Movmnt.Description;
+                                                              END;
+                                                               }
+    { 3   ;   ;Movement Reason     ;Code20        ;Editable=No }
+    { 4   ;   ;Case ID             ;Code20        ;TableRelation="Case File"."Case ID" }
+    { 5   ;   ;Source Type         ;Option        ;OptionCaptionML=ENU=registry,legal,enforcement;
+                                                   OptionString=registry,legal,enforcement }
+    { 6   ;   ;Source No           ;Code20        ;TableRelation=Employee }
+    { 7   ;   ;Destination Type    ;Option        ;OptionCaptionML=ENU=registry,legal,enforcement;
+                                                   OptionString=registry,legal,enforcement }
+    { 8   ;   ;Destination No      ;Code20        ;TableRelation=Employee }
+    { 9   ;   ;Transaction Date    ;Date           }
+    { 10  ;   ;Date Created        ;Date          ;Editable=No }
+    { 11  ;   ;Time Created        ;Date          ;Editable=No }
+    { 12  ;   ;Created By          ;Code30        ;Editable=No }
+    { 13  ;   ;No. Series          ;Code20         }
+    { 14  ;   ;Requested By        ;Code60         }
+    { 15  ;   ;Issued by           ;Code60         }
+    { 16  ;   ;Current Location    ;Code20         }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSetup@1002 : Record 56019;
+      NoSeriesMgt@1001 : Codeunit 396;
+      Movmnt@1000 : Record 56030;
+
+    BEGIN
+    END.
+  }
+}
+

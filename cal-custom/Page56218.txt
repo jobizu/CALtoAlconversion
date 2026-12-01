@@ -1,0 +1,232 @@
+OBJECT Page 56218 ICT HelpdeskAllocation
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/18/20;
+    Time=[ 1:03:00 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=ICT Helpdesk Allocation;
+    SourceTable=Table56050;
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 37      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 35      ;1   ;Action    ;
+                      Name=Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 SETFILTER("Job No.","Job No.");
+                                 REPORT.RUN(56238,TRUE,TRUE,Rec);
+                               END;
+                                }
+      { 50      ;1   ;Action    ;
+                      Name=Assign Task;
+                      Promoted=Yes;
+                      Image=Forecast;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 IF CONFIRM('Are you sure you want to assign the ICT helpdesk issue?'+' '+"Job No.") =TRUE THEN
+                                  BEGIN
+                                   "Escalated By":=UPPERCASE(USERID);
+                                   "Escalated Date":=TODAY;
+                                   "Escalated Time":=TIME;
+                                    Status:=Status::Assigned;
+                                   MODIFY;
+                                  END;
+
+                                 //Notify the requester that the issue has been escalated
+                                  ObjComInfo.GET;
+                                  SenderEmailAddress:=ObjComInfo."Administrator Email";
+                                  SenderName:=COMPANYNAME;
+                                  IF UserSetup.GET("Requesting Officer") THEN
+                                  Recipient:=UserSetup."E-Mail";
+                                  Subject:='ISSUE ESCALATION'+ ' '+"Job No.";
+                                  Body:='Please note that the issue on the subject above has been assigned to '+ '  '+"Assigned To";
+                                  ObjNotify.FnSendEmail(SenderEmailAddress,SenderName,Recipient,Subject,Body);
+
+                                 //Notify the Escalted To that the issue has been escalated
+                                  ObjComInfo.GET;
+                                  SenderEmailAddress:=ObjComInfo."Administrator Email";
+                                  SenderName:=COMPANYNAME;
+                                  IF UserSetup.GET("Escalated To") THEN
+                                  Recipient:=UserSetup."E-Mail";
+                                  Subject:='ICT ISSUE ASSIGNMENT'+ ' '+"Job No.";
+                                  Body:='Please note that the issue on the subject above has been assigned to you';
+                                  ObjNotify.FnSendEmail(SenderEmailAddress,SenderName,Recipient,Subject,Body);
+
+                                 CurrPage.CLOSE;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 34  ;    ;Container ;
+                CaptionML=ENU=ICT Service Request;
+                ContainerType=ContentArea }
+
+    { 33  ;1   ;Group     ;
+                Name=Part 1: User Information;
+                Editable=FALSE;
+                GroupType=Group }
+
+    { 32  ;2   ;Field     ;
+                SourceExpr="Job No." }
+
+    { 31  ;2   ;Field     ;
+                SourceExpr=Department;
+                Visible=FALSE }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr="Department Name";
+                Visible=FALSE }
+
+    { 29  ;2   ;Field     ;
+                SourceExpr="Physical Station";
+                Visible=FALSE }
+
+    { 28  ;2   ;Field     ;
+                SourceExpr="Nature of Service";
+                Visible=FALSE }
+
+    { 42  ;2   ;Field     ;
+                CaptionML=ENU=Region Name;
+                SourceExpr="Global Dimension 1 Code" }
+
+    { 44  ;2   ;Field     ;
+                CaptionML=ENU=Constituency Name;
+                SourceExpr="Global Dimension 2 Code" }
+
+    { 45  ;2   ;Field     ;
+                CaptionML=ENU=Department Name;
+                SourceExpr="Shortcut Dimension 1 Code" }
+
+    { 27  ;2   ;Field     ;
+                SourceExpr=EXT }
+
+    { 26  ;2   ;Field     ;
+                SourceExpr="Requesting Officer" }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="Requesting Officer Name" }
+
+    { 24  ;2   ;Field     ;
+                SourceExpr=Phone }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr=Email }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="Request Date" }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr="Request Time" }
+
+    { 40  ;2   ;Field     ;
+                SourceExpr=Status }
+
+    { 20  ;1   ;Group     ;
+                Name=Part 2.1: Hardware Issues;
+                Visible=FALSE;
+                Editable=FALSE;
+                GroupType=Group }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr="Computer not Starting up" }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Keyboard, Mouse Failure" }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Printer Failure" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="UPS Failure" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="LCD /Monitor Failure" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Storage Device Failure" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Hardware Installation" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Others, specify HW" }
+
+    { 11  ;1   ;Group     ;
+                Name=Part 2.2: Software Issues;
+                Visible=FALSE;
+                Editable=FALSE;
+                GroupType=Group }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Computer Running /Loading Slow" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Network Access Problems" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Antivirus Inefficiency" }
+
+    { 7   ;2   ;Field     ;
+                CaptionML=ENU=Applications Software (MS Word, MS Excel, MS Access, MS PowerPoint etc);
+                SourceExpr=Applications }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Software Installation" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Others, specify SW" }
+
+    { 38  ;1   ;Group     ;
+                Name=Please describe the issue here;
+                Editable=False;
+                GroupType=Group }
+
+    { 39  ;2   ;Field     ;
+                SourceExpr="Description of the issue";
+                MultiLine=Yes }
+
+    { 4   ;1   ;Group     ;
+                CaptionML=ENU=Assigned;
+                Enabled=True;
+                Editable=True;
+                GroupType=Group }
+
+    { 47  ;2   ;Field     ;
+                SourceExpr="Assigned To" }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Assigned Date";
+                Visible=FALSE;
+                Editable=FALSE }
+
+  }
+  CODE
+  {
+    VAR
+      ObjNotify@1008 : Codeunit 50005;
+      SenderEmailAddress@1007 : Text[250];
+      SenderName@1006 : Text[250];
+      Recipient@1005 : Text[250];
+      Subject@1004 : Text[250];
+      Body@1003 : Text[250];
+      ObjComInfo@1002 : Record 79;
+      UserSetup@1001 : Record 91;
+      ICTHelpdesk@1000 : Record 56050;
+      Mapping@1009 : Record 56054;
+
+    BEGIN
+    END.
+  }
+}
+

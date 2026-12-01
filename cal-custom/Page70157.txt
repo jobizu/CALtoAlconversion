@@ -1,0 +1,181 @@
+OBJECT Page 70157 Bid Opening Register Line3
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/06/24;
+    Time=[ 3:42:52 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70056;
+    PageType=ListPart;
+    ActionList=ACTIONS
+    {
+      { 2       ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1       ;1   ;Action    ;
+                      Name=Proceed to Award?;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=WorkCenterLoad;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 rec5@1000 : Record 70002;
+                                 rec7@1001 : Record 70018;
+                                 supplierrec@1009 : Record 70001;
+                                 rfqreport@1008 : Report 70002;
+                                 Supplierrec2@1007 : Record 70015;
+                                 setuprec@1006 : Record 312;
+                                 emailrec@1005 : Record 409;
+                                 emailcu@1004 : Codeunit 400;
+                                 emailhdr@1003 : Text;
+                                 emailbody@1002 : Text;
+                               BEGIN
+                                  { rec5.RESET;
+                                    rec5.GET("Requisition No");
+                                   IF rec5."In Award?"=TRUE THEN BEGIN
+                                     ERROR('The Quotation is already in award stage!');
+                                   END;/}
+                                 rec5.RESET;
+                                 rec5.GET("Requisition No");
+                                 //Rec.RESET;
+                                 //rec.SETRANGE("Requisition No",No);
+                                 Rec.SETRANGE(Selected,TRUE);
+                                 Rec.SETFILTER(Amount,'<>%1',0);
+                                 IF Rec.FINDSET THEN BEGIN
+                                  //MESSAGE('Financial Evaluation can begin in a separate Menu..');
+                                       rec5.RESET;
+                                    rec5.GET("Requisition No");
+                                    rec5."In Technical?":=TRUE;
+                                    rec5."In Financial?":=TRUE;
+                                    rec5."In Award?":=TRUE;
+                                    rec5."Pending LPO?":=TRUE;
+                                    rec5.MODIFY;
+
+                                 MESSAGE('Please Proceed in a separate Window');
+                                 CurrPage.CLOSE;
+                                 END;
+
+                                 IF NOT Rec.FINDSET THEN BEGIN
+                                    ERROR('Please Fill in the Financial Amount(s).!!!');
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=Selected }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Linked vendor" }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Requisition No" }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Bidder Name" }
+
+    { 1000000006;2;Field  ;
+                SourceExpr=Type }
+
+    { 1000000007;2;Field  ;
+                SourceExpr=No }
+
+    { 1000000008;2;Field  ;
+                SourceExpr=Description }
+
+    { 1000000009;2;Field  ;
+                SourceExpr=Quantity }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Unit of Measure" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Unit Price" }
+
+    { 1000000012;2;Field  ;
+                SourceExpr=Amount }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Amount LCY" }
+
+    { 1000000004;2;Field  ;
+                SourceExpr=Discount }
+
+    { 1000000005;2;Field  ;
+                SourceExpr=Remarks }
+
+  }
+  CODE
+  {
+    VAR
+      FileDirectory@1052 : Text[50];
+      FileName@1051 : Text[500];
+      ReportID@1050 : Integer;
+      Object@1049 : Record 2000000001;
+      Window@1048 : Dialog;
+      RunOnceFile@1047 : Text[1000];
+      TimeOut@1046 : Integer;
+      Customer@1045 : Record 18;
+      Customer2@1044 : Record 18;
+      SupplierSelect@1043 : Record 70015;
+      SupplierSelect2@1042 : Record 70015;
+      Mail@1041 : Codeunit 397;
+      MailSent@1040 : Boolean;
+      PrequalifiedSupRec@1039 : Record 70001;
+      Subject@1038 : Text[250];
+      Body@1037 : Text[250];
+      CCName@1036 : Text[30];
+      GLsetup@1035 : Record 98;
+      SMTPMail@1034 : Codeunit 400;
+      UserSetup@1033 : Record 91;
+      Emp@1032 : Record 5200;
+      SenderName@1031 : Text[250];
+      SenderAddress@1030 : Text[250];
+      Recipients@1029 : Text[250];
+      ProcurementRequest@1028 : Record 70002;
+      SearchString@1027 : Text[250];
+      RecLink@1026 : Record 2000000068;
+      ProcurementReqRef@1025 : RecordRef;
+      Trash@1024 : Record 70002;
+      PurchSetup@1023 : Record 312;
+      TenderBids@1022 : Record 70022;
+      ApprovalMgt@1021 : Codeunit 1535;
+      CompInfo@1020 : Record 79;
+      Seeapproved@1019 : Boolean;
+      Seeapproved2@1018 : Boolean;
+      Seeapproved3@1017 : Boolean;
+      quotationopening@1016 : Boolean;
+      openingbl@1015 : Boolean;
+      openingbl2@1014 : Boolean;
+      openingbl3@1013 : Boolean;
+      openingbl4@1012 : Boolean;
+      openingbl5@1011 : Boolean;
+      openingbl6@1010 : Boolean;
+      "ineval?"@1009 : Boolean;
+      seepersons@1008 : Boolean;
+      seelpo@1007 : Boolean;
+      Doctype@1006 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Imprest Memo,staff Claims,Payment Voucher,Petty Cash,Imprest,Surrender,Payroll,Store Requisition,Purchase Requisition,Leave Application,Bank Transfer,Transport Requisition,Sclaims,Salary Voucher,Grant Funding Application,Procurement';
+      ProcurementRequestLines@1005 : Record 70014;
+      WindowisOpen@1004 : Boolean;
+      QuotationReport@1003 : Report 70002;
+      Suppliers@1002 : Record 70015;
+      DocAttached@1001 : Record 1173;
+      Purch@1000 : Record 38;
+
+    BEGIN
+    END.
+  }
+}
+

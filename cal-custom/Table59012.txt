@@ -1,0 +1,52 @@
+OBJECT Table 59012 Travel Requisition Staff
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/09/17;
+    Time=[ 2:52:26 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Req No              ;Code20         }
+    { 2   ;   ;Employee No         ;Code20        ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+                                                                   IF  HrEmployee.GET("Employee No") THEN BEGIN
+                                                                     "Employee Name":=HrEmployee."First Name"+' '+HrEmployee."Middle Name"+' '+HrEmployee."Last Name";
+                                                                      Position:=HrEmployee."Job Title";
+                                                                   END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Employee Name       ;Text70         }
+    { 4   ;   ;Position            ;Text70         }
+    { 5   ;   ;Daily Work Ticket   ;Code20        ;OnValidate=BEGIN
+                                                                  DwTicket.RESET;
+                                                                  DwTicket.SETRANGE(DwTicket."Transport Requisition No","Req No");
+                                                                  IF DwTicket.FIND('-') THEN
+                                                                  "Daily Work Ticket":=DwTicket."Work Ticket No";
+                                                              END;
+                                                               }
+    { 6   ;   ;EntryNo             ;Integer       ;AutoIncrement=Yes }
+  }
+  KEYS
+  {
+    {    ;Req No,EntryNo                          ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      HrEmployee@1000000000 : Record 5200;
+      DwTicket@1000000001 : Record 59003;
+
+    BEGIN
+    END.
+  }
+}
+

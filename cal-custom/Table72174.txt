@@ -1,0 +1,139 @@
+OBJECT Table 72174 Inspection & Payment Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/07/20;
+    Time=[ 3:28:42 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               "Created By":=USERID;
+               "Created DateTime":=CREATEDATETIME(TODAY,TIME);
+               "Document Date":=TODAY;
+               Status:=Status::Open;
+
+               RoadManagementSetup.GET;
+               IF "Document No"=''THEN BEGIN
+                 IF "Document Type"="Document Type"::"Measurement Sheeet" THEN BEGIN
+                   RoadManagementSetup.TESTFIELD("Measurement Sheet Nos");
+                   NoSeriesManagement.InitSeries(RoadManagementSetup."Measurement Sheet Nos",xRec."No Series",TODAY,"Document No",Rec."No Series");
+                   END;
+                   END;
+
+               IF "Document No"=''THEN BEGIN
+               IF "Document Type"="Document Type"::"Works Inspection" THEN BEGIN
+                   RoadManagementSetup.TESTFIELD("Inspection Nos");
+                   NoSeriesManagement.InitSeries(RoadManagementSetup."Inspection Nos",xRec."No Series",TODAY,"Document No",Rec."No Series");
+                   END;
+                   END;
+
+               IF "Document No"=''THEN BEGIN
+               IF "Document Type"="Document Type"::"Payment Certificate" THEN BEGIN
+                   RoadManagementSetup.TESTFIELD("Payment Certificate Nos");
+                   NoSeriesManagement.InitSeries(RoadManagementSetup."Payment Certificate Nos",xRec."No Series",TODAY,"Document No",Rec."No Series");
+                   END;
+                 END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No         ;Code20        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Measurement Sheeet,Works Inspection,Payment Certificate";
+                                                   OptionString=[ ,Measurement Sheeet,Works Inspection,Payment Certificate] }
+    { 3   ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified }
+    { 4   ;   ;Purchase Contract ID;Code20        ;TableRelation="Purchase Header".No. WHERE (Document Type=FILTER(Blanket Order),
+                                                                                              Status=CONST(Released));
+                                                   OnValidate=BEGIN
+                                                                PurchaseHeader.RESET;
+                                                                PurchaseHeader.SETRANGE(PurchaseHeader."No.","Purchase Contract ID");
+                                                                IF PurchaseHeader.FINDSET THEN
+                                                                  BEGIN
+                                                                    "Contract Sum":=PurchaseHeader."Read-out Bid Price (A)";
+                                                                    "Contractor No.":=PurchaseHeader."Buy-from Vendor No.";
+                                                                    VALIDATE("Contractor No.");
+                                                                    "Project ID":=PurchaseHeader.Job;
+                                                                    VALIDATE("Project ID");
+
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Project ID          ;Code20        ;TableRelation=Job.No.;
+                                                   OnValidate=BEGIN
+                                                                Job.RESET;
+                                                                Job.SETRANGE(Job."No.","Project ID");
+                                                                IF Job.FINDSET THEN BEGIN
+                                                                  "Project Name":=Job.Description;
+                                                                  "Project Start Date":=Job."Starting Date";
+                                                                  "Project End Date":=Job."Ending Date";
+                                                                  END;
+
+                                                                Description:=FORMAT("Document Type")+' '+'for' +"Purchase Contract ID"+' '+'Project ID'+' '+"Project ID";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;Description         ;Text250       ;DataClassification=ToBeClassified }
+    { 7   ;   ;Contractor No.      ;Code20        ;TableRelation=Vendor.No.;
+                                                   OnValidate=BEGIN
+                                                                Vendor.RESET;
+                                                                Vendor.SETRANGE("No.","Contractor No.");
+                                                                IF Vendor.FINDSET THEN BEGIN
+                                                                  "Contractor Name":=Vendor.Name;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 8   ;   ;Contractor Name     ;Text250       ;DataClassification=ToBeClassified }
+    { 9   ;   ;Contract Sum        ;Decimal       ;DataClassification=ToBeClassified;
+                                                   Description=Award Tender Sum Inc Taxes (LCY) }
+    { 10  ;   ;Project Name        ;Text250       ;DataClassification=ToBeClassified }
+    { 11  ;   ;Project Start Date  ;Date          ;DataClassification=ToBeClassified }
+    { 12  ;   ;Project End Date    ;Date          ;DataClassification=ToBeClassified }
+    { 13  ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Open,Pending Approval,Released,Rejected";
+                                                   OptionString=[ ,Open,Pending Approval,Released,Rejected] }
+    { 14  ;   ;Posted              ;Boolean       ;DataClassification=ToBeClassified }
+    { 15  ;   ;Created By          ;Code100       ;DataClassification=ToBeClassified }
+    { 16  ;   ;Created DateTime    ;DateTime      ;DataClassification=ToBeClassified }
+    { 17  ;   ;No Series           ;Code20        ;DataClassification=ToBeClassified }
+    { 18  ;   ;Line No             ;Integer       ;DataClassification=ToBeClassified }
+    { 19  ;   ;Measurement Sheet No;Code20        ;TableRelation="Inspection & Payment Header"."Document No" WHERE (Document Type=FILTER(Measurement Sheeet));
+                                                   DataClassification=ToBeClassified }
+    { 20  ;   ;Inspection Sheet No ;Code20        ;TableRelation="Inspection & Payment Header"."Document No" WHERE (Document Type=FILTER(Works Inspection));
+                                                   DataClassification=ToBeClassified }
+    { 21  ;   ;Inspection Committee No.;Code20    ;TableRelation="IFS Tender Committee";
+                                                   DataClassification=ToBeClassified }
+    { 22  ;   ;Rejection Comments  ;Text250       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Document No,Document Type               ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      RoadManagementSetup@1000 : Record 72102;
+      NoSeriesManagement@1001 : Codeunit 396;
+      PurchaseHeader@1002 : Record 38;
+      Job@1003 : Record 167;
+      Vendor@1004 : Record 23;
+      JobPlanningLine@1005 : Record 1003;
+      InspectionPaymentLine@1006 : Record 72175;
+
+    PROCEDURE FnPopulateLines@36();
+    BEGIN
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

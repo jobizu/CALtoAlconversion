@@ -1,0 +1,109 @@
+OBJECT Table 70122 Works Category
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/14/20;
+    Time=[ 1:54:34 AM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V2;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code50        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Parent Category     ;Code50        ;DataClassification=ToBeClassified }
+    { 3   ;   ;Description         ;Text100       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Indentation         ;Integer       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Presentation Order  ;Integer       ;DataClassification=ToBeClassified }
+    { 6   ;   ;Has Children        ;Boolean       ;DataClassification=ToBeClassified }
+    { 7   ;   ;Last Modified Date Time;Time       ;DataClassification=ToBeClassified }
+    { 8   ;   ;Id                  ;Code50        ;DataClassification=ToBeClassified }
+    { 9   ;   ;Default Road Project Group;Option  ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Planning & Design,Construction,Asset Management,Studies and Surveys;
+                                                   OptionString=Planning & Design,Construction,Asset Management,Studies and Surveys }
+    { 10  ;   ;Road Project Category;Option       ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,New Construction,Structure Construction,Routine Maintenance,Periodic Maintenance,Spot Improvement,Rehabilitation Work,Asset Protection,Studies & Surveys,Design Works";
+                                                   OptionString=[ ,New Construction,Structure Construction,Routine Maintenance,Periodic Maintenance,Spot Improvement,Rehabilitation Work,Asset Protection,Studies & Surveys,Design Works] }
+    { 11  ;   ;Default BoQ Template Code;Code50   ;DataClassification=ToBeClassified }
+    { 12  ;   ;Default Directorate ;Code50        ;DataClassification=ToBeClassified }
+    { 13  ;   ;Default Department  ;Code100       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ItemCategoryManagement@1000 : Codeunit 70005;
+      CyclicInheritanceErr@1003 : TextConst 'ENU=An item category cannot be a parent of itself or any of its children.';
+      DeleteWithChildrenErr@1002 : TextConst 'ENU=You cannot delete this item category because it has child item categories.';
+      DeleteItemInheritedAttributesQst@1001 : TextConst '@@@=%1 - item category code;ENU="One or more items belong to item category ''''%1''''.\\Do you want to delete the inherited item attributes for the items in question? "';
+
+    [External]
+    PROCEDURE HasChildren@1() : Boolean;
+    VAR
+      ItemCategory@1000 : Record 70122;
+    BEGIN
+      ItemCategory.SETRANGE("Parent Category",Code);
+      EXIT(NOT ItemCategory.ISEMPTY)
+    END;
+
+    LOCAL PROCEDURE UpdatePresentationOrderAfterTheTrigger@2();
+    BEGIN
+      IF BINDSUBSCRIPTION(ItemCategoryManagement) THEN;
+    END;
+
+    [External]
+    PROCEDURE GetStyleText@3() : Text;
+    BEGIN
+      IF Indentation = 0 THEN
+        EXIT('Strong');
+
+      IF "Has Children" THEN
+        EXIT('Strong');
+
+      EXIT('');
+    END;
+
+    LOCAL PROCEDURE UpdateDeletedCategoryItems@6();
+    VAR
+      CategoryItem@1001 : Record 27;
+      TempCategoryItemAttributeValue@1000 : TEMPORARY Record 7501;
+      ItemAttributeManagement@1003 : Codeunit 7500;
+      DeleteItemInheritedAttributes@1002 : Boolean;
+    BEGIN
+      CategoryItem.SETRANGE("Item Category Code",Code);
+      IF CategoryItem.ISEMPTY THEN
+        EXIT;
+      DeleteItemInheritedAttributes := CONFIRM(STRSUBSTNO(DeleteItemInheritedAttributesQst,Code));
+      IF DeleteItemInheritedAttributes THEN
+        TempCategoryItemAttributeValue.LoadCategoryAttributesFactBoxData(Code);
+      IF CategoryItem.FIND('-') THEN
+        REPEAT
+          CategoryItem.VALIDATE("Item Category Code",'');
+          CategoryItem.MODIFY;
+          IF DeleteItemInheritedAttributes THEN
+            ItemAttributeManagement.DeleteItemAttributeValueMapping(CategoryItem,TempCategoryItemAttributeValue);
+        UNTIL CategoryItem.NEXT = 0;
+    END;
+
+    LOCAL PROCEDURE DeleteAssignedAttributes@4();
+    VAR
+      ItemAttributeValueMapping@1000 : Record 7505;
+    BEGIN
+      ItemAttributeValueMapping.SETRANGE("Table ID",DATABASE::"Item Category");
+      ItemAttributeValueMapping.SETRANGE("No.",Code);
+      ItemAttributeValueMapping.DELETEALL;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,155 @@
+OBJECT Table 69035 Medical Scheme Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/10/14;
+    Time=[ 6:36:03 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+
+               IF "No." = '' THEN BEGIN
+                 HumanResSetup.GET;
+                 HumanResSetup.TESTFIELD(HumanResSetup."Cover Selection Nos");
+                 NoSeriesMgt.InitSeries(HumanResSetup."Cover Selection Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+
+               "User ID":=USERID;
+
+                  IF UserRec.GET(USERID) THEN
+                  BEGIN
+                  // "Employee No":=UserRec."Open Service Contract";
+                   VALIDATE("Employee No");
+
+                  END;
+
+                  "Selection Date":=TODAY;
+                  AcctPeriod.RESET;
+                  AcctPeriod.SETRANGE(AcctPeriod."Starting Date",0D,TODAY);
+                  AcctPeriod.SETRANGE(AcctPeriod."New Fiscal Year",TRUE);
+                  IF AcctPeriod.FIND('+') THEN
+                  BEGIN
+                    "Policy Start Date":=AcctPeriod."Starting Date";
+                    "Policy Expiry Date":=CALCDATE('1Y',AcctPeriod."Starting Date")-1;
+                 END;
+               {
+               MedScheme.RESET;
+               MedScheme.SETRANGE(MedScheme."Employee No","Employee No");
+               MedScheme.SETRANGE(MedScheme."Policy Start Date","Policy Start Date");
+               IF MedScheme.FIND('+') THEN
+               ERROR('You have already selected your cover for the current year');
+               }
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20         }
+    { 2   ;   ;Selection Date      ;Date           }
+    { 3   ;   ;Cover Type          ;Option        ;OptionString=[ ,In House,Outsourced] }
+    { 4   ;   ;Service Provider    ;Code10        ;TableRelation=IF (Cover Type=CONST(Outsourced)) Vendor }
+    { 5   ;   ;Name of Broker      ;Text30         }
+    { 6   ;   ;Policy No           ;Code20         }
+    { 7   ;   ;Policy Start Date   ;Date          ;OnValidate=BEGIN
+                                                                                     "Policy Expiry Date":=CALCDATE('1Y',"Policy Start Date")-1;
+                                                              END;
+                                                               }
+    { 8   ;   ;Policy Expiry Date  ;Date           }
+    { 9   ;   ;Employee No         ;Code20        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                IF EmpRec.GET("Employee No") THEN
+                                                                BEGIN
+                                                                "Employee Name":=EmpRec."First Name"+' '+EmpRec."Middle Name"+' '+EmpRec."Last Name";
+                                                                IF SalaryScales.GET(EmpRec."Salary Scale") THEN
+                                                                "Entitlement -Inpatient":=SalaryScales."In Patient Limit";
+                                                                "Entitlement -OutPatient":=SalaryScales."Out Patient Limit";
+                                                                END;
+
+
+                                                                MedLines.INIT;
+                                                                MedLines."Medical Scheme No":="No.";
+                                                                MedLines."Line No.":=MedLines."Line No."+10000;
+                                                                MedLines."Employee Code":="Employee No";
+                                                                MedLines.Relationship:='EMPLOYEE';
+
+                                                                IF EmpRec.GET("Employee No") THEN
+                                                                MedLines."Date Of Birth":=EmpRec."Date Of Birth";
+                                                                MedLines.SurName:=EmpRec."Last Name";
+                                                                MedLines."Other Names":=EmpRec."First Name";
+                                                                MedLines."Service Provider":="Service Provider";
+                                                                IF NOT MedLines.GET(MedLines."Medical Scheme No",MedLines."Line No.") THEN
+                                                                MedLines.INSERT;
+
+
+                                                                Dependants.RESET;
+                                                                Dependants.SETRANGE(Dependants."Employee Code","Employee No");
+                                                                IF Dependants.FIND('-') THEN
+                                                                REPEAT
+                                                                  MedLines.INIT;
+                                                                  MedLines."Medical Scheme No":="No.";
+                                                                  MedLines."Line No.":=MedLines."Line No."+10000;
+                                                                  MedLines."Employee Code":="Employee No";
+                                                                  MedLines.Relationship:=Dependants.Relationship;
+                                                                  MedLines.SurName:=Dependants.SurName;
+                                                                  MedLines."Other Names":=Dependants."Other Names";
+
+                                                                  IF EmpRec.GET("Employee No") THEN
+                                                                 // MedLines."Date Of Birth":=EmpRec."Date Of Birth";
+
+                                                                  MedLines."Date Of Birth":=Dependants."Date Of Birth";
+                                                                  MedLines."Service Provider":="Service Provider";
+
+                                                                  IF NOT MedLines.GET(MedLines."Medical Scheme No",MedLines."Line No.") THEN
+                                                                  MedLines.INSERT;
+                                                                UNTIL Dependants.NEXT=0;
+                                                              END;
+                                                               }
+    { 10  ;   ;Employee Name       ;Text50         }
+    { 11  ;   ;Entitlement -Inpatient;Decimal      }
+    { 12  ;   ;Entitlement -OutPatient;Decimal     }
+    { 13  ;   ;Fiscal Year         ;Code10        ;TableRelation="G/L Budget Name" }
+    { 14  ;   ;No. Of Lives        ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Medical Scheme Lines" WHERE (Medical Scheme No=FIELD(No.))) }
+    { 15  ;   ;No. Series          ;Code10         }
+    { 16  ;   ;Cover Selected      ;Code20        ;TableRelation="Medical Cover Types" WHERE (Type=FIELD(Cover Type));
+                                                   OnValidate=BEGIN
+                                                                  VALIDATE("Employee No");
+                                                              END;
+                                                               }
+    { 17  ;   ;In-Patient Claims   ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Claim Line"."Approved Amount" WHERE (Employee No=FIELD(Employee No),
+                                                                                                         Claim Type=CONST(In-Patient))) }
+    { 18  ;   ;Out-Patient Claims  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Claim Line"."Approved Amount" WHERE (Employee No=FIELD(Employee No),
+                                                                                                         Claim Type=CONST(Out-Patient))) }
+    { 19  ;   ;User ID             ;Code20         }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      MedLines@1000000000 : Record 69036;
+      Dependants@1000000001 : Record 69115;
+      EmpRec@1000000002 : Record 5200;
+      UserRec@1000000003 : Record 91;
+      HumanResSetup@1000000004 : Record 5218;
+      NoSeriesMgt@1000000005 : Codeunit 396;
+      SalaryScales@1000000006 : Record 69015;
+      MedScheme@1000000007 : Record 69035;
+      AcctPeriod@1000000008 : Record 50;
+
+    BEGIN
+    END.
+  }
+}
+

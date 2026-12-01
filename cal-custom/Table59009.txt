@@ -1,0 +1,95 @@
+OBJECT Table 59009 Daily Work Ticket Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=12/13/17;
+    Time=[ 4:14:27 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+                 { WorkTktHder.RESET;
+                  WorkTktHder.SETRANGE(WorkTktHder."Daily Work Ticket","Daily Work Ticket");
+                  IF WorkTktHder.FIND('-') THEN BEGIN
+                     IF "Vehicle Allocated"<>WorkTktHder."Vehicle Allocated" THEN
+                        ERROR(Text001,WorkTktHder."Vehicle Allocated");
+                  END;}
+             END;
+
+    OnDelete=BEGIN
+                 { WorkTktHder.RESET;
+                  WorkTktHder.SETRANGE(WorkTktHder."Daily Work Ticket","Daily Work Ticket");
+                  IF WorkTktHder.FIND('-') THEN BEGIN
+                     WorkTktHder.TESTFIELD(Status,WorkTktHder.Status::Open);
+                  END;
+
+                   IF  TransReq.GET("Transport Requisition No") THEN BEGIN
+
+                        TransReq."Loaded to WorkTicket":=FALSE;
+                        TransReq.MODIFY;
+                   END;}
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Transport Requisition No;Code20    ;OnValidate=BEGIN
+                                                                    {IF  TransReq.GET("Transport Requisition No") THEN BEGIN
+                                                                        Commencement:=TransReq.Commencement;
+                                                                        Destination:=TransReq.Destination;
+                                                                        "Vehicle Allocated":=TransReq."Vehicle Allocated";
+                                                                        "Driver Allocated":=TransReq."Driver Allocated";
+                                                                        "Date of Request":=TransReq."Date of Request";
+                                                                        "Opening Odometer Reading":=TransReq."Opening Odometer Reading";
+                                                                        TransReq."Loaded to WorkTicket":=TRUE;
+                                                                         TransReq.MODIFY;
+                                                                    END;}
+                                                              END;
+                                                               }
+    { 2   ;   ;Commencement        ;Text30         }
+    { 3   ;   ;Destination         ;Text30         }
+    { 4   ;   ;Vehicle Allocated   ;Code20        ;TableRelation="Fleet Vehicles."."Registration No." }
+    { 5   ;   ;Driver Allocated    ;Code20         }
+    { 7   ;   ;Date of Request     ;Date           }
+    { 9   ;   ;Opening Odometer Reading;Decimal   ;DecimalPlaces=0:0 }
+    { 11  ;   ;Daily Work Ticket   ;Code20         }
+    { 12  ;   ;Closing Odometer Reading;Decimal   ;OnValidate=BEGIN
+                                                                    { IF "Closing Odometer Reading"<>0 THEN BEGIN
+                                                                     IF "Closing Odometer Reading"< "Opening Odometer Reading" THEN
+                                                                         ERROR(Text002);
+                                                                     "Total Kilometres":="Closing Odometer Reading"-"Opening Odometer Reading";
+                                                                      END ELSE
+                                                                         "Total Kilometres":=0;}
+                                                              END;
+
+                                                   DecimalPlaces=0:0 }
+    { 15  ;   ;Total Kilometres    ;Decimal       ;DecimalPlaces=0:0 }
+    { 16  ;   ;EntryNo             ;Integer       ;AutoIncrement=Yes }
+    { 17  ;   ;Time out            ;Time           }
+    { 18  ;   ;Time In             ;Time           }
+    { 19  ;   ;Fuel Drawn(Litres)  ;Decimal        }
+    { 20  ;   ;Order No            ;Code20         }
+    { 21  ;   ;Authorized By       ;Text30         }
+    { 22  ;   ;Position            ;Text30         }
+    { 23  ;   ;Driver Name         ;Text50         }
+  }
+  KEYS
+  {
+    {    ;Daily Work Ticket,EntryNo               ;SumIndexFields=Total Kilometres;
+                                                   Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      TransReq@1000000000 : Record 59003;
+
+    BEGIN
+    END.
+  }
+}
+

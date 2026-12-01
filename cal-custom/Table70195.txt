@@ -1,0 +1,140 @@
+OBJECT Table 70195 Prequalification Score Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/26/20;
+    Time=[ 2:44:17 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Code='' THEN BEGIN
+
+               ProcurementSetup.GET;
+               ProcurementSetup.TESTFIELD("Prequalification Score Header");
+               NoMgt.InitSeries(ProcurementSetup."Prequalification Score Header",xRec."No. Series",0D,Code,"No. Series");
+
+               END;
+               "Document Date":=TODAY;
+               "Created By":=USERID;
+               "Created Date":=TODAY;
+               "Created Time":=TIME;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code30        ;OnValidate=BEGIN
+                                                                IF Code<>'' THEN
+                                                                  BEGIN
+
+                                                                    ProcurementSetup.GET;
+                                                                    ProcurementSetup.TESTFIELD("Prequalification Score Header");
+                                                                    NoMgt.TestManual(ProcurementSetup."Prequalification Score Header");
+                                                                     "No. Series":=''
+                                                                 END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 2   ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=Yes }
+    { 3   ;   ;Prequalification Evaluation Te;Code20;
+                                                   TableRelation="Supplier Rating Template".Code WHERE (Template Type=CONST(Prequalification Scoring));
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Prequalification Evaluation Template ID;
+                                                   Description=Prequalification Evaluation Template ID }
+    { 4   ;   ;Evaluation Lead     ;Code20        ;TableRelation=Resource.No.;
+                                                   OnValidate=VAR
+                                                                Resources@1000 : Record 156;
+                                                              BEGIN
+                                                                Resources.GET;
+                                                                Resources.SETRANGE("No.","Evaluation Lead");
+                                                                IF Resources.FINDSET THEN BEGIN
+                                                                  "Evaluation Lead Name":=Resources.Name;
+
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Linked to Resource Table (To handle both staff and non-staff evaluation committee members) }
+    { 5   ;   ;Evaluation Lead Name;Text80        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 6   ;   ;Prequalification Response No.;Code30;
+                                                   TableRelation="RFI Response"."Document No." WHERE (Document Type=CONST(IFP Response),
+                                                                                                      Document Status=CONST(Evaluation));
+                                                   OnValidate=BEGIN
+                                                                RFIResponse.RESET;
+                                                                RFIResponse.SETRANGE("Document No.","Prequalification Response No.");
+                                                                IF RFIResponse.FINDSET THEN BEGIN
+                                                                  "Vendor No.":=RFIResponse."Vendor No.";
+                                                                  "Vendor Name":=RFIResponse."Vendor Name";
+                                                                  "IFP No.":=RFIResponse."RFI Document No.";
+                                                                  Description:=RFIResponse."Document No."+' Prequalification evaluation';
+                                                                  "Primary Responsibility Center":=RFIResponse.County;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Prequalification Response No. }
+    { 7   ;   ;Vendor No.          ;Code30        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 8   ;   ;Vendor Name         ;Text60        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 9   ;   ;IFP No.             ;Code30        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 10  ;   ;Procurement Category;Code30        ;TableRelation="IFP Response Line"."Procurement Category" WHERE (Document Type=CONST(IFP Response),
+                                                                                                                   Document No.=FIELD(Prequalification Response No.));
+                                                   DataClassification=ToBeClassified }
+    { 11  ;   ;Category Name       ;Text60        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("IFP Response Line"."Category Description" WHERE (Procurement Category=FIELD(Procurement Category)));
+                                                   Editable=No }
+    { 12  ;   ;Description         ;Text250       ;DataClassification=ToBeClassified }
+    { 13  ;   ;Primary Responsibility Center;Code30;
+                                                   TableRelation="Responsibility Center".Code;
+                                                   DataClassification=ToBeClassified }
+    { 14  ;   ;System Evaluation Score %;Decimal  ;DataClassification=ToBeClassified;
+                                                   MinValue=0;
+                                                   MaxValue=100;
+                                                   Description=The total percentage score that is assigned to this evaluation by the system (It is based on sum calcfield for the Score % field for each of the eva) }
+    { 15  ;   ;Final Evaluation Score %;Decimal   ;DataClassification=ToBeClassified;
+                                                   MinValue=0;
+                                                   MaxValue=100;
+                                                   Description=The final percentage score that is assigned to this evaluation by the committee. This field shall by default be set to default value equal to the System Evaluation Score %. This score is posted to the IFP Response Line when the Close IFP function is executed. }
+    { 16  ;   ;Final Evaluation Decision;Option   ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Pass,Fail;
+                                                   OptionString=,Pass,Fail;
+                                                   Description=Final evaluation verdict by the Procurement function }
+    { 17  ;   ;Evaluation Committee Remarks;Text250;
+                                                   DataClassification=ToBeClassified }
+    { 18  ;   ;No. Series          ;Code10        ;DataClassification=ToBeClassified }
+    { 19  ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 20  ;   ;Created Date        ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 21  ;   ;Created Time        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1003 : Record 70060;
+      NoMgt@1002 : Codeunit 396;
+      PostCode@1001 : Record 225;
+      Vend@1000 : Record 23;
+      RFIResponse@1004 : Record 70191;
+
+    BEGIN
+    END.
+  }
+}
+

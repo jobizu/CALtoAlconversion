@@ -1,0 +1,124 @@
+OBJECT Table 70015 Supplier Selection1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/26/21;
+    Time=[ 3:56:26 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Reference No.       ;Code50        ;TableRelation="Procurement Request";
+                                                   OnValidate=BEGIN
+                                                                 IF ProcurementRequest.GET("Reference No.") THEN
+                                                                 BEGIN
+                                                                 "Supplier Category":=ProcurementRequest."Supplier Category";
+                                                                 END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Supplier Name       ;Text100       ;TableRelation="Prequalified Suppliers1".Name WHERE (Category=FIELD(Supplier Category)) }
+    { 3   ;   ;Supplier Category   ;Code10         }
+    { 4   ;   ;Awarded             ;Boolean       ;OnValidate=BEGIN
+                                                                {AwardedSuppliers.RESET;
+                                                                AwardedSuppliers.SETRANGE("Reference No.","Reference No.");
+                                                                AwardedSuppliers.SETRANGE(Awarded,TRUE);
+                                                                  IF AwardedSuppliers.FIND('-') THEN
+                                                                    ERROR(Text000,AwardedSuppliers."Supplier Name");
+                                                                 }
+                                                              END;
+                                                               }
+    { 5   ;   ;Receipt No.         ;Code50        ;TableRelation="Receipts Header1" }
+    { 6   ;   ;Date                ;Date           }
+    { 7   ;   ;Receiver            ;Code50        ;TableRelation=User }
+    { 8   ;   ;Comments            ;Text250        }
+    { 9   ;   ;Invited             ;Boolean       ;DataClassification=ToBeClassified }
+    { 10  ;   ;Physical Address    ;Text250       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Prequalified Suppliers1"."Physical Address" WHERE (Ref No.=FIELD(Reference No.))) }
+  }
+  KEYS
+  {
+    {    ;Reference No.,Supplier Name             ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementRequest@1000000000 : Record 70002;
+      AwardedSuppliers@1000000001 : Record 70015;
+      Text000@1000000002 : TextConst 'ENG=You cannot award more than one Supplier, Supplier %1 has already been awarded';
+
+    PROCEDURE CreateQuote@1000000000(VAR SupplierSelection@1000000000 : Record 70015);
+    VAR
+      PurchaseHeader@1000000001 : Record 38;
+      PurchaseLine@1000000002 : Record 39;
+      PurchaseRequest@1000000003 : Record 70002;
+      PreQualifiedList@1000000004 : Record 70001;
+      ProcurementRequestLine@1000000005 : Record 70014;
+    BEGIN
+      { Create a supplier from the list of Pre-Qualified Suppliers }
+      IF Awarded THEN
+      BEGIN
+      PreQualifiedList.RESET;
+      PreQualifiedList.SETRANGE(PreQualifiedList.Name,SupplierSelection."Supplier Name");
+      PreQualifiedList.SETRANGE(PreQualifiedList.Category,SupplierSelection."Supplier Category");
+      IF PreQualifiedList.FIND('-') THEN
+      BEGIN
+      IF PreQualifiedList."Vendor No"='' THEN
+      IF CONFIRM('The system will create Vendor %1 Do you want to continue?',TRUE,SupplierSelection."Supplier Name") THEN
+      BEGIN
+      PreQualifiedList.CreateVend(PreQualifiedList);
+
+      END;
+
+      PurchaseHeader.INIT;
+      PurchaseHeader."Document Type":=PurchaseHeader."Document Type"::Quote;
+      PurchaseHeader."No.":='';
+      PurchaseHeader."Buy-from Vendor No.":=PreQualifiedList."Vendor No";
+      PurchaseHeader.VALIDATE(PurchaseHeader."Buy-from Vendor No.");
+      IF PurchaseRequest.GET(SupplierSelection."Reference No.") THEN BEGIN
+      PurchaseHeader."Procurement Plan Item":=PurchaseRequest."Procurement Method";
+      PurchaseHeader."No.":=PurchaseRequest."Requisition No";
+      PurchaseHeader."Request Ref No":=PurchaseRequest.No;
+
+      END;
+      PurchaseHeader.INSERT(TRUE);
+
+      ProcurementRequestLine.RESET;
+      ProcurementRequestLine.SETRANGE(ProcurementRequestLine."Requisition No",SupplierSelection."Reference No.");
+      IF ProcurementRequestLine.FIND('-') THEN
+      REPEAT
+
+      PurchaseLine.INIT;
+      PurchaseLine."Document Type":=PurchaseHeader."Document Type";
+      PurchaseLine."Document No.":=PurchaseHeader."No.";
+      PurchaseLine."Line No.":=ProcurementRequestLine."Line No";
+      PurchaseLine.Type:=ProcurementRequestLine.Type;
+      PurchaseLine."No.":=ProcurementRequestLine.No;
+      //MESSAGE('pURCHASE nO. %1',PurchaseLine."No.");
+      PurchaseLine.VALIDATE(PurchaseLine."No.");
+      PurchaseLine.Description:=ProcurementRequestLine.Description;
+      PurchaseLine."Unit of Measure":=ProcurementRequestLine."Unit of Measure";
+      PurchaseLine.Quantity:=ProcurementRequestLine.Quantity;
+      PurchaseLine.VALIDATE(Quantity);
+      PurchaseLine."Direct Unit Cost":=ProcurementRequestLine."Unit Price";
+      PurchaseLine.VALIDATE("Direct Unit Cost");
+      PurchaseLine.INSERT;
+
+
+      UNTIL ProcurementRequestLine.NEXT=0;
+      END;
+      CODEUNIT.RUN(CODEUNIT::"Purch.-Quote to Order (Yes/No)",PurchaseHeader);
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

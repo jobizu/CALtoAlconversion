@@ -1,0 +1,119 @@
+OBJECT Page 80004 Annual Reporting Codes
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/29/19;
+    Time=[ 5:56:29 PM];
+    Modified=Yes;
+    Version List=SPM;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table80002;
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 8       ;    ;ActionContainer;
+                      CaptionML=ENU=options;
+                      ActionContainerType=NewDocumentItems }
+      { 10      ;1   ;Action    ;
+                      Name=Create Quarterly Periods;
+                      Promoted=Yes;
+                      Image=Allocate;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 StartDate:="Reporting Start Date";
+                                 EndDate:="Reporting End Date";
+                                 Q1:=CALCDATE('+1Q-1D',"Reporting Start Date");
+                                 I:=0;
+                                 WHILE I<4 DO BEGIN
+                                   IF I=0 THEN BEGIN
+                                     QStartDate:=StartDate;
+                                     QEndDate:=CALCDATE('CM',Q1);
+                                   END ELSE BEGIN
+                                     QStartDate:=QSDate;
+                                     QEndDate:=QCM;
+                                   END;
+
+                                   I:=I+1;
+                                   QCode:='Q'+FORMAT(I)+'-'+Code;
+                                   Des:=Code+' '+'QUARTER'+' '+FORMAT(I);
+
+                                    //For Insersting
+                                   Qperiods.INIT;
+                                   Qperiods.Code:=QCode;
+                                   Qperiods."Year Code":=Code;
+                                   Qperiods.Description:=Description;
+                                   Qperiods."Reporting Start Date":=QStartDate;
+                                   Qperiods."Reporting End Date":=QEndDate;
+                                   Qperiods.INSERT(TRUE);
+
+                                   //For Pushing to next Quarter
+                                   QSDate:=CALCDATE('+1Q',QStartDate);
+                                   QEDate:=CALCDATE('+1Q-1D',QEndDate);
+                                   QCM:=CALCDATE('CM',QEDate);
+                                 END;
+
+                                 MESSAGE('%1 Quarter Periods Created Successfuly ',Code);
+                               END;
+                                }
+      { 9       ;1   ;Action    ;
+                      Name=Quarterly Reporting Periods;
+                      RunObject=Page 80005;
+                      RunPageLink=Year Code=FIELD(Code);
+                      Promoted=Yes;
+                      Image=Period;
+                      PromotedCategory=Process }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=Code }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Reporting Start Date" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Reporting End Date" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Current Year" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Annual Procurement Plan" }
+
+  }
+  CODE
+  {
+    VAR
+      StartDate@1000 : Date;
+      EndDate@1001 : Date;
+      I@1003 : Integer;
+      QCode@1002 : Code[20];
+      Des@1004 : Code[50];
+      QStartDate@1005 : Date;
+      QEndDate@1006 : Date;
+      QSDate@1007 : Date;
+      QEDate@1008 : Date;
+      Q1@1009 : Date;
+      QCMEndDate@1010 : Date;
+      QCM@1011 : Date;
+      Qperiods@1012 : Record 80003;
+
+    BEGIN
+    END.
+  }
+}
+

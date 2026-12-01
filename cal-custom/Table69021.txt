@@ -1,0 +1,86 @@
+OBJECT Table 69021 Employee PGroups
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/27/21;
+    Time=[ 3:56:56 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Posting Group       ;Code10        ;TableRelation="Employee Posting GroupX" }
+    { 2   ;   ;Code                ;Code10        ;TableRelation=IF (Type=CONST(Earning)) EarningsX
+                                                                 ELSE IF (Type=CONST(Deduction)) DeductionsX;
+                                                   OnValidate=BEGIN
+                                                                  IF Type=Type::Earning THEN
+                                                                  BEGIN
+                                                                  IF EarningRec.GET(Code) THEN
+                                                                  BEGIN
+                                                                  Description:=EarningRec.Description;
+                                                                  END;
+                                                                  END;
+
+                                                                  IF Type=Type::Deduction THEN
+                                                                  BEGIN
+                                                                  IF Deduction.GET(Code) THEN
+                                                                  BEGIN
+                                                                  Description:=Deduction.Description;
+                                                                  END;
+                                                                  END;
+                                                              END;
+                                                               }
+    { 3   ;   ;G/L Account         ;Code20        ;TableRelation=IF (Account Type=CONST(G/L Account)) "G/L Account"
+                                                                 ELSE IF (Account Type=CONST(Fixed Asset)) "Fixed Asset"
+                                                                 ELSE IF (Account Type=CONST(Customer)) Customer
+                                                                 ELSE IF (Account Type=CONST(Bank Account)) "Bank Account Ledger Entry"
+                                                                 ELSE IF (Account Type=CONST(Vendor)) Vendor }
+    { 4   ;   ;Description         ;Text50         }
+    { 5   ;   ;Type                ;Option        ;OptionString=Earning,Deduction }
+    { 6   ;   ;GL Account Employer ;Code10        ;TableRelation="G/L Account" }
+    { 7   ;   ;Account Type        ;Option        ;OptionCaptionML=ENU=G/L Account,Customer,Vendor,Bank Account,Fixed Asset;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset;
+                                                   Editable=Yes }
+    { 8   ;   ;Account No.         ;Code20        ;TableRelation=IF (Account Type=CONST(G/L Account)) "G/L Account"
+                                                                 ELSE IF (Account Type=CONST(Fixed Asset)) "Fixed Asset"
+                                                                 ELSE IF (Account Type=CONST(Customer)) Customer
+                                                                 ELSE IF (Account Type=CONST(Bank Account)) "Bank Account Ledger Entry"
+                                                                 ELSE IF (Account Type=CONST(Vendor)) Vendor;
+                                                   OnValidate=BEGIN
+
+                                                                // CASE "Account Type" OF
+                                                                //  "Account Type":::
+                                                                //    BEGIN
+                                                                //     IF Customer.GET("Account No.") THEN
+                                                                //       BEGIN
+                                                                //         "Account Name":=Customer.Name;
+                                                                //         Payee:=Customer.Name;
+                                                                //         END;
+                                                                //    END;
+                                                                // END;
+                                                              END;
+                                                               }
+    { 9   ;   ;Vote Item           ;Code30        ;TableRelation="G/L Account";
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Posting Group,Code,Type                 ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      EarningRec@1000000000 : Record 69005;
+      Deduction@1000000001 : Record 69006;
+
+    BEGIN
+    END.
+  }
+}
+

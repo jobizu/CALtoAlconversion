@@ -1,0 +1,420 @@
+OBJECT Report 89032 Directors Payroll Run
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/19/19;
+    Time=[ 4:51:24 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    ProcessingOnly=Yes;
+    OnPreReport=BEGIN
+                   GetPayPeriod;
+                   //PayPeriodtext:="Employee PayrollX".GETFILTER("Pay Period Filter");
+                  // IF PayPeriodtext='' THEN
+                  // ERROR('Pay period must be specified for this report');
+
+                   //DateSpecified:="Employee PayrollX".GETRANGEMIN("Employee PayrollX"."Pay Period Filter");
+                   DateSpecified:=BeginDate;
+                   IF PayPeriod.GET(DateSpecified) THEN
+                   PayPeriodtext:=PayPeriod.Name;
+                   EndDate:=CALCDATE('1M',DateSpecified-1);
+                    CompRec.GET;
+                    TaxCode:=CompRec."Tax Table";
+                    MeetingDate:=Vendor.GETFILTER("Date Filter");
+
+                  {
+                  IF UserRole.GET(USERID,'PAYROLLVIEW',' ')=FALSE THEN
+                  ERROR('You do not have permissions to view this form');
+
+                  }
+                END;
+
+  }
+  DATASET
+  {
+    { 7528;    ;DataItem;                    ;
+               DataItemTable=Table23;
+               DataItemTableView=SORTING(No.)
+                                 WHERE(Vendor Type=CONST(Director));
+               OnPreDataItem=BEGIN
+                               Window.OPEN('Calculating Payroll For ##############################1',EmployeeName);
+                               PayrollPeriod.SETRANGE(Closed,FALSE);
+                               IF PayrollPeriod.FIND('-') THEN
+                                Month:=PayrollPeriod."Starting Date";
+                               LastMonth:=CALCDATE('-1M',Month);
+                             END;
+
+               OnAfterGetRecord=BEGIN
+                                     NETPAY3:=0;
+                                    CompRec.GET;
+                                    Vendor.CALCFIELDS(Vendor."Total Allowances",Vendor."Taxable Income",Vendor."Total Deductions");
+                                    //NSSF 1 Deduction
+                                   Deductions.RESET;
+                                   Deductions.SETRANGE(Deductions.Code,CompRec."NSSF Tier I Code");
+                                    IF Deductions.FIND('-') THEN BEGIN
+                                        DirectorLedgerEntry.RESET;
+                                        DirectorLedgerEntry.SETRANGE(Code,Deductions.Code);
+                                        DirectorLedgerEntry.SETRANGE(Type,DirectorLedgerEntry.Type::Deduction);
+                                        DirectorLedgerEntry.SETRANGE("Director No",Vendor."No.");
+                                        DirectorLedgerEntry.SETRANGE("Payroll Period",Month);
+                                        DirectorLedgerEntry.SETRANGE(Closed,FALSE);
+                                        IF DirectorLedgerEntry.FINDSET THEN BEGIN
+                                          REPEAT
+                                             DirectorLedgerEntry.VALIDATE(DirectorLedgerEntry.Code);
+                                             DirectorLedgerEntry.MODIFY;
+                                          UNTIL DirectorLedgerEntry.NEXT=0;
+
+                                        END;
+                                    // end of deletion
+                                    END;
+
+                                  //NSSF 2 Deduction
+                                   Deductions.RESET;
+                                   Deductions.SETRANGE(Deductions.Code,CompRec."NSSF Tier II Code");
+                                   IF Deductions.FIND('-') THEN BEGIN
+                                        DirectorLedgerEntry.RESET;
+                                        DirectorLedgerEntry.SETRANGE(Code,Deductions.Code);
+                                        DirectorLedgerEntry.SETRANGE(Type,DirectorLedgerEntry.Type::Deduction);
+                                        DirectorLedgerEntry.SETRANGE("Director No",Vendor."No.");
+                                        DirectorLedgerEntry.SETRANGE("Payroll Period",Month);
+                                        DirectorLedgerEntry.SETRANGE(Closed,FALSE);
+                                        IF DirectorLedgerEntry.FIND('-') THEN BEGIN
+                                           REPEAT
+                                              DirectorLedgerEntry.VALIDATE(DirectorLedgerEntry.Code);
+                                              DirectorLedgerEntry.MODIFY;
+                                           UNTIL DirectorLedgerEntry.NEXT=0;
+
+                                        END ELSE BEGIN
+                                            DirectorLedgerEntry.INIT;
+                                            DirectorLedgerEntry."Director No":=Vendor."No.";
+                                            DirectorLedgerEntry.Type:=DirectorLedgerEntry.Type::Deduction;
+                                            DirectorLedgerEntry.Code:=Deductions.Code;
+                                            DirectorLedgerEntry.VALIDATE(Code);
+                                            DirectorLedgerEntry."Payroll Period":=Month;
+                                            DirectorLedgerEntry."Department Code":=Vendor."Global Dimension 1 Code";
+                                            DirectorLedgerEntry."Posting Group Filter":=Vendor."Vendor Posting Group";
+                                            DirectorLedgerEntry."Department Code":=Vendor."Global Dimension 1 Code";
+                                            DirectorLedgerEntry.VALIDATE(Amount);
+                                            IF DirectorLedgerEntry.Amount<>0 THEN
+                                             DirectorLedgerEntry.INSERT;
+                                            END;
+                                          // end of deletion
+                                        END;
+
+
+                                   Deductions.RESET;
+                                   Deductions.SETRANGE(Deductions."PAYE Code",TRUE);
+                                   IF Deductions.FIND('-') THEN BEGIN
+                                   // Delete all Previous PAYE
+                                    DirectorLedgerEntry.RESET;
+                                    DirectorLedgerEntry.SETRANGE(Code,Deductions.Code);
+                                    DirectorLedgerEntry.SETRANGE(Type,DirectorLedgerEntry.Type::Deduction);
+                                    DirectorLedgerEntry.SETRANGE("Director No",Vendor."No.");
+                                    DirectorLedgerEntry.SETRANGE("Payroll Period",Month);
+                                    DirectorLedgerEntry.SETRANGE(Closed,FALSE);
+                                    DirectorLedgerEntry.DELETEALL;
+                                    // end of deletion
+                                  END;
+
+                                  // validate assigment matrix code incase basic salary change and update calculation based on basic salary
+                                  DirectorLedgerEntry.RESET;
+                                  DirectorLedgerEntry.SETRANGE(DirectorLedgerEntry."Director No",Vendor."No.");
+                                  DirectorLedgerEntry.SETRANGE(DirectorLedgerEntry."Payroll Period",Month);
+                                  IF DirectorLedgerEntry.FIND('-') THEN BEGIN
+                                   REPEAT
+                                     IF DirectorLedgerEntry.Type=DirectorLedgerEntry.Type::Payment THEN BEGIN
+                                      IF Earnings.GET(DirectorLedgerEntry.Code) THEN BEGIN
+                                       IF (Earnings."Calculation Method"=Earnings."Calculation Method"::"% of Basic pay") OR
+                                          (Earnings."Calculation Method"=Earnings."Calculation Method"::"% of Basic after tax") OR
+                                          (Earnings."Calculation Method"=Earnings."Calculation Method"::"Based on Hourly Rate") THEN BEGIN
+
+                                           DirectorLedgerEntry.VALIDATE(Code);
+
+                                           //DirectorLedgerEntry.Amount:=ROUND(DirectorLedgerEntry.Amount,1);
+
+                                          DirectorLedgerEntry.MODIFY;
+                                        END;
+                                      END;
+                                     END;
+
+
+                                   UNTIL DirectorLedgerEntry.NEXT=0;
+                                  END;
+
+
+                                  Deductions.RESET;
+                                  Deductions.SETRANGE(Deductions."PAYE Code",TRUE);
+                                  IF Deductions.FIND('-') THEN BEGIN
+                                    GetPaye.CalculateTaxableAmount(Vendor."No.", Month,IncomeTax,TaxableAmount,RetireCont,MeetingDate);
+                                  // Create PAYE
+                                    DirectorLedgerEntry.INIT;
+                                    DirectorLedgerEntry."Director No":=Vendor."No.";
+                                    DirectorLedgerEntry.Type:=DirectorLedgerEntry.Type::Deduction;
+                                    DirectorLedgerEntry.Code:=Deductions.Code;
+                                    DirectorLedgerEntry.VALIDATE(Code);
+                                    DirectorLedgerEntry."Payroll Period":=Month;
+                                    DirectorLedgerEntry."Department Code":=Vendor."Global Dimension 1 Code";
+                                    IF IncomeTax>0 THEN
+                                    IncomeTax:=-IncomeTax;
+                                    DirectorLedgerEntry.Amount:=IncomeTax;
+                                    //MESSAGE('Incometax=%1',IncomeTax);
+                                    DirectorLedgerEntry.Paye:=TRUE;
+                                    DirectorLedgerEntry."Taxable amount":=TaxableAmount;
+                                    DirectorLedgerEntry."Less Tax Exempt":=RetireCont;
+                                    DirectorLedgerEntry.Paye:=TRUE;
+                                      DirectorLedgerEntry."Posting Group Filter":=Vendor."Vendor Posting Group";
+                                    DirectorLedgerEntry."Department Code":=Vendor."Global Dimension 1 Code";
+                                    DirectorLedgerEntry.VALIDATE(Amount);
+                                    IF DirectorLedgerEntry.Amount<>0 THEN
+                                     DirectorLedgerEntry.INSERT;
+                                   END ELSE
+                                   ERROR('Must specify Paye Code under deductions');
+
+                                  //Update Pay Mode
+                                  DirectorLedgerEntry.RESET;
+                                  DirectorLedgerEntry.SETRANGE(DirectorLedgerEntry."Director No",Vendor."No.");
+                                  DirectorLedgerEntry.SETRANGE(DirectorLedgerEntry."Payroll Period",Month);
+                                   IF DirectorLedgerEntry.FIND('-') THEN
+                                       REPEAT
+                                         IF Vendor."Payroll Pay Mode"<>DirectorLedgerEntry."Pay Mode" THEN
+                                           BEGIN
+                                            DirectorLedgerEntry."Pay Mode":=Vendor."Payroll Pay Mode";
+                                            DirectorLedgerEntry.MODIFY;
+                                           END;
+                                       UNTIL DirectorLedgerEntry.NEXT=0;
+                                  //
+
+
+
+
+
+                                   Window.UPDATE(1,Vendor.Name);
+                                END;
+
+               OnPostDataItem=BEGIN
+                                 Window.CLOSE;
+                              END;
+
+               ReqFilterFields=No.,Vendor Posting Group }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      DirectorLedgerEntry@1000000000 : Record 69051;
+      BeginDate@1000000003 : Date;
+      DateSpecified@1000000004 : Date;
+      BasicSalary@1000000005 : Decimal;
+      TaxableAmount@1000000006 : Decimal;
+      CompRec@1000000007 : Record 5218;
+      HseLimit@1000000008 : Decimal;
+      TaxCode@1000000009 : Code[10];
+      retirecontribution@1000000010 : Decimal;
+      ExcessRetirement@1000000011 : Decimal;
+      GrossPay@1000000012 : Decimal;
+      TotalBenefits@1000000013 : Decimal;
+      TaxablePay@1000000014 : Decimal;
+      RetireCont@1000000015 : Decimal;
+      TotalQuarters@1000000016 : Decimal;
+      IncomeTax@1000000017 : Decimal;
+      relief@1000000018 : Decimal;
+      DirectorRec@1000000019 : Record 23;
+      NetPay@1000000020 : Decimal;
+      NetPay1@1000000021 : Decimal;
+      Index@1000000022 : Integer;
+      Intex@1000000023 : Integer;
+      AmountRemaining@1000000027 : Decimal;
+      PayPeriod@1000000028 : Record 69054;
+      DenomArray@1000000031 : ARRAY [1,12] OF Text[50];
+      NoOfUnitsArray@1000000030 : ARRAY [1,12] OF Integer;
+      AmountArray@1000000029 : ARRAY [1,60] OF Decimal;
+      PayMode@1000000024 : Text[30];
+      PayPeriodtext@1000000025 : Text[30];
+      EndDate@1000000032 : Date;
+      DaysinAmonth@1000000033 : Decimal;
+      HoursInamonth@1000000034 : Decimal;
+      Earnings@1000000035 : Record 69052;
+      CfMpr@1000000036 : Decimal;
+      Deductions@1000000002 : Record 69053;
+      NormalOvertimeHours@1000000037 : Decimal;
+      WeekendOvertime@1000000038 : Decimal;
+      PayrollPeriod@1000000039 : Record 69054;
+      Window@1000000040 : Dialog;
+      EmployeeName@1000000041 : Text[230];
+      NoOfDays@1000000042 : Integer;
+      Month@1000000026 : Date;
+      GetPaye@1000000001 : Codeunit 69006;
+      GetGroup@1000000045 : Codeunit 69006;
+      GroupCode@1000000044 : Code[20];
+      CUser@1000000043 : Code[20];
+      CurrentMonth@1000000048 : Integer;
+      CurrentMonthtext@1000000049 : Text[30];
+      Ded@1000000051 : Record 69053;
+      InterestAmt@1000000056 : Decimal;
+      RefNo@1000000057 : Code[20];
+      LastMonth@1000000058 : Date;
+      NextPointer@1000000059 : Code[10];
+      UserRole@1000000060 : Record 2000000053;
+      NETPAY3@1000000061 : Decimal;
+      MeetingDate@1000 : Text;
+
+    PROCEDURE GetTaxBracket@2(VAR TaxableAmount@1102750000 : Decimal);
+    VAR
+      TaxTable@1102750001 : Record 69004;
+      TotalTax@1102750002 : Decimal;
+      Tax@1102750003 : Decimal;
+      EndTax@1102750004 : Boolean;
+    BEGIN
+        AmountRemaining:=TaxableAmount;
+        //AmountRemaining:=ROUND(AmountRemaining,0.01);
+        EndTax:=FALSE;
+        TaxTable.SETRANGE("Table Code",TaxCode);
+
+
+        IF TaxTable.FIND('-') THEN
+        BEGIN
+          REPEAT
+
+           IF AmountRemaining<=0 THEN
+              EndTax:=TRUE
+           ELSE
+            BEGIN
+             //IF ROUND((TaxableAmount),0.01)>TaxTable."Upper Limit" THEN
+              IF TaxableAmount>TaxTable."Upper Limit" THEN
+              Tax:=TaxTable."Taxable Amount"*TaxTable.Percentage/100
+
+             ELSE
+             BEGIN
+              Tax:=AmountRemaining*TaxTable.Percentage/100;
+              TotalTax:=TotalTax+Tax;
+              EndTax:=TRUE;
+             END;
+             IF NOT EndTax THEN
+             BEGIN
+             AmountRemaining:=AmountRemaining-TaxTable."Taxable Amount";
+             TotalTax:=TotalTax+Tax;
+             END;
+            END;
+          UNTIL (TaxTable.NEXT=0) OR EndTax=TRUE;
+        END;
+        TotalTax:=TotalTax;
+        TotalTax:=PayrollRounding(TotalTax);
+        IncomeTax:=-TotalTax;
+        IF NOT Vendor."Pays tax" THEN
+        IncomeTax:=0;
+    END;
+
+    PROCEDURE GetPayPeriod@1();
+    BEGIN
+       PayPeriod.SETRANGE(PayPeriod."Close Pay",FALSE);
+       IF PayPeriod.FIND('-') THEN
+       BEGIN
+        //PayPeriodtext:=PayPeriod.Name;
+        BeginDate:=PayPeriod."Starting Date";
+       END;
+    END;
+
+    PROCEDURE PayrollRounding@4(VAR Amount@1102750000 : Decimal) PayrollRounding : Decimal;
+    VAR
+      HRsetup@1102750001 : Record 5218;
+    BEGIN
+
+          HRsetup.GET;
+          IF HRsetup."Payroll Rounding Precision"=0 THEN
+             ERROR('You must specify the rounding precision under HR setup');
+
+        IF HRsetup."Payroll Rounding Type"=HRsetup."Payroll Rounding Type"::Nearest THEN
+          PayrollRounding:=ROUND(Amount,HRsetup."Payroll Rounding Precision",'=');
+
+        IF HRsetup."Payroll Rounding Type"=HRsetup."Payroll Rounding Type"::Up THEN
+          PayrollRounding:=ROUND(Amount,HRsetup."Payroll Rounding Precision",'>');
+
+        IF HRsetup."Payroll Rounding Type"=HRsetup."Payroll Rounding Type"::Down THEN
+          PayrollRounding:=ROUND(Amount,HRsetup."Payroll Rounding Precision",'<');
+    END;
+
+    PROCEDURE DefaultAssignment@1000000000(EmployeeRec@1000000000 : Record 5200);
+    VAR
+      ScaleBenefits@1000000001 : Record 69019;
+    BEGIN
+      {
+      GetPayPeriod;
+       IF BeginDate<>0D THEN
+       BEGIN
+         Assmatrix.INIT;
+         Assmatrix."Employee No":=EmployeeRec."No.";
+         Assmatrix.Type:=Assmatrix.Type::Payment;
+         Assmatrix."Payroll Period":=BeginDate;
+         Assmatrix."Department Code":=EmployeeRec."Global Dimension 1 Code";
+         ScaleBenefits.RESET;
+         ScaleBenefits.SETRANGE("Salary Scale",EmployeeRec."Salary Scale");
+         ScaleBenefits.SETRANGE("Salary Pointer",EmployeeRec.Present);
+         IF ScaleBenefits.FIND('-') THEN
+         BEGIN
+          REPEAT
+           Assmatrix.Code:=ScaleBenefits."ED Code";
+           Assmatrix.VALIDATE(Code);
+           Assmatrix.Amount:=ScaleBenefits.Amount;
+           Assmatrix.VALIDATE(Amount);
+           IF NOT Assmatrix.GET(Assmatrix."Employee No",Assmatrix.Type,Assmatrix.Code,Assmatrix."Payroll Period") THEN
+            Assmatrix.INSERT
+           ELSE BEGIN
+           Assmatrix.Code:=ScaleBenefits."ED Code";
+           Assmatrix.VALIDATE(Code);
+           Assmatrix.Amount:=ScaleBenefits.Amount;
+           Assmatrix.VALIDATE(Amount);
+           Assmatrix.MODIFY;
+           END;
+          UNTIL ScaleBenefits.NEXT=0;
+         END;
+
+
+        // Insert Deductions assigned to every employee
+       Ded.RESET;
+       Ded.SETRANGE("Applies to All",TRUE);
+       IF Ded.FIND('-') THEN
+       BEGIN
+        REPEAT
+         Assmatrix.INIT;
+         Assmatrix."Employee No":=EmployeeRec."No.";
+         Assmatrix.Type:=Assmatrix.Type::Deduction;
+         Assmatrix."Payroll Period":=BeginDate;
+         Assmatrix."Department Code":=EmployeeRec."Global Dimension 1 Code";
+         Assmatrix.Code:=Ded.Code;
+         Assmatrix.VALIDATE(Code);
+         IF NOT Assmatrix.GET(Assmatrix."Employee No",Assmatrix.Type,Assmatrix.Code,Assmatrix."Payroll Period") THEN
+          Assmatrix.INSERT
+         ELSE BEGIN
+          Assmatrix.Code:=Ded.Code;
+          Assmatrix.VALIDATE(Code);
+         END;
+        UNTIL Ded.NEXT=0;
+        END;
+
+      END;
+      }
+    END;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+  }
+}
+

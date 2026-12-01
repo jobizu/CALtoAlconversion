@@ -1,0 +1,87 @@
+OBJECT Table 56051 Tracks
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/14/18;
+    Time=[ 2:37:11 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page56082;
+    DrillDownPageID=Page56082;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Line No             ;Integer       ;AutoIncrement=Yes }
+    { 2   ;   ;Copyright No        ;Code20        ;TableRelation="Copyright Registration Table".No.;
+                                                   OnValidate=BEGIN
+                                                                objCopyright.RESET;
+                                                                objCopyright.SETRANGE(objCopyright."No.", "Copyright No");
+                                                                IF objCopyright.FINDSET THEN BEGIN
+                                                                 // MESSAGE(objCopyright."Copyright Title");
+                                                                  "Copyright Title":= objCopyright."Copyright Title";
+                                                                  END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Copyright Title     ;Text100       ;Editable=No }
+    { 4   ;   ;Track Title         ;Text100        }
+    { 5   ;   ;Track Work Category ;Code20        ;TableRelation="Copyright Works Categories";
+                                                   OnValidate=VAR
+                                                                CopyrightCategory@1000 : Record 56020;
+                                                              BEGIN
+                                                                IF CopyrightCategory.GET("Track Work Category") THEN
+                                                                  "Track Category Description":=FORMAT(CopyrightCategory.Description);
+                                                              END;
+                                                               }
+    { 6   ;   ;Track Work SubCategory;Code20      ;TableRelation="Copyright Works Sub-Categories".Code WHERE (Category Code=FIELD(Track Work Category));
+                                                   OnValidate=VAR
+                                                                CopyrightSubCategory@1000 : Record 56021;
+                                                              BEGIN
+
+                                                                IF CopyrightSubCategory.GET("Track Work SubCategory","Track Work Category") THEN
+                                                                  "Track SubCategory Desc":=CopyrightSubCategory.Description;
+                                                              END;
+                                                               }
+    { 7   ;   ;Track Category Description;Text50  ;Editable=No }
+    { 8   ;   ;Track SubCategory Desc;Text50      ;Editable=No }
+    { 9   ;   ;Date of Fixation/Reduction;Date     }
+    { 10  ;   ;Track Language      ;Code10        ;TableRelation=Language }
+    { 11  ;   ;Track Work Abstract ;BLOB           }
+    { 12  ;   ;Prod/Pub Name       ;Text50        ;CaptionML=ENU=Prod/Pub Name }
+    { 13  ;   ;Prod/Pub ID No/Company Reg No;Code30;
+                                                   CaptionML=ENU=Producer ID No/Company Reg No }
+    { 14  ;   ;Prod/Pub P.I.N      ;Code11         }
+    { 15  ;   ;Assignment/License Date;Date       ;CaptionML=ENU=Assignment/License Date }
+    { 16  ;   ;1st Country of Production;Code10   ;TableRelation=Country/Region;
+                                                   CaptionML=ENU=1st Country of Production }
+    { 17  ;   ;Production Category ;Option        ;ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=Production Category;
+                                                   OptionCaptionML=ENU=Self-Produced,Label/Record Company;
+                                                   OptionString=Self-Produced,Label/Record Company }
+    { 18  ;   ;Prod/Pub Phone No.  ;Text30        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Prod/Pub Phone No. }
+    { 19  ;   ;Prod/Pub Email      ;Text80         }
+    { 20  ;   ;Producer Address    ;Text30         }
+    { 21  ;   ;Producer Post Code  ;Code10         }
+    { 22  ;   ;Producer City       ;Text30         }
+  }
+  KEYS
+  {
+    {    ;Line No,Copyright No                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      objCopyright@1000 : Record 56022;
+
+    BEGIN
+    END.
+  }
+}
+

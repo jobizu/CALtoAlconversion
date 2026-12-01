@@ -1,0 +1,93 @@
+OBJECT Table 70174 Bid Opening Register Line
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/21/23;
+    Time=[ 7:02:07 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code30        ;TableRelation="Bid Opening Register".Code;
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Vendor No.          ;Code20        ;TableRelation=Vendor.No.;
+                                                   OnValidate=BEGIN
+                                                                Vend.RESET;
+                                                                Vend.SETRANGE("No.","Vendor No.");
+                                                                IF Vend.FINDSET THEN BEGIN
+                                                                  "Bidder Name":=Vend.Name;
+                                                                   //"Bid No.":=Vend."Primary Email";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Entries suggested/linked to Bidders Register Table (To track Intention to bid vs actual submitted bidders) }
+    { 3   ;   ;IFS Code            ;Code30        ;TableRelation="Standard Purchase Code";
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Bidder Name         ;Text250       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Bid No.             ;Code20        ;TableRelation="Purchase Header".No. WHERE (Document Type=CONST(Quote));
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Linked to Bid Response Voucher (T38: Filter: Quote), IFS Codes are same on both tables }
+    { 6   ;   ;External Bid Reference No;Code30   ;DataClassification=ToBeClassified;
+                                                   Description=Additional bid reference that may be required in case of manual or Hybrid bid submission }
+    { 7   ;   ;Valid Bid Security Provided;Boolean;Description=Entries suggested from Bid Tender Security Table }
+    { 8   ;   ;Bid Security Issuer ;Text30        ;DataClassification=ToBeClassified;
+                                                   Description=Entries suggested from Bid Tender Security Table }
+    { 9   ;   ;Bid Security Amount (LCY);Decimal  ;DataClassification=ToBeClassified;
+                                                   Description=Entries suggested from Bid Tender Security Table }
+    { 10  ;   ;Bid Security Amount Pass;Boolean   ;DataClassification=ToBeClassified;
+                                                   Description=Uneditable field where the system checks whether the submitted bid meets the Bid amount requirements. If bid amount submitted is less than the expected amount, the system shall mark this entry as Fail }
+    { 11  ;   ;Total Tender Price (LCY);Decimal   ;DataClassification=ToBeClassified;
+                                                   Description=Used to record any read-out tender prices (Especially for 1-envelop bids) }
+    { 12  ;   ;Complete Bid Doc Submitted;Boolean ;DataClassification=ToBeClassified;
+                                                   Description=Completenesss is checked in terms of No. of copies submitted, Separation of proposals etc }
+    { 13  ;   ;Late Bid            ;Boolean       ;DataClassification=ToBeClassified;
+                                                   Description=Used to mark any bids submitted late. All late manual/physical bids are not opened and shall be returned to the bidder. For E-bids, the system shall not allow submission after submission time }
+    { 14  ;   ;Late Bid Submission Time;Time      ;DataClassification=ToBeClassified;
+                                                   Description=This field is only completed for bids marked as LATE. }
+    { 15  ;   ;Bid Withdrawal Notice No.;Code20   ;TableRelation="Bid Modification Notice".Code WHERE (Bid Action Type=CONST(Withdrawal));
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Linked to Bid Modification Notice Table (Filter Withdrawals mapped to each Bid No.) }
+    { 16  ;   ;Bid Modification Notice No.;Code20 ;TableRelation="Bid Modification Notice".Code WHERE (Bid Action Type=CONST(Modification));
+                                                   DataClassification=ToBeClassified }
+    { 17  ;   ;Bid Withdrawal Exists;Boolean      ;Description=Un-editable field that checks whether a Bid withdrawal notice exists for any bidder, for quicker analysis;
+                                                   Editable=No }
+    { 18  ;   ;Bid Modification Exists;Boolean    ;DataClassification=ToBeClassified;
+                                                   Description=Un-editable field that checks whether a Bid Modification notice exists for any bidder, for quicker analysis }
+    { 19  ;   ;Final Bid Opening Result;Option    ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Proceed to Evaluation,Return Bid;
+                                                   OptionString=,Proceed to Evaluation,Return Bid }
+    { 20  ;   ;Tender Opening Com Remarks;Text100 ;DataClassification=ToBeClassified;
+                                                   Description=Tender Opening Committee Remarks }
+    { 21  ;   ;No. of Representatives;Integer     ;FieldClass=FlowField;
+                                                   CalcFormula=Count("IFS Prebid Bidder Attendance" WHERE (Prebid Register ID=FIELD(Bid No.),
+                                                                                                           Bidder No=FIELD(Vendor No.)));
+                                                   Description=Count Calcfield linked to the IFS Prebid Bidder Attendance Table (Filter based on Prebid Register ID and Bidder No.) }
+    { 22  ;   ;Notified            ;Boolean       ;DataClassification=ToBeClassified;
+                                                   Description=Field that indicates whether an email has been sent to the bidder to confirm partcipation in the prebid visit. It shall include a summary of the prebid meeting (Date held, time, venue etc), Bidder's representative and summary of key clarifications made to the bidders) }
+    { 23  ;   ;Date/Time Notified  ;Date          ;DataClassification=ToBeClassified }
+    { 24  ;   ;Rank                ;Integer       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Code,Vendor No.,IFS Code                ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Vend@1002 : Record 23;
+      ProcurementSetup@1001 : Record 70060;
+      NoMgt@1000 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

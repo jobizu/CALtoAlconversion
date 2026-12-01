@@ -1,0 +1,199 @@
+OBJECT Table 65000 Research Center
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/25/19;
+    Time=[ 4:34:53 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnDelete=BEGIN
+               DimMgt.DeleteDefaultDim(DATABASE::"Responsibility Center",Code);
+             END;
+
+    CaptionML=ENU=Research Center;
+    LookupPageID=Page65001;
+    DrillDownPageID=Page65001;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code10        ;CaptionML=ENU=Code;
+                                                   NotBlank=Yes }
+    { 2   ;   ;Name                ;Text50        ;CaptionML=ENU=Name }
+    { 3   ;   ;Address             ;Text50        ;CaptionML=ENU=Address }
+    { 4   ;   ;Address 2           ;Text50        ;CaptionML=ENU=Address 2 }
+    { 5   ;   ;City                ;Text30        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code".City
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code".City WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidateCity(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=City }
+    { 6   ;   ;Post Code           ;Code20        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code"
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code" WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidatePostCode(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=Post Code }
+    { 7   ;   ;Country/Region Code ;Code10        ;TableRelation=Country/Region;
+                                                   CaptionML=ENU=Country/Region Code }
+    { 8   ;   ;Phone No.           ;Text30        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Phone No. }
+    { 9   ;   ;Fax No.             ;Text30        ;CaptionML=ENU=Fax No. }
+    { 10  ;   ;Name 2              ;Text50        ;CaptionML=ENU=Name 2 }
+    { 11  ;   ;Contact             ;Text50        ;CaptionML=ENU=Contact }
+    { 12  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 1 Code;
+                                                   CaptionClass='1,1,1' }
+    { 13  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(2,"Global Dimension 2 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 2 Code;
+                                                   CaptionClass='1,1,2' }
+    { 14  ;   ;Location Code       ;Code10        ;TableRelation=Location WHERE (Use As In-Transit=CONST(No));
+                                                   CaptionML=ENU=Location Code }
+    { 15  ;   ;County              ;Text30        ;CaptionML=ENU=County;
+                                                   CaptionClass='5,1,' + "Country/Region Code" }
+    { 102 ;   ;E-Mail              ;Text80        ;OnValidate=VAR
+                                                                MailManagement@1000 : Codeunit 9520;
+                                                              BEGIN
+                                                                MailManagement.ValidateEmailAddressField("E-Mail");
+                                                              END;
+
+                                                   ExtendedDatatype=E-Mail;
+                                                   CaptionML=ENU=Email }
+    { 103 ;   ;Home Page           ;Text90        ;ExtendedDatatype=URL;
+                                                   CaptionML=ENU=Home Page }
+    { 5900;   ;Date Filter         ;Date          ;FieldClass=FlowFilter;
+                                                   CaptionML=ENU=Date Filter }
+    { 5901;   ;Contract Gain/Loss Amount;Decimal  ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Contract Gain/Loss Entry".Amount WHERE (Responsibility Center=FIELD(Code),
+                                                                                                            Change Date=FIELD(Date Filter)));
+                                                   CaptionML=ENU=Contract Gain/Loss Amount;
+                                                   Editable=No;
+                                                   AutoFormatType=1 }
+    { 50000;  ;Research Center?    ;Boolean       ;DataClassification=ToBeClassified }
+    { 50001;  ;Center Director     ;Code50        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                Employee.RESET;
+                                                                Employee.SETRANGE("No.","Center Director");
+                                                                IF Employee.FIND('-') THEN BEGIN
+                                                                   "Center Director Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 50002;  ;Overview            ;BLOB          ;DataClassification=ToBeClassified }
+    { 50003;  ;Blocked             ;Boolean       ;DataClassification=ToBeClassified }
+    { 50005;  ;Center Director Name;Code50        ;DataClassification=ToBeClassified }
+    { 50006;  ;No. of Research Programs;Integer   ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Grant Funding Application" WHERE (Research Center=FIELD(Code),
+                                                                                                        Document Date=FIELD(Date Filter)));
+                                                   Description=For Statistics }
+    { 50007;  ;No. of Awarded GFO  ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Grant Funding Application" WHERE (Research Center=FIELD(Code),
+                                                                                                        Application Status=CONST(Won),
+                                                                                                        Document Date=FIELD(Date Filter)));
+                                                   Description=For Statistics }
+    { 50008;  ;No. of Lost Grant GFO;Integer      ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Grant Funding Application" WHERE (Research Center=FIELD(Code),
+                                                                                                        Application Status=CONST(Lost),
+                                                                                                        Document Date=FIELD(Date Filter)));
+                                                   Description=For Statistics }
+    { 50009;  ;No. of Ongoing RProjects;Integer   ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Research Center=FIELD(Code),
+                                                                                Project Start Date=FIELD(Date Filter)));
+                                                   Description=For Statistics }
+    { 50010;  ;No. of Completed RProjects;Integer ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Research Center=FIELD(Code),
+                                                                                Project End Date=FIELD(Date Filter)));
+                                                   Description=For Statistics }
+    { 50011;  ;Total Amount Awarded(LCY);Decimal  ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Grant Funding Application"."Awarded Grant Amount (LCY)" WHERE (Research Center=FIELD(Code),
+                                                                                                                                   Application Status=CONST(Won),
+                                                                                                                                   Document Date=FIELD(Date Filter)));
+                                                   Description=For Statistics }
+    { 50012;  ;No. of Assets       ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Fixed Asset" WHERE (Research Center=FIELD(Code)));
+                                                   Description=For Statistics }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;Brick               ;Code,Name,Location Code                  }
+  }
+  CODE
+  {
+    VAR
+      PostCode@1000 : Record 225;
+      DimMgt@1001 : Codeunit 408;
+      DocTxt@1002 : TextConst 'ENU=Purchase Order';
+      Employee@1003 : Record 5200;
+      Text014@1004 : TextConst 'ENU=Before you can use Online Map, you must fill in the Online Map Setup window.\See Setting Up Online Map in Help.';
+
+    [External]
+    PROCEDURE ValidateShortcutDimCode@29(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    BEGIN
+      DimMgt.ValidateDimValueCode(FieldNumber,ShortcutDimCode);
+      DimMgt.SaveDefaultDim(DATABASE::"Responsibility Center",Code,FieldNumber,ShortcutDimCode);
+      MODIFY;
+    END;
+
+    PROCEDURE SetWorkDescription@120(NewWorkDescription@1000 : Text);
+    VAR
+      TempBlob@1001 : TEMPORARY Record 99008535;
+    BEGIN
+      CLEAR(Overview);
+      IF NewWorkDescription = '' THEN
+        EXIT;
+      TempBlob.Blob := Overview;
+      TempBlob.WriteAsText(NewWorkDescription,TEXTENCODING::Windows);
+      Overview := TempBlob.Blob;
+      MODIFY;
+    END;
+
+    PROCEDURE GetWorkDescription@114() : Text;
+    VAR
+      TempBlob@1000 : TEMPORARY Record 99008535;
+      CR@1004 : Text[1];
+    BEGIN
+      CALCFIELDS(Overview);
+      IF NOT Overview.HASVALUE THEN
+        EXIT('');
+      CR[1] := 10;
+      TempBlob.Blob := Overview;
+      EXIT(TempBlob.ReadAsText(CR,TEXTENCODING::Windows));
+    END;
+
+    PROCEDURE DisplayMap@8();
+    VAR
+      MapPoint@1001 : Record 800;
+      MapMgt@1000 : Codeunit 802;
+    BEGIN
+      IF MapPoint.FINDFIRST THEN
+        MapMgt.MakeSelection(DATABASE::"Research Center",GETPOSITION)
+      ELSE
+        MESSAGE(Text014);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,122 @@
+OBJECT Table 59070 File Movement Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/20/22;
+    Time=[ 9:30:19 AM];
+    Modified=Yes;
+    Version List=File Movement;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "No." = '' THEN BEGIN
+                  GenLedgerSetup.GET;
+                   GenLedgerSetup.TESTFIELD(GenLedgerSetup."File Movement Nos");
+                 NoSeriesMgt.InitSeries(GenLedgerSetup."File Movement Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+
+               //Set To Defaut On Insert A New Rec-Kimoo
+               "Date Requested":=TODAY;
+               "User ID":=USERID;
+               "Requested By":=USERID;
+               "Issuing File Location":='REGISTRY';
+
+
+               FileMovementLine.RESET;
+               FileMovementLine.SETRANGE("File Type", "File Number");
+               IF FileMovementLine.FIND('-') THEN BEGIN
+                 "File Number":=FileMovementLine."File Type";
+                 "File Name":=FileMovementLine."File Name";
+
+               END;
+             END;
+
+    OnModify=BEGIN
+               //ERROR('You do not have permissions to modify this record, Please contact the system administrator');
+             END;
+
+    OnDelete=BEGIN
+               ERROR('You do not have permissions to delete this record, Please contact the system administrator');
+             END;
+
+    OnRename=BEGIN
+               //ERROR('You do not have permissions to rename this record, Please contact the system administrator');
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20        ;OnValidate=BEGIN
+                                                                {IF No<>'' THEN
+                                                                  BEGIN
+                                                                    SalessSetup.TESTFIELD("No.");
+                                                                    NoMgt.TestManual(SalessSetup."Disposal No.");
+                                                                     "No Series":=''
+                                                                    END;}
+                                                              END;
+
+                                                   Editable=No }
+    { 2   ;   ;File Number         ;Code40         }
+    { 3   ;   ;File Name           ;Text100        }
+    { 4   ;   ;Account No.         ;Code40        ;TableRelation=Vendor.No.;
+                                                   OnValidate=BEGIN
+                                                                Vendor.RESET;
+                                                                Vendor.SETRANGE(Vendor."No.","Account No.");
+                                                                IF Vendor.FIND('-') THEN
+                                                                  "Account Name":=Vendor.Name;
+                                                              END;
+                                                               }
+    { 5   ;   ;Account Name        ;Text50        ;Editable=No }
+    { 6   ;   ;Date Requested      ;Date          ;Editable=No }
+    { 7   ;   ;Requested By        ;Code50        ;Editable=No }
+    { 8   ;   ;Date Retrieved      ;Date           }
+    { 9   ;   ;Responsiblity Center;Code50        ;TableRelation="Responsibility Center".Code }
+    { 10  ;   ;Expected Return Date;Date          ;Editable=No }
+    { 11  ;   ;Duration Requested  ;DateFormula   ;OnValidate=BEGIN
+                                                                "Expected Return Date":=CALCDATE("Duration Requested",TODAY);
+                                                              END;
+                                                               }
+    { 12  ;   ;Date Returned       ;Date           }
+    { 13  ;   ;File Location       ;Code40        ;TableRelation="File Locations Setup".Location }
+    { 14  ;   ;Current File Location;Code40       ;TableRelation="File Locations Setup".Location;
+                                                   Editable=No }
+    { 15  ;   ;Retrieved By        ;Code40         }
+    { 16  ;   ;Returned By         ;Code40         }
+    { 17  ;   ;Global Dimension 1 Code;Code40     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=FILTER(1)) }
+    { 18  ;   ;Global Dimension 2 Code;Code40     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=FILTER(2)) }
+    { 19  ;   ;Status              ;Option        ;InitValue=Open;
+                                                   OptionCaptionML=ENU=,Open,Pending Approval,Approved,Issued,Returned,Transferred;
+                                                   OptionString=,Open,Pending Approval,Approved,Issued,Returned,Transferred }
+    { 20  ;   ;User ID             ;Code40        ;Editable=No }
+    { 21  ;   ;Issuing File Location;Code40       ;InitValue=REGISTRY;
+                                                   TableRelation="File Locations Setup".Location;
+                                                   Editable=Yes }
+    { 22  ;   ;No. Series          ;Code20         }
+    { 23  ;   ;File Movement Status;Option        ;InitValue=Open;
+                                                   OptionCaptionML=ENU=Open,Issued,Returned,Transferred;
+                                                   OptionString=Open,Issued,Returned,Transferred;
+                                                   Editable=No }
+    { 24  ;   ;Recieved By         ;Code20        ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GenLedgerSetup@1000000000 : Record 98;
+      NoSeriesMgt@1000000001 : Codeunit 396;
+      Vendor@1000000002 : Record 23;
+      FileSetup@1000 : Record 59072;
+      FileMovementLine@1001 : Record 59071;
+
+    BEGIN
+    END.
+  }
+}
+

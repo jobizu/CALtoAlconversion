@@ -1,0 +1,412 @@
+OBJECT Table 50017 Document Approval Delegation
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/20/20;
+    Time=[ 2:19:12 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Delegation No"='' THEN BEGIN
+                   SSetUp.GET;
+                   SSetUp.TESTFIELD("Delegation Nos");
+                   NoSeriesMgt.InitSeries(SSetUp."Delegation Nos",xRec."No. Series",0D,"Delegation No","No. Series");
+               END;
+             END;
+
+    LookupPageID=Page51511600;
+    DrillDownPageID=Page51511600;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Delegation No       ;Code20        ;OnValidate=BEGIN
+                                                                IF xRec."Delegation No"<>"Delegation No" THEN BEGIN
+                                                                   SSetUp.GET;
+                                                                   SSetUp.TESTFIELD("Delegation Nos");
+                                                                   NoSeriesMgt.TestManual(SSetUp."Delegation Nos");
+                                                                   "No. Series":='';
+                                                                END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Current Approver ID ;Code80        ;TableRelation="User Setup";
+                                                   OnValidate=BEGIN
+                                                                LoginMgt.ValidateUserID("Current Approver ID");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              LoginMgt.LookupUserID("Current Approver ID");
+                                                            END;
+                                                             }
+    { 3   ;   ;New Approver ID     ;Code80        ;TableRelation="User Setup";
+                                                   OnValidate=BEGIN
+                                                                LoginMgt.ValidateUserID("New Approver ID");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              LoginMgt.LookupUserID("New Approver ID");
+                                                            END;
+                                                             }
+    { 4   ;   ;Start Date          ;Date          ;OnValidate=BEGIN
+                                                                CompInfo.GET;
+                                                                IF CalendarMgmt.CheckDateStatus(CompInfo."Base Calendar Code","Start Date",Description) THEN
+                                                                     ERROR(Text003);
+                                                              END;
+                                                               }
+    { 5   ;   ;Duration            ;DateFormula   ;OnValidate=BEGIN
+                                                                CompInfo.GET;
+                                                                EndDate:="Start Date";
+                                                                NoOfDays:=(CALCDATE(Duration,"Start Date")-"Start Date");
+                                                                //Calculate the end date based on working days
+                                                                 REPEAT
+                                                                 IF NOT CalendarMgmt.CheckDateStatus(CompInfo."Base Calendar Code",EndDate,Description) THEN
+                                                                        NoOfWorkingDays:=NoOfWorkingDays+1;
+                                                                        EndDate:=CALCDATE('1D',EndDate);
+
+                                                                 UNTIL  NoOfWorkingDays=NoOfDays;
+                                                                 "End Date":=EndDate;
+                                                                 IF NOT CalendarMgmt.CheckDateStatus(CompInfo."Base Calendar Code","End Date",Description) THEN
+                                                                      Loop:=TRUE
+                                                                      ELSE BEGIN
+                                                                      Loop:=FALSE;
+                                                                      REPEAT
+                                                                      "End Date":=CALCDATE('1D',"End Date");
+                                                                     IF NOT CalendarMgmt.CheckDateStatus(CompInfo."Base Calendar Code","End Date",Description) THEN
+                                                                      Loop:=TRUE;
+                                                                      UNTIL Loop=TRUE;
+                                                                 END;
+                                                              END;
+                                                               }
+    { 6   ;   ;End Date            ;Date           }
+    { 7   ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Processed,Expired;
+                                                   OptionString=Open,Processed,Expired }
+    { 8   ;   ;Delegation Limits Approver ID;Code80;
+                                                   TableRelation="User Setup";
+                                                   OnValidate=BEGIN
+                                                                LoginMgt.ValidateUserID("Delegation Limits Approver ID");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              LoginMgt.LookupUserID("Delegation Limits Approver ID");
+                                                            END;
+                                                             }
+    { 9   ;   ;No. Series          ;Code20        ;TableRelation="No. Series" }
+    { 10  ;   ;Description         ;Text250        }
+    { 11  ;   ;Alternate Approver ID;Code80       ;TableRelation="User Setup";
+                                                   OnValidate=BEGIN
+                                                                LoginMgt.ValidateUserID("Alternate Approver ID");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              LoginMgt.LookupUserID("Alternate Approver ID");
+                                                            END;
+                                                             }
+  }
+  KEYS
+  {
+    {    ;Delegation No                           ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      LoginMgt@1000000000 : Codeunit 418;
+      Text000@1000000001 : TextConst 'ENU=Processing Approval Delegation \From #1#########\ To   #2#########\ Delegated Authority #3#########';
+      Text001@1000000002 : TextConst 'ENU=There is a current Delegation that is already open, Do u want to replace it?';
+      NoSeriesMgt@1000000003 : Codeunit 396;
+      ApprovalSetup@1000000004 : Record 91;
+      Text002@1000000005 : TextConst 'ENU=Processing Approval Resumption \From #1######### To   #2#########\ Delegated Authority From #3########  to#4#########';
+      CalendarMgmt@1000000006 : Codeunit 7600;
+      CompInfo@1000000011 : Record 79;
+      NoOfWorkingDays@1000000010 : Integer;
+      EndDate@1000000009 : Date;
+      NoOfDays@1000000008 : Integer;
+      Loop@1000000007 : Boolean;
+      Text003@1000000012 : TextConst 'ENU=The Date you have entered is not a working day of the calendar';
+      SSetUp@1000 : Record 311;
+
+    PROCEDURE Delegate@1000000000(Rec@1000000000 : Record 50017);
+    VAR
+      UserSetup@1000000001 : Record 91;
+      CurrentDelegations@1000000004 : Record 50017;
+      Window@1000000006 : Dialog;
+      ApprovalEntry@1000000005 : Record 454;
+      DelegationEntries@1000000007 : Record 50016;
+      EntryNo@1000000008 : Integer;
+      DimensionRec@1000000009 : Record 348;
+      DimensionValueRec@1000000010 : Record 349;
+    BEGIN
+      //Check if there is an already open delegation
+      Window.OPEN(Text000,Rec."Current Approver ID",Rec."New Approver ID",Rec."Delegation Limits Approver ID");
+      Rec.TESTFIELD("Start Date");
+      Rec.TESTFIELD("End Date");
+      Rec.TESTFIELD("Current Approver ID");
+      Rec.TESTFIELD("Alternate Approver ID");
+
+      //Change in User Setup=========================================================================================
+       UserSetup.RESET;
+       UserSetup.SETFILTER(UserSetup."Approver ID",Rec."Current Approver ID");
+       IF UserSetup.FINDSET(TRUE) THEN BEGIN
+          UserSetup."Original Approver ID":=UserSetup."Approver ID";
+          UserSetup."From Date":=Rec."Start Date";
+          UserSetup."To Date":=Rec."End Date";
+          UserSetup."Approver ID":=Rec."New Approver ID";
+          UserSetup.MODIFY;
+          Window.UPDATE(3, 'User Setup');
+         // MESSAGE('User Setup Done...');
+       END;
+      //=============================================================================================================
+
+      //Approval Entry setup=========================================================================================
+      ApprovalEntry.RESET;
+      ApprovalEntry.SETFILTER(ApprovalEntry."Approver ID",Rec."Current Approver ID");
+      ApprovalEntry.SETFILTER(ApprovalEntry.Status,'%1|%2',ApprovalEntry.Status::Open,ApprovalEntry.Status::Created);
+      IF ApprovalEntry.FINDSET THEN
+           REPEAT
+            ApprovalEntry."Approver ID":=Rec."New Approver ID";
+            ApprovalEntry."From Date":=Rec."Start Date";
+            ApprovalEntry."To Date":=Rec."End Date";
+            ApprovalEntry."Original Approver ID":=ApprovalEntry."Approver ID";
+            ApprovalEntry.MODIFY;
+           Window.UPDATE(3, 'Approval Entry');
+        UNTIL ApprovalEntry.NEXT=0;
+      //=============================================================================================================
+      //Changing Current Record======================================================================================
+      Rec.Status:=Rec.Status::Processed;
+      Rec.MODIFY;
+      Window.UPDATE(3, 'Delegation Record');
+      MESSAGE('Approval Delegation Done!!');
+      Window.CLOSE;
+    END;
+
+    PROCEDURE Resume@1000000001(VAR Rec@1000000000 : Record 50017);
+    VAR
+      UserSetup@1000000008 : Record 91;
+      CurrentDelegations@1000000005 : Record 50017;
+      Window@1000000004 : Dialog;
+      ApprovalEntry@1000000003 : Record 454;
+      DelegationEntries@1000000002 : Record 50016;
+      EntryNo@1000000001 : Integer;
+      DimensionRec@1000000009 : Record 348;
+      DimensionValueRec@1000000010 : Record 349;
+      CurrentDelegation@1000000011 : Boolean;
+      NewApprover@1000000012 : Code[50];
+      i@1000000013 : Integer;
+      OpenDelegations@1000000014 : ARRAY [100,5] OF Code[50];
+    BEGIN
+      Window.OPEN(Text002,Rec."New Approver ID",Rec."Current Approver ID",Rec."Delegation Limits Approver ID",Rec."Current Approver ID");
+      //Change in User Setup=========================================================================================
+       UserSetup.RESET;
+       UserSetup.SETFILTER(UserSetup."Approver ID",Rec."Current Approver ID");
+       IF UserSetup.FINDSET THEN
+         BEGIN
+          UserSetup."Original Approver ID":='';//UserSetup."Approver ID";
+          UserSetup."From Date":=0D;
+          UserSetup."To Date":=0D;
+          UserSetup."Approver ID":=UserSetup."Original Approver ID";
+          UserSetup.MODIFY;
+          Window.UPDATE(3, 'User Setup');
+        END;
+      //=============================================================================================================
+
+      //Approval Entry setup=========================================================================================
+      ApprovalEntry.RESET;
+      ApprovalEntry.SETFILTER(ApprovalEntry."Approver ID",Rec."Current Approver ID");
+      ApprovalEntry.SETFILTER(ApprovalEntry.Status,'%1|%2',ApprovalEntry.Status::Open,ApprovalEntry.Status::Created);
+      IF ApprovalEntry.FINDSET THEN REPEAT
+            ApprovalEntry."Approver ID":=ApprovalEntry."Original Approver ID";//Rec."New Approver ID";
+            ApprovalEntry."From Date":=0D;//Rec."Start Date";
+            ApprovalEntry."To Date":=0D;//Rec."End Date";
+            ApprovalEntry."Original Approver ID":='';//ApprovalEntry."Approver ID";
+            ApprovalEntry.MODIFY;
+           Window.UPDATE(3, 'Approval Entry');
+           //MESSAGE('Approval Entry Done...');
+
+      UNTIL ApprovalEntry.NEXT=0;
+      //=============================================================================================================
+      //Changing Current Record======================================================================================
+      Rec.Status:=Rec.Status::Expired;
+      Rec.MODIFY;
+      Window.UPDATE(3, 'Delegation Resumption');
+      MESSAGE('Approval Resumption Done...');
+      Window.CLOSE;
+      //=============================================================================================================
+    END;
+
+    PROCEDURE ResumeJobQueue@1000000002(VAR Rec@1000000000 : Record 50017);
+    VAR
+      UserSetup@1000000008 : Record 91;
+      CurrentDelegations@1000000005 : Record 50017;
+      Window@1000000004 : Dialog;
+      ApprovalEntry@1000000003 : Record 454;
+      DelegationEntries@1000000002 : Record 50016;
+      EntryNo@1000000001 : Integer;
+      DimensionRec@1000000009 : Record 348;
+      DimensionValueRec@1000000010 : Record 349;
+      CurrentDelegation@1000000014 : Boolean;
+      NewApprover@1000000013 : Code[50];
+      i@1000000012 : Integer;
+      OpenDelegations@1000000011 : ARRAY [100,5] OF Code[50];
+    BEGIN
+          CurrentDelegation:=FALSE;
+             UserSetup.RESET;
+             UserSetup.SETRANGE("Approver ID",Rec."New Approver ID");
+             UserSetup.SETFILTER("Relieved Approver",'%1|%2',Rec."Current Approver ID",Rec."Alternate Approver ID");
+             IF UserSetup.FIND('-') THEN
+               BEGIN
+                REPEAT
+                UserSetup."Approver ID":=Rec."Current Approver ID";
+                UserSetup.MODIFY;
+                CurrentDelegation:=TRUE;
+                UNTIL
+                UserSetup.NEXT=0;
+             END;
+
+
+             IF NOT CurrentDelegation THEN
+             CheckPriorDelegation(Rec);
+
+             //Modify all open approval entries other than Delagated Authority
+             ApprovalEntry.RESET;
+             ApprovalEntry.SETFILTER(Status,'%1|%2',ApprovalEntry.Status::Open,ApprovalEntry.Status::Created);
+             ApprovalEntry.SETRANGE("Approver ID",Rec."New Approver ID");
+             IF ApprovalEntry.FIND('-') THEN BEGIN
+                REPEAT
+                 IF CheckIfRelieved(Rec."New Approver ID",Rec."Current Approver ID",ApprovalEntry."Approval Code") THEN BEGIN
+                  ApprovalEntry."Approver ID":=Rec."Current Approver ID";
+                  ApprovalEntry.MODIFY;
+                 END;
+                UNTIL
+                ApprovalEntry.NEXT=0;
+             END;
+
+             IF NOT CurrentDelegation THEN BEGIN
+
+             GetCurrentDelegation(Rec,OpenDelegations,i);
+
+             ApprovalEntry.RESET;
+             ApprovalEntry.SETFILTER(Status,'%1|%2',ApprovalEntry.Status::Open,ApprovalEntry.Status::Created);
+             ApprovalEntry.SETFILTER("Approver ID",'%1|%2',OpenDelegations[i][2],OpenDelegations[i][3]);
+             IF ApprovalEntry.FIND('-') THEN BEGIN
+                REPEAT
+                 IF CheckIfRelieved(OpenDelegations[i][1],OpenDelegations[i][2],ApprovalEntry."Approval Code") THEN BEGIN
+                  ApprovalEntry."Approver ID":=Rec."Current Approver ID";
+                  ApprovalEntry.MODIFY;
+                 END;
+                UNTIL
+                ApprovalEntry.NEXT=0;
+             END;
+
+             END;
+
+             //Insert Delegation Entries
+             IF DelegationEntries.FIND('+') THEN
+                EntryNo:=DelegationEntries."Entry No"
+                ELSE
+                EntryNo:=1;
+
+             DelegationEntries.INIT;
+             DelegationEntries."Entry No":=EntryNo+1;
+             DelegationEntries."Delegation No":=Rec."Delegation No";
+             DelegationEntries."Current Approver ID":=Rec."Current Approver ID";
+             DelegationEntries."New Approver ID":=Rec."New Approver ID";
+             DelegationEntries."Start Date":=Rec."Start Date";
+             DelegationEntries.Duration:=Rec.Duration;
+             DelegationEntries."End Date":=Rec."End Date";
+             DelegationEntries."Delegation Limits Approver ID":=Rec."Delegation Limits Approver ID";
+             DelegationEntries."No. Series":=Rec."No. Series";
+             DelegationEntries.Description:=Rec.Description;
+             DelegationEntries."Entry Type":=DelegationEntries."Entry Type"::Resumption;
+             DelegationEntries."Alternate Approver ID":=DelegationEntries."Alternate Approver ID";
+             IF NOT DelegationEntries.GET(DelegationEntries."Entry No") THEN
+             DelegationEntries.INSERT;
+
+
+             Rec.Status:=Rec.Status::Expired;
+             Rec.MODIFY;
+    END;
+
+    PROCEDURE CheckIfRelieved@1000000010(SenderID@1000000001 : Code[50];ApproverID@1000000002 : Code[50];ApprovalCode@1000000003 : Code[50]) : Boolean;
+    VAR
+      UserSetup@1000000000 : Record 91;
+    BEGIN
+        UserSetup.RESET;
+        UserSetup.SETRANGE("Approver ID",SenderID);
+        UserSetup.SETRANGE("Relieved Approver",ApproverID);
+        IF UserSetup.FIND('-') THEN BEGIN
+          EXIT(TRUE);
+        END ELSE
+      EXIT(FALSE);
+    END;
+
+    PROCEDURE CheckPriorDelegation@1000000004(PriorDelegation@1000000000 : Record 50017);
+    VAR
+      UserSetup@1000000003 : Record 91;
+      OpenDelegations@1000000004 : ARRAY [100,5] OF Code[50];
+      i@1000000005 : Integer;
+      DelegationsRec@1000000006 : Record 50017;
+      z@1000000007 : Integer;
+    BEGIN
+
+             GetCurrentDelegation(PriorDelegation,OpenDelegations,i);
+
+             UserSetup.RESET;
+             UserSetup.SETRANGE("Approver ID",OpenDelegations[i][2]);
+             UserSetup.SETFILTER("Relieved Approver",'=%1',OpenDelegations[i][1]);
+             IF UserSetup.FIND('-') THEN BEGIN
+                REPEAT
+                UserSetup."Approver ID":=PriorDelegation."Current Approver ID";
+                UserSetup.MODIFY;
+                UNTIL
+                UserSetup.NEXT=0;
+             END;
+
+
+      //Close all Open delgations related
+       FOR z:=1 TO i DO BEGIN
+        IF DelegationsRec.GET(OpenDelegations[z][4]) THEN BEGIN
+           DelegationsRec.Status:=DelegationsRec.Status::Expired;
+           DelegationsRec.MODIFY;
+        END;
+       END;
+      //
+    END;
+
+    PROCEDURE GetCurrentDelegation@1000000008(CurrentDelegation@1000000000 : Record 50017;VAR Approvers@1000000004 : ARRAY [100,5] OF Code[50];VAR i@1000000005 : Integer);
+    VAR
+      DelegationEntries@1000000001 : Record 50016;
+      DelegationEntries2@1000000002 : Record 50016;
+    BEGIN
+      i:=0;
+      DelegationEntries.RESET;
+      DelegationEntries.CALCFIELDS(Status);
+      DelegationEntries.SETRANGE(Status,DelegationEntries.Status::Processed);
+      DelegationEntries.SETRANGE("Entry Type",DelegationEntries."Entry Type"::Delegation);
+       IF DelegationEntries.FIND('-') THEN
+          REPEAT
+           DelegationEntries2.RESET;
+           DelegationEntries2.CALCFIELDS(Status);
+           DelegationEntries2.SETRANGE(Status,DelegationEntries2.Status::Processed);
+           DelegationEntries2.SETRANGE("Entry Type",DelegationEntries2."Entry Type"::Delegation);
+           DelegationEntries2.SETFILTER("Current Approver ID",'%1|%2',DelegationEntries."New Approver ID",
+                                        DelegationEntries."Alternate Approver ID");
+            IF DelegationEntries2.FIND('-') THEN BEGIN
+               i:=i+1;
+               Approvers[i][1]:=DelegationEntries2."Current Approver ID";
+               Approvers[i][2]:=DelegationEntries2."New Approver ID";
+               Approvers[i][3]:=DelegationEntries2."Alternate Approver ID";
+               Approvers[i][4]:=DelegationEntries2."Delegation No";
+            END;
+          UNTIL
+           DelegationEntries.NEXT=0;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

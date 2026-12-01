@@ -1,0 +1,341 @@
+OBJECT Table 70019 Requisition Header1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/03/19;
+    Time=[ 5:19:17 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "No." = '' THEN BEGIN
+               IF "Requisition Type"="Requisition Type"::"Purchase Requisition" THEN
+               BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD("Purchase Req No");
+                 NoSeriesMgt.InitSeries(PurchSetup."Purchase Req No",xRec."No.",0D,"No.","No. Series");
+                 //NoSeriesMgt.InitSeries(SalesSetup."File Movement Numbers",xRec."File Movement Code",0D,"File Movement Code","No. Series");
+               END;
+
+               IF "Requisition Type"="Requisition Type"::"Store Requisition" THEN
+               BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD(PurchSetup."Store Requisition Nos.");
+                 NoSeriesMgt.InitSeries(PurchSetup."Store Requisition Nos.",xRec."No.",0D,"No.","No. Series");
+                 //NoSeriesMgt.InitSeries(SalesSetup."File Movement Numbers",xRec."File Movement Code",0D,"File Movement Code","No. Series");
+               END;
+
+
+               END;
+
+               "Raised by":=USERID;
+               "Date of Use":=TODAY;
+               IF UsersRec.GET(USERID) THEN
+               BEGIN
+               IF Empl.GET(UsersRec."Employee No.") THEN
+               BEGIN
+               "Employee Code":=Empl."No.";
+               "Employee Name":=Empl."First Name"+' '+Empl."Last Name";
+                "Global Dimension 1 Code":=Empl."Global Dimension 1 Code";
+                "Global Dimension 2 Code":=Empl."Global Dimension 2 Code";
+
+               "Procurement Plan":=PurchSetup."Effective Procurement Plan";
+               END;
+               END;
+
+               "Requisition Date":=TODAY;
+               "Procurement Plan":=PurchSetup."Effective Procurement Plan";
+             END;
+
+    OnModify=BEGIN
+               //IF Status<>Status::Open THEN
+                //ERROR('You cannot modify a document that is already approved or pending approval');
+             END;
+
+    OnDelete=BEGIN
+               IF Status<>Status::Open THEN
+               ERROR('You cannot delete a document that is already approved or pending approval');
+             END;
+
+    LookupPageID=Page51511209;
+    DrillDownPageID=Page51511209;
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code22         }
+    { 2   ;   ;Employee Code       ;Code50        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                 {IF Empl.GET("Employee Code") THEN
+                                                                 "Employee Name":=Empl."First Name"+' '+Empl."Last Name"
+                                                                 ELSE
+                                                                 "Employee Name":='';
+                                                                 MODIFY;
+
+                                                                IF Empl.GET("Employee Code") THEN
+                                                                BEGIN
+                                                                 "Global Dimension 1 Code":=Empl."Global Dimension 1 Code";
+                                                                 "Global Dimension 2 Code":=Empl."Global Dimension 2 Code";
+                                                                END;
+                                                                }
+
+
+                                                                 IF Empl.GET("Employee Code") THEN
+                                                                 BEGIN
+                                                                  "Employee Name":=Empl."First Name"+ ' '+Empl."Middle Name"+ ' '+Empl."Last Name";
+                                                                  "Global Dimension 1 Code":=Empl."Global Dimension 1 Code";
+                                                                  "Global Dimension 2 Code":=Empl."Global Dimension 2 Code";
+                                                                 END ELSE BEGIN
+                                                                 "Employee Name":='';
+                                                                 MODIFY;
+                                                                END;
+                                                              END;
+
+                                                   Editable=Yes }
+    { 3   ;   ;Employee Name       ;Text50         }
+    { 5   ;   ;Reason              ;Text100        }
+    { 6   ;   ;Requisition Date    ;Date           }
+    { 7   ;   ;Status              ;Option        ;CaptionML=ENU=Status;
+                                                   OptionCaptionML=ENU=Open,Released,Pending Approval,Pending Prepayment,Rejected;
+                                                   OptionString=Open,Released,Pending Approval,Pending Prepayment,Rejected,Archived;
+                                                   Editable=Yes }
+    { 10  ;   ;Raised by           ;Code50         }
+    { 14  ;   ;No. Series          ;Code10        ;TableRelation="No. Series";
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 18  ;   ;Purchase?           ;Boolean        }
+    { 20  ;   ;MA Approval         ;Boolean        }
+    { 21  ;   ;Rejected            ;Boolean        }
+    { 22  ;   ;Process Type        ;Option        ;OptionString=[ ,Direct,RFQ,RFP,Tender] }
+    { 23  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 1 Code":="Global Dimension 1 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                END;
+
+                                                                PurchaseReqDet.VALIDATE(PurchaseReqDet."No."); }
+                                                              END;
+
+                                                   CaptionML=ENU=Department;
+                                                   CaptionClass='1,1,1' }
+    { 37  ;   ;Ordered             ;Boolean        }
+    { 38  ;   ;User                ;Code50        ;TableRelation=User }
+    { 39  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN  BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 2 Code":="Global Dimension 2 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                 END;}
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 1 Code;
+                                                   CaptionClass='1,1,2' }
+    { 40  ;   ;Global Dimension 3 Code;Code20     ;OnValidate=BEGIN
+                                                                Dimen:="Global Dimension 3 Code";
+                                                                Dimen:=COPYSTR(Dimen, 1, 3);
+                                                                "Global Dimension 2 Code":=Dimen;
+                                                                Dimens:="Global Dimension 3 Code";
+                                                                Dimens:=COPYSTR(Dimens, 1 , 1);
+                                                                "Global Dimension 1 Code":=Dimens;
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 3 Code":="Global Dimension 3 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+
+                                                                 END;
+
+                                                                {IF "Global Dimension 2 Code" = '' THEN
+                                                                  EXIT;
+                                                                GetGLSetup;
+                                                                ValidateDimValue(GLSetup."Global Dimension 2 Code","Global Dimension 2 Code");
+
+                                                                }  }
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 3 Code;
+                                                   CaptionClass='1,2,3' }
+    { 41  ;   ;Procurement Plan    ;Code10        ;TableRelation="Procurement Header".No WHERE (Status=CONST(Approved)) }
+    { 42  ;   ;Purchaser Code      ;Code10         }
+    { 43  ;   ;Document Type       ;Option        ;OptionCaptionML=ENU=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Purchase Requisition,Store Requisition,Imprest,Claim-Accounting,Appointment,Payment Voucher;
+                                                   OptionString=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Purchase Requisition,Store Requisition,Imprest,Claim-Accounting,Appointment,Payment Voucher }
+    { 44  ;   ;Currency Code       ;Code10        ;TableRelation=Currency }
+    { 45  ;   ;Date of Use         ;Date           }
+    { 46  ;   ;Requisition Type    ;Option        ;OptionCaptionML=ENU=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Purchase Requisition,Store Requisition,Imprest,Claim-Accounting,Appointment,Payment Voucher;
+                                                   OptionString=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Purchase Requisition,Store Requisition,Imprest,Claim-Accounting,Appointment,Payment Voucher }
+    { 47  ;   ;Posted              ;Boolean        }
+    { 48  ;   ;No of Approvals     ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Approval Entry" WHERE (Table ID=CONST(70019),
+                                                                                             Document No.=FIELD(No.))) }
+    { 49  ;   ;Global Dimension 4 Code;Code20     ;CaptionClass='1,2,4' }
+    { 50  ;   ;Purchase Type       ;Code30         }
+    { 51  ;   ;Language Code (Default);Code10      }
+    { 52  ;   ;Attachment          ;Option        ;OptionString=No,Yes }
+    { 53  ;   ;Posted By           ;Code50        ;TableRelation="User Setup" }
+    { 54  ;   ;Date Posted         ;Date           }
+    { 55  ;   ;Issued              ;Boolean       ;Editable=No }
+    { 56  ;   ;Issued By           ;Code50         }
+    { 57  ;   ;Received            ;Boolean        }
+    { 58  ;   ;Received By         ;Code50         }
+    { 59  ;   ;Date Issued         ;DateTime       }
+    { 60  ;   ;Date Received       ;DateTime       }
+    { 61  ;   ;Supplier            ;Text100        }
+    { 62  ;   ;Supplier Code       ;Code20        ;TableRelation=Vendor;
+                                                   OnValidate=BEGIN
+                                                                 IF Vend.GET ("Supplier Code") THEN
+                                                                 Supplier:=Vend.Name;
+                                                              END;
+                                                               }
+    { 63  ;   ;Amount LCY          ;Decimal        }
+    { 64  ;   ;FSC Code            ;Code10         }
+    { 65  ;   ;Total               ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Requisition Lines1".Amount WHERE (Requisition No=FIELD(No.))) }
+    { 66  ;   ;Activity No         ;Code10         }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+    {    ;Employee Code                            }
+    {    ;Employee Name                            }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;No.,Raised by,Employee Code,Employee Name }
+  }
+  CODE
+  {
+    VAR
+      Empl@1000000000 : Record 5200;
+      PurchSetup@1000000001 : Record 312;
+      NoSeriesMgt@1000000002 : Codeunit 396;
+      UsersRec@1000000003 : Record 91;
+      PurchLine@1000000005 : Record 70020;
+      Vend@1000 : Record 23;
+      PurchaseHeader@1002 : Record 38;
+      PurchaseLine@1001 : Record 39;
+      PurchaseRecLine@1003 : Record 70020;
+      Text000@1004 : TextConst 'ENU=Please Select the Supplier';
+      Text001@1005 : TextConst 'ENU=Purchase Order No %1 has been created';
+      Dimen@1006 : Text;
+      Dimens@1007 : Text;
+
+    PROCEDURE PurchLinesExist@3() : Boolean;
+    BEGIN
+      PurchLine.RESET;
+      //PurchLine.SETRANGE("Document Type","Document Type");
+      PurchLine.SETRANGE("Requisition No","No.");
+      EXIT(PurchLine.FINDFIRST);
+    END;
+
+    PROCEDURE QuantityExist@1000000000() : Boolean;
+    BEGIN
+      PurchLine.RESET;
+      PurchLine.SETRANGE("Requisition No","No.");
+      IF PurchLine.FIND('-') THEN
+         REPEAT
+          IF PurchLine.Quantity<=0 THEN
+            EXIT(FALSE)
+           ELSE
+            EXIT(TRUE);
+         UNTIL
+         PurchLine.NEXT=0;
+    END;
+
+    PROCEDURE LocationCodeExist@1() LocationExist : Boolean;
+    BEGIN
+      PurchLine.RESET;
+      PurchLine.SETRANGE("Requisition No","No.");
+      IF PurchLine.FIND('-') THEN
+         REPEAT
+          IF PurchLine."Location Code"='' THEN
+            LocationExist:=FALSE
+           ELSE
+            LocationExist:=TRUE;
+         UNTIL
+         PurchLine.NEXT=0;
+      EXIT(LocationExist);
+    END;
+
+    PROCEDURE CreatePurchaseOrder@4(VAR PurchaseRec@1000 : Record 70019);
+    BEGIN
+
+      WITH PurchaseRec DO BEGIN
+
+      IF PurchaseRec."Supplier Code" = '' THEN
+      ERROR(Text000);
+
+
+      //Purchase Header
+      PurchaseHeader.INIT;
+      PurchaseHeader."Document Type":=PurchaseHeader."Document Type"::Order;
+      PurchaseHeader."No.":='';
+      PurchaseHeader."Buy-from Vendor No.":=PurchaseRec."Supplier Code";
+      PurchaseHeader.VALIDATE(PurchaseHeader."Buy-from Vendor No.");
+      //IF NOT PurchaseHeader.GET(PurchaseHeader."No.") THEN
+      PurchaseHeader.INSERT(TRUE);
+
+
+      PurchaseRecLine.RESET;
+      PurchaseRecLine.SETRANGE("Requisition No",PurchaseRec."No.");
+      IF PurchaseRecLine.FIND('-') THEN BEGIN
+      REPEAT
+      //Purchase Lines
+      PurchaseLine.RESET;
+      PurchaseLine.SETRANGE(PurchaseLine."Document Type",PurchaseLine."Document Type"::Order);
+      PurchaseLine.SETRANGE(PurchaseLine."Document No.",PurchaseHeader."No.");
+      PurchaseLine.SETRANGE(PurchaseLine."Line No.",PurchaseRecLine."Line No");
+      PurchaseLine.SETRANGE(PurchaseLine."Buy-from Vendor No.",PurchaseRec."Supplier Code");
+      IF NOT PurchaseLine.FINDFIRST THEN BEGIN
+      PurchaseLine.INIT;
+      PurchaseLine."Document Type":=PurchaseLine."Document Type"::Order;
+      PurchaseLine."Document No.":=PurchaseHeader."No.";
+      PurchaseLine."Line No.":=PurchaseRecLine."Line No";//PurchaseLine.VALIDATE(PurchaseLine."No.");
+      PurchaseLine."Buy-from Vendor No.":=PurchaseRec."Supplier Code";
+      PurchaseLine.Type:=PurchaseRecLine.Type;
+      PurchaseLine."No.":=PurchaseRecLine.No;
+      PurchaseLine.Description:=PurchaseRecLine.Description;
+      PurchaseLine."Unit of Measure":=PurchaseRecLine."Unit of Measure";
+      PurchaseLine.Quantity:=PurchaseRecLine.Quantity;
+      PurchaseLine."Direct Unit Cost":=PurchaseRecLine."Unit Cost";
+      PurchaseLine.VALIDATE(PurchaseLine."Direct Unit Cost");
+      PurchaseLine."Location Code":=PurchaseRecLine."Location Code";
+      PurchaseLine."Procurement Plan":=PurchaseRecLine."Procurement Plan";
+      PurchaseLine."Procurement Plan Item":=PurchaseRecLine."Procurement Plan Item";
+      IF NOT PurchaseLine.GET(PurchaseLine."Document Type"::Order,PurchaseHeader."No.",PurchaseRecLine."Line No") THEN
+      PurchaseLine.INSERT(TRUE);
+      END;
+      UNTIL PurchaseRecLine.NEXT = 0;
+      //CODEUNIT.RUN(CODEUNIT::"Purch.-Quote to Order",PurchaseHeader);
+      END;
+
+      MESSAGE(Text001,PurchaseHeader."No.");
+
+
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

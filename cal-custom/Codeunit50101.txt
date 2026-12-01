@@ -1,0 +1,1771 @@
+OBJECT Codeunit 50101 eRecruitment
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/25/26;
+    Time=[ 3:57:09 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnRun=BEGIN
+            //MESSAGE(FnSubmitProfileApplication('CN018'));
+            //MESSAGE(FnJobApplication('CAND0004','VACANCY0012'));
+          END;
+
+  }
+  CODE
+  {
+    VAR
+      DynasoftPortalUser@1000 : Record 70110;
+      ApplicationEntryNumber@1001 : Integer;
+      ApplicationQualification1@1002 : Record 69656;
+      SMTPMailSetup@1003 : Record 409;
+      Email2@1004 : Text;
+      Body@1005 : Text;
+      FileDirectory@1006 : Text;
+      FileName@1007 : Text;
+      SMTP@1008 : Codeunit 400;
+      RecordIDNumber@1009 : RecordID;
+
+    [External]
+    PROCEDURE FnRegistration@1(idnumber@1005 : Text;firstname@1001 : Text;lastname@1002 : Text;middlename@1003 : Text;email@1004 : Text;phoneNumber@1006 : Text) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+    BEGIN
+      Contact.RESET;
+            Contact.SETRANGE("E-Mail", email);
+            Contact.SETRANGE(Type, Contact.Type::Person);
+           Contact.SETRANGE(RecordType, Contact.RecordType::recruitment);
+            Contact.SETRANGE("ID Number", idnumber);
+            IF Contact.FINDSET THEN BEGIN
+                status:='found*Another Applicant with the given email address exists!';
+              END ELSE BEGIN
+                MarketingSetup.GET;
+                Contact.INIT;
+                Contact."No.":=NoSeriesManagement.GetNextNo(MarketingSetup."Contact Nos.",TODAY,TRUE);
+                Contact.Name := firstname+' '+lastname+' '+middlename;
+                Contact.Type:=Contact.Type::Person;
+                Contact."Phone No." :=phoneNumber;
+               Contact.RecordType := Contact.RecordType::recruitment;
+                Contact."E-Mail":= email;
+                Contact."ID Number":=idnumber;
+                IF Contact.INSERT(TRUE) THEN BEGIN
+                  FnCreateApplicantAccountRequest(email, idnumber);
+                  // Amos --> Disabled this temporarily to allow testing of the system. Remove the comments once the mail server is working correctly
+                 FnSendEmaiNotificationOnApplicantRegRequestAcknowledge(Contact);
+                 FnSendEmaiNotificationOnApplicantAccountActivation(Contact);
+                  status:='success*Your Aplicant account was successfully created. Please log in to complete your profile!';
+                   END ELSE BEGIN
+                  status:='danger*Your Aplicant account was not created successfully.Kindly Contact System Administrator';
+                END;
+                END;
+          EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE FnResetPassword@2(emailaddress@1000 : Text) passChangestatus : Text;
+    VAR
+      DynasoftPortalUser@1001 : Record 70110;
+      RandomDigit@1003 : Text;
+      Body@1004 : Text;
+    BEGIN
+      DynasoftPortalUser.RESET;
+      DynasoftPortalUser.SETRANGE("Authentication Email",emailaddress);
+      IF DynasoftPortalUser.FINDSET THEN BEGIN
+      RandomDigit := CREATEGUID;
+      RandomDigit := DELCHR(RandomDigit,'=','{}-01');
+      RandomDigit := COPYSTR(RandomDigit,1,8);
+      DynasoftPortalUser."Password Value":=RandomDigit;
+      DynasoftPortalUser."Last Modified Date":=TODAY;
+      DynasoftPortalUser."Change Password":=FALSE;
+      DynasoftPortalUser."Record Type":=DynasoftPortalUser."Record Type"::"Job Applicant";
+      IF DynasoftPortalUser.MODIFY(TRUE) THEN BEGIN
+        passChangestatus:='success*Password Reset Successfully';
+       ResetSendEmail(emailaddress);
+        END ELSE BEGIN
+        passChangestatus:='danger*The Password was Not Modified';
+        END;
+        END ELSE BEGIN
+        passChangestatus:='emailnotfound*Email Address is Missing';
+        END;
+    END;
+
+    [External]
+    PROCEDURE ResetSendEmail@81(emailaddress@1000 : Text);
+    VAR
+      DynasoftPortalUser@1001 : Record 70110;
+      SMTPMailSetup@1002 : Record 409;
+      Email2@1003 : Text;
+      Body@1004 : Text;
+      SMTP@1005 : Codeunit 400;
+    BEGIN
+      DynasoftPortalUser.RESET;
+      DynasoftPortalUser.SETRANGE("Authentication Email",emailaddress);
+      IF DynasoftPortalUser.FINDSET THEN BEGIN
+            SMTPMailSetup.GET;
+            Email2:= SMTPMailSetup."Email Sender Address";
+            Body:='CANDIDATE PASSWORD RESET';
+           SMTP.CreateMessage('CANDIDATE PASSWORD RESET',Email2,emailaddress,
+          'CANDIDATE PASSWORD RESET',
+          'Dear '+DynasoftPortalUser."Full Name"+',<BR><BR>'+
+          'Your Password for the account <b>'+' '+FORMAT(DynasoftPortalUser."Authentication Email")+' '+'</b> has been Reset Successfully.Kindly Change your Password on Login<BR>'+
+          'Use the following link to acess the E-Recruitment Portl.'+' '+'<b><a href="#">E-Recruitment Portal</a></b><BR>Your New Credentials are:'
+          +'<BR>'
+          +'Username:'+' <b>'+DynasoftPortalUser."Authentication Email"+'</b><BR>Password:'+' <b>'+DynasoftPortalUser."Password Value"+'</b>'
+        ,TRUE);
+          SMTP.AddBCC(Email2);
+          SMTP.AppendBody('<BR><BR>Kind Regards,'+'<BR><BR>Human Resource <BR><BR>[THIS IS AN AUTOMATED MESSAGE - PLEASE DO NOT REPLY DIRECTLY TO THIS EMAIL]<BR>');
+          SMTP.Send();
+      END;
+    END;
+
+    [External]
+    PROCEDURE FnApplicantProfileRegistration@3(prefix@1005 : Integer;applicantNumber@1029 : Text;surname@1001 : Text;firstname@1002 : Text;othernames@1003 : Text;gender@1004 : Integer;idnumber@1006 : Integer;passportnumber@1010 : Text;nationality@1011 : Text;religion@1012 : Option;dateofbirth@1013 : Date;countyofresidence@1014 : Text;countyoforigin@1015 : Text;ethnicity@1016 : Text;nhif@1017 : Text;nssf@1018 : Text;mobilephonenumber@1019 : Text;krapin@1021 : Text;maritalstatus@1022 : Integer;address@1020 : Code[50];disabilitycertificate@1023 : Code[50];disabilitysummary@1024 : Text[50];phonenumber2@1025 : Text;isdisable@1026 : Boolean;postalcodes@1027 : Code[50]) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      Applicant@1028 : Record 69649;
+    BEGIN
+            Applicant.RESET;
+            Applicant.SETRANGE("Candidate No.", applicantNumber);
+            IF Applicant.FINDSET THEN BEGIN
+                Applicant.Tittles:=prefix;
+                Applicant."First Name":=firstname;
+                Applicant."Middle Name" := othernames;
+                Applicant."Last Name":=surname;
+                Applicant."Full Names":=firstname +' '+ othernames +' '+surname;
+                Applicant.Gender:=gender;
+                Applicant."ID Number":=idnumber;
+                Applicant."Passport No.":=passportnumber;
+                Applicant.Nationality:=nationality;
+                Applicant.Religion:=religion;
+                Applicant."Birth Date":=dateofbirth;
+                Applicant."County of Birth":=countyoforigin;
+                Applicant."Ethnic Group":=ethnicity;
+                Applicant.Nationality:=nationality;
+                Applicant."Mobile Phone No.":=mobilephonenumber;
+                Applicant."NHIF No":=nhif;
+                Applicant."NSSF No":=nssf;
+                Applicant."KRA Pin":=krapin;
+                Applicant."Country/Region Code":=nationality;
+                Applicant."County of Birth":=countyoforigin;
+                Applicant.Address:=address;
+                Applicant."Phone No.":=phonenumber2;
+                Applicant."Marital Status":=maritalstatus;
+                IF(isdisable= TRUE)THEN BEGIN
+                  Applicant.Disabled:=TRUE;
+                END;
+                Applicant."Phone No.":=phonenumber2;
+                Applicant."Post Code":=postalcodes;
+                Applicant."Disability Certificate No":=disabilitycertificate;
+                Applicant."Disability Description":=disabilitysummary;
+                Applicant."Last Date Modified":=TODAY;
+                Applicant."Last Modified Date Time":=CURRENTDATETIME;
+                IF Applicant.MODIFY(TRUE) THEN BEGIN
+                 status:='success*Your Aplicant account was successfully created. Please proceed to complete your profile!';
+                   END ELSE BEGIN
+                  status:='danger*Your Aplicant account was not created successfully.Kindly Contact System Administrator';
+                 END;
+              END ELSE BEGIN
+                Applicant.INIT;
+                Applicant.Tittles:=prefix;
+                Applicant."First Name":=firstname;
+                Applicant."Middle Name" := othernames;
+                Applicant."Last Name":=surname;
+                Applicant.Gender:=gender;
+                Applicant."ID Number":=idnumber;
+                Applicant."Passport No.":=passportnumber;
+                Applicant.Nationality:=nationality;
+                Applicant.Religion:=religion;
+                Applicant."Birth Date":=dateofbirth;
+                Applicant."County of Birth":=countyoforigin;
+                Applicant."Ethnic Group":=ethnicity;
+                Applicant.Nationality:=nationality;
+                Applicant."Mobile Phone No.":=mobilephonenumber;
+                Applicant."Country/Region Code":=nationality;
+                Applicant."County of Birth":=countyoforigin;
+                Applicant.Address:=address;
+                Applicant."Marital Status":=maritalstatus;
+                Applicant."KRA Pin":=krapin;
+                Applicant."Phone No.":=phonenumber2;
+                Applicant."Post Code":=postalcodes;
+                 IF(isdisable=TRUE)THEN BEGIN
+                  Applicant.Disabled:=TRUE;
+                END;
+                Applicant."Disability Certificate No":=disabilitycertificate;
+                Applicant."Disability Description":=disabilitysummary;
+                Applicant."Last Date Modified":=TODAY;
+                Applicant."Last Modified Date Time":=CURRENTDATETIME;
+                IF Applicant.INSERT(TRUE) THEN BEGIN
+                 status:='success*Your Aplicant account was successfully created. Please proceed to complete your profile!';
+                   END ELSE BEGIN
+                  status:='danger*Your Aplicant account was not created successfully.Kindly Contact System Administrator';
+                END;
+              END;
+       EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE FnAcademicQualifications@4(applicantNumber@1005 : Text;educationlevel@1001 : Integer;institutionname@1002 : Text;country@1003 : Text;qualificationtitle@1004 : Text;specializationarea@1006 : Text;attainedscore@1010 : Integer;graduationyear@1011 : Text;startdate@1012 : Date;enddate@1013 : Date) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+    BEGIN
+
+                JobApplicantsQualification.INIT;
+                JobApplicantsQualification."Candidate No.":=applicantNumber;
+                JobApplicantsQualification."Education Level":=educationlevel;
+                JobApplicantsQualification.Country:=country;
+                JobApplicantsQualification."Qualification Category":=JobApplicantsQualification."Qualification Category"::Academic;
+                JobApplicantsQualification."Qualification Code":=qualificationtitle;
+                JobApplicantsQualification."Specialized Domain Area":=specializationarea;
+                JobApplicantsQualification."Attained Score":=attainedscore;
+                JobApplicantsQualification."Graduation Year":=graduationyear;
+                JobApplicantsQualification."Institution/Company":=institutionname;
+                JobApplicantsQualification.Type:=JobApplicantsQualification.Type::External;
+                JobApplicantsQualification."From Date":=startdate;
+                JobApplicantsQualification."To Date":=enddate;
+                JobApplicantsQualification.Description:=qualificationtitle;
+                IF JobApplicantsQualification.INSERT(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+
+             END;
+          EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE FnUpdateAcademicQualifications@16(applicantNumber@1005 : Text;EntryNumber@1015 : Integer;educationlevel@1001 : Integer;institutionname@1002 : Text;country@1003 : Text;qualificationtitle@1004 : Text;specializationarea@1006 : Text;attainedscore@1010 : Integer;graduationyear@1011 : Text;startdate@1012 : Date;enddate@1013 : Date) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+    BEGIN
+                JobApplicantsQualification.RESET;
+                JobApplicantsQualification.SETRANGE("Line No.",EntryNumber);
+                JobApplicantsQualification.SETRANGE("Candidate No.", applicantNumber);
+                IF JobApplicantsQualification.FINDSET THEN BEGIN
+                JobApplicantsQualification."Candidate No.":=applicantNumber;
+                JobApplicantsQualification."Education Level":=educationlevel;
+                JobApplicantsQualification.Country:=country;
+                JobApplicantsQualification."Qualification Category":=JobApplicantsQualification."Qualification Category"::Academic;
+                JobApplicantsQualification."Qualification Code":=qualificationtitle;
+                JobApplicantsQualification."Specialized Domain Area":=specializationarea;
+                JobApplicantsQualification."Attained Score":=attainedscore;
+                JobApplicantsQualification."Graduation Year":=graduationyear;
+                JobApplicantsQualification."Institution/Company":=institutionname;
+                JobApplicantsQualification.Type:=JobApplicantsQualification.Type::External;
+                JobApplicantsQualification."From Date":=startdate;
+                JobApplicantsQualification."To Date":=enddate;
+                JobApplicantsQualification.Description:=qualificationtitle;
+                IF JobApplicantsQualification.MODIFY(TRUE) THEN BEGIN
+                status:='success*The Academic Details were successfully Saved';
+                END ELSE BEGIN
+                status:='danger*The Academic Details Could not be Saved';
+             END;
+             END ELSE BEGIN
+             status:='success*The Academic Details could not be found';
+            END;
+          EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE FnApplicationAcademicQualifications@17(applicantNumber@1005 : Text;jobApplicationNo@1015 : Text;educationlevel@1001 : Integer;institutionname@1002 : Text;country@1003 : Text;qualificationtitle@1004 : Text;specializationarea@1006 : Text;attainedscore@1010 : Integer;graduationyear@1011 : Text;startdate@1012 : Date;enddate@1013 : Date) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+      ApplicationQualification@1016 : Record 69656;
+    BEGIN
+
+                ApplicationQualification.INIT;
+                ApplicationQualification."Candidate No.":=applicantNumber;
+                ApplicationQualification."Application No.":=jobApplicationNo;;
+                ApplicationQualification."Education Level":=educationlevel;
+                ApplicationQualification.Country:=country;
+                ApplicationQualification."Qualification Category":=ApplicationQualification."Qualification Category"::Academic;
+                ApplicationQualification."Qualification Code":=qualificationtitle;
+                ApplicationQualification."Specialized Domain Area":=specializationarea;
+                ApplicationQualification."Attained Score":=attainedscore;
+                ApplicationQualification."Graduation Year":=graduationyear;
+                ApplicationQualification."Institution/Company":=institutionname;
+                ApplicationQualification."From Date":=startdate;
+                ApplicationQualification."To Date":=enddate;
+                ApplicationQualification.Description:=qualificationtitle;
+                IF ApplicationQualification.INSERT(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+
+             END;
+          EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE FnUpdateApplicationAcademicQualifications@15(applicantNumber@1005 : Text;EntryNumber@1017 : Integer;jobApplicationNo@1015 : Text;educationlevel@1001 : Integer;institutionname@1002 : Text;country@1003 : Text;qualificationtitle@1004 : Text;specializationarea@1006 : Text;attainedscore@1010 : Integer;graduationyear@1011 : Text;startdate@1012 : Date;enddate@1013 : Date) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+      ApplicationQualification@1016 : Record 69656;
+    BEGIN
+                ApplicationQualification.RESET;
+                ApplicationQualification.SETRANGE("Line No.",EntryNumber);
+
+                IF ApplicationQualification.FINDSET THEN BEGIN
+                ApplicationQualification."Candidate No.":=applicantNumber;
+                ApplicationQualification."Application No.":=jobApplicationNo;;
+                ApplicationQualification."Education Level":=educationlevel;
+                ApplicationQualification.Country:=country;
+                ApplicationQualification."Qualification Category":=ApplicationQualification."Qualification Category"::Academic;
+                ApplicationQualification."Qualification Code":=qualificationtitle;
+                ApplicationQualification."Specialized Domain Area":=specializationarea;
+                ApplicationQualification."Attained Score":=attainedscore;
+                ApplicationQualification."Graduation Year":=graduationyear;
+                ApplicationQualification."Institution/Company":=institutionname;
+                ApplicationQualification."From Date":=startdate;
+                ApplicationQualification."To Date":=enddate;
+                ApplicationQualification.Description:=qualificationtitle;
+                IF ApplicationQualification.MODIFY(TRUE) THEN BEGIN
+                  status:='success*The Academic Details were successfully saved';
+                END ELSE BEGIN
+               status:='danger*The Academic Details could not be saved';
+             END;
+             END ELSE BEGIN
+             status:='danger*The Academic Details could not be saved';
+            END;
+          EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE FnProffessionalQualifications@7(applicantNumber@1005 : Text;educationlevel@1001 : Text;institutionname@1002 : Text;country@1003 : Text;qualificationtitle@1004 : Text;specializationarea@1006 : Text;attainedscore@1010 : Integer;graduationyear@1011 : Text;startdate@1012 : Date;enddate@1013 : Date) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+    BEGIN
+                JobApplicantsQualification.INIT;
+                JobApplicantsQualification."Candidate No.":=applicantNumber;
+                JobApplicantsQualification."Proffessional Qualifications":=educationlevel;
+                JobApplicantsQualification.Country:=country;
+                JobApplicantsQualification."Qualification Category":=JobApplicantsQualification."Qualification Category"::Professional;
+                JobApplicantsQualification."Qualification Code":=qualificationtitle;
+                JobApplicantsQualification."Specialized Domain Area":=specializationarea;
+                JobApplicantsQualification."Attained Score":=attainedscore;
+                JobApplicantsQualification."Graduation Year":=graduationyear;
+                JobApplicantsQualification.Type:=JobApplicantsQualification.Type::External;
+                JobApplicantsQualification."Institution/Company":=institutionname;
+                JobApplicantsQualification."From Date":=startdate;
+                JobApplicantsQualification."To Date":=enddate;
+                JobApplicantsQualification.Description:=qualificationtitle;
+                IF JobApplicantsQualification.INSERT(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+
+             END;
+          EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE FnUpdateProffessionalQualifications@30(EntryNo@1015 : Integer;applicantNumber@1005 : Text;educationlevel@1001 : Text;institutionname@1002 : Text;country@1003 : Text;qualificationtitle@1004 : Text;specializationarea@1006 : Text;attainedscore@1010 : Integer;graduationyear@1011 : Text;startdate@1012 : Date;enddate@1013 : Date) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+    BEGIN
+                JobApplicantsQualification.RESET;
+                JobApplicantsQualification.SETRANGE("Line No.",EntryNo);
+                JobApplicantsQualification.SETRANGE("Candidate No.", applicantNumber);
+                IF JobApplicantsQualification.FINDSET THEN BEGIN
+                JobApplicantsQualification."Candidate No.":=applicantNumber;
+                JobApplicantsQualification."Proffessional Qualifications":=educationlevel;
+                JobApplicantsQualification.Country:=country;
+                JobApplicantsQualification."Qualification Category":=JobApplicantsQualification."Qualification Category"::Professional;
+                JobApplicantsQualification."Qualification Code":=qualificationtitle;
+                JobApplicantsQualification."Specialized Domain Area":=specializationarea;
+                JobApplicantsQualification."Attained Score":=attainedscore;
+                JobApplicantsQualification."Graduation Year":=graduationyear;
+                JobApplicantsQualification.Type:=JobApplicantsQualification.Type::External;
+                JobApplicantsQualification."Institution/Company":=institutionname;
+                JobApplicantsQualification."From Date":=startdate;
+                JobApplicantsQualification."To Date":=enddate;
+                JobApplicantsQualification.Description:=qualificationtitle;
+                IF JobApplicantsQualification.MODIFY(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+               END;
+             END;
+          EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE FnApplicationProffessionalQualifications@14(applicantNumber@1005 : Text;JobApplicationNo@1016 : Text;proffesionalQualification@1001 : Text;institutionname@1002 : Text;country@1003 : Text;qualificationtitle@1004 : Text;specializationarea@1006 : Text;attainedscore@1010 : Integer;graduationyear@1011 : Text;startdate@1012 : Date;enddate@1013 : Date) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+      ApplicationQualification@1015 : Record 69656;
+    BEGIN
+
+                ApplicationQualification.INIT;
+                ApplicationQualification."Candidate No.":=applicantNumber;
+                ApplicationQualification."Application No.":=JobApplicationNo;
+                ApplicationQualification."Proffessional Qualification":=proffesionalQualification;
+                ApplicationQualification.Country:=country;
+                ApplicationQualification."Qualification Category":=ApplicationQualification."Qualification Category"::Professional;
+                ApplicationQualification."Qualification Code":=qualificationtitle;
+                ApplicationQualification."Specialized Domain Area":=specializationarea;
+                ApplicationQualification."Attained Score":=attainedscore;
+                ApplicationQualification."Graduation Year":=graduationyear;
+                ApplicationQualification."Institution/Company":=institutionname;
+                ApplicationQualification."From Date":=startdate;
+                ApplicationQualification."To Date":=enddate;
+                ApplicationQualification.Description:=qualificationtitle;
+                IF ApplicationQualification.INSERT(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+             END;
+          EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE FnProffessionaBodies@10(applicantNumber@1005 : Text;professionalbody@1001 : Text;registrationNumber@1002 : Text;MembershipType@1003 : Text;RenewalDate@1006 : Date;licensingNumber@1010 : Text;LicenseRenewalDate@1011 : Date) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+    BEGIN
+                JobApplicantsQualification.INIT;
+                JobApplicantsQualification."Candidate No.":=applicantNumber;
+                JobApplicantsQualification."Institution/Company":=professionalbody;
+                JobApplicantsQualification."Qualification Category":=JobApplicantsQualification."Qualification Category"::"Proffessional Bodies";
+                JobApplicantsQualification."Member Renewal Date":=RenewalDate;
+                JobApplicantsQualification."Membership Registration No":=registrationNumber;;
+                JobApplicantsQualification."Membership Type":=MembershipType;
+                JobApplicantsQualification."Licensing Number":=licensingNumber;
+                JobApplicantsQualification."Licensing Renewal Date":=LicenseRenewalDate;
+                IF JobApplicantsQualification.INSERT(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+
+             END;
+          EXIT(status);
+
+    END;
+
+    [External]
+    PROCEDURE FnUpdateProffessionaBodies@34(EntryNumber@1004 : Integer;applicantNumber@1005 : Text;professionalbody@1001 : Text;registrationNumber@1002 : Text;MembershipType@1003 : Text;RenewalDate@1006 : Date;licensingNumber@1010 : Text;LicenseRenewalDate@1011 : Date) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+    BEGIN
+               JobApplicantsQualification.RESET;
+               JobApplicantsQualification.SETRANGE("Line No.",EntryNumber);
+               IF JobApplicantsQualification.FINDSET THEN BEGIN
+                JobApplicantsQualification."Candidate No.":=applicantNumber;
+                JobApplicantsQualification."Institution/Company":=professionalbody;
+                JobApplicantsQualification."Qualification Category":=JobApplicantsQualification."Qualification Category"::"Proffessional Bodies";
+                JobApplicantsQualification."Member Renewal Date":=RenewalDate;
+                JobApplicantsQualification."Membership Registration No":=registrationNumber;;
+                JobApplicantsQualification."Membership Type":=MembershipType;
+                JobApplicantsQualification."Licensing Number":=licensingNumber;
+                JobApplicantsQualification."Licensing Renewal Date":=LicenseRenewalDate;
+                IF JobApplicantsQualification.MODIFY(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+              END;
+             END;
+          EXIT(status);
+
+    END;
+
+    [External]
+    PROCEDURE FnApplicationProffessionaBodies@19(applicantNumber@1005 : Text;JobApplicationNo@1012 : Text;professionalbody@1001 : Text;registrationNumber@1002 : Text;MembershipType@1003 : Text;RenewalDate@1006 : Date;licensingNumber@1010 : Text;LicenseRenewalDate@1011 : Date) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+      ApplicationQualification@1004 : Record 69656;
+    BEGIN
+
+                ApplicationQualification.INIT;
+                ApplicationQualification."Candidate No.":=applicantNumber;
+                ApplicationQualification."Application No.":=JobApplicationNo;
+                ApplicationQualification."Institution/Company":=professionalbody;
+                ApplicationQualification."Qualification Category":=ApplicationQualification."Qualification Category"::"Proffessional Bodies";
+                ApplicationQualification."Member Renewal Date":=RenewalDate;
+                ApplicationQualification."Membership Registration No":=registrationNumber;;
+                ApplicationQualification."Membership Type":=MembershipType;
+                ApplicationQualification."Licensing Number":=licensingNumber;
+                ApplicationQualification."Licensing Renewal Date":=LicenseRenewalDate;
+                IF ApplicationQualification.INSERT(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+             END;
+          EXIT(status);
+
+    END;
+
+    [External]
+    PROCEDURE FnWorkExperience@12(applicantNumber@1005 : Text;employerName@1001 : Text;jobdesignation@1002 : Text;employmentstartdate@1003 : Date;employmentenddate@1006 : Date;termsofservice@1010 : Integer;experienceyears@1011 : Text;dutiesresponsibilities@1004 : Text) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+    BEGIN
+                JobApplicantsQualification.INIT;
+                JobApplicantsQualification."Candidate No.":=applicantNumber;
+                JobApplicantsQualification."Job Description/Designation":=jobdesignation;
+                JobApplicantsQualification."Institution/Company":=employerName;
+                JobApplicantsQualification."Qualification Category":=JobApplicantsQualification."Qualification Category"::Experience;
+                JobApplicantsQualification."From Date":=employmentstartdate;
+                JobApplicantsQualification."To Date":=employmentenddate;;
+                JobApplicantsQualification."Terms of Service":=termsofservice;
+                JobApplicantsQualification."Experience Years":=experienceyears;
+                JobApplicantsQualification."Duties and Resposibilities":=dutiesresponsibilities;
+                IF JobApplicantsQualification.INSERT(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+             END;
+          EXIT(status);
+
+    END;
+
+    [External]
+    PROCEDURE FnUpdateWorkExperience@38(EntryNumber@1012 : Integer;applicantNumber@1005 : Text;employerName@1001 : Text;jobdesignation@1002 : Text;employmentstartdate@1003 : Date;employmentenddate@1006 : Date;termsofservice@1010 : Integer;experienceyears@1011 : Text;dutiesresponsibilities@1004 : Text) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+    BEGIN
+               JobApplicantsQualification.RESET;
+               JobApplicantsQualification.SETRANGE("Line No.",EntryNumber);
+               IF JobApplicantsQualification.FINDSET THEN BEGIN
+                JobApplicantsQualification."Candidate No.":=applicantNumber;
+                JobApplicantsQualification."Job Description/Designation":=jobdesignation;
+                JobApplicantsQualification."Institution/Company":=employerName;
+                JobApplicantsQualification."Qualification Category":=JobApplicantsQualification."Qualification Category"::Experience;
+                JobApplicantsQualification."From Date":=employmentstartdate;
+                JobApplicantsQualification."To Date":=employmentenddate;;
+                JobApplicantsQualification."Terms of Service":=termsofservice;
+                JobApplicantsQualification."Experience Years":=experienceyears;
+                JobApplicantsQualification."Duties and Resposibilities":=dutiesresponsibilities;
+                IF JobApplicantsQualification.MODIFY(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+             END;
+             END;
+          EXIT(status);
+
+    END;
+
+    [External]
+    PROCEDURE FnApplicationWorkExperience@22(applicantNumber@1005 : Text;JobApplicationNo@1012 : Text;employerName@1001 : Text;jobdesignation@1002 : Text;employmentstartdate@1003 : Date;employmentenddate@1006 : Date;termsofservice@1010 : Integer;experienceyears@1011 : Text;dutiesresponsibilities@1004 : Text) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+      ApplicationQualification@1013 : Record 69656;
+    BEGIN
+
+                ApplicationQualification.INIT;
+                ApplicationQualification."Candidate No.":=applicantNumber;
+                ApplicationQualification."Application No.":=JobApplicationNo;
+                ApplicationQualification."Job Description/Designation":=jobdesignation;
+                ApplicationQualification."Institution/Company":=employerName;
+                ApplicationQualification."Qualification Category":=ApplicationQualification."Qualification Category"::Experience;
+                ApplicationQualification."From Date":=employmentstartdate;
+                ApplicationQualification."To Date":=employmentenddate;;
+                ApplicationQualification."Terms of Service":=termsofservice;
+                ApplicationQualification."Experience Years":=experienceyears;
+                ApplicationQualification."Duties and Resposibilities":=dutiesresponsibilities;
+                IF ApplicationQualification.INSERT(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+             END;
+          EXIT(status);
+
+    END;
+
+    [External]
+    PROCEDURE FnCandidateReferees@11(appplicantNumber@1005 : Text;refereetype@1001 : Integer;title@1002 : Text;surname@1003 : Text;firtsname@1006 : Text;otherNames@1010 : Text;contactdesignations@1011 : Text;emailaddress@1004 : Text;phonenumber@1013 : Text;relationship@1015 : Text;country@1016 : Text;periodknown@1017 : Integer;institution@1018 : Text) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+      Employee_ApplicantReferees@1012 : Record 69654;
+    BEGIN
+
+
+                Employee_ApplicantReferees.INIT;
+                Employee_ApplicantReferees."No.":=appplicantNumber;
+                Employee_ApplicantReferees."Document Type":=Employee_ApplicantReferees."Document Type"::"Job Applicant";
+                Employee_ApplicantReferees."Rererence Type":=refereetype;
+                Employee_ApplicantReferees.Name:=surname+' '+firtsname+' '+otherNames;
+                Employee_ApplicantReferees."Designation/Title":=contactdesignations;
+                Employee_ApplicantReferees.Institution:=institution;;
+                Employee_ApplicantReferees."Phone No.":=phonenumber;
+                Employee_ApplicantReferees."Country/Region Code":=country;
+                Employee_ApplicantReferees."E-Mail":=emailaddress;
+                Employee_ApplicantReferees.Relationship:=relationship;
+                Employee_ApplicantReferees."Years Known":=periodknown;
+                IF Employee_ApplicantReferees.INSERT(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+             END;
+          EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE FnApplicationCandidateReferees@25(appplicantNumber@1005 : Text;JobApplicationNo@1019 : Text;title@1002 : Text;surname@1003 : Text;firtsname@1006 : Text;otherNames@1010 : Text;contactdesignations@1011 : Text;emailaddress@1004 : Text;phonenumber@1013 : Text;periodknown@1017 : Text;institution@1018 : Text) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+      Employee_ApplicantReferees@1012 : Record 69654;
+      ApplicationReferees@1020 : Record 69659;
+    BEGIN
+                ApplicationReferees.INIT;
+                ApplicationReferees."Candidate No.":=appplicantNumber;
+                ApplicationReferees."Application No.":=JobApplicationNo;
+                //ApplicationReferees."Rererence Type":=refereetype;
+                ApplicationReferees."E-Mail":=emailaddress;
+                //ApplicationReferees.Relationship:=relationship;
+                ApplicationReferees.Name:=surname+' '+firtsname+' '+otherNames;
+                ApplicationReferees."Designation/Title":=contactdesignations;
+                ApplicationReferees.Institution:=institution;;
+                ApplicationReferees."Phone No.":=phonenumber;
+                //ApplicationReferees."Country/Region Code":=country;
+                IF ApplicationReferees.INSERT(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+             END;
+          EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE FnJobApplication@5(ApplicantNumber@1005 : Text;VacancyId@1001 : Text) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+      JobApplications@1002 : Record 69646;
+      JobApplicationRequirements@1003 : Record 69666;
+      Applicant@1004 : Record 69649;
+    BEGIN
+               Applicant.RESET;
+               Applicant.SETRANGE("Candidate No.",ApplicantNumber);
+
+              Applicant.SETRANGE("Profile Completed",TRUE);
+
+               IF Applicant.FINDSET THEN BEGIN
+               JobApplications.RESET;
+               JobApplications.SETRANGE("Vacancy Id",VacancyId);
+               JobApplications.SETRANGE("Candidate No.",ApplicantNumber);
+               IF JobApplications.FINDSET THEN BEGIN
+               JobApplications."Candidate No.":=ApplicantNumber;
+               JobApplications.VALIDATE("Candidate No.");
+               JobApplications."Vacancy Id":=VacancyId;
+               JobApplications.VALIDATE("Vacancy Id");
+               IF JobApplications.MODIFY(TRUE) THEN BEGIN
+                 FnPrepopulateApplicantProfile(ApplicantNumber,JobApplications."Application No.",VacancyId);
+                 status:='success*Job Application Process was Successfully Submitted*'+JobApplications."Application No."
+                 END ELSE BEGIN
+                status:='danger*Job Application Process was not successfully';
+                END;
+                END ELSE BEGIN
+               JobApplications.INIT;
+               JobApplications."Application No.":='';
+               JobApplications."Candidate No.":=ApplicantNumber;
+               JobApplications.VALIDATE("Candidate No.");
+               JobApplications."Vacancy Id":=VacancyId;
+               JobApplications.VALIDATE("Vacancy Id");
+               IF JobApplications.INSERT(TRUE) THEN BEGIN
+                 FnPrepopulateApplicantProfile(ApplicantNumber,JobApplications."Application No.",VacancyId);
+                 status:='success*Job Application Process was Successfully Submitted*'+JobApplications."Application No.";
+                 END ELSE BEGIN
+                status:='danger*Job Application Process was not successfully';
+                 END;
+            END;
+          END ELSE BEGIN
+          status:='profileincomplete*Candidate profile was not successfully completed';
+          END;
+    END;
+
+    [External]
+    PROCEDURE FnPrepopulateApplicantProfile@9(CandindateNo@1000 : Code[50];ApplicationNo@1007 : Code[50];VacancyId@1011 : Code[50]) status : Text;
+    VAR
+      Applicant@1001 : Record 69649;
+      JobApplicantsQualification@1002 : Record 69647;
+      Employee_ApplicantReferees@1003 : Record 69654;
+      Applicant_EmployeeHobby@1004 : Record 69653;
+      ApplicationQualification@1005 : Record 69656;
+      ApplicationReferees@1006 : Record 69659;
+      ApplicationReferees1@1008 : Record 69659;
+      RecruitmentReqRequirement@1009 : Record 69621;
+      JobApplicationRequirements@1010 : Record 69666;
+      JobApplicationRequirements1@1012 : Record 69666;
+      VacancyDeclaration@1013 : Record 69735;
+      ApplicationDeclaration@1014 : Record 69673;
+      ApplicationDeclaration1@1015 : Record 69673;
+    BEGIN
+      JobApplicantsQualification.RESET;
+      JobApplicantsQualification.SETRANGE("Candidate No.",CandindateNo);
+      IF JobApplicantsQualification.FINDSET THEN BEGIN
+        ApplicationQualification1.RESET;
+        ApplicationQualification1.SETRANGE("Application No.",ApplicationNo);
+        ApplicationQualification1.SETRANGE("Candidate No.",CandindateNo);
+        IF NOT ApplicationQualification1.FINDSET THEN BEGIN
+        REPEAT
+        ApplicationQualification.INIT;
+        ApplicationQualification."Line No.":=JobApplicantsQualification."Line No.";
+        ApplicationQualification."Application No.":=ApplicationNo;
+        ApplicationQualification."Candidate No.":=CandindateNo;
+        ApplicationQualification."Qualification Code":=JobApplicantsQualification."Qualification Code";
+        ApplicationQualification."Qualification Category":=JobApplicantsQualification."Qualification Category";
+        ApplicationQualification."From Date":=JobApplicantsQualification."From Date";
+        ApplicationQualification."To Date":=JobApplicantsQualification."To Date";
+        ApplicationQualification.Type:=JobApplicantsQualification.Type;
+        ApplicationQualification."Job Description/Designation":=JobApplicantsQualification."Job Description/Designation";
+        ApplicationQualification.Description:=JobApplicantsQualification.Description;
+        ApplicationQualification."Institution/Company":=JobApplicantsQualification."Institution/Company";
+        ApplicationQualification."Course Grade":=JobApplicantsQualification."Course Grade";
+        ApplicationQualification."Applicant Status":=JobApplicantsQualification."Job Applicant Status";
+        ApplicationQualification."Expiration Date":=JobApplicantsQualification."Expiration Date";
+        ApplicationQualification.Specialization:=JobApplicantsQualification."Specialized Domain Area";
+        ApplicationQualification."Specialized Domain Area":=JobApplicantsQualification."Specialized Domain Area";
+        ApplicationQualification."Education Level":=JobApplicantsQualification."Education Level";
+        ApplicationQualification.Country:=JobApplicantsQualification.Country;
+        ApplicationQualification."Attained Score":=JobApplicantsQualification."Attained Score";
+        ApplicationQualification."Graduation Year":=JobApplicantsQualification."Graduation Year";
+        ApplicationQualification."Membership Registration No":=JobApplicantsQualification."Membership Registration No";
+        ApplicationQualification."Membership Type":=JobApplicantsQualification."Membership Type";
+        ApplicationQualification."Member Renewal Date":=JobApplicantsQualification."Member Renewal Date";
+        ApplicationQualification."Licensing Number":=JobApplicantsQualification."Licensing Number";
+        ApplicationQualification."Licensing Renewal Date":=JobApplicantsQualification."Licensing Renewal Date";
+        ApplicationQualification."Terms of Service":=JobApplicantsQualification."Terms of Service";
+        ApplicationQualification."Experience Years":=JobApplicantsQualification."Experience Years";
+        ApplicationQualification."Duties and Resposibilities":=JobApplicantsQualification."Duties and Resposibilities";
+        IF ApplicationQualification.INSERT(TRUE) THEN BEGIN
+        status:='success*The Applicant Details was succesffully Populated';
+         END ELSE BEGIN
+         status:='danger*The Applicant Details wcould not be Populated';
+         END;
+        UNTIL JobApplicantsQualification.NEXT=0;
+       END ELSE BEGIN
+         ApplicationQualification1.RESET;
+        ApplicationQualification1.SETRANGE("Candidate No.",CandindateNo);
+        ApplicationQualification1.SETRANGE("Application No.",ApplicationNo);
+        IF ApplicationQualification1.FINDSET THEN BEGIN
+         REPEAT
+        ApplicationQualification."Line No.":=JobApplicantsQualification."Line No.";
+        ApplicationQualification."Application No.":=ApplicationNo;
+        ApplicationQualification."Candidate No.":=CandindateNo;
+        ApplicationQualification."Qualification Code":=JobApplicantsQualification."Qualification Code";
+        ApplicationQualification."Qualification Category":=JobApplicantsQualification."Qualification Category";
+        ApplicationQualification."From Date":=JobApplicantsQualification."From Date";
+        ApplicationQualification."To Date":=JobApplicantsQualification."To Date";
+        ApplicationQualification.Type:=JobApplicantsQualification.Type;
+        ApplicationQualification.Description:=JobApplicantsQualification.Description;
+        ApplicationQualification."Institution/Company":=JobApplicantsQualification."Institution/Company";
+        ApplicationQualification."Course Grade":=JobApplicantsQualification."Course Grade";
+        ApplicationQualification."Applicant Status":=JobApplicantsQualification."Job Applicant Status";
+        ApplicationQualification."Expiration Date":=JobApplicantsQualification."Expiration Date";
+        ApplicationQualification.Specialization:=JobApplicantsQualification."Specialized Domain Area";
+        ApplicationQualification."Specialized Domain Area":=JobApplicantsQualification."Specialized Domain Area";
+        ApplicationQualification."Education Level":=JobApplicantsQualification."Education Level";
+        ApplicationQualification.Country:=JobApplicantsQualification.Country;
+        ApplicationQualification."Attained Score":=JobApplicantsQualification."Attained Score";
+        ApplicationQualification."Graduation Year":=JobApplicantsQualification."Graduation Year";
+        ApplicationQualification."Member Renewal Date":=JobApplicantsQualification."Member Renewal Date";
+        ApplicationQualification."Licensing Number":=JobApplicantsQualification."Licensing Number";
+        ApplicationQualification."Licensing Renewal Date":=JobApplicantsQualification."Licensing Renewal Date";
+        ApplicationQualification."Terms of Service":=JobApplicantsQualification."Terms of Service";
+        ApplicationQualification."Experience Years":=JobApplicantsQualification."Experience Years";
+        ApplicationQualification."Duties and Resposibilities":=JobApplicantsQualification."Duties and Resposibilities";
+        IF ApplicationQualification.MODIFY(TRUE) THEN BEGIN
+         status:='success*The Applicant Details was succesffully Populated';
+         END ELSE BEGIN
+         status:='danger*The Applicant Details wcould not be Populated';
+         END;
+        UNTIL JobApplicantsQualification.NEXT=0;
+        END;
+       END;
+        BEGIN
+        RecruitmentReqRequirement.RESET;
+        RecruitmentReqRequirement.SETRANGE("Document No.",VacancyId);
+        IF RecruitmentReqRequirement.FINDSET THEN BEGIN
+          JobApplicationRequirements.RESET;
+          JobApplicationRequirements.SETRANGE("Application No.",ApplicationNo);
+          JobApplicationRequirements.SETRANGE("Vacancy No.",VacancyId);
+          IF NOT JobApplicationRequirements.FINDSET THEN BEGIN
+            REPEAT
+            JobApplicationRequirements1.INIT;
+            JobApplicationRequirements1."Application No.":=ApplicationNo;
+            JobApplicationRequirements1."Vacancy No.":=VacancyId;
+            JobApplicationRequirements1."Requirement ID":=RecruitmentReqRequirement."Requirement ID";
+            JobApplicationRequirements1."Line No.":=RecruitmentReqRequirement."Line No.";
+            JobApplicationRequirements1."Requirement ID":=RecruitmentReqRequirement."Requirement ID";
+            JobApplicationRequirements1."Qualification Category":=RecruitmentReqRequirement."Qualification Category";
+            JobApplicationRequirements1."Qualification Code":=RecruitmentReqRequirement."Qualification Code";
+            JobApplicationRequirements1.Description:=RecruitmentReqRequirement.Description;
+            JobApplicationRequirements1."Requirement Type":=RecruitmentReqRequirement."Requirement Type";
+          IF JobApplicationRequirements1.INSERT(TRUE) THEN BEGIN
+           status:='success*The Applicant Details was succesffully Populated';
+         END ELSE BEGIN
+         status:='danger*The Applicant Details wcould not be Populated';
+          END;
+        UNTIL JobApplicationRequirements.NEXT=0;
+        END;
+        END;
+        END;
+         BEGIN
+        VacancyDeclaration.RESET;
+        VacancyDeclaration.SETRANGE("Vacancy No.",VacancyId);
+        IF VacancyDeclaration.FINDSET THEN BEGIN
+           ApplicationDeclaration.RESET;
+          ApplicationDeclaration.SETRANGE("Application No.",ApplicationNo);
+          IF NOT ApplicationDeclaration.FINDSET THEN BEGIN
+            REPEAT
+            ApplicationDeclaration1.INIT;
+            ApplicationDeclaration1."Application No.":=ApplicationNo;
+            ApplicationDeclaration1."Line No.":=ApplicationDeclaration."Line No.";
+            ApplicationDeclaration1."Declaration Statement":=ApplicationDeclaration."Declaration Statement";
+          IF ApplicationDeclaration1.INSERT(TRUE) THEN BEGIN
+           status:='success*The Applicant Declaration Details was succesffully Populated';
+         END ELSE BEGIN
+         status:='danger*The Applicant Declaration Details wcould not be Populated';
+          END;
+        UNTIL ApplicationDeclaration.NEXT=0;
+        END;
+        END;
+        END;
+        BEGIN
+        Employee_ApplicantReferees.RESET;
+        Employee_ApplicantReferees.SETRANGE("No.",CandindateNo);
+        IF Employee_ApplicantReferees.FINDSET THEN BEGIN
+          ApplicationReferees.RESET;
+          ApplicationReferees.SETRANGE("Application No.",ApplicationNo);
+          ApplicationReferees.SETRANGE("Candidate No.",ApplicationNo);
+          IF NOT ApplicationReferees.FINDSET THEN BEGIN
+            REPEAT
+            ApplicationReferees1.INIT;
+            ApplicationReferees1."Application No.":=ApplicationNo;
+            ApplicationReferees1."Candidate No.":=CandindateNo;
+            ApplicationReferees1.Relationship:=Employee_ApplicantReferees.Relationship;
+            ApplicationReferees1."Line No.":=Employee_ApplicantReferees."Line No.";
+            ApplicationReferees1."Rererence Type":=Employee_ApplicantReferees."Rererence Type";
+            ApplicationReferees1.Name:=Employee_ApplicantReferees.Name;
+            ApplicationReferees1."Designation/Title":=Employee_ApplicantReferees."Designation/Title";
+            ApplicationReferees1.Institution:=Employee_ApplicantReferees."Designation/Title";
+            ApplicationReferees1.Address:=Employee_ApplicantReferees.Address;
+            ApplicationReferees1."Address 2":=Employee_ApplicantReferees."Address 2";
+            ApplicationReferees1.City:=Employee_ApplicantReferees.City;
+            ApplicationReferees1."Post Code":=Employee_ApplicantReferees."Post Code";
+            ApplicationReferees1."Country/Region Code":=Employee_ApplicantReferees."Country/Region Code";
+            ApplicationReferees1."Phone No.":=Employee_ApplicantReferees."Phone No.";
+            ApplicationReferees1."E-Mail":=Employee_ApplicantReferees."E-Mail";
+            ApplicationReferees1."Years Known":=Employee_ApplicantReferees."Years Known";
+          IF ApplicationReferees1.INSERT(TRUE) THEN BEGIN
+           status:='success*The Applicant Details was succesffully Populated';
+         END ELSE BEGIN
+         status:='danger*The Applicant Details wcould not be Populated';
+          END;
+          UNTIL Employee_ApplicantReferees.NEXT=0;
+         END ELSE BEGIN
+          ApplicationReferees.RESET;
+          ApplicationReferees.SETRANGE("Application No.",ApplicationNo);
+          ApplicationReferees.SETRANGE("Candidate No.",ApplicationNo);
+          IF ApplicationReferees.FINDSET THEN BEGIN
+            REPEAT
+            ApplicationReferees1.INIT;
+            ApplicationReferees1."Application No.":=ApplicationNo;
+            ApplicationReferees1."Candidate No.":=CandindateNo;
+            ApplicationReferees1."Line No.":=Employee_ApplicantReferees."Line No.";
+            ApplicationReferees1."Rererence Type":=Employee_ApplicantReferees."Rererence Type";
+            ApplicationReferees1.Name:=Employee_ApplicantReferees.Name;
+            ApplicationReferees1."Designation/Title":=Employee_ApplicantReferees."Designation/Title";
+            ApplicationReferees1.Institution:=Employee_ApplicantReferees."Designation/Title";
+            ApplicationReferees1.Address:=Employee_ApplicantReferees.Address;
+            ApplicationReferees1."Address 2":=Employee_ApplicantReferees."Address 2";
+            ApplicationReferees1.City:=Employee_ApplicantReferees.City;
+            ApplicationReferees1."Post Code":=Employee_ApplicantReferees."Post Code";
+            ApplicationReferees1."Country/Region Code":=Employee_ApplicantReferees."Country/Region Code";
+            ApplicationReferees1."Phone No.":=Employee_ApplicantReferees."Phone No.";
+            ApplicationReferees1."E-Mail":=Employee_ApplicantReferees."E-Mail";
+            ApplicationReferees1."Years Known":=Employee_ApplicantReferees."Years Known";
+          IF ApplicationReferees1.MODIFY(TRUE) THEN BEGIN
+           status:='success*The Applicant Details was succesffully Populated';
+         END ELSE BEGIN
+         status:='danger*The Applicant Details wcould not be Populated';
+          END;
+          UNTIL Employee_ApplicantReferees.NEXT=0;
+       END;
+       END;
+       END;
+       END;
+       END;
+    END;
+
+    [External]
+    PROCEDURE FnSubmitApplication@8(ApplicantNumber@1005 : Code[100];JobAppplicationNumber@1001 : Code[100]) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+      JobApplications@1002 : Record 69646;
+    BEGIN
+        JobApplications.RESET;
+        JobApplications.SETRANGE("Application No.",JobAppplicationNumber);
+        JobApplications.SETRANGE("Candidate No.",ApplicantNumber);
+      IF JobApplications.FINDSET THEN BEGIN
+        FileDirectory :=  'C:\DOCS\';
+        FileName := 'JobApplication_'+JobAppplicationNumber+'.pdf';
+         REPORT.SAVEASPDF(69608,FileDirectory+FileName,JobApplications);
+         SMTPMailSetup.GET;
+         Email2:= SMTPMailSetup."Email Sender Address";
+         Body:='JOB VACANCY APPLICATION';
+         SMTP.CreateMessage('JOB VACANCY APPLICATION',Email2,JobApplications."E-Mail",
+        'JOB VACANCY APPLICATION',
+        'Dear '+JobApplications."First Name"+',<BR><BR>'+
+        'We are pleased to inform you that your application for the post'+' '+JobApplications."Job Title/Designation"+ ' has been Received Successfully <b>'+'</b><BR>'+
+        'Use the following link to acess the E-Recruitment Portl.'+' '+'<b><a href="http://careers.kemri.org">E-Recruitment Portal</a></b><BR>'
+        +'<BR>'
+        ,TRUE);
+          SMTP.AddAttachment(FileDirectory+FileName,FileName);
+          SMTP.AppendBody('<BR><BR>Kind Regards,'+'<BR><BR>Human Resource <BR><BR>[THIS IS AN AUTOMATED MESSAGE - PLEASE DO NOT REPLY DIRECTLY TO THIS EMAIL]<BR>');
+          SMTP.Send();
+         status:='success*The Job Application has been Received Successfully';
+         END ELSE BEGIN
+        status:='danger*The Job Application was not sent Successfully';
+        END;
+
+    END;
+
+    [External]
+    PROCEDURE FnSubmitProfileApplication@29(ApplicantNumber@1005 : Code[100]) status : Text;
+    VAR
+      ApplicantProfile@1007 : Record 5050;
+      Contact@1000 : Record 5050;
+      NoSeriesManagement@1008 : Codeunit 396;
+      MarketingSetup@1009 : Record 5079;
+      JobApplicantsQualification@1014 : Record 69647;
+      JobApplications@1002 : Record 69646;
+      Applicant@1001 : Record 69649;
+    BEGIN
+        Applicant.RESET;
+        Applicant.SETRANGE("Candidate No.",ApplicantNumber);
+      IF Applicant.FINDSET THEN BEGIN
+       Applicant."Profile Completed":=TRUE;
+        Applicant.MODIFY(TRUE);
+        FileDirectory :=  'C:\DOCS\';
+        FileName := 'CandidateCV'+ApplicantNumber+'.pdf';
+         REPORT.SAVEASPDF(69604,FileDirectory+FileName,Applicant);
+         SMTPMailSetup.GET;
+         Email2:= SMTPMailSetup."Email Sender Address";
+         Body:='CANDIDATE RESUME';
+         SMTP.CreateMessage('CANDIDATE RESUME',Email2,Applicant."E-Mail",
+        'CANDIDATE RESUME',
+        'Dear '+Applicant."First Name"+',<BR><BR>'+
+        'We are pleased to inform you that your profile has been received Successfully <b>'+'</b><BR>'+
+        'Use the following link to acess the E-Recruitment Portl.'+' '+'<b><a href="http://careers.kemri.org">E-Recruitment Portal</a></b><BR>'
+        +'<BR>'
+        ,TRUE);
+          SMTP.AddAttachment(FileDirectory+FileName,FileName);
+          SMTP.AppendBody('<BR><BR>Kind Regards,'+'<BR><BR>Human Resource <BR><BR>[THIS IS AN AUTOMATED MESSAGE - PLEASE DO NOT REPLY DIRECTLY TO THIS EMAIL]<BR>');
+          SMTP.Send();
+         status:='success*The Candidate Profile has been Received Successfully';
+         END ELSE BEGIN
+        status:='danger*The Candidate Profile has been Received Successfully';
+        END;
+
+    END;
+
+    [External]
+    PROCEDURE FnChangeCandidatePassword@13(emailaddress@1000 : Text;currentPassword@1001 : Text;newPassword@1002 : Text;confirmNewPassword@1003 : Text) status : Text;
+    VAR
+      DynasoftPortalUser@1004 : Record 70110;
+    BEGIN
+
+      DynasoftPortalUser.RESET;
+      DynasoftPortalUser.SETRANGE("Authentication Email",emailaddress);
+      IF DynasoftPortalUser.FINDSET THEN BEGIN
+        IF DynasoftPortalUser."Password Value" = currentPassword THEN BEGIN
+          IF newPassword = confirmNewPassword THEN BEGIN
+            DynasoftPortalUser."Password Value":= newPassword;
+            DynasoftPortalUser."Change Password":=TRUE;
+            DynasoftPortalUser."Last Modified Date":=TODAY;
+           IF DynasoftPortalUser.MODIFY(TRUE) THEN  BEGIN
+             status:='success*Your password was successfully changed';
+             END ELSE BEGIN
+               status:='danger*Your password could not be reset';
+               END;
+            END ELSE BEGIN
+              status:='passwordmismatch*New password and Confirmed new password do not match';
+              END;
+          END ELSE BEGIN
+            status:='worngcurrentpassword*Wrong current password.Kindly Ensure that the Current Password is Correct';
+            END;
+        END ELSE BEGIN
+          status:='novendorfound*The specified Email Address does not exist';
+          END;
+    END;
+
+    [External]
+    PROCEDURE SendAccountActivationLink@6(emailaddress@1006 : Text) status : Text;
+    VAR
+      DynasoftPortalUser@1004 : Record 70110;
+      SMTPMailSetup@1003 : Record 409;
+      Email2@1002 : Text;
+      Body@1001 : Text;
+      SMTP@1000 : Codeunit 400;
+      Contact@1005 : Record 5050;
+    BEGIN
+      Contact.RESET;
+      Contact.SETRANGE("E-Mail",emailaddress);
+      IF Contact.FINDSET THEN BEGIN
+           SMTPMailSetup.GET;
+           Email2:= SMTPMailSetup."Email Sender Address";
+           Body:='CANDIDATE ACCOUNT ACTIVATION';
+           SMTP.CreateMessage('CANDIDATE ACCOUNT ACTIVATION',Email2,emailaddress,
+          'CANDIDATE ACCOUNT ACTIVATION',
+          'Dear '+Contact.Name+',<BR><BR>'+
+          'Your Account Creation Request has been successfully Received with Email Address<b>'+' '+FORMAT(Contact."E-Mail")+' '+'</b> .Kindly Click on the Link Below to activate your Account<BR>'+
+          'Click on the Link to Activate your Account'+' '+'<b><a href="http://192.168.1.181:8090/Home/Register">Click here to activate your Account</a></b><BR>'
+          +'<BR>'
+          +'On Activation of the Account, You will Receive Login Credentials'+' <b>'
+        ,TRUE);
+          SMTP.AddBCC(Email2);
+          SMTP.AppendBody('<BR><BR>Kind Regards,'+'<BR><BR>Human Resource <BR><BR>[THIS IS AN AUTOMATED MESSAGE - PLEASE DO NOT REPLY DIRECTLY TO THIS EMAIL]<BR>');
+          SMTP.Send();
+          MESSAGE('Notification successfully sent to %1',Contact."E-Mail");
+      END;
+    END;
+
+    PROCEDURE FnCreateApplicantAccountRequest@64(emailaddress@1005 : Text;idNumber@1008 : Text) status : Text;
+    VAR
+      PortalUSer@1004 : Record 70110;
+      RandomDigit@1003 : Text[50];
+      entryno@1001 : Integer;
+      ApplicantProfile@1006 : Record 69649;
+      HumanResourcesSetup@1000 : Record 5218;
+      Contact@1002 : Record 5050;
+      NoSeriesMgt@1007 : Codeunit 396;
+    BEGIN
+       Contact.RESET;
+       Contact.SETRANGE("E-Mail",emailaddress);
+       Contact.SETRANGE(Type, Contact.Type::Person);
+       Contact.SETRANGE(RecordType, Contact.RecordType::recruitment);
+        Contact.SETRANGE("ID Number", idNumber);
+       IF Contact.FINDSET THEN BEGIN
+       HumanResourcesSetup.GET;
+      ApplicantProfile.RESET;
+      ApplicantProfile.SETRANGE("E-Mail",emailaddress);
+      IF NOT ApplicantProfile.FINDSET THEN BEGIN
+       ApplicantProfile.INIT;
+      ApplicantProfile."Candidate No.":=NoSeriesMgt.GetNextNo(HumanResourcesSetup."Candidate No.",TODAY,TRUE);
+       ApplicantProfile."Full Names":=Contact.Name;
+       ApplicantProfile."E-Mail":=Contact."E-Mail";
+       ApplicantProfile."Phone No.":=Contact."Phone No.";
+       IF ApplicantProfile.INSERT(TRUE) THEN BEGIN
+      // Update Dynasoft Portal user;
+      PortalUSer.RESET;
+      PortalUSer.SETRANGE("Authentication Email",emailaddress);
+      PortalUSer.SETRANGE("Record Type", PortalUSer."Record Type"::"Job Applicant");
+      IF NOT PortalUSer.FINDSET THEN BEGIN
+        PortalUSer.INIT;
+        PortalUSer."User Name":=Contact.Name;
+        PortalUSer."Full Name":=Contact.Name;
+        PortalUSer."Authentication Email":=Contact."E-Mail";
+        PortalUSer."Mobile Phone No.":=Contact."Phone No.";
+        PortalUSer.State:=PortalUSer.State::Enabled;
+        PortalUSer."Record Type":=PortalUSer."Record Type"::"Job Applicant";
+        PortalUSer."Record ID":=ApplicantProfile."Candidate No.";
+        RandomDigit := CREATEGUID;
+        RandomDigit := DELCHR(RandomDigit,'=','{}-01');
+        RandomDigit := COPYSTR(RandomDigit,1,8);
+        PortalUSer."Password Value":=RandomDigit;
+        PortalUSer."Last Modified Date":=TODAY;
+        IF PortalUSer.INSERT(TRUE) THEN BEGIN;
+        END;
+        END;
+        END;
+        END;
+        END;
+    END;
+
+    PROCEDURE FnSendEmaiNotificationOnApplicantRegRequest@80(ApplicantRequest@1000 : Record 5050);
+    VAR
+      SupplierReq@1001 : Record 5050;
+      LastFieldNo@1048 : Integer;
+      FooterPrinted@1047 : Boolean;
+      FileDirectory@1046 : Text[100];
+      FileName@1045 : Text[100];
+      ReportID@1044 : Integer;
+      Object@1043 : Record 2000000001;
+      Window@1042 : Dialog;
+      RunOnceFile@1041 : Text[1000];
+      TimeOut@1040 : Integer;
+      Customer2@1039 : Record 18;
+      Cust@1038 : Record 18;
+      cr@1037 : Integer;
+      lf@1036 : Integer;
+      EmailBody@1035 : ARRAY [2] OF Text[30];
+      BodyText@1034 : Text[250];
+      mymail@1033 : Codeunit 397;
+      DefaultPrinter@1032 : Text[200];
+      WindowisOpen@1031 : Boolean;
+      FileDialog@1030 : Codeunit 412;
+      SendingDate@1029 : Date;
+      SendingTime@1028 : Time;
+      Counter@1027 : Integer;
+      cu400@1026 : Codeunit 400;
+      DocLog@1025 : Record 50004;
+      BranchName@1024 : Code[80];
+      DimValue@1023 : Record 349;
+      SenderAddress@1022 : Text[100];
+      CustEmail@1021 : Text[100];
+      UserSetup@1020 : Record 91;
+      HRSetup@1019 : Record 79;
+      Emp@1018 : Record 23;
+      PayrollMonth@1017 : Date;
+      PayrollMonthText@1016 : Text[30];
+      PayPeriodtext@1015 : Text;
+      PayPeriod@1014 : Record 69000;
+      CompInfo@1013 : Record 79;
+      DateFilter@1011 : Text;
+      FromDate@1010 : Date;
+      ToDate@1009 : Date;
+      FromDateS@1008 : Text;
+      ToDateS@1007 : Text;
+      vend@1006 : Record 23;
+      StartDate@1005 : Date;
+      EndDAte@1004 : Date;
+      EmailVerifier@1003 : Codeunit 69002;
+      IsEmailValid@1002 : Boolean;
+      RequesterName@1012 : Text[100];
+      RequesterEmail@1050 : Text[100];
+      emailhdr@1051 : Text[100];
+      CompanyDetails@1052 : Text[250];
+      SupplierDetails@1053 : Text[250];
+      SenderMessage@1054 : Text[250];
+      HRSetupNew@1055 : Record 5218;
+    BEGIN
+
+      CompInfo.GET;
+      HRSetup.GET;
+      HRSetupNew.GET;
+      RequesterEmail:=ApplicantRequest."E-Mail";
+      RequesterName:=ApplicantRequest.Name;
+      Counter:=Counter+1;
+      IF HRSetup."E-Mail"='' THEN
+        ERROR('Please Contact the IT Admin to specify the E-mail address under Company Information Setup page!!');
+      SenderAddress:=HRSetup."E-Mail";
+
+      IF HRSetupNew."HR E-mail Address" = ''  THEN
+        ERROR('Please Contact the IT Admin to specify the HR Manager E-mail address under Human Resource Setup page!!');
+        CustEmail:=HRSetupNew."HR E-mail Address";
+      CompanyDetails:='HR Officer,'+'<BR></BR>'+CompInfo.Name+'<BR></BR>'+CompInfo.Address+'<BR></BR>'+CompInfo."Address 2"+'<BR></BR>'+CompInfo.City;
+      SenderMessage:='<BR>This is to notify you that there has been a request for Registration via e-Recruitment for your action</BR>';
+      SupplierDetails:='Request Reference No:'+ApplicantRequest."No."+'<BR></BR>'+'Company Name:'+ApplicantRequest.Name+'<BR></BR>'+
+      'Tax Registration (PIN) No:'+ApplicantRequest."VAT Registration No."+'<BR></BR>'+'Primary Email:'+ApplicantRequest."E-Mail"+'<BR></BR>'+
+      'Mobile Phone No:'+ApplicantRequest."Phone No."+'<BR></BR>';
+      IF CustEmail='' THEN
+       EXIT;
+
+      //MESSAGE:='This is to notify you that there has been a request for Registration ' +  SupplierRequest."No." + ' From Supplier'+ SupplierRequest.Name;
+      emailhdr:='Applicant e-Registration Request Reference No:'+ApplicantRequest."No.";
+
+      cu400.CreateMessage(CompInfo.Name,SenderAddress,CustEmail,emailhdr,
+      'HR Officer,'+'<BR></BR>'+SenderMessage+SupplierDetails, TRUE);
+
+      cu400.AddCC(RequesterEmail);
+
+      cu400.AppendBody(CompanyDetails);
+
+
+      cu400.Send;
+      SendingDate:=TODAY;
+      SendingTime:=TIME;
+
+       SLEEP(1000);
+       Window.CLOSE;
+    END;
+
+    PROCEDURE FnSendEmaiNotificationOnApplicantRegRequestAcknowledge@21(ApplicantRequest@1000 : Record 5050);
+    VAR
+      SupplierReq@1001 : Record 5050;
+      LastFieldNo@1048 : Integer;
+      FooterPrinted@1047 : Boolean;
+      FileDirectory@1046 : Text[100];
+      FileName@1045 : Text[100];
+      ReportID@1044 : Integer;
+      Object@1043 : Record 2000000001;
+      Window@1042 : Dialog;
+      RunOnceFile@1041 : Text[1000];
+      TimeOut@1040 : Integer;
+      Customer2@1039 : Record 18;
+      Cust@1038 : Record 18;
+      cr@1037 : Integer;
+      lf@1036 : Integer;
+      EmailBody@1035 : ARRAY [2] OF Text[30];
+      BodyText@1034 : Text[250];
+      mymail@1033 : Codeunit 397;
+      DefaultPrinter@1032 : Text[200];
+      WindowisOpen@1031 : Boolean;
+      FileDialog@1030 : Codeunit 412;
+      SendingDate@1029 : Date;
+      SendingTime@1028 : Time;
+      Counter@1027 : Integer;
+      cu400@1026 : Codeunit 400;
+      DocLog@1025 : Record 50004;
+      BranchName@1024 : Code[80];
+      DimValue@1023 : Record 349;
+      SenderAddress@1022 : Text[100];
+      CustEmail@1021 : Text[100];
+      UserSetup@1020 : Record 91;
+      HRSetup@1019 : Record 79;
+      Emp@1018 : Record 23;
+      PayrollMonth@1017 : Date;
+      PayrollMonthText@1016 : Text[30];
+      PayPeriodtext@1015 : Text;
+      PayPeriod@1014 : Record 69000;
+      CompInfo@1013 : Record 79;
+      DateFilter@1011 : Text;
+      FromDate@1010 : Date;
+      ToDate@1009 : Date;
+      FromDateS@1008 : Text;
+      ToDateS@1007 : Text;
+      vend@1006 : Record 23;
+      StartDate@1005 : Date;
+      EndDAte@1004 : Date;
+      EmailVerifier@1003 : Codeunit 69002;
+      IsEmailValid@1002 : Boolean;
+      RequesterName@1012 : Text[100];
+      RequesterEmail@1050 : Text[100];
+      emailhdr@1051 : Text[100];
+      CompanyDetails@1052 : Text[250];
+      SupplierDetails@1053 : Text[250];
+      SenderMessage@1054 : Text[1000];
+      ProcNote@1055 : Text[1000];
+      LoginDetails@1056 : Text[250];
+      PortalUser@1057 : Record 70110;
+      Password@1058 : Text[50];
+      ActivationDetails@1059 : Text[1000];
+      HRSetupNew@1060 : Record 5218;
+    BEGIN
+      CompInfo.GET;
+      HRSetup.GET;
+      HRSetupNew.GET;
+      RequesterEmail:=ApplicantRequest."E-Mail";
+      RequesterName:=ApplicantRequest.Name;
+      Counter:=Counter+1;
+      IF HRSetup."E-Mail"='' THEN
+        ERROR('Please Contact the IT Admin to specify the E-mail address under Company Information Setup page!!');
+      SenderAddress:=HRSetup."E-Mail";
+      IF HRSetupNew."HR E-mail Address" = '' THEN
+      ERROR('Please Contact the IT Admin to specify the HR Manager E-mail address under Human Resource Setup page!!');
+      CustEmail:=HRSetupNew."HR E-mail Address";
+      CompanyDetails:='Dear,'+ ' '+ ApplicantRequest.Name;
+      SenderMessage:='<BR>Thank you for using our e-Recruitment Portal provided for easy access to our online HR services.'+ ' ' +
+      'This email is to acknowledge that your request for registration, done on:' + ' '+FORMAT(ApplicantRequest."Last Date Modified")+ ' '+
+      'has been received:'+'<BR></BR><BR></BR>';
+      SupplierDetails:='<b>Request Reference No:</b>'+ ' '+ ApplicantRequest."No."+'<BR></BR>'+'<b>Full Names:</b>'+ '' +ApplicantRequest.Name+'<BR></BR>'+
+      '<b>Primary Email Address</b>:'+ ' ' +ApplicantRequest."E-Mail"+'<BR></BR>'+
+      '<b>Mobile Phone No:</b>'+ ' ' + ApplicantRequest."Phone No."+'<BR></BR><BR></BR>'+ ' ' + 'Human Resource DEPT';
+      IF CustEmail='' THEN
+       EXIT;
+      emailhdr:='e-Recruitment Acknowledgment (Reference No:'+ApplicantRequest."No."+')';
+      cu400.CreateMessage(CompInfo.Name,SenderAddress,CustEmail,emailhdr,
+      CompanyDetails+'<BR></BR>'+SenderMessage+SupplierDetails+LoginDetails+ActivationDetails, TRUE);
+      cu400.AddCC(RequesterEmail);
+      cu400.AppendBody(ProcNote);
+      cu400.Send;
+      SendingDate:=TODAY;
+      SendingTime:=TIME;
+       SLEEP(1000);
+       Window.CLOSE;
+    END;
+
+    PROCEDURE FnSendEmaiNotificationOnApplicantAccountActivation@20(ApplicantRequest@1000 : Record 5050);
+    VAR
+      SupplierReq@1001 : Record 5050;
+      LastFieldNo@1048 : Integer;
+      FooterPrinted@1047 : Boolean;
+      FileDirectory@1046 : Text[100];
+      FileName@1045 : Text[100];
+      ReportID@1044 : Integer;
+      Object@1043 : Record 2000000001;
+      Window@1042 : Dialog;
+      RunOnceFile@1041 : Text[1000];
+      TimeOut@1040 : Integer;
+      Customer2@1039 : Record 18;
+      Cust@1038 : Record 18;
+      cr@1037 : Integer;
+      lf@1036 : Integer;
+      EmailBody@1035 : ARRAY [2] OF Text[30];
+      BodyText@1034 : Text[250];
+      mymail@1033 : Codeunit 397;
+      DefaultPrinter@1032 : Text[200];
+      WindowisOpen@1031 : Boolean;
+      FileDialog@1030 : Codeunit 412;
+      SendingDate@1029 : Date;
+      SendingTime@1028 : Time;
+      Counter@1027 : Integer;
+      cu400@1026 : Codeunit 400;
+      DocLog@1025 : Record 50004;
+      BranchName@1024 : Code[80];
+      DimValue@1023 : Record 349;
+      SenderAddress@1022 : Text[100];
+      CustEmail@1021 : Text[100];
+      UserSetup@1020 : Record 91;
+      HRSetupNew@1060 : Record 5218;
+      HRSetup@1019 : Record 79;
+      Emp@1018 : Record 23;
+      PayrollMonth@1017 : Date;
+      PayrollMonthText@1016 : Text[30];
+      PayPeriodtext@1015 : Text;
+      PayPeriod@1014 : Record 69000;
+      CompInfo@1013 : Record 79;
+      DateFilter@1011 : Text;
+      FromDate@1010 : Date;
+      ToDate@1009 : Date;
+      FromDateS@1008 : Text;
+      ToDateS@1007 : Text;
+      vend@1006 : Record 23;
+      StartDate@1005 : Date;
+      EndDAte@1004 : Date;
+      EmailVerifier@1003 : Codeunit 69002;
+      IsEmailValid@1002 : Boolean;
+      RequesterName@1012 : Text[100];
+      RequesterEmail@1050 : Text[100];
+      emailhdr@1051 : Text[100];
+      CompanyDetails@1052 : Text[250];
+      SupplierDetails@1053 : Text[1000];
+      SenderMessage@1054 : Text[1000];
+      ProcNote@1055 : Text[1000];
+      LoginDetails@1056 : Text[1000];
+      PortalUser@1057 : Record 70110;
+      Password@1058 : Text[50];
+      ActivationDetails@1059 : Text[1000];
+    BEGIN
+      CompInfo.GET;
+      HRSetup.GET;
+      HRSetupNew.GET;
+      RequesterEmail:=ApplicantRequest."E-Mail";
+      RequesterName:=ApplicantRequest.Name;
+      Counter:=Counter+1;
+      PortalUser.RESET;
+      PortalUser.SETRANGE("Authentication Email",ApplicantRequest."E-Mail");
+      IF PortalUser.FINDSET THEN
+        Password:=PortalUser."Password Value";
+      IF HRSetup."E-Mail"='' THEN
+        ERROR('Please Contact the IT Admin to specify the E-mail address under Company Information Setup page!!');
+      SenderAddress:=HRSetup."E-Mail";
+      IF HRSetupNew."HR E-mail Address" = '' THEN
+        ERROR('Please Contact the IT Admin to specify the HR Manager E-mail address under Human Resource Setup page!!');
+        CustEmail:=HRSetupNew."HR E-mail Address";
+      CompanyDetails:='Dear,'+' '+ApplicantRequest.Name;
+      SenderMessage:='<BR>Please note that your account has been created with the following login details:</BR><BR>';
+      {
+      SupplierDetails:='<BR><b>Registration Request Reference No:</b>'+ApplicantRequest."No."+'</BR>'+'<BR><b> Name:</>'+ApplicantRequest.Name+'</BR>'+
+      '<BR><b>Mobile Phone No:<b>'+ApplicantRequest."Phone No."+'</BR>';
+      }
+      //LoginDetails:='We have also created your portal access account with the following login credentials:'+'<BR></BR>'+
+      LoginDetails:='<b>UserName:</b>'+ ' '+ApplicantRequest."E-Mail"+'<BR></BR>'+'<b>Password:</b>'+' '+Password+'<BR>';
+      ActivationDetails:='<BR>Once you access our portal, you shall be able to complete your application with the following listed Confidential sections of information:</BR>'+
+      '<BR> Å Personal Information'+
+      '<BR> Å Communication/contact details'+
+      '<BR> Å Academic Qualifications'+
+      '<BR> Å Proffesional Qualifications'+
+      '<BR> Å Hobbies'+
+      '<BR> Å Employment History'+
+      '<BR> Å Refferees'+
+      '<BR> Å Document Attachments'+ '<BR></BR>'+
+      '<BR> <b><a href="#">E-Recruitment Portal Link</a></b></BR>';
+      IF CustEmail='' THEN
+       EXIT;
+      emailhdr:='e-Recruitment Account Activation (Applicant Account No:'+ApplicantRequest."No."+')';
+      cu400.CreateMessage(CompInfo.Name,SenderAddress,CustEmail,emailhdr,
+      CompanyDetails+'<BR></BR>'+SenderMessage+SupplierDetails+LoginDetails+ActivationDetails, TRUE);
+      cu400.AddCC(RequesterEmail);
+      cu400.AppendBody(ProcNote);
+      cu400.Send;
+      SendingDate:=TODAY;
+      SendingTime:=TIME;
+       SLEEP(1000);
+       Window.CLOSE;
+    END;
+
+    [External]
+    PROCEDURE FnDeleteAacademicDetails@26(EntryNumber@1005 : Integer;CandidateNumber@1001 : Code[100]) status : Text;
+    VAR
+      ApplicantProfile@1006 : Record 5050;
+      Contact@1004 : Record 5050;
+      NoSeriesManagement@1003 : Codeunit 396;
+      MarketingSetup@1002 : Record 5079;
+      JobApplicantsQualification@1000 : Record 69647;
+    BEGIN
+
+        JobApplicantsQualification.RESET;
+        JobApplicantsQualification.SETRANGE("Candidate No.",CandidateNumber);
+        JobApplicantsQualification.SETRANGE("Line No.",EntryNumber);
+      IF JobApplicantsQualification.FINDSET THEN BEGIN
+        IF JobApplicantsQualification.DELETE(TRUE) THEN BEGIN
+           status:='success*Your Academic Details was successfully Deleted';
+          END ELSE BEGIN
+          status:='danger*Your Academic Details was not successfully Deleted';
+        END;
+        END;
+
+    END;
+
+    [External]
+    PROCEDURE FnDeleteJobAcademicDetails@24(EntryNumber@1005 : Integer;CandidateNumber@1001 : Code[100]) status : Text;
+    VAR
+      ApplicantProfile@1006 : Record 5050;
+      Contact@1004 : Record 5050;
+      NoSeriesManagement@1003 : Codeunit 396;
+      MarketingSetup@1002 : Record 5079;
+      JobApplicantsQualification@1000 : Record 69647;
+      ApplicationQualification@1007 : Record 69656;
+    BEGIN
+        ApplicationQualification.RESET;
+        ApplicationQualification.SETRANGE("Candidate No.",CandidateNumber);
+        ApplicationQualification.SETRANGE("Line No.",EntryNumber);
+      IF ApplicationQualification.FINDSET THEN BEGIN
+        IF ApplicationQualification.DELETE(TRUE) THEN BEGIN
+           status:='success*Your Academic Details was successfully Deleted';
+          END ELSE BEGIN
+          status:='danger*Your Academic Details was not successfully Deleted';
+        END;
+        END;
+
+    END;
+
+    [External]
+    PROCEDURE FnDeleteProffessionalQualificationDetails@28(EntryNumber@1005 : Integer;CandidateNumber@1001 : Code[100]) status : Text;
+    VAR
+      ApplicantProfile@1006 : Record 5050;
+      Contact@1004 : Record 5050;
+      NoSeriesManagement@1003 : Codeunit 396;
+      MarketingSetup@1002 : Record 5079;
+      JobApplicantsQualification@1000 : Record 69647;
+    BEGIN
+
+        JobApplicantsQualification.RESET;
+        JobApplicantsQualification.SETRANGE("Candidate No.",CandidateNumber);
+        JobApplicantsQualification.SETRANGE("Line No.",EntryNumber);
+      IF JobApplicantsQualification.FINDSET THEN BEGIN
+        IF JobApplicantsQualification.DELETE(TRUE) THEN BEGIN
+           status:='success*Your Proffesional Details was successfully Deleted';
+          END ELSE BEGIN
+          status:='danger*Your Proffesional Details was not successfully Deleted';
+        END;
+        END;
+
+    END;
+
+    [External]
+    PROCEDURE FnDeleteProffessionalQualificationBodiesDetails@18(EntryNumber@1005 : Integer;CandidateNumber@1001 : Code[100]) status : Text;
+    VAR
+      ApplicantProfile@1006 : Record 5050;
+      Contact@1004 : Record 5050;
+      NoSeriesManagement@1003 : Codeunit 396;
+      MarketingSetup@1002 : Record 5079;
+      JobApplicantsQualification@1000 : Record 69647;
+    BEGIN
+
+        JobApplicantsQualification.RESET;
+        JobApplicantsQualification.SETRANGE("Candidate No.",CandidateNumber);
+        JobApplicantsQualification.SETRANGE("Line No.",EntryNumber);
+      IF JobApplicantsQualification.FINDSET THEN BEGIN
+        IF JobApplicantsQualification.DELETE(TRUE) THEN BEGIN
+           status:='success*Your Proffesional Bodies Details was successfully Deleted';
+          END ELSE BEGIN
+          status:='danger*Your Proffesional Bodies Details was not successfully Deleted';
+        END;
+        END;
+
+    END;
+
+    [External]
+    PROCEDURE FnDeleteWorkExperienceDetails@23(EntryNumber@1005 : Integer;CandidateNumber@1001 : Code[100]) status : Text;
+    VAR
+      ApplicantProfile@1006 : Record 5050;
+      Contact@1004 : Record 5050;
+      NoSeriesManagement@1003 : Codeunit 396;
+      MarketingSetup@1002 : Record 5079;
+      JobApplicantsQualification@1000 : Record 69647;
+    BEGIN
+
+        JobApplicantsQualification.RESET;
+        JobApplicantsQualification.SETRANGE("Candidate No.",CandidateNumber);
+        JobApplicantsQualification.SETRANGE("Line No.",EntryNumber);
+      IF JobApplicantsQualification.FINDSET THEN BEGIN
+        IF JobApplicantsQualification.DELETE(TRUE) THEN BEGIN
+           status:='success*Your Academic Details was successfully Deleted';
+          END ELSE BEGIN
+          status:='danger*Your Academic Details was not successfully Deleted';
+        END;
+        END;
+
+    END;
+
+    [External]
+    PROCEDURE FnDeleteRefereeDetails@27(EntryNumber@1005 : Integer;CandidateNumber@1001 : Code[100]) status : Text;
+    VAR
+      ApplicantProfile@1006 : Record 5050;
+      Contact@1004 : Record 5050;
+      NoSeriesManagement@1003 : Codeunit 396;
+      MarketingSetup@1002 : Record 5079;
+      JobApplicantsQualification@1000 : Record 69647;
+      EmployeeApplicantReferees@1007 : Record 69654;
+    BEGIN
+
+        EmployeeApplicantReferees.RESET;
+        EmployeeApplicantReferees.SETRANGE("No.",CandidateNumber);
+        EmployeeApplicantReferees.SETRANGE("Line No.",EntryNumber);
+      IF EmployeeApplicantReferees.FINDSET THEN BEGIN
+        IF EmployeeApplicantReferees.DELETE(TRUE) THEN BEGIN
+           status:='success*Your Referree Details was successfully Deleted';
+          END ELSE BEGIN
+          status:='danger*Your Referree Details was not successfully Deleted';
+        END;
+        END;
+
+    END;
+
+    [External]
+    PROCEDURE FnDeleteJobProffesionalQualificationDetails@33(EntryNumber@1005 : Integer;CandidateNumber@1001 : Code[100]) status : Text;
+    VAR
+      ApplicantProfile@1006 : Record 5050;
+      Contact@1004 : Record 5050;
+      NoSeriesManagement@1003 : Codeunit 396;
+      MarketingSetup@1002 : Record 5079;
+      JobApplicantsQualification@1000 : Record 69647;
+      ApplicationQualification@1007 : Record 69656;
+    BEGIN
+        ApplicationQualification.RESET;
+        ApplicationQualification.SETRANGE("Candidate No.",CandidateNumber);
+        ApplicationQualification.SETRANGE("Line No.",EntryNumber);
+      IF ApplicationQualification.FINDSET THEN BEGIN
+        IF ApplicationQualification.DELETE(TRUE) THEN BEGIN
+           status:='success*Your Proffesional Qualifications Details was successfully Deleted';
+          END ELSE BEGIN
+          status:='danger*Your Proffesional Qualifications Details was not successfully Deleted';
+        END;
+        END;
+
+    END;
+
+    [External]
+    PROCEDURE FnDeleteJobProffesionalBodiesDetails@35(EntryNumber@1005 : Integer;CandidateNumber@1001 : Code[100]) status : Text;
+    VAR
+      ApplicantProfile@1006 : Record 5050;
+      Contact@1004 : Record 5050;
+      NoSeriesManagement@1003 : Codeunit 396;
+      MarketingSetup@1002 : Record 5079;
+      JobApplicantsQualification@1000 : Record 69647;
+      ApplicationQualification@1007 : Record 69656;
+    BEGIN
+        ApplicationQualification.RESET;
+        ApplicationQualification.SETRANGE("Candidate No.",CandidateNumber);
+        ApplicationQualification.SETRANGE("Line No.",EntryNumber);
+      IF ApplicationQualification.FINDSET THEN BEGIN
+        IF ApplicationQualification.DELETE(TRUE) THEN BEGIN
+           status:='success*Your Proffesional Qualifications Details was successfully Deleted';
+          END ELSE BEGIN
+          status:='danger*Your Proffesional Qualifications Details was not successfully Deleted';
+        END;
+        END;
+
+    END;
+
+    [External]
+    PROCEDURE FnDeleteJobApplicationRefereeDetails@37(EntryNumber@1005 : Integer;CandidateNumber@1001 : Code[100]) status : Text;
+    VAR
+      ApplicantProfile@1006 : Record 5050;
+      Contact@1004 : Record 5050;
+      NoSeriesManagement@1003 : Codeunit 396;
+      MarketingSetup@1002 : Record 5079;
+      JobApplicantsQualification@1000 : Record 69647;
+      EmployeeApplicantReferees@1007 : Record 69654;
+      ApplicationReferees@1008 : Record 69659;
+    BEGIN
+
+         ApplicationReferees.RESET;
+         ApplicationReferees.SETRANGE("Candidate No.",CandidateNumber);
+         ApplicationReferees.SETRANGE("Line No.",EntryNumber);
+         //ApplicationReferees.SETRANGE("Application No.",JobApplicationNumber);
+        IF ApplicationReferees.FINDSET THEN BEGIN
+        IF ApplicationReferees.DELETE(TRUE) THEN BEGIN
+           status:='success*Your Referree Details was successfully Deleted';
+          END ELSE BEGIN
+          status:='danger*Your Referree Details was not successfully Deleted';
+        END;
+        END;
+
+    END;
+
+    [External]
+    PROCEDURE FnCreateCandidateDocumentsLink@150(applicantNo@1000 : Code[50];ApplicationNo@1001 : Code[50];FileName@1002 : Text;FileLink@1003 : Text) status : Text;
+    VAR
+      JobApplications@1004 : Record 69646;
+      DocumentAttachment@1005 : Record 1173;
+      RecordLink@1006 : Record 2000000068;
+    BEGIN
+      // Record Links Attachment on the Applications -Obadiah Korir
+      IF RecordLink."Link ID"=0 THEN BEGIN
+      RecordLink.URL1:=FileLink;
+      RecordLink.Description:=FileName;
+      RecordLink.Type:=RecordLink.Type::Link;
+      RecordLink.Company:=COMPANYNAME;
+      RecordLink."User ID":=USERID;
+      RecordLink.Created:=CREATEDATETIME(TODAY,TIME);
+      JobApplications.RESET;
+      JobApplications."Application No.":=ApplicationNo;
+      JobApplications."Candidate No.":=applicantNo;
+      IF JobApplications.FIND('=') THEN
+      RecordIDNumber:=JobApplications.RECORDID;
+      RecordLink."Record ID":=RecordIDNumber;
+      IF RecordLink.INSERT(TRUE) THEN BEGIN
+        status:='success*Link successfully created';
+        END ELSE BEGIN
+          status:='error*An error occured during the process of creating link';
+          END
+      END;
+    END;
+
+    [External]
+    PROCEDURE fnUpdateCandidateReferees@32(appplicantNumber@1012 : Text;refereetype@1011 : Integer;title@1010 : Text;surname@1009 : Text;firtsname@1008 : Text;otherNames@1007 : Text;contactdesignations@1006 : Text;emailaddress@1005 : Text;phonenumber@1004 : Text;relationship@1003 : Text;country@1002 : Text;periodknown@1001 : Integer;institution@1000 : Text;entryNo@1013 : Integer) status : Text;
+    VAR
+      ApplicantProfile@1019 : Record 5050;
+      Contact@1018 : Record 5050;
+      NoSeriesManagement@1017 : Codeunit 396;
+      MarketingSetup@1016 : Record 5079;
+      JobApplicantsQualification@1015 : Record 69647;
+      Employee_ApplicantReferees@1014 : Record 69654;
+    BEGIN
+      Employee_ApplicantReferees.SETRANGE("No.", appplicantNumber);
+      Employee_ApplicantReferees.SETRANGE("Line No.", entryNo);
+      IF Employee_ApplicantReferees.FINDSET(TRUE) THEN BEGIN
+         Employee_ApplicantReferees."No.":=appplicantNumber;
+                Employee_ApplicantReferees."Document Type":=Employee_ApplicantReferees."Document Type"::"Job Applicant";
+                Employee_ApplicantReferees."Rererence Type":=refereetype;
+                Employee_ApplicantReferees.Name:=surname+' '+firtsname+' '+otherNames;
+                Employee_ApplicantReferees."Designation/Title":=contactdesignations;
+                Employee_ApplicantReferees.Institution:=institution;;
+                Employee_ApplicantReferees."Phone No.":=phonenumber;
+                Employee_ApplicantReferees."Country/Region Code":=country;
+                Employee_ApplicantReferees."E-Mail":=emailaddress;
+                Employee_ApplicantReferees.Relationship:=relationship;
+                Employee_ApplicantReferees."Years Known":=periodknown;
+                IF Employee_ApplicantReferees.MODIFY(TRUE) THEN BEGIN
+                  status:='success*Details were successfully submitted';
+                END ELSE BEGIN
+               status:='danger*Details Could not be Submitted';
+             END;
+        END ELSE BEGIN
+          status:='danger*The record could not be found. Kindly contact the IT Administrator-NACOSTI';
+           END;
+          EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE fnCreateApplicantFromECitizen@39(idnumber@1012 : Integer;firstname@1011 : Text;lastname@1010 : Text;middlename@1009 : Text;email@1008 : Text;phoneNumber@1005 : Text;fullllName@1013 : Text;gender@1014 : Integer;KRAPin@1015 : Text) status : Text;
+    VAR
+      PortalUSer@1004 : Record 70110;
+      RandomDigit@1003 : Text[50];
+      entryno@1001 : Integer;
+      ApplicantProfile@1006 : Record 69649;
+      HumanResourcesSetup@1000 : Record 5218;
+      Contact@1002 : Record 5050;
+      NoSeriesMgt@1007 : Codeunit 396;
+    BEGIN
+
+      HumanResourcesSetup.GET;
+      ApplicantProfile.RESET;
+      ApplicantProfile.SETRANGE("E-Mail",email);
+      IF NOT ApplicantProfile.FINDSET THEN BEGIN
+        ApplicantProfile.INIT;
+        ApplicantProfile."Candidate No.":=NoSeriesMgt.GetNextNo(HumanResourcesSetup."Candidate No.",TODAY,TRUE);
+        ApplicantProfile."Full Names":= fullllName;
+        ApplicantProfile."E-Mail":= email;
+        ApplicantProfile."Phone No.":=phoneNumber;
+        ApplicantProfile."ID Number" := idnumber;
+        ApplicantProfile."Mobile Phone No." := phoneNumber;
+        ApplicantProfile.Gender := gender;
+        ApplicantProfile."KRA Pin" := KRAPin;
+        IF ApplicantProfile.INSERT(TRUE) THEN BEGIN
+          status:='success*Details were successfully submitted*'+ ApplicantProfile."Candidate No.";
+        END ELSE BEGIN
+          status:='success*Details were successfully submitted';
+        END;
+      END ELSE BEGIN
+        status:='success*Details were successfully submitted*'+ ApplicantProfile."Candidate No.";
+      END;
+
+
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

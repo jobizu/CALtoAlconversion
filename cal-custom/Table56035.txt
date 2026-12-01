@@ -1,0 +1,129 @@
+OBJECT Table 56035 Case File
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/20/17;
+    Time=[ 3:23:56 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Case ID"= '' THEN BEGIN
+                 NoSetup.GET;
+                 NoSetup.TESTFIELD(NoSetup."Case Nos");
+                 NoSeriesMgt.InitSeries(NoSetup."Case Nos",xRec."No. Series",0D,"Case ID","No. Series");
+               END;
+
+               "Date Created":=TODAY;
+               "Created By":=USERID;
+               "Time Created":="Time Created";
+               "Document Date":=TODAY;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Case ID             ;Code10        ;OnValidate=BEGIN
+                                                                IF "Case ID"<> xRec."Case ID" THEN BEGIN
+                                                                NoSetup.GET;
+                                                                NoSeriesMgt.TestManual(NoSetup."Case Nos");
+                                                                "No. Series" := '';
+                                                                END;
+                                                              END;
+
+                                                   Editable=No }
+    { 2   ;   ;Court Case no       ;Code20         }
+    { 3   ;   ;Case Title          ;Text50         }
+    { 4   ;   ;Case Brief          ;BLOB          ;SubType=User-Defined }
+    { 5   ;   ;Document Date       ;Date           }
+    { 6   ;   ;Accused Name        ;Text60         }
+    { 7   ;   ;Accused Address     ;Text60         }
+    { 8   ;   ;Accused Phone No    ;Code20         }
+    { 9   ;   ;Complainant Name    ;Text60         }
+    { 10  ;   ;Complainant Address ;Text60         }
+    { 11  ;   ;Complainant Phone No;Code20         }
+    { 12  ;   ;Court Station       ;Code10        ;TableRelation="Station set-ups".Code }
+    { 13  ;   ;Main Investigator No;Code10        ;TableRelation="Case Investigator"."Employee No" WHERE (Case No=FIELD(Case ID));
+                                                   OnValidate=BEGIN
+                                                                CaseInvestigator.RESET;
+                                                                CaseInvestigator.SETRANGE("Case No","Case ID");
+                                                                CaseInvestigator.SETRANGE("Employee No","Main Investigator No");
+                                                                IF CaseInvestigator.FIND('-')THEN
+                                                                BEGIN
+                                                                    "Main Investigator Name" := CaseInvestigator."Employee Name";
+                                                                END;
+                                                              END;
+                                                               }
+    { 14  ;   ;Date Created        ;Date          ;Editable=No }
+    { 15  ;   ;Time Created        ;Date          ;Editable=No }
+    { 16  ;   ;Created By          ;Code50        ;Editable=No }
+    { 17  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Ongoing,Closed,Withdrawn;
+                                                   OptionString=Ongoing,Closed,Withdrawn }
+    { 18  ;   ;Case Types          ;Code30        ;TableRelation="Case Set-Ups".Code }
+    { 19  ;   ;Court Rank          ;Code10        ;TableRelation="Courts Structures".Code }
+    { 20  ;   ;Exhibit No          ;Code10        ;TableRelation=Item.No.;
+                                                   OnValidate=BEGIN
+                                                                IF Exhibit.GET("Exhibit No") THEN BEGIN
+                                                                  "Serial No":=Exhibit."Serial Nos.";
+                                                                  //"Case ID":=Exhibit.
+                                                                  END;
+                                                              END;
+                                                               }
+    { 21  ;   ;Serial No           ;Code20         }
+    { 22  ;   ;Case No             ;Code20         }
+    { 23  ;   ;Date Removed        ;Date           }
+    { 24  ;   ;Date brought back   ;Date           }
+    { 25  ;   ;Final Disposal Date ;Date           }
+    { 26  ;   ;Exhibit Details     ;Text30         }
+    { 27  ;   ;Current Case File Location;Code10  ;TableRelation="Case Schedule" }
+    { 28  ;   ;No. Series          ;Code20         }
+    { 29  ;   ;Year of the Case    ;Text30        ;TableRelation="Case Year Setups".Code }
+    { 30  ;   ;Nature of Offence   ;Text60         }
+    { 31  ;   ;Case Outcome        ;Option        ;OptionCaptionML=ENU=,Won,Lost;
+                                                   OptionString=,Won,Lost }
+    { 32  ;   ;Decretal Amount     ;Decimal        }
+    { 33  ;   ;Awarded Amount      ;Decimal        }
+    { 34  ;   ;Payment Status      ;Option        ;OptionCaptionML=ENU=,Partially Paid,Fully Paid;
+                                                   OptionString=,Partially Paid,Fully Paid }
+    { 35  ;   ;Payment Amount      ;Decimal       ;OnValidate=BEGIN
+                                                                "Outstanding Amount":="Awarded Amount"-"Payment Amount";
+                                                              END;
+                                                               }
+    { 36  ;   ;Outstanding Amount  ;Decimal       ;Editable=No }
+    { 37  ;   ;Exhibit Disposed    ;Boolean        }
+    { 38  ;   ;Main Investigator Name;Text250      }
+    { 39  ;   ;Arresting Officer No;Code50        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                IF Employee.GET("Arresting Officer No") THEN
+                                                                BEGIN
+                                                                  "Arresting Officer Name" := Employee."First Name" +' '+ Employee."Middle Name" +' '+ Employee."Last Name";
+                                                                END;
+                                                              END;
+                                                               }
+    { 40  ;   ;Arresting Officer Name;Text250      }
+    { 41  ;   ;Nature of cause of action;Text250   }
+    { 42  ;   ;Interim Orders      ;Text250        }
+  }
+  KEYS
+  {
+    {    ;Case ID                                 ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSetup@1001 : Record 56019;
+      NoSeriesMgt@1000 : Codeunit 396;
+      Exhibit@1002 : Record 27;
+      Employee@1003 : Record 5200;
+      CaseInvestigator@1004 : Record 56040;
+
+    BEGIN
+    END.
+  }
+}
+

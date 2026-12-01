@@ -1,0 +1,162 @@
+OBJECT Table 50016 Delegation Entries
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/20/20;
+    Time=10:57:15 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Entry No            ;Integer        }
+    { 2   ;   ;Delegation No       ;Code80        ;TableRelation="Document Approval Delegation" }
+    { 3   ;   ;Current Approver ID ;Code80        ;TableRelation="No. Series";
+                                                   OnValidate=BEGIN
+                                                                LoginMgt.ValidateUserID("Current Approver ID");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              LoginMgt.LookupUserID("Current Approver ID");
+                                                            END;
+                                                             }
+    { 4   ;   ;New Approver ID     ;Code80        ;TableRelation="User Setup";
+                                                   OnValidate=BEGIN
+                                                                LoginMgt.ValidateUserID("New Approver ID");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              LoginMgt.LookupUserID("New Approver ID");
+                                                            END;
+                                                             }
+    { 5   ;   ;Start Date          ;Date           }
+    { 6   ;   ;Duration            ;DateFormula   ;OnValidate=BEGIN
+                                                                "End Date":=CALCDATE(Duration,"Start Date");
+                                                              END;
+                                                               }
+    { 7   ;   ;End Date            ;Date           }
+    { 8   ;   ;Delegation Limits Approver ID;Code80;
+                                                   TableRelation="User Setup";
+                                                   OnValidate=BEGIN
+                                                                LoginMgt.ValidateUserID("No. Series");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              LoginMgt.LookupUserID("No. Series");
+                                                            END;
+                                                             }
+    { 9   ;   ;No. Series          ;Code20        ;TableRelation="No. Series" }
+    { 10  ;   ;Description         ;Text250        }
+    { 11  ;   ;Entry Type          ;Option        ;OptionCaptionML=ENU=Delegation,Resumption;
+                                                   OptionString=Delegation,Resumption }
+    { 12  ;   ;Approval Code       ;Code20         }
+    { 14  ;   ;Alternate Approver ID;Code80       ;TableRelation="User Setup";
+                                                   OnValidate=BEGIN
+                                                                LoginMgt.ValidateUserID("New Approver ID");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              LoginMgt.LookupUserID("New Approver ID");
+                                                            END;
+                                                             }
+    { 15  ;   ;Status              ;Option        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Document Approval Delegation".Status WHERE (Delegation No=FIELD(Delegation No)));
+                                                   OptionCaptionML=ENU=Open,Processed,Expired;
+                                                   OptionString=Open,Processed,Expired }
+  }
+  KEYS
+  {
+    {    ;Entry No                                ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      LoginMgt@1000000000 : Codeunit 418;
+      Text000@1000000001 : TextConst 'ENU=Processing Approval Delegation \From #1#########\ To   #2#########\ Delagated Authority #3#########';
+      Text001@1000000002 : TextConst 'ENU=There is a current Delegation that is already open, Do u want to replace it?';
+      NoSeriesMgt@1000000003 : Codeunit 396;
+      ApprovalSetup@1000000004 : Record 91;
+
+    PROCEDURE Delegate@1000000000(Rec@1000000000 : Record 50017);
+    VAR
+      UserSetup@1000000001 : Record 91;
+      CurrentDelegations@1000000004 : Record 50017;
+      Window@1000000006 : Dialog;
+      ApprovalEntry@1000000005 : Record 454;
+    BEGIN
+      //Check if there is an already open delegation
+      Window.OPEN(Text000,Rec."Current Approver ID",Rec."New Approver ID",Rec."Delegation Limits Approver ID");
+      CurrentDelegations.RESET;
+      CurrentDelegations.SETRANGE("Current Approver ID",Rec."Current Approver ID");
+      CurrentDelegations.SETRANGE("New Approver ID",Rec."New Approver ID");
+      CurrentDelegations.SETRANGE("Delegation Limits Approver ID",Rec."Delegation Limits Approver ID");
+      CurrentDelegations.SETFILTER("Start Date",'>=%1',Rec."Start Date");
+      CurrentDelegations.SETFILTER("End Date",'<=%1',"End Date");
+      CurrentDelegations.SETFILTER("Delegation No",'<>%1',Rec."Delegation No");
+       IF  CurrentDelegations.FIND('-') THEN BEGIN
+            IF CONFIRM(Text001,FALSE) THEN BEGIN
+               REPEAT
+                  CurrentDelegations."New Approver ID":=Rec."New Approver ID";
+                  CurrentDelegations."Current Approver ID":=Rec."Current Approver ID";
+                  CurrentDelegations."Start Date":=Rec."Start Date";
+                  CurrentDelegations.Duration:=Rec.Duration;
+                  CurrentDelegations."End Date":=Rec."End Date";
+                  CurrentDelegations.MODIFY;
+                UNTIL CurrentDelegations.NEXT = 0
+               END
+            ELSE
+            EXIT;
+         END ELSE BEGIN
+             UserSetup.RESET;
+             UserSetup.SETRANGE("Approver ID",Rec."Current Approver ID");
+             IF UserSetup.FIND('-') THEN BEGIN
+                REPEAT
+                UserSetup."Approver ID":=Rec."New Approver ID";
+                UserSetup.MODIFY;
+                UNTIL
+                UserSetup.NEXT=0;
+             END;
+
+             //Modify all open approval entries other than Delagated Authority
+             ApprovalEntry.RESET;
+             ApprovalEntry.SETFILTER(Status,'%1|%2',ApprovalEntry.Status::Open,ApprovalEntry.Status::Created);
+             ApprovalEntry.SETRANGE(ApprovalEntry."Approver ID",Rec."Current Approver ID");
+             IF ApprovalEntry.FIND('-') THEN BEGIN
+                REPEAT
+                ApprovalEntry."Approver ID":=Rec."New Approver ID";
+                ApprovalEntry.MODIFY;
+                UNTIL
+                ApprovalEntry.NEXT=0;
+             END;
+
+             //Modify all open approval entries for Delagated Authority
+             ApprovalEntry.RESET;
+             ApprovalEntry.SETFILTER(Status,'%1|%2',ApprovalEntry.Status::Open,ApprovalEntry.Status::Created);
+             ApprovalEntry.SETRANGE(ApprovalEntry."Approver ID",Rec."Delegation Limits Approver ID");
+             IF ApprovalEntry.FIND('-') THEN BEGIN
+                REPEAT
+                ApprovalEntry."Approver ID":=Rec."Delegation Limits Approver ID";
+                ApprovalEntry.MODIFY;
+                UNTIL
+                ApprovalEntry.NEXT=0;
+             END;
+
+             Rec.Status:=Rec.Status::Processed;
+             Rec.MODIFY;
+         Window.UPDATE();
+         SLEEP(2000);
+         Window.CLOSE();
+       END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,278 @@
+OBJECT Table 70098 Procurement Plan
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/24/20;
+    Time=[ 5:25:32 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V2;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+               IF Code = '' THEN BEGIN
+
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD("Procument Plan Nos");
+                 NoSeriesMgt.InitSeries(PurchSetup."Procument Plan Nos",xRec.Code,0D,Code,"No. Series");
+               END;
+               "Created By":=USERID;
+               "Date Created":=TODAY;
+               "Time Created":=TIME;
+               "Document Date":=TODAY;
+
+               {"End Date":=TIME;
+               "Start Date":=TODAY;}
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code20        ;DataClassification=ToBeClassified;
+                                                   Editable=Yes }
+    { 2   ;   ;Description         ;Text60        ;DataClassification=ToBeClassified }
+    { 3   ;   ;Corporate Strategic Plan ID;Code10 ;DataClassification=ToBeClassified }
+    { 4   ;   ;Financial Budget ID ;Code10        ;TableRelation="G/L Budget Name";
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Financial Year Code ;Code20        ;TableRelation="Financial Year Code";
+                                                   OnValidate=BEGIN
+                                                                YearCodes.RESET;
+                                                                YearCodes.SETRANGE(Code,"Financial Year Code");
+                                                                IF YearCodes.FINDSET THEN
+                                                                  BEGIN
+                                                                    "Start Date":=YearCodes."Starting Date";
+                                                                    "End Date":=YearCodes."Ending Date";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;Start Date          ;Date          ;DataClassification=ToBeClassified }
+    { 7   ;   ;End Date            ;Date          ;DataClassification=ToBeClassified }
+    { 8   ;   ;Created By          ;Code30        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 9   ;   ;Date Created        ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 10  ;   ;Time Created        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 11  ;   ;Plan Type           ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Functional,Consolidated;
+                                                   OptionString=Functional,Consolidated }
+    { 12  ;Yes;Approval Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released }
+    { 13  ;   ;No. Series          ;Code20        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 14  ;   ;Echequer Job ID     ;Code20        ;TableRelation=Job.No.;
+                                                   DataClassification=ToBeClassified }
+    { 15  ;   ;Total Budget (Goods);Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Procurement Plan Entry"."Total Actual Costs" WHERE (Procurement Type=CONST(GOODS),
+                                                                                                                        Procurement Plan ID=FIELD(Code)));
+                                                   Editable=No }
+    { 16  ;   ;Total Budget (Works);Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Procurement Plan Entry"."Line Budget Cost" WHERE (Procurement Type=CONST(WORKS),
+                                                                                                                      Procurement Plan ID=FIELD(Code)));
+                                                   Editable=No }
+    { 17  ;   ;Total Budget (Services);Decimal    ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Procurement Plan Entry"."Line Budget Cost" WHERE (Procurement Type=CONST(SERVICES),
+                                                                                                                      Procurement Plan ID=FIELD(Code)));
+                                                   Editable=No }
+    { 18  ;   ;Total Budgeted Spend;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Procurement Plan Entry"."Line Budget Cost" WHERE (Procurement Plan ID=FIELD(Code)));
+                                                   Editable=No }
+    { 19  ;   ;Total Actual (Works);Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Procurement Plan Entry"."Total Actual Costs" WHERE (Procurement Type=CONST(WORKS),
+                                                                                                                        Procurement Plan ID=FIELD(Code)));
+                                                   Editable=No }
+    { 20  ;   ;Total Actual (Services);Decimal    ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Procurement Plan Entry"."Total Actual Costs" WHERE (Procurement Type=CONST(SERVICES),
+                                                                                                                        Procurement Plan ID=FIELD(Code)));
+                                                   Editable=No }
+    { 21  ;   ;Total Actual Spend  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Procurement Plan Entry"."Total Actual Costs" WHERE (Procurement Plan ID=FIELD(Code)));
+                                                   Editable=No }
+    { 22  ;   ;Spend %             ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Average("Procurement Plan Entry"."Total Actual Costs" WHERE (Procurement Plan ID=FIELD(Code)));
+                                                   Editable=No }
+    { 23  ;   ;Department Filter   ;Code10        ;FieldClass=FlowFilter }
+    { 24  ;   ;Budget Plan Posted  ;Boolean       ;DataClassification=ToBeClassified }
+    { 25  ;   ;Total Actual (Goods);Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Procurement Plan Entry"."Total Actual Costs" WHERE (Procurement Type=CONST(GOODS),
+                                                                                                                        Procurement Plan ID=FIELD(Code)));
+                                                   Editable=No }
+    { 36  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 1 Code":="Global Dimension 1 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                END;
+
+                                                                PurchaseReqDet.VALIDATE(PurchaseReqDet."No."); }
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Department;
+                                                   CaptionClass='1,1,1' }
+    { 37  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN  BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 2 Code":="Global Dimension 2 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                 END;}
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Global Dimension 1 Code;
+                                                   CaptionClass='1,1,2' }
+    { 38  ;   ;Global Dimension 3 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(3));
+                                                   OnValidate=BEGIN
+                                                                Dimen:="Global Dimension 3 Code";
+                                                                Dimen:=COPYSTR(Dimen, 1, 3);
+                                                                "Global Dimension 2 Code":=Dimen;
+                                                                Dimens:="Global Dimension 3 Code";
+                                                                Dimens:=COPYSTR(Dimens, 1 , 1);
+                                                                "Global Dimension 1 Code":=Dimens;
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 3 Code":="Global Dimension 3 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+
+                                                                 END;
+
+                                                                {IF "Global Dimension 2 Code" = '' THEN
+                                                                  EXIT;
+                                                                GetGLSetup;
+                                                                ValidateDimValue(GLSetup."Global Dimension 2 Code","Global Dimension 2 Code");
+
+                                                                }  }
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Global Dimension 3 Code;
+                                                   CaptionClass='1,2,3' }
+    { 39  ;   ;Consolidated Procurement Plan;Code20;
+                                                   TableRelation="Procurement Plan".Code WHERE (Plan Type=CONST(Consolidated));
+                                                   OnValidate=BEGIN
+                                                                plan.RESET;
+                                                                plan.SETRANGE("Consolidated Procurement Plan",plan.Code);
+                                                                 IF plan.FIND('-') THEN
+                                                                   "Corporate Strategic Plan ID":= plan."Corporate Strategic Plan ID";
+                                                                   "Document Date":=TODAY;
+                                                                   "Date Created":=TODAY;
+                                                                   "Financial Budget ID":= plan."Financial Budget ID";
+                                                                   "Financial Year Code":= plan."Financial Year Code";
+                                                                   "Start Date":= plan."Start Date";
+                                                                   "End Date":= plan."End Date";
+                                                                   "Time Created":=TIME;
+
+
+
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 40  ;   ;Planning Responsibility Center;Code20;
+                                                   TableRelation="Responsibility Center".Code;
+                                                   DataClassification=ToBeClassified }
+    { 41  ;   ;Total PRN Commitments;Decimal      ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line".Amount WHERE (Document Type=CONST(Purchase Requisition),
+                                                                                                 Status=CONST(Released),
+                                                                                                 Comment=CONST(No),
+                                                                                                 Procurement Plan ID=FIELD(Code))) }
+    { 42  ;   ;Total Contract Commitments;Decimal ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line".Amount WHERE (Document Type=CONST(Blanket Order),
+                                                                                                 Status=CONST(Released),
+                                                                                                 Procurement Plan ID=FIELD(Code))) }
+    { 43  ;   ;Total PO Commitments;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line".Amount WHERE (Document Type=CONST(Order),
+                                                                                                 Status=CONST(Released),
+                                                                                                 Procurement Plan ID=FIELD(Code),
+                                                                                                 Blanket Order No.=CONST())) }
+    { 44  ;   ;Total Purchase Commitments;Decimal ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line".Amount WHERE (Document Type=FILTER(Purchase Requisition|Order|Blanket Order),
+                                                                                                 Status=CONST(Released),
+                                                                                                 Procurement Plan ID=FIELD(Code))) }
+    { 45  ;   ;Total Purchase Invoices;Decimal    ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purch. Inv. Line".Amount WHERE (Field70015=FIELD(Code))) }
+    { 46  ;   ;Total Purchase Credit Memos;Decimal;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purch. Cr. Memo Line".Amount WHERE (Field70015=FIELD(Code))) }
+    { 47  ;   ;Total Actual Costs  ;Decimal       ;DataClassification=ToBeClassified }
+    { 48  ;   ;Available Procurement Budget;Decimal;
+                                                   DataClassification=ToBeClassified }
+    { 49  ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified }
+    { 480 ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   OnValidate=BEGIN
+                                                                DimMgt.UpdateGlobalDimFromDimSetID("Dimension Set ID","Global Dimension 1 Code","Global Dimension 2 Code");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              ShowDocDim;
+                                                            END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Dimension Set ID;
+                                                   Editable=No }
+    { 481 ;   ;Blocked             ;Boolean       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      PurchSetup@1000 : Record 70060;
+      NoSeriesMgt@1001 : Codeunit 396;
+      YearCodes@1002 : Record 65040;
+      Dimen@1006 : Text;
+      Dimens@1005 : Text;
+      PostCode@1004 : Record 225;
+      DimMgt@1003 : Codeunit 408;
+      plan@1007 : Record 70098;
+
+    [External]
+    PROCEDURE ShowDocDim@32();
+    VAR
+      OldDimSetID@1000 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet2(
+          "Dimension Set ID",STRSUBSTNO('%1 %2','',Code),
+          "Global Dimension 1 Code","Global Dimension 2 Code");
+
+      {IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+        MODIFY;
+        IF PurchLinesExist THEN
+          UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;}
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

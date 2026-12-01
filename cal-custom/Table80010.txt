@@ -1,0 +1,93 @@
+OBJECT Table 80010 Corporate Strategic Plans
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/22/19;
+    Time=[ 4:49:35 PM];
+    Modified=Yes;
+    Version List=SPM;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Code = '' THEN BEGIN
+                 SPMSetup.GET;
+                 SPMSetup.TESTFIELD("Corp Strategic Plan Nos");
+                 NoSeriesMgt.InitSeries(SPMSetup."Corp Strategic Plan Nos",xRec."No. Series",0D,Code,"No. Series");
+               END;
+
+               CoreV.RESET;
+               CoreV.SETFILTER(Code,'<>%1','');
+               IF CoreV.FIND('-') THEN BEGIN
+                 REPEAT
+                   StrategyCoreV.INIT;
+                   StrategyCoreV."Strategic Plan ID":=Code;
+                   StrategyCoreV."Core Value":=CoreV.Description;
+                   StrategyCoreV.Description:=CoreV.Description;
+                   StrategyCoreV.INSERT(TRUE);
+                 UNTIL CoreV.NEXT=0;
+               END;
+
+               "Created By":=USERID;
+               "Created Date":=TODAY;
+               "Creation Time":=TIME;
+             END;
+
+    LookupPageID=Page80011;
+    DrillDownPageID=Page80011;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code50        ;OnValidate=BEGIN
+                                                                IF Code <> xRec.Code THEN BEGIN
+                                                                   SPMSetup.GET;
+                                                                    NoSeriesMgt.TestManual(SPMSetup."Corp Strategic Plan Nos");
+                                                                   "No. Series" := '';
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Description         ;Text100       ;DataClassification=ToBeClassified }
+    { 3   ;   ;Primary Theme       ;Code50        ;DataClassification=ToBeClassified }
+    { 4   ;   ;Strategy Framework  ;Code100       ;TableRelation="Strategy Framework";
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Start Date          ;Date          ;DataClassification=ToBeClassified }
+    { 6   ;   ;End Date            ;Date          ;DataClassification=ToBeClassified }
+    { 7   ;   ;Duration (Years)    ;DateFormula   ;DataClassification=ToBeClassified }
+    { 8   ;   ;Vision Statement    ;Text255       ;DataClassification=ToBeClassified }
+    { 9   ;   ;Mission Statement   ;Text255       ;DataClassification=ToBeClassified }
+    { 10  ;   ;Implementation Status;Option       ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Not Started,Ongoing,Closed;
+                                                   OptionString=Not Started,Ongoing,Closed }
+    { 11  ;   ;Approval Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released }
+    { 12  ;   ;No. Series          ;Code10        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 13  ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified }
+    { 14  ;   ;Created Date        ;Date          ;DataClassification=ToBeClassified }
+    { 15  ;   ;Creation Time       ;Time          ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+    {    ;Strategy Framework                       }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      SPMSetup@1000 : Record 80021;
+      NoSeriesMgt@1001 : Codeunit 396;
+      StrategyCoreV@1002 : Record 80011;
+      CoreV@1003 : Record 80000;
+
+    BEGIN
+    END.
+  }
+}
+

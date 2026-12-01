@@ -1,0 +1,124 @@
+OBJECT XMLport 69060 Earnings Import
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/16/14;
+    Time=[ 9:43:39 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Format/Evaluate=C/SIDE Format/Evaluate;
+    Format=Variable Text;
+  }
+  ELEMENTS
+  {
+    { [{7BF9C2CC-04E3-4436-86D1-47A974DFE45D}];  ;Root                ;Element ;Text     }
+
+    { [{5B460BEB-691D-4713-BB38-9485C9BC3AA8}];1 ;AssgnMat            ;Element ;Table   ;
+                                                  SourceTable=Table69009;
+                                                  SourceTableView=WHERE(Field2=CONST(0));
+                                                  AutoReplace=Yes;
+                                                  Import::OnAfterInsertRecord=BEGIN
+
+                                                                                Emp.GET("Assignment Matrix-X"."Employee No");
+                                                                                IF Emp.Status=Emp.Status::Terminated THEN
+                                                                                currXMLport.SKIP;
+
+
+                                                                                {
+                                                                                HRSetup.GET;
+                                                                                //HRSetup.TESTFIELD(HRSetup."Overtime @1.5 Code");
+                                                                                //HRSetup.TESTFIELD(HRSetup."Overtime @2.0 Code");
+                                                                                HRSetup.TESTFIELD(HRSetup."Absence Code");
+                                                                                HRSetup.TESTFIELD(HRSetup."Basic Salary Code");
+
+
+                                                                                IF AssignMatrix.GET("Assignment Matrix-X"."Employee No","Assignment Matrix-X".Type::Payment,HRSetup."Basic Salary Code",
+                                                                                "Assignment Matrix-X"."Payroll Period") THEN BEGIN
+
+
+                                                                                //AssignMatrix2.INIT;
+                                                                                 "Assignment Matrix-X".VALIDATE("Assignment Matrix-X"."Employee No");
+                                                                                "Assignment Matrix-X".Type:="Assignment Matrix-X".Type::Payment;
+                                                                                "Assignment Matrix-X".Code:=HRSetup."Absence Code";
+                                                                                "Assignment Matrix-X".VALIDATE(Code);
+
+                                                                                "Assignment Matrix-X".Amount:=-ROUND(("Assignment Matrix-X"."No. Of Hours"/225*AssignMatrix.Amount),1);
+                                                                                "Assignment Matrix-X".VALIDATE(Amount);
+                                                                                "Assignment Matrix-X".INSERT;
+
+                                                                                END;
+                                                                                }
+
+                                                                                 "Assignment Matrix-X".VALIDATE("Assignment Matrix-X"."Employee No");
+                                                                                 "Assignment Matrix-X".VALIDATE("Assignment Matrix-X"."Payroll Period");
+                                                                                "Assignment Matrix-X".Type:="Assignment Matrix-X".Type::Payment;
+                                                                                //"Assignment Matrix-X".Code:="Assignment Matrix-X".Code;
+                                                                                 //message('%1',);
+                                                                                "Assignment Matrix-X".VALIDATE("Assignment Matrix-X".Code);
+                                                                                "Assignment Matrix-X".Amount:=amt;
+                                                                                "Assignment Matrix-X".VALIDATE("Assignment Matrix-X".Amount);
+
+                                                                                {
+                                                                                IF AssignMatrix.GET("Assignment Matrix-X"."Employee No","Assignment Matrix-X".Type::Payment
+                                                                                ,"Assignment Matrix-X".Code,"Assignment Matrix-X"."Payroll Period")=TRUE THEN BEGIN
+                                                                                MESSAGE('%1',"Assignment Matrix-X".Amount);
+
+                                                                                //IF "Assignment Matrix-X".Amount=0 THEN
+                                                                                //"Assignment Matrix-X".DELETE ELSE
+
+                                                                                "Assignment Matrix-X".MODIFY;
+                                                                                END ELSE BEGIN
+                                                                                 "Assignment Matrix-X".INSERT;
+
+                                                                                END;
+                                                                                }
+                                                                                // "Assignment Matrix-X".INSERT;
+                                                                              END;
+                                                                               }
+
+    { [{B27BAAB0-81A5-45FD-9543-AD1D66F7664A}];2 ;EmplNo              ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Assignment Matrix-X::Employee No }
+
+    { [{DFAA4D92-7CEF-4284-B7E6-E57BE4BB0384}];2 ;PayPeriod           ;Element ;Field   ;
+                                                  DataType=Date;
+                                                  SourceField=Assignment Matrix-X::Payroll Period }
+
+    { [{BE3E004D-969B-42C5-8773-55F63E8CF4C2}];2 ;Code                ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Assignment Matrix-X::Code }
+
+    { [{AF5E7A47-BAF8-41BE-8A25-6878513CD3EE}];2 ;amt                 ;Element ;Field   ;
+                                                  DataType=Decimal;
+                                                  SourceField=Assignment Matrix-X::Amount }
+
+  }
+  EVENTS
+  {
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  CODE
+  {
+    VAR
+      AssignMatrix@1000000004 : Record 69009;
+      AssignMatrix2@1000000003 : Record 69009;
+      HRSetup@1000000002 : Record 5218;
+      amt@1000000001 : Decimal;
+      Emp@1000000000 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

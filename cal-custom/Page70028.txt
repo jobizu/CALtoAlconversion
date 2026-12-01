@@ -1,0 +1,168 @@
+OBJECT Page 70028 Bidders
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/04/26;
+    Time=[ 5:17:04 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70018;
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000028;1 ;ActionGroup;
+                      CaptionML=ENU=Bidders }
+      { 1000000029;2 ;Action    ;
+                      Name=Mandatory Requirements;
+                      CaptionML=ENU="Mandatory Requirements ";
+                      RunObject=Page 70023;
+                      RunPageLink=Tender No=FIELD(Ref No.),
+                                  Company Name=FIELD(Name);
+                      OnAction=BEGIN
+                                 MandatoryReq.RESET;
+                                 MandatoryReq.SETRANGE(MandatoryReq."Tender No","Ref No.");
+                                 IF MandatoryReq.FIND('-') THEN
+                                 REPEAT
+                                   BidderMandatory."Tender No":="Ref No.";
+                                   BidderMandatory."Company Name":=Name;
+                                   BidderMandatory.Type:=MandatoryReq.Type;
+                                   BidderMandatory.No:=MandatoryReq.No;
+                                   BidderMandatory.Description:=MandatoryReq.Description;
+                                   BidderMandatory.Specification:=MandatoryReq.Specification;
+                                   IF NOT BidderMandatory.GET(BidderMandatory."Tender No",BidderMandatory."Company Name",BidderMandatory.Specification)
+                                   THEN
+                                   BidderMandatory.INSERT;
+
+                                 UNTIL MandatoryReq.NEXT=0;
+                               END;
+                                }
+      { 1000000016;2 ;Action    ;
+                      Name=Tender Evaluation;
+                      CaptionML=ENU=Tender Evaluation;
+                      RunObject=Page 51511865;
+                      RunPageLink=Field1=FIELD(Ref No.),
+                                  Field2=FIELD(Name);
+                      OnAction=BEGIN
+                                 MandatoryReq.RESET;
+                                 MandatoryReq.SETRANGE(MandatoryReq."Tender No","Ref No.");
+                                 IF MandatoryReq.FIND('-') THEN
+                                 REPEAT
+                                   BidderMandatory."Tender No":="Ref No.";
+                                   BidderMandatory."Company Name":=Name;
+                                   BidderMandatory.Type:=MandatoryReq.Type;
+                                   BidderMandatory.No:=MandatoryReq.No;
+                                   BidderMandatory.Description:=MandatoryReq.Description;
+                                   BidderMandatory.Specification:=MandatoryReq.Specification;
+                                   IF NOT BidderMandatory.GET(BidderMandatory."Tender No",BidderMandatory."Company Name",BidderMandatory.Specification)
+                                   THEN
+                                   BidderMandatory.INSERT;
+
+                                 UNTIL MandatoryReq.NEXT=0;
+                               END;
+                                }
+      { 1000000014;2 ;Action    ;
+                      CaptionML=ENU=Bids;
+                      RunObject=Page 70032;
+                      RunPageLink=Requisition No=FIELD(Ref No.),
+                                  Bidder Name=FIELD(Name);
+                      OnAction=BEGIN
+                                 ProcurementLines.RESET;
+                                 ProcurementLines.SETRANGE(ProcurementLines."Requisition No","Ref No.");
+                                 IF ProcurementLines.FIND('-') THEN
+                                 REPEAT
+                                   TenderBids."Requisition No":="Ref No.";
+                                   TenderBids."Bidder Name":=Name;
+                                   TenderBids."Bidder Email":="E-mail";
+                                   TenderBids.Type:=ProcurementLines.Type;
+                                   TenderBids.No:=ProcurementLines.No;
+                                   TenderBids.Description:=ProcurementLines.Description;
+                                   IF NOT TenderBids.GET(TenderBids."Requisition No",TenderBids."Bidder Name",TenderBids."Bidder Email") THEN
+                                   TenderBids.INSERT;
+                                 UNTIL ProcurementLines.NEXT=0;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                GroupType=Repeater }
+
+    { 1000000010;2;Field  ;
+                CaptionML=ENU=Receipt Date;
+                SourceExpr="Tender Doc Receipt Date" }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Receipt No." }
+
+    { 1000000001;2;Field  ;
+                SourceExpr=Name }
+
+    { 1000000022;2;Field  ;
+                CaptionML=ENU=" Amount";
+                SourceExpr="Tender Amount" }
+
+    { 1000000024;2;Field  ;
+                SourceExpr="Bid Security Amount" }
+
+    { 1000000026;2;Field  ;
+                SourceExpr="No. of Copies Submitted" }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Physical Address" }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Postal Address" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr=City }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="E-mail" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Telephone No" }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Mobile No" }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="Contact Person" }
+
+    { 1000000017;2;Field  ;
+                SourceExpr="Pre Qualified" }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Proceed to Tech Evaluation" }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Fixed Asset No" }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Cheque No" }
+
+    { 1000000008;2;Field  ;
+                SourceExpr=Response }
+
+  }
+  CODE
+  {
+    VAR
+      MandatoryReq@1000000000 : Record 70017;
+      BidderMandatory@1000000001 : Record 70021;
+      TenderBids@1000000002 : Record 70022;
+      ProcurementLines@1000000003 : Record 70014;
+
+    BEGIN
+    END.
+  }
+}
+

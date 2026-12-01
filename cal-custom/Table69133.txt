@@ -1,0 +1,156 @@
+OBJECT Table 69133 Employee Off/Holidays
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/30/11;
+    Time=[ 9:07:13 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "No." = '' THEN BEGIN
+                 HumanResSetup.GET;
+                 HumanResSetup.TESTFIELD(HumanResSetup."Leave Recall Nos");
+                 NoSeriesMgt.InitSeries(HumanResSetup."Leave Recall Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+
+               Date:=TODAY;
+               "Recall Date":=TODAY;
+               //commented by serem
+               {IF UserSetup.GET(USERID) THEN
+               BEGIN
+                "Employee No":=UserSetup."Employee No.";
+                VALIDATE("Employee No");
+               END;}
+               FindMaturityDate;
+               "Maturity Date":=MaturityDate;
+               "Fiscal Start Date":=FiscalStart;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee No         ;Code20        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                  IF Emp.GET("Employee No") THEN
+                                                                  BEGIN
+                                                                   "Employee Name":=Emp."First Name"+''+Emp."Middle Name"+''+ Emp."Last Name";
+                                                                  END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Date                ;Date          ;ValidateTableRelation=No }
+    { 4   ;   ;Approved            ;Boolean       ;OnValidate=BEGIN
+
+                                                                     "Leave Types".RESET;
+                                                                     "Leave Types".SETRANGE("Leave Types"."Off/Holidays Days Leave",TRUE);
+                                                                     IF "Leave Types".FIND('-') THEN;
+                                                                          "Employee Leave".RESET;
+                                                                          "Employee Leave".SETRANGE("Employee Leave"."Employee No","Employee No");
+                                                                          "Employee Leave".SETRANGE("Employee Leave"."Leave Code","Leave Types".Code);
+                                                                          IF "Employee Leave".FIND('-') THEN;
+                                                                               IF Approved= TRUE THEN BEGIN;
+                                                                               "Employee Leave"."No. Of Days" := "Employee Leave"."No. Of Days" + 1;
+                                                                               "Employee Leave".MODIFY;
+                                                                               END
+                                                                               ELSE BEGIN
+                                                                               "Employee Leave"."No. Of Days" := "Employee Leave"."No. Of Days" - 1;
+                                                                               "Employee Leave".MODIFY;
+                                                                               END;
+                                                              END;
+                                                               }
+    { 5   ;   ;Leave Application   ;Code20        ;TableRelation="Employee Leave Application" WHERE (Status=CONST(Released));
+                                                   OnValidate=BEGIN
+                                                                 GeneralOptions.GET;
+                                                                 IF LeaveApplication.GET("Leave Application") THEN
+                                                                 BEGIN
+                                                                   NoOfDaysOff:=0;
+                                                                     "Leave Ending Date":=LeaveApplication."End Date";
+                                                                   IF LeaveApplication."End Date"<>0D THEN
+                                                                   BEGIN
+                                                                   NextDate:="Recall Date";
+                                                                   REPEAT
+                                                                   IF NOT CalendarMgmt.CheckDateStatus(GeneralOptions."Base Calendar Code",NextDate,Description) THEN
+                                                                   NoOfDaysOff:=NoOfDaysOff+1;
+
+                                                                   NextDate:=CALCDATE('1D',NextDate);
+                                                                   UNTIL NextDate=LeaveApplication."End Date";
+                                                                   END;
+
+                                                                 END;
+                                                                  "No. of Off Days":=NoOfDaysOff;
+                                                              END;
+                                                               }
+    { 6   ;   ;Recall Date         ;Date          ;OnValidate=BEGIN
+                                                                  VALIDATE("Leave Application");
+                                                              END;
+                                                               }
+    { 7   ;   ;No. of Off Days     ;Decimal        }
+    { 8   ;   ;Leave Ending Date   ;Date           }
+    { 9   ;   ;Maturity Date       ;Date           }
+    { 10  ;   ;No. Series          ;Code10         }
+    { 11  ;   ;Employee Name       ;Text30         }
+    { 12  ;   ;No.                 ;Code20         }
+    { 13  ;   ;Status              ;Option        ;OptionString=Open,Released,Pending Approval,Pending Prepayment }
+    { 14  ;   ;Fiscal Start Date   ;Date           }
+    { 15  ;   ;Recalled By         ;Code20        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                  IF Emp.GET(Name) THEN
+                                                                  Name:=Emp."First Name"+''+Emp."Middle Name"+''+ Emp."Last Name";
+                                                              END;
+                                                               }
+    { 16  ;   ;Name                ;Text50        ;Editable=No }
+    { 17  ;   ;Reason for Recall   ;Text130        }
+    { 18  ;   ;Head Of Department  ;Text100       ;TableRelation="Dimension Value"."Dimension Code" WHERE (Dimension Code=CONST(2)) }
+    { 20  ;   ;Recalled From       ;Date           }
+    { 21  ;   ;Recalled To         ;Date           }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+    {    ;Employee No,Maturity Date               ;SumIndexFields=No. of Off Days }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Holidays@1000000000 : Record 69131;
+      "Employee Leave"@1000000001 : Record 69129;
+      "Leave Types"@1000000002 : Record 69130;
+      HumanResSetup@1000000003 : Record 5218;
+      NoSeriesMgt@1000000004 : Codeunit 396;
+      UserSetup@1000000005 : Record 91;
+      FiscalStart@1000000006 : Date;
+      MaturityDate@1000000007 : Date;
+      Emp@1000000008 : Record 5200;
+      LeaveApplication@1000000009 : Record 69132;
+      NextDate@1000000010 : Date;
+      NoOfDaysOff@1000000011 : Decimal;
+      CalendarMgmt@1000000012 : Codeunit 7600;
+      GeneralOptions@1000000013 : Record 79;
+      Description@1000000014 : Text[30];
+      BaseCalender@1000000017 : Record 2000000007;
+      NonWorkingDay@1000000015 : Boolean;
+
+    PROCEDURE FindMaturityDate@1000000001();
+    VAR
+      AccPeriod@1000000000 : Record 69000;
+    BEGIN
+      AccPeriod.RESET;
+      AccPeriod.SETRANGE(AccPeriod."Starting Date",0D,TODAY);
+      AccPeriod.SETRANGE(AccPeriod."New Fiscal Year",TRUE);
+      IF AccPeriod.FIND('+') THEN
+      BEGIN
+      FiscalStart:=AccPeriod."Starting Date";
+      MaturityDate:=CALCDATE('1Y',AccPeriod."Starting Date")-1;
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

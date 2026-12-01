@@ -1,0 +1,203 @@
+OBJECT Table 69005 EarningsX
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/21/23;
+    Time=[ 3:43:36 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    DataCaptionFields=Code,Description;
+    OnDelete=BEGIN
+               TESTFIELD("Total Amount",0);
+               {
+               AssignmentMat.RESET;
+               AssignmentMat.SETRANGE(AssignmentMat.Type,AssignmentMat.Type::Payment);
+               AssignmentMat.SETRANGE(AssignmentMat.Code,Code);
+               IF AssignmentMat.FIND('+') THEN
+               ERROR('You cannot delete this earning because it has entries');
+               }
+             END;
+
+    LookupPageID=Page69020;
+    DrillDownPageID=Page69020;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code20        ;NotBlank=Yes }
+    { 2   ;   ;Description         ;Text50         }
+    { 3   ;   ;Pay Type            ;Option        ;OptionString=Recurring,Non-recurring }
+    { 4   ;   ;Start Date          ;Date           }
+    { 5   ;   ;End Date            ;Date           }
+    { 6   ;   ;Taxable             ;Boolean        }
+    { 7   ;   ;Calculation Method  ;Option        ;OptionString=Flat amount,% of Basic pay,% of Gross pay,% of Insurance Amount,% of Taxable income,% of Basic after tax,Based on Hourly Rate,Based on Daily Rate }
+    { 8   ;   ;Flat Amount         ;Decimal        }
+    { 9   ;   ;Percentage          ;Decimal       ;DecimalPlaces=14:14;
+                                                   MinValue=0;
+                                                   MaxValue=100 }
+    { 10  ;   ;G/L Account         ;Code10        ;TableRelation="G/L Account" }
+    { 11  ;   ;Total Amount        ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Type=CONST(Payment),
+                                                                                                       Code=FIELD(Code),
+                                                                                                       Posting Group Filter=FIELD(Posting Group Filter),
+                                                                                                       Payroll Period=FIELD(Pay Period Filter),
+                                                                                                       Department Code=FIELD(Department Filter),
+                                                                                                       Payroll Grouping=FIELD(Payroll Grouping Filter),
+                                                                                                       Branch=FIELD(Branch Filter),
+                                                                                                       Profit Centre=FIELD(ProfitCtr Filter),
+                                                                                                       Rank=FIELD(Rank Filter),
+                                                                                                       Pay Mode=FIELD(Pay Mode Filter)));
+                                                   Editable=No }
+    { 12  ;   ;Date Filter         ;Date           }
+    { 13  ;   ;Posting Group Filter;Code200       ;FieldClass=FlowFilter;
+                                                   TableRelation="Employee Posting GroupX" }
+    { 14  ;   ;Pay Period Filter   ;Date          ;FieldClass=FlowFilter;
+                                                   TableRelation="Payroll PeriodX";
+                                                   ClosingDates=No }
+    { 15  ;   ;Quarters            ;Boolean        }
+    { 16  ;   ;Non-Cash Benefit    ;Boolean        }
+    { 17  ;   ;Minimum Limit       ;Decimal        }
+    { 18  ;   ;Maximum Limit       ;Decimal        }
+    { 19  ;   ;Reduces Tax         ;Boolean        }
+    { 20  ;   ;Overtime Factor     ;Decimal        }
+    { 21  ;   ;Employee Filter     ;Code20        ;TableRelation=Employee }
+    { 22  ;   ;Counter             ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Assignment Matrix-X" WHERE (Payroll Period=FIELD(Pay Period Filter),
+                                                                                                  Employee No=FIELD(Employee Filter),
+                                                                                                  Code=FIELD(Code))) }
+    { 23  ;   ;NoOfUnits           ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X"."No. of Units" WHERE (Code=FIELD(Code),
+                                                                                                               Payroll Period=FIELD(Pay Period Filter),
+                                                                                                               Employee No=FIELD(Employee Filter))) }
+    { 24  ;   ;Low Interest Benefit;Boolean        }
+    { 25  ;   ;Show Balance        ;Boolean        }
+    { 26  ;   ;CoinageRounding     ;Boolean        }
+    { 27  ;   ;OverDrawn           ;Boolean        }
+    { 28  ;   ;Opening Balance     ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X"."Opening Balance" WHERE (Type=CONST(Payment),
+                                                                                                                  Code=FIELD(Code),
+                                                                                                                  Employee No=FIELD(Employee Filter))) }
+    { 29  ;   ;OverTime            ;Boolean       ;FieldClass=Normal }
+    { 30  ;   ;Department Filter   ;Code20        ;FieldClass=FlowFilter;
+                                                   TableRelation="Dimension Value".Code WHERE (Dimension Code=CONST(DEPARTMENT)) }
+    { 31  ;   ;Months              ;Decimal       ;Description=Used to cater for taxation based on annual bracket eg 1,12 months (the default is 1month) FOR NEPAL }
+    { 32  ;   ;Show on Report      ;Boolean        }
+    { 33  ;   ;Time Sheet          ;Boolean        }
+    { 34  ;   ;Total Days          ;Decimal       ;FieldClass=Normal }
+    { 35  ;   ;Total Hrs           ;Decimal       ;FieldClass=Normal }
+    { 36  ;   ;Weekend             ;Boolean        }
+    { 37  ;   ;Weekday             ;Boolean        }
+    { 38  ;   ;Basic Salary Code   ;Boolean        }
+    { 39  ;   ;Default Enterprise  ;Code10         }
+    { 40  ;   ;Default Activity    ;Code10         }
+    { 41  ;   ;ProRata Leave       ;Boolean        }
+    { 42  ;   ;Earning Type        ;Option        ;OptionString=Normal Earning,Owner Occupier,Home Savings,Low Interest,Tax Relief,Insurance Relief,Gratuity }
+    { 43  ;   ;Applies to All      ;Boolean        }
+    { 44  ;   ;Show on Master Roll ;Boolean        }
+    { 45  ;   ;House Allowance Code;Boolean        }
+    { 46  ;   ;Responsibility Allowance Code;Boolean }
+    { 47  ;   ;Commuter Allowance Code;Boolean     }
+    { 48  ;   ;Block               ;Boolean        }
+    { 49  ;   ;Basic Pay Arrears   ;Boolean        }
+    { 50  ;   ;Negative Earning    ;Boolean        }
+    { 51  ;   ;Show No.of Days     ;Boolean        }
+    { 52  ;   ;Show No.of Hours    ;Boolean        }
+    { 53  ;   ;Payroll Grouping Filter;Option     ;FieldClass=FlowFilter;
+                                                   OptionCaptionML=ENU=" ,Guards,Admin,Management";
+                                                   OptionString=[ ,Guards,Admin,Management];
+                                                   Editable=No }
+    { 54  ;   ;Branch Filter       ;Code20        ;FieldClass=FlowFilter;
+                                                   TableRelation="Dimension Value".Code WHERE (Dimension Code=CONST(BRANCH)) }
+    { 55  ;   ;ProfitCtr Filter    ;Code20        ;FieldClass=FlowFilter;
+                                                   TableRelation="Dimension Value".Code WHERE (Dimension Code=CONST(PROFITCTR)) }
+    { 80  ;   ;Rank Filter         ;Option        ;FieldClass=FlowFilter;
+                                                   OptionCaptionML=ENU=GUARD,SITE SUPERVISOR,DRIVER,DOG HANDLER,ADMIN,FIELD OFFICER,SENIOR GUARD,PREMIUM GUARD I,PREMIUM GUARD II,RIDER SUPERVISOR,CREW COMMANDER,CREW,BOOK CLERK,DOG MASTER,FIRE CREW,KENNEL ATTENDANT,CONTROLLER;
+                                                   OptionString=GUARD,SITE SUPERVISOR,DRIVER,DOG HANDLER,ADMIN,FIELD OFFICER,SENIOR GUARD,PREMIUM GUARD I,PREMIUM GUARD II,RIDER SUPERVISOR,CREW COMMANDER,CREW,BOOK CLERK,DOG MASTER,FIRE CREW,KENNEL ATTENDANT,CONTROLLER }
+    { 81  ;   ;HERE                ;Code10         }
+    { 82  ;   ;KRA Classification  ;Option        ;OptionCaptionML=ENU=" ,Basic,HouseAllowance,TransportAllowance,Leave,OT,DirectorsFees,LumpSum,Others,NonCashBenefit,MPR,InsuranceRelief";
+                                                   OptionString=[ ,Basic,HouseAllowance,TransportAllowance,Leave,OT,DirectorsFees,LumpSum,Others,NonCashBenefit,MPR,InsuranceRelief] }
+    { 83  ;   ;Fluctuation Type    ;Option        ;OptionString=Fluctuating,Non-Fluctuating }
+    { 84  ;   ;Employee Code       ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(EarningsX."Employee Filter") }
+    { 85  ;   ;No of Entries       ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Assignment Matrix-X" WHERE (Type=CONST(Payment),
+                                                                                                  Code=FIELD(Code),
+                                                                                                  Payroll Period=FIELD(Pay Period Filter),
+                                                                                                  Pay Mode=FIELD(Pay Mode Filter))) }
+    { 86  ;   ;Pay Mode Filter     ;Code20        ;FieldClass=FlowFilter;
+                                                   TableRelation="Payroll Pay Mode" }
+    { 87  ;   ;Account Type        ;Option        ;OptionCaptionML=ENU=G/L Account,Customer,Vendor,Bank Account,Fixed Asset;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset;
+                                                   Editable=Yes }
+    { 88  ;   ;Account No.         ;Code20        ;TableRelation=IF (Account Type=CONST(G/L Account)) "G/L Account"
+                                                                 ELSE IF (Account Type=CONST(Fixed Asset)) "Fixed Asset"
+                                                                 ELSE IF (Account Type=CONST(Customer)) Customer
+                                                                 ELSE IF (Account Type=CONST(Bank Account)) "Bank Account Ledger Entry"
+                                                                 ELSE IF (Account Type=CONST(Vendor)) Vendor;
+                                                   OnValidate=BEGIN
+
+                                                                // CASE "Account Type" OF
+                                                                //  "Account Type":::
+                                                                //    BEGIN
+                                                                //     IF Customer.GET("Account No.") THEN
+                                                                //       BEGIN
+                                                                //         "Account Name":=Customer.Name;
+                                                                //         Payee:=Customer.Name;
+                                                                //         END;
+                                                                //    END;
+                                                                // END;
+                                                              END;
+                                                               }
+    { 89  ;   ;Percentage Employer ;Decimal       ;DataClassification=ToBeClassified }
+    { 50002;  ;Deduct From Pension ;Decimal       ;DataClassification=ToBeClassified }
+    { 50003;  ;Calculate Excess Pension;Boolean   ;DataClassification=ToBeClassified }
+    { 50004;  ;Flat Employer Amount;Decimal       ;DataClassification=ToBeClassified }
+    { 50005;  ;Exclude Housing Levy;Boolean       ;OnValidate=BEGIN
+
+                                                                IF CONFIRM('Would you like to update the Taxable field for all employees with this Code',TRUE)THEN BEGIN
+
+                                                                AssignmentMat.RESET;
+
+                                                                AssignmentMat.SETRANGE(Type,AssignmentMat.Type::Payment);
+                                                                AssignmentMat.SETRANGE(Code,Code);
+                                                                AssignmentMat.SETRANGE(Closed,FALSE);
+
+                                                                IF AssignmentMat.FINDSET THEN BEGIN
+                                                                  REPEAT
+                                                                    AssignmentMat."Exclude Housing Levy":="Exclude Housing Levy";
+                                                                    AssignmentMat.MODIFY;
+                                                                    UNTIL AssignmentMat.NEXT=0;
+                                                                   END;
+                                                                  END ELSE
+
+                                                                MESSAGE(' not updated to all employees')
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+    {    ;Show on Report                           }
+    {    ;OverTime                                 }
+    {    ;Time Sheet                               }
+    {    ;Earning Type                             }
+    {    ;House Allowance Code                     }
+    {    ;Responsibility Allowance Code            }
+    {    ;Commuter Allowance Code                  }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      AssignmentMat@1000000000 : Record 69009;
+
+    BEGIN
+    END.
+  }
+}
+

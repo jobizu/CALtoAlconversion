@@ -1,0 +1,829 @@
+OBJECT Table 69205 HR Leave Application
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/24/26;
+    Time=[ 3:32:44 PM];
+    Modified=Yes;
+    Version List=Human Resource V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    OnInsert=VAR
+               UserSetup@1000 : Record 91;
+             BEGIN
+
+
+               //---------GENERATE NEW NUMBER FOR THE DOCUMENT
+               IF "Application Code" = '' THEN BEGIN
+                 HRSetup.GET;
+                 HRSetup.TESTFIELD(HRSetup."Leave Application Nos.");
+                 NoSeriesMgt.InitSeries(HRSetup."Leave Application Nos.",xRec."No series",0D,"Application Code","No series");
+               END;
+               //GET APPLICANT DETAILS FROM HR EMPLOYEES TABLE AND COPY THEM TO THE LEAVE APPLICATION TABLE
+               HREmp.RESET;
+               HREmp.SETRANGE(HREmp."User ID",USERID);
+               IF HREmp.FIND('-') THEN BEGIN
+                 "Employee No":=HREmp."No.";
+                 "Directorate Code":=HREmp."Directorate Code";
+                 "Department Code":=HREmp."Department Code";
+                 Division:=HREmp.Division;
+                 "Shortcut Dimension 1 Code":=HREmp."Global Dimension 1 Code";
+                 "Shortcut Dimension 2 Code":=HREmp."Global Dimension 2 Code";
+                 "E-mail Address":=HREmp."Company E-Mail";
+
+
+                //utilize open leave applications
+
+
+
+
+               {//---------New staff (Upon completing one year of employment)---------Changed to 3 months--------------------------
+
+               IF (HREmp."Date Of Joining the Company" <> 0D) AND (TODAY > HREmp."Date Of Joining the Company") THEN BEGIN
+                   Calendar.RESET;
+                   Calendar.SETRANGE("Period Type",Calendar."Period Type"::Month);
+                   Calendar.SETRANGE("Period Start",HREmp."Date Of Joining the Company",TODAY);
+                   empMonths := Calendar.COUNT;
+               END ELSE
+                    empMonths := 0;
+
+               IF empMonths<3 THEN ERROR('You cannot apply for leave until your are over 3 months old in the company');
+               //---------END New staff (Upon completing one year of employment)-----------------------------------
+               }
+
+               empMonths := 0;
+               //START Existing staff (3 months into the leave year)----------------------------------------------------
+               objLeaveApps.RESET;
+               objLeaveApps.SETRANGE(objLeaveApps."Employee No",HREmp."No.");
+               objLeaveApps.SETRANGE(objLeaveApps.Status,objLeaveApps.Status::"7");
+               IF objLeaveApps.FIND('+') THEN
+                BEGIN
+                 IF (objLeaveApps."Return Date" <> 0D) AND (TODAY > objLeaveApps."Return Date") THEN
+                  BEGIN
+                     Calendar.RESET;
+                     Calendar.SETRANGE("Period Type",Calendar."Period Type"::Month);
+                     Calendar.SETRANGE("Period Start",objLeaveApps."Return Date",TODAY);
+                     empMonths := Calendar.COUNT;
+                  END;
+                END
+                ELSE
+                 empMonths := 4; //Change to 4 months to ensure if one has never applied for a leave he can do it
+
+               //IF empMonths<3 THEN ERROR('You cannot apply for leave until seven months are over since the last leave'); TEmporary for trianing
+
+               //-------------------------------------------------------------------------------------------------
+
+
+               HREmp.GET(HREmp."No.");
+               "Job Tittle":=HREmp."Job Title";
+               HREmp.CALCFIELDS(HREmp.Picture);
+               Picture:=HREmp.Picture;
+               "User ID":=USERID;
+               END ELSE BEGIN
+               IF UserSetup.GET(USERID) THEN BEGIN
+               IF NOT UserSetup."Portal User" THEN BEGIN
+               ERROR('User id'+' '+'['+USERID+']'+' has not been assigned to any employee. Please consult the HR officer for assistance')
+               END;
+               END;
+               END;
+               //GET LEAVE APPROVER DETAILS FROM USER SETUP TABLE COPY THEM TO THE LEAVE APPLICATION TABLE
+                UserSetup.RESET;
+                IF UserSetup.GET(USERID)THEN BEGIN
+                IF NOT UserSetup."Portal User" THEN BEGIN
+                 UserSetup.TESTFIELD(UserSetup."Approver ID");
+                END;
+                Supervisor:=UserSetup."Approver ID";
+                VALIDATE(Supervisor);
+                UserSetup.RESET;
+                UserSetup.SETRANGE("Approver ID",HREmp."User ID");
+                IF UserSetup.GET(Supervisor) THEN
+                "Supervisor E-mail":=UserSetup."E-Mail";
+                "Supervisor Name":=UserSetup."Employee Name";
+                END;
+               //POPULATE FIELDS
+               "Application Date":=TODAY;
+               UserSetup.RESET;
+               IF UserSetup.GET(USERID) THEN BEGIN
+               "Requester ID":=USERID;
+                END;
+                //commented on 29/05/2019.... //utilize open leave applications
+               leave.RESET;
+               leave.SETRANGE(leave."Employee No","Employee No");
+               leave.SETRANGE(leave.Status,leave.Status::Open);
+               //leave.SETRANGE(leave."Document Type","Document Type");
+
+               leave.SETFILTER("Application Code",'<>%1',"Application Code");
+               IF leave.FIND('-') THEN
+               BEGIN
+               ERROR(Text005,leave."Application Code");
+               END;
+             END;
+
+    OnModify=BEGIN
+               VALIDATE(Status);
+                 IF Status=Status::Released THEN BEGIN
+               NotifyApplicant;
+               END;
+               VALIDATE(Supervisor);
+             END;
+
+    OnDelete=BEGIN
+                IF Status<>Status::Open THEN ERROR('You cannot delete this leave application');
+             END;
+
+    LookupPageID=Page69206;
+    DrillDownPageID=Page69206;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Application Code    ;Code20        ;OnValidate=BEGIN
+                                                                //TEST IF MANUAL NOs ARE ALLOWED
+                                                                IF "Application Code" <> xRec."Application Code" THEN BEGIN
+                                                                  HRSetup.GET;
+                                                                  NoSeriesMgt.TestManual(HRSetup."Leave Application Nos.");
+                                                                  "No series" := '';
+                                                                END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Leave Type          ;Code30        ;TableRelation="HR Leave Types".Code;
+                                                   OnValidate=VAR
+                                                                CountLeaves@1000000000 : Integer;
+                                                                YearofApplication@1000000001 : Integer;
+                                                              BEGIN
+                                                                //29/05/2019
+                                                                objLeaveApps.RESET;
+                                                                objLeaveApps.SETRANGE(objLeaveApps."Employee No","Employee No");
+                                                                objLeaveApps.SETRANGE(objLeaveApps."Start Date","Start Date");
+                                                                //objLeaveApps.SETRANGE();
+                                                                IF objLeaveApps.FIND('-') THEN BEGIN
+                                                                IF objLeaveApps."Application Code"<>"Application Code" THEN
+                                                                ERROR('The Staff has an existing leave application starting on the same date, %1',objLeaveApps."Application Code" );
+                                                                END;
+
+
+                                                                HRLeaveTypes.RESET;
+                                                                HRLeaveTypes.SETRANGE(HRLeaveTypes.Code,"Leave Type");
+                                                                IF HRLeaveTypes.FIND('-') THEN BEGIN
+                                                                 HREmp.RESET;
+                                                                 HREmp.SETRANGE(HREmp."No.","Employee No");
+                                                                 HREmp.SETRANGE(HREmp.Gender,HRLeaveTypes.Gender);
+                                                                  IF HREmp.FIND('-') THEN EXIT
+                                                                  ELSE
+                                                                   IF HRLeaveTypes.Gender<>HRLeaveTypes.Gender::Both THEN
+                                                                    ERROR('This leave type is restricted to the '+ FORMAT(HRLeaveTypes.Gender) +' gender');
+                                                                END;
+
+
+                                                                //Allow maximum of two Maternity Leaves
+                                                                YearofApplication:=DATE2DMY(TODAY,3);
+                                                                CountLeaves:=0;
+                                                                IF "Leave Type"='MATERNITY' THEN BEGIN
+                                                                objLeaveApps.RESET;
+                                                                objLeaveApps.SETRANGE(objLeaveApps.Status,objLeaveApps.Status::"10");
+                                                                objLeaveApps.SETRANGE(objLeaveApps."Employee No","Employee No");
+                                                                objLeaveApps.SETRANGE(objLeaveApps."Leave Type","Leave Type");
+                                                                  IF objLeaveApps.FINDSET THEN REPEAT
+                                                                  MESSAGE(FORMAT(objLeaveApps."Application Code"));
+                                                                  IF DATE2DMY(objLeaveApps."Application Date",3) = YearofApplication THEN
+                                                                  CountLeaves:=CountLeaves+1;
+                                                                  MESSAGE(FORMAT(CountLeaves));
+                                                                  UNTIL objLeaveApps.NEXT=0;
+                                                                IF CountLeaves > 1 THEN ERROR(TEXT003);
+                                                                END;
+                                                              END;
+                                                               }
+    { 4   ;   ;Days Applied        ;Decimal       ;OnValidate=BEGIN
+
+                                                                TESTFIELD("Leave Type");
+                                                                //CALCULATE THE END DATE AND RETURN DATE
+                                                                IF "Days Applied" < 0 THEN
+                                                                ERROR(TEXT002);
+                                                                {
+                                                                BEGIN
+                                                                IF ("Days Applied" <> 0) AND ("Start Date" <> 0D) THEN
+                                                                "Return Date" := DetermineLeaveReturnDate("Start Date","Days Applied");
+                                                                "End Date" := DeterminethisLeaveEndDate("Return Date");
+                                                                MODIFY;
+                                                                END;
+                                                                }
+                                                              END;
+
+                                                   DecimalPlaces=0:0 }
+    { 5   ;   ;Start Date          ;Date          ;OnValidate=BEGIN
+                                                                   GeneralOptions.GET;
+                                                                  HRSetup.GET;
+                                                                  IF "Start Date"=0D THEN BEGIN
+                                                                     //"Return Date":=0D;
+                                                                      EXIT;
+                                                                      END ELSE BEGIN
+                                                                            IF DetermineIfIsNonWorking("Start Date")= TRUE THEN BEGIN;
+                                                                            ERROR('Start date must be a working day');
+                                                                            END;
+                                                                      END;
+                                                                 NoOfWorkingDays:=0;
+                                                                 IF "Days Applied"<>0 THEN
+                                                                 BEGIN
+                                                                 IF "Start Date"<>0D THEN
+                                                                 BEGIN
+                                                                  NextWorkingDate:="Start Date";
+
+                                                                 REPEAT
+                                                                 IF NOT CalendarMgmt.CheckDateStatus(HRSetup."Base Calender Code",NextWorkingDate,Description) THEN
+                                                                 NoOfWorkingDays:=NoOfWorkingDays+1;
+
+                                                                 IF LeaveTypes.GET("Leave Type") THEN
+                                                                 BEGIN
+                                                                 IF LeaveTypes."Inclusive of Holidays" THEN
+                                                                 BEGIN
+                                                                 BaseCalendar.RESET;
+                                                                 BaseCalendar.SETRANGE("Base Calendar Code",HRSetup."Base Calender Code");
+                                                                 BaseCalendar.SETRANGE(Date,NextWorkingDate);
+                                                                 BaseCalendar.SETRANGE(Nonworking,TRUE);
+                                                                 BaseCalendar.SETRANGE("Recurring System",BaseCalendar."Recurring System"::"Annual Recurring");
+                                                                  IF BaseCalendar.FIND('-') THEN BEGIN
+                                                                   NoOfWorkingDays:=NoOfWorkingDays+1;
+                                                                  // MESSAGE('Holiday =%1 Day of week %2',BaseCalendar.Date,BaseCalendar.Description);
+                                                                  END;
+
+                                                                 END;
+
+                                                                 IF LeaveTypes."Inclusive of Saturday" THEN
+                                                                 BEGIN
+                                                                 BaseCalender.RESET;
+                                                                 BaseCalender.SETRANGE(BaseCalender."Period Type",BaseCalender."Period Type"::Date);
+                                                                 BaseCalender.SETRANGE(BaseCalender."Period Start",NextWorkingDate);
+                                                                 BaseCalender.SETRANGE(BaseCalender."Period No.",6);
+
+                                                                 IF BaseCalender.FIND('-') THEN BEGIN
+                                                                   NoOfWorkingDays:=NoOfWorkingDays+1;
+                                                                   // MESSAGE('SATURDAY =%1 Day of week %2',BaseCalender."Period Start",BaseCalender."Period Name");
+                                                                  END;
+                                                                  END;
+
+
+                                                                 IF LeaveTypes."Inclusive of Sunday" THEN
+                                                                 BEGIN
+                                                                 BaseCalender.RESET;
+                                                                 BaseCalender.SETRANGE(BaseCalender."Period Type",BaseCalender."Period Type"::Date);
+                                                                 BaseCalender.SETRANGE(BaseCalender."Period Start",NextWorkingDate);
+                                                                 BaseCalender.SETRANGE(BaseCalender."Period No.",7);
+                                                                 IF  BaseCalender.FIND('-') THEN BEGIN
+                                                                   NoOfWorkingDays:=NoOfWorkingDays+1;
+                                                                 //  MESSAGE('Sunday =%1 Day of week %2',BaseCalender."Period Start",BaseCalender."Period Name");
+                                                                  END;
+                                                                  END;
+
+
+                                                                 IF LeaveTypes."Off/Holidays Days Leave" THEN
+                                                                 ;
+
+                                                                 END;
+
+                                                                 NextWorkingDate:=CALCDATE('1D',NextWorkingDate);
+                                                                 UNTIL  NoOfWorkingDays="Days Applied";
+                                                                 "End Date":=NextWorkingDate-1;
+                                                                 "Return Date":=NextWorkingDate;
+                                                                 END;
+                                                                 END;
+
+                                                                //check if the date that the person is supposed to report back is a working day or not
+                                                                //get base calendar to use
+                                                                HumanResSetup.RESET();
+                                                                HumanResSetup.GET();
+                                                                HumanResSetup.TESTFIELD(HumanResSetup."Base Calender Code");
+                                                                NonWorkingDay:=FALSE;
+                                                                IF "Start Date"<>0D THEN
+                                                                  BEGIN
+                                                                    WHILE NonWorkingDay=FALSE
+                                                                      DO
+                                                                        BEGIN
+                                                                          NonWorkingDay:= CalendarMgmt.CheckDateStatus(HumanResSetup."Base Calender Code","Return Date",Dsptn);
+                                                                          IF NonWorkingDay THEN
+                                                                            BEGIN
+                                                                              NonWorkingDay:=FALSE;
+                                                                             "Return Date":=CALCDATE('1D',"Return Date");
+                                                                            END
+                                                                          ELSE
+                                                                            BEGIN
+                                                                              NonWorkingDay:=TRUE;
+                                                                            END;
+                                                                        END;
+                                                                  END;
+
+                                                                {
+
+                                                                VALIDATE("Leave Type");
+
+                                                                IF "Leave Type"<>'EMERGENCY' THEN BEGIN
+                                                                    Calendar.RESET;
+                                                                    Calendar.SETRANGE("Period Type",Calendar."Period Type"::Date);
+                                                                    Calendar.SETFILTER("Period Start",'%1..%2',TODAY,"Start Date");
+                                                                    empMonths := Calendar.COUNT;
+                                                                END ELSE
+                                                                     empMonths := 0;
+
+                                                                {IF "Leave Type"<>'EMERGENCY' THEN BEGIN
+                                                                 IF empMonths<30 THEN ERROR('You have to apply for leave one month earlier');
+                                                                END;}
+                                                                }
+                                                              END;
+                                                               }
+    { 6   ;   ;Return Date         ;Date          ;CaptionML=ENU=Return Date;
+                                                   Editable=Yes }
+    { 7   ;   ;Application Date    ;Date           }
+    { 12  ;   ;Status              ;Option        ;OnValidate=BEGIN
+                                                                IF Status=Status::"7" THEN
+                                                                 BEGIN
+                                                                  intEntryNo:=0;
+
+                                                                  HRLeaveEntries.RESET;
+                                                                  HRLeaveEntries.SETRANGE(HRLeaveEntries."Entry No.");
+                                                                   IF HRLeaveEntries.FIND('+') THEN intEntryNo:=HRLeaveEntries."Entry No.";
+
+                                                                  intEntryNo:=intEntryNo+1;
+
+                                                                  HRLeaveEntries.INIT;
+                                                                  HRLeaveEntries."Entry No.":=intEntryNo;
+                                                                  HRLeaveEntries."Staff No.":="Employee No";
+                                                                  HRLeaveEntries."Staff Name":= Names;
+                                                                  HRLeaveEntries."Posting Date":=TODAY;
+                                                                  HRLeaveEntries."Leave Entry Type":=HRLeaveEntries."Leave Entry Type"::Negative;
+                                                                  HRLeaveEntries."Leave Approval Date":="Application Date";
+                                                                  HRLeaveEntries."Document No.":="Application Code";
+                                                                  HRLeaveEntries."External Document No.":="Employee No";
+                                                                  HRLeaveEntries."Job ID":="Job Tittle";
+                                                                  HRLeaveEntries."No. of days":="Days Applied";
+                                                                  HRLeaveEntries."Leave Start Date":="Start Date";
+                                                                  HRLeaveEntries."Leave Posting Description":='Leave';
+                                                                  HRLeaveEntries."Leave End Date":="End Date";
+                                                                  HRLeaveEntries."Leave Return Date":="Return Date";
+                                                                  HRLeaveEntries."User ID" :="User ID";
+                                                                  HRLeaveEntries."Leave Type":="Leave Type";
+                                                                  HRLeaveEntries.INSERT;
+                                                                END;
+                                                              END;
+
+                                                   OptionCaptionML=ENU=Pending Submission,Pending Approval,Rejected,Released;
+                                                   OptionString=Open,Pending Approval,Rejected,Released;
+                                                   Editable=Yes }
+    { 14  ;   ;Address             ;Code10         }
+    { 15  ;   ;Applicant Comments  ;Text250        }
+    { 17  ;   ;No series           ;Code30         }
+    { 28  ;   ;Selected            ;Boolean        }
+    { 30  ;   ;Alternative Address ;Code10         }
+    { 31  ;   ;Current Balance     ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("HR Leave Ledger Entries"."No. of days" WHERE (Staff No.=FIELD(Employee No),
+                                                                                                                  Closed=CONST(No))) }
+    { 480 ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   OnLookup=BEGIN
+                                                              ShowDocDim;
+                                                            END;
+
+                                                   CaptionML=ENU=Dimension Set ID;
+                                                   Editable=No }
+    { 3900;   ;End Date            ;Date          ;OnValidate=BEGIN
+                                                                VALIDATE("End Date");
+                                                                VALIDATE("Leave Type");
+                                                              END;
+
+                                                   Editable=No }
+    { 3901;   ;Total Taken         ;Decimal       ;DecimalPlaces=2:2 }
+    { 3921;   ;E-mail Address      ;Text60        ;ExtendedDatatype=E-Mail;
+                                                   Editable=No }
+    { 3924;   ;Entry No            ;Integer        }
+    { 3929;   ;Start Date Filter   ;Date          ;FieldClass=FlowFilter }
+    { 3936;   ;Cell Phone Number   ;Text50        ;ExtendedDatatype=Phone No. }
+    { 3937;   ;Request Leave Allowance;Boolean     }
+    { 3939;   ;Picture             ;BLOB           }
+    { 3940;   ;Names               ;Text100        }
+    { 3942;   ;Leave Allowance Entittlement;Boolean }
+    { 3943;   ;Leave Allowance Amount;Decimal      }
+    { 3945;   ;Details of Examination;Text200      }
+    { 3947;   ;Date of Exam        ;Date           }
+    { 3949;   ;Reliever            ;Code50        ;TableRelation=Employee.No. WHERE (Status=CONST(Active));
+                                                   OnValidate=BEGIN
+                                                                                    //DISPLAY RELEIVERS NAME
+                                                                                    IF Reliever = "Employee No" THEN
+                                                                                    ERROR('Employee cannot relieve him/herself');
+
+                                                                                    IF HREmp.GET(Reliever) THEN BEGIN
+                                                                                    "Reliever Name":=HREmp.FullName;
+                                                                                     RelieverAddress:=HREmp."Company E-Mail";
+
+                                                                END;
+                                                              END;
+                                                               }
+    { 3950;   ;Reliever Name       ;Text100        }
+    { 3952;   ;Description         ;Text30         }
+    { 3955;   ;Fax Number          ;Text250       ;DataClassification=ToBeClassified }
+    { 3956;   ;Number of Previous Attempts;Text200 }
+    { 3958;   ;Job Tittle          ;Text250        }
+    { 3959;   ;User ID             ;Code50         }
+    { 3961;   ;Employee No         ;Code20        ;OnValidate=BEGIN
+                                                                IF Employees.GET("Employee No") THEN BEGIN
+                                                                  "Shortcut Dimension 1 Code":=Employees."Global Dimension 1 Code";
+                                                                   VALIDATE("Shortcut Dimension 1 Code");
+                                                                   Designation:=Employees."Job Title";
+
+                                                                   "Directorate Code":=Employees."Directorate Code";
+                                                                   VALIDATE("Directorate Code");
+                                                                   "Department Code":=Employees."Department Code";
+                                                                   VALIDATE("Department Code");
+                                                                   Division:=Employees.Division;
+                                                                   VALIDATE(Division);
+                                                                   "Shortcut Dimension 1 Code":=Employees."Global Dimension 1 Code";
+                                                                   VALIDATE("Shortcut Dimension 1 Code");
+                                                                   "Shortcut Dimension 2 Code":=Employees."Global Dimension 2 Code";
+                                                                   VALIDATE("Shortcut Dimension 2 Code");
+                                                                   END;
+
+                                                                {IF Staff.GET("Staff No")THEN BEGIN
+                                                                UserName:=Staff."First Name"+' '+Staff."Middle Name"+' '+Staff."Last Name";
+                                                                "E-Mail":=Staff."Company E-Mail";
+                                                                "Global Dimension 1 Code":=Staff."HR Department Name";
+                                                                "Job Tittle":=Staff."Job Title";
+                                                                END
+                                                                }
+                                                              END;
+                                                               }
+    { 3962;   ;Mobile Number       ;Code30        ;DataClassification=ToBeClassified }
+    { 3969;   ;Responsibility Center;Code30       ;TableRelation="Responsibility Center".Code }
+    { 3970;   ;Approved days       ;Integer       ;OnValidate=BEGIN
+                                                                 IF "Approved days">"Days Applied" THEN
+                                                                 ERROR(TEXT001);
+
+                                                                "Approved days":="Days Applied";
+                                                              END;
+                                                               }
+    { 3971;   ;Attachments         ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Documents WHERE (Doc No.=FIELD(Application Code)));
+                                                   Editable=No }
+    { 3972;   ;Emergency           ;Boolean       ;Description=This is used to ensure one can apply annual leave which is emergency }
+    { 3973;   ;Approver Comments   ;Text200        }
+    { 3974;   ;RelieverAddress     ;Text50        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee."Company E-Mail" WHERE (No.=FIELD(Reliever))) }
+    { 3975;   ;Grade               ;Code10         }
+    { 3976;   ;Reason              ;Text50         }
+    { 3977;   ;Department          ;Text30         }
+    { 3978;   ;Posted              ;Boolean        }
+    { 3979;   ;Employee Name       ;Text250       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee."Search Name" WHERE (No.=FIELD(Employee No))) }
+    { 3980;   ;Resumption Date     ;Date           }
+    { 3981;   ;Job ID              ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee."Job ID" WHERE (No.=FIELD(Employee No))) }
+    { 3982;   ;Designation         ;Text100       ;OnValidate=BEGIN
+                                                                VALIDATE("Employee No");
+                                                              END;
+
+                                                   Editable=No }
+    { 3983;   ;Shortcut Dimension 1 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(1,"Shortcut Dimension 1 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Shortcut Dimension 1 Code;
+                                                   CaptionClass='1,2,1' }
+    { 3984;   ;Shortcut Dimension 2 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(2,"Shortcut Dimension 2 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Shortcut Dimension 2 Code;
+                                                   CaptionClass='1,2,2' }
+    { 50014;  ;Department Name     ;Code250       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Shortcut Dimension 1 Code)));
+                                                   Editable=No }
+    { 50015;  ;HOD                 ;Boolean       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee.HOD WHERE (No.=FIELD(Employee No))) }
+    { 50019;  ;Requester ID        ;Code50        ;TableRelation=User."User Name";
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   Editable=Yes }
+    { 70014;  ;Department Code     ;Code30        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Department),
+                                                                                                Direct Reports To=FIELD(Directorate Code));
+                                                   DataClassification=ToBeClassified }
+    { 70018;  ;Directorate Code    ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Directorate));
+                                                   DataClassification=ToBeClassified }
+    { 70019;  ;Division            ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Division/Section),
+                                                                                                Direct Reports To=FIELD(Department Code));
+                                                   DataClassification=ToBeClassified }
+    { 70020;  ;Supervisor          ;Code50        ;TableRelation="User Setup"."User ID";
+                                                   OnValidate=BEGIN
+                                                                IF UserSetup.GET(Supervisor) THEN BEGIN
+                                                                  "Supervisor E-mail":=UserSetup."E-Mail";
+                                                                  //MESSAGE('Wow');
+                                                                  "Supervisor Name":=UserSetup."Employee Name";
+                                                                 //"Supervisor Name":=HREmp."First Name" + ' ' + HREmp."Middle Name" + ' ' + HREmp."Last Name";
+                                                                END
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 70021;  ;Supervisor Name     ;Text250       ;DataClassification=ToBeClassified }
+    { 70022;  ;Supervisor E-mail   ;Text250       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Application Code                        ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSeriesMgt@1102755000 : Codeunit 396;
+      HumanResSetup@1017 : Record 5218;
+      UserSetup@1102755002 : Record 91;
+      HREmp@1102755008 : Record 5200;
+      varDaysApplied@1102755003 : Integer;
+      HRLeaveTypes@1102755004 : Record 69206;
+      BaseCalendarChange@1102755006 : Record 7601;
+      ReturnDateLoop@1102755005 : Boolean;
+      mSubject@1102755007 : Text[250];
+      dTaken@1024 : Decimal;
+      cummdays@1025 : Decimal;
+      ApplicantsEmail@1102755009 : Text[30];
+      SMTP@1102755010 : Codeunit 400;
+      LeaveGjline@1102755011 : Record 69212;
+      AssignMatrixX@1023 : Record 69009;
+      AssignmentMatrixX@1026 : Record 69009;
+      AssignmentMatrixX1@1028 : Record 69009;
+      AllAmount@1027 : Decimal;
+      BasicAmount@1029 : Decimal;
+      "LineNo."@1102755012 : Integer;
+      ApprovalComments@1102755013 : Record 455;
+      URL@1102755014 : Text[500];
+      sDate@1102755015 : Record 2000000007;
+      Customized@1102755016 : Record 7600;
+      HREmailParameters@1102755017 : Record 69213;
+      HRLeavePeriods@1102755018 : Record 69214;
+      HRJournalBatch@1102755019 : Record 69209;
+      TEXT001@1000000001 : TextConst 'ENU=Days Approved cannot be more than applied days';
+      HRLeaveEntries@1000 : Record 69215;
+      intEntryNo@1001 : Integer;
+      Calendar@1002 : Record 2000000007;
+      empMonths@1003 : Integer;
+      objLeaveApps@1004 : Record 69205;
+      mWeekDay@1005 : Integer;
+      empGender@1006 : 'Female';
+      mMinDays@1007 : Integer;
+      TEXT002@1000000000 : TextConst 'ENU=Days Applied For cannot be negative';
+      TEXT003@1000000002 : TextConst 'ENU=You can not apply for more than two Maternity Leaves in one year';
+      NoOfWorkingDays@1008 : Integer;
+      NextWorkingDate@1009 : Date;
+      CalendarMgmt@1010 : Codeunit 7600;
+      BaseCalendar@1011 : Record 7601;
+      BaseCalender@1012 : Record 2000000007;
+      NonWorkingDay@1013 : Boolean;
+      GeneralOptions@1014 : Record 79;
+      HRSetup@1015 : Record 5218;
+      LeaveTypes@1016 : Record 69206;
+      Dsptn@1018 : Text[50];
+      DimMgt@1019 : Codeunit 408;
+      Employees@1020 : Record 5200;
+      leave@1021 : Record 69205;
+      Text005@1022 : TextConst 'ENU=The Leave Application %1 you have created is still open. Kindly reuse it to avoid too many open documents';
+      ObjCompany@1030 : Record 79;
+      Email2@1031 : Text;
+
+    PROCEDURE DetermineLeaveReturnDate@1102760002(VAR fBeginDate@1102760000 : Date;VAR fDays@1102760001 : Decimal) fReturnDate : Date;
+    BEGIN
+      varDaysApplied := fDays;
+      fReturnDate := fBeginDate;
+      REPEAT
+        IF DetermineIfIncludesNonWorking("Leave Type") =FALSE THEN BEGIN
+          fReturnDate := CALCDATE('1D', fReturnDate);
+          IF DetermineIfIsNonWorking(fReturnDate) THEN
+            varDaysApplied := varDaysApplied + 1
+          ELSE
+            varDaysApplied := varDaysApplied;
+          varDaysApplied := varDaysApplied - 1
+        END
+        ELSE BEGIN
+          fReturnDate := CALCDATE('1D', fReturnDate);
+          varDaysApplied := varDaysApplied - 1;
+        END;
+        //MESSAGE('varDaysApplied,%1,%2',varDaysApplied,fReturnDate);
+      UNTIL varDaysApplied = 0;
+
+      //If Date to return is saturday add 2 days to returen on monday
+      //IF DetermineIfIncludesNonWorking("Leave Type") =FALSE THEN BEGIN
+       mWeekDay := DATE2DWY(fReturnDate, 1);
+       IF mWeekDay=6 THEN
+        fReturnDate := CALCDATE('+2D', fReturnDate)
+       ELSE IF mWeekDay=7 THEN
+        fReturnDate := CALCDATE('+1D', fReturnDate);
+
+       EXIT(fReturnDate);
+      //END;
+    END;
+
+    PROCEDURE DetermineIfIncludesNonWorking@1102760001(VAR fLeaveCode@1102760000 : Code[10]) : Boolean;
+    BEGIN
+      IF HRLeaveTypes.GET(fLeaveCode) THEN BEGIN
+      IF HRLeaveTypes."Inclusive of Non Working Days" = TRUE THEN
+      EXIT(TRUE);
+      END;
+    END;
+
+    PROCEDURE DetermineIfIsNonWorking@1102760000(VAR bcDate@1102760000 : Date) Isnonworking : Boolean;
+    BEGIN
+      HRSetup.FIND('-');
+      HRSetup.TESTFIELD(HRSetup."Base Calender Code");
+      BaseCalendarChange.SETFILTER(BaseCalendarChange."Base Calendar Code",HRSetup."Base Calendar");
+      BaseCalendarChange.SETRANGE(BaseCalendarChange.Date,bcDate);
+      IF BaseCalendarChange.FIND('-') THEN BEGIN
+      IF BaseCalendarChange.Nonworking = FALSE THEN
+      MESSAGE('Start date can only be a Working Day Date');
+      EXIT(TRUE);
+      END;
+
+      {
+      Customized.RESET;
+      Customized.SETRANGE(Customized.Date,bcDate);
+      IF Customized.FIND('-') THEN BEGIN
+          IF Customized."Non Working" = TRUE THEN
+          EXIT(TRUE)
+          ELSE
+          EXIT(FALSE);
+      END;
+       }
+    END;
+
+    PROCEDURE DeterminethisLeaveEndDate@1102760025(VAR fDate@1102760000 : Date) fEndDate : Date;
+    BEGIN
+      ReturnDateLoop := TRUE;
+      fEndDate := fDate;
+      IF fEndDate <> 0D THEN BEGIN
+        fEndDate := CALCDATE('-1D', fEndDate);
+        WHILE (ReturnDateLoop) DO BEGIN
+        IF DetermineIfIsNonWorking(fEndDate) THEN
+          fEndDate := CALCDATE('-1D', fEndDate)
+         ELSE
+          ReturnDateLoop := FALSE;
+        END
+        END;
+      EXIT(fEndDate);
+       MESSAGE('fEndDate,%1',fEndDate);
+    END;
+
+    PROCEDURE CreateLeaveLedgerEntries@1102755000();
+    BEGIN
+      IF Posted=TRUE THEN ERROR('Leave Already posted');
+      IF "Approved days" = 0 THEN
+        "Approved days" := "Days Applied";
+      TESTFIELD("Approved days");
+
+      HRSetup.RESET;
+      IF HRSetup.FIND('-') THEN BEGIN
+
+      LeaveGjline.RESET;
+      LeaveGjline.SETRANGE("Journal Template Name",HRSetup."Leave Template");
+      LeaveGjline.SETRANGE("Journal Batch Name",HRSetup."Leave Batch");
+      //MESSAGE('template name%1',HRSetup."Leave Template");
+      //MESSAGE('template name%1',HRSetup."Leave Batch");
+      LeaveGjline.DELETEALL;
+        //Dave
+      //HRSetup.TESTFIELD(HRSetup."Leave Template");
+      //HRSetup.TESTFIELD(HRSetup."Leave Batch");
+
+      HREmp.GET("Employee No");
+      HREmp.TESTFIELD(HREmp."Company E-Mail");
+
+      //POPULATE JOURNAL LINES
+
+      "LineNo.":=10000;
+      LeaveGjline.INIT;
+      LeaveGjline."Journal Template Name":=HRSetup."Leave Template";
+      LeaveGjline."Journal Batch Name":=HRSetup."Leave Batch";
+      LeaveGjline."Line No.":="LineNo.";
+      HRLeavePeriods.RESET;
+      HRLeavePeriods.SETRANGE(HRLeavePeriods.Closed,FALSE);
+      IF HRLeavePeriods.FIND('-') THEN BEGIN
+      LeaveGjline."Leave Period":=FORMAT(HRLeavePeriods.Code);
+      END;
+      LeaveGjline."Leave Application No.":="Application Code";
+      LeaveGjline."Document No.":="Application Code";
+      LeaveGjline."Staff No.":="Employee No";
+      LeaveGjline.VALIDATE(LeaveGjline."Staff No.");
+      LeaveGjline."Posting Date":=TODAY;
+      LeaveGjline."Leave Entry Type":=LeaveGjline."Leave Entry Type"::Negative;
+      LeaveGjline."Leave Approval Date":=TODAY;
+      LeaveGjline.Description:='Leave Taken';
+      LeaveGjline."Leave Type":="Leave Type";
+      LeaveGjline."Leave Start Date":="Start Date";
+      //------------------------------------------------------------
+      //HRSetup.RESET;
+      //HRSetup.FIND('-');
+      HRSetup.TESTFIELD(HRSetup."Leave Posting Period[FROM]");
+      HRSetup.TESTFIELD(HRSetup."Leave Posting Period[TO]");
+      //------------------------------------------------------------
+      LeaveGjline."Leave Period Start Date":=HRSetup."Leave Posting Period[FROM]";
+      LeaveGjline."Leave Period End Date":=HRSetup."Leave Posting Period[TO]";
+      LeaveGjline."No. of Days":=-"Approved days";
+      IF LeaveGjline."No. of Days"<>0 THEN
+      LeaveGjline.INSERT(TRUE);
+      //Post JournaERROR('tumefika');
+      LeaveGjline.RESET;
+      LeaveGjline.SETRANGE("Journal Template Name",HRSetup."Leave Template");
+      LeaveGjline.SETRANGE("Journal Batch Name",HRSetup."Leave Batch");
+      IF LeaveGjline.FIND('-') THEN BEGIN
+      CODEUNIT.RUN(CODEUNIT::"HR Leave Jnl.-Post",LeaveGjline);
+      END;
+      Posted:= TRUE;
+      IF HREmp.GET("Employee No") THEN BEGIN
+      HREmp."Leave Status":=HREmp."Leave Status"::"On Leave"
+      END;
+      //
+      HRLeaveEntries.RESET;
+      HRLeaveEntries.SETRANGE("Document No.","Application Code");
+      IF HRLeaveEntries.FIND('-') THEN
+        BEGIN
+        HRLeaveEntries."Current Period":=TRUE;
+        HRLeaveEntries.MODIFY;
+        END;
+      //
+      MODIFY;
+
+      END;
+    END;
+
+    PROCEDURE NotifyApplicant@1102755001();
+    VAR
+      SMTPMailSetup@1000 : Record 409;
+      Header@1001 : Text;
+      SenderName@1002 : Text;
+      SenderEmail@1003 : Text;
+      emp@1004 : Record 5200;
+      SMTPMail@1005 : Codeunit 400;
+    BEGIN
+      ObjCompany.GET();
+      IF emp.GET("Employee No") THEN BEGIN
+      Header:='Approval Notification Overview ';
+      IF SMTPMailSetup.GET() THEN BEGIN
+      //SenderEmail:=ObjCompany."HR Email";
+      SenderName:= SMTPMailSetup."Email Sender Name";
+      END;
+      SenderEmail:=SMTPMailSetup."Email Sender Address";
+      END;
+      IF emp."E-Mail" <> '' THEN BEGIN
+      SMTPMail.CreateMessage(SenderEmail,SenderEmail,emp."E-Mail",Header,'',TRUE);
+      SMTPMail.AppendBody('<br>');
+      SMTPMail.AppendBody('Hello, '+emp."First Name"+',');
+      SMTPMail.AppendBody('<br>');
+      SMTPMail.AppendBody('You are registered to receive notifications related to '+ObjCompany.Name + '. This is a message to notify you that:');
+      SMTPMail.AppendBody('<HR>');
+      SMTPMail.AppendBody('Leave Application ' +'<b>'+"Application Code"+'</b>'+' has been approved.');
+      SMTPMail.AppendBody('<br><br>');
+      SMTPMail.AppendBody('Employee Number: '+'<b>' +"Employee No"+'</b>');
+      SMTPMail.AppendBody('<br>');
+      SMTPMail.AppendBody('Employee Name: '+'<b>' +emp."First Name"+'</b>');
+      SMTPMail.AppendBody('<br>');
+      SMTPMail.AppendBody(' Days Applied: ' +'<b>' + FORMAT("Days Applied")+'</b>');
+      SMTPMail.AppendBody('<br>');
+      SMTPMail.AppendBody(' Start Date: '+ '<b>'+ FORMAT("Start Date")+'</b>');
+      SMTPMail.AppendBody('<br>');
+      SMTPMail.AppendBody(' End Date: '+'<b>' + FORMAT("Return Date")+'</b>');
+      SMTPMail.AppendBody('<br>');
+      SMTPMail.AppendBody(' Return Date: '+'<b>' +FORMAT("Return Date")+'</b>');
+      SMTPMail.AppendBody('<br>');
+      SMTPMail.AppendBody('Leave Type: '+ '<b>'+"Leave Type"+'</b>');
+      SMTPMail.AppendBody('<br>');
+      SMTPMail.AppendBody('<HR>');
+      SMTPMail.AppendBody('This is a system generated mail.');
+      SMTPMail.AppendBody('<br>');
+      SMTPMail.Send;
+      END;
+      //End email
+      //END;
+      //end leave
+    END;
+
+    LOCAL PROCEDURE ValidateShortcutDimCode@19(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    VAR
+      OldDimSetID@1005 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      DimMgt.ValidateShortcutDimValues(FieldNumber,ShortcutDimCode,"Dimension Set ID");
+      IF "Application Code" <> '' THEN
+        MODIFY;
+    END;
+
+    PROCEDURE ShowDocDim@32();
+    VAR
+      OldDimSetID@1000 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet2(
+          "Dimension Set ID",STRSUBSTNO('%1',"Application Code"),
+          "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

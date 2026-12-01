@@ -1,0 +1,61 @@
+OBJECT Table 69216 Documents
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/22/17;
+    Time=10:16:06 AM;
+    Modified=Yes;
+    Version List=Human Resource V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Doc No." = '' THEN BEGIN
+                 HRSetup.GET;
+                 HRSetup.TESTFIELD("Company Documents");
+                 NoSeriesMgt.InitSeries(HRSetup."Company Documents",xRec."No. Series",0D,"Doc No.","No. Series");
+               END;
+             END;
+
+    LookupPageID=Page69210;
+    DrillDownPageID=Page69210;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Doc No.             ;Code20         }
+    { 2   ;   ;Document Description;Text200       ;OnValidate=BEGIN
+                                                                CompanyDocs.RESET;
+                                                                CompanyDocs.SETRANGE("Document Description","Document Description");
+                                                                IF CompanyDocs.FINDFIRST THEN ERROR('Document already exists');
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 3   ;   ;Document Link       ;Text200        }
+    { 6   ;   ;Attachment No.      ;Integer       ;AutoIncrement=Yes;
+                                                   Editable=No }
+    { 7   ;   ;Language Code (Default);Code10     ;TableRelation=Language }
+    { 8   ;   ;Attachment          ;Option        ;OptionString=No,Yes;
+                                                   Editable=No }
+    { 9   ;   ;No. Series          ;Code20         }
+    { 10  ;   ;Type                ;Option        ;OptionCaptionML=ENU=Company,Leave,Payment Voucher,HrJobs,Employee,Discplinary;
+                                                   OptionString=Company,Leave,Payment Voucher,HrJobs,Employee,Discplinary }
+  }
+  KEYS
+  {
+    {    ;Doc No.,Document Description            ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      CompanyDocs@1102755000 : Record 69216;
+      HRSetup@1102755001 : Record 5218;
+      NoSeriesMgt@1102755002 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

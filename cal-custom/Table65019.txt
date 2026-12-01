@@ -1,0 +1,72 @@
+OBJECT Table 65019 Grant Research Team
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/10/19;
+    Time=[ 7:30:00 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Grant Research Team;
+    LookupPageID=Page65038;
+    DrillDownPageID=Page65038;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Grant Opportunity ID;Code30        ;TableRelation="Grant Funding Application";
+                                                   DataClassification=ToBeClassified;
+                                                   Description=to be linked with Grant Opportunity table }
+    { 2   ;   ;Researcher ID       ;Code45        ;TableRelation=Resource WHERE (Researcher?=FILTER(Yes));
+                                                   OnValidate=BEGIN
+                                                                IF Researcher.GET("Researcher ID") THEN BEGIN
+                                                                   Name:=Researcher.Name;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Name                ;Code100       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Primary Role        ;Code30        ;TableRelation="Research Team Roles";
+                                                   OnValidate=BEGIN
+                                                                IF RTMRoles.GET("Primary Role") THEN BEGIN
+                                                                  "Role Description":=RTMRoles.Description;
+                                                                  END;
+
+                                                                GrantsSetup.RESET;
+                                                                GrantsSetup.SETRANGE("Primary Role","Primary Role");
+                                                                IF GrantsSetup.FIND('-') THEN BEGIN
+                                                                   "Lead Role":=TRUE;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Role Description    ;Text100       ;DataClassification=ToBeClassified }
+    { 6   ;   ;Grant Name          ;Text100       ;DataClassification=ToBeClassified }
+    { 7   ;   ;Grantor             ;Code50        ;DataClassification=ToBeClassified }
+    { 8   ;   ;Funding Decision    ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Won,Lost;
+                                                   OptionString=Won,Lost }
+    { 9   ;   ;Requested Amount(LCY);Decimal      ;DataClassification=ToBeClassified }
+    { 10  ;   ;Awarded Amount(LCY) ;Decimal       ;DataClassification=ToBeClassified }
+    { 11  ;   ;Lead Role           ;Boolean       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Grant Opportunity ID                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Researcher@1000 : Record 156;
+      RTMRoles@1001 : Record 65018;
+      GrantsSetup@1002 : Record 65010;
+
+    BEGIN
+    END.
+  }
+}
+

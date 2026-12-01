@@ -1,0 +1,261 @@
+OBJECT Table 57017 Imprest Surrender
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/29/16;
+    Time=10:27:06 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+               CashMgt.GET();
+                 CashMgt.TESTFIELD("Imprest Memo Nos");
+                 IF "No."='' THEN
+                 NoSeriesMgt.InitSeries(CashMgt."Imprest Memo Nos",xRec."No. Series",0D,"No.","No. Series");
+                 {
+                    //Assign Customer Account
+                   IF UserSetup.GET(USERID) THEN BEGIN
+                      UserSetup.TESTFIELD(Picture);
+
+                    IF Customer.GET(UserSetup.Picture) THEN BEGIN
+                       "Account No.":=Customer."No.";
+                       "Account Name":=Customer.Name;
+                       Payee:=Customer.Name;
+                       END
+                       ELSE
+                       ERROR(Text001,UserSetup.Picture);
+                      END;
+               }
+               //Ushindi
+               //Confirm if any open Memo exists and force reuse
+               ImprestMemo.RESET;
+               ImprestMemo.SETRANGE(ImprestMemo.Status,ImprestMemo.Status::Open);
+               ImprestMemo.SETRANGE(ImprestMemo."User ID",USERID);
+               ImprestMemo.SETFILTER("No.",'<>%1',"No.");
+               IF ImprestMemo.FIND('-') THEN ERROR(Text003,ImprestMemo."No.");
+               //
+               //Insert User ID and Resource No/Mapping
+               UserSetup.RESET;
+               IF NOT UserSetup.GET(USERID) THEN
+               ERROR('%1 is not defined under the User Setup, Please check!',USERID);
+               IF UserSetup.GET(USERID)  THEN BEGIN
+               UserSetup.TESTFIELD(UserSetup."Resource No");
+               UserSetup.TESTFIELD(UserSetup."Employee No.");
+               UserSetup.TESTFIELD(UserSetup."Imprest Account");
+               UserSetup.TESTFIELD(UserSetup."Employee Name");
+               "User ID":=USERID;
+               Requestor:=UserSetup."Resource No";
+               "Requestor Name":=UserSetup."Employee Name";
+               END;
+               //Insert Today Date as default
+               Date:=TODAY;
+                 //Ushindi
+             END;
+
+    LookupPageID=Page57053;
+    DrillDownPageID=Page57053;
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20        ;OnValidate=BEGIN
+
+                                                                  IF "No."<>xRec."No." THEN
+                                                                      NoSeriesMgt.TestManual(CashMgt."Imprest Memo Nos");
+                                                              END;
+
+                                                   NotBlank=No;
+                                                   Editable=No }
+    { 2   ;   ;Date                ;Date           }
+    { 3   ;   ;Project             ;Code20        ;TableRelation=Job WHERE (Status=FILTER(<>Completed),
+                                                                            Project Budget=FILTER(<>0));
+                                                   OnValidate=BEGIN
+                                                                IF JobRec.GET(Project) THEN BEGIN
+                                                                 JobRec.CALCFIELDS("Project Budget","Actual Project Costs",
+                                                                 "PO Commitments","PRN Commitments","Store Requisition Commitments","Imprest Application Commitment");
+                                                                 "Project Description":=JobRec.Description;
+                                                                 "Project Budget":=JobRec."Project Budget";
+                                                                 "Actual Project Costs":=JobRec."Actual Project Costs";
+                                                                 "PO Commitments":=JobRec."PO Commitments";
+                                                                 "PRN Commitments":=JobRec."PRN Commitments";
+                                                                 "Store Requisition Commitments":=JobRec."Store Requisition Commitments";
+                                                                 "Imprest Application Commitment":=JobRec."Imprest Application Commitment";
+                                                                  "Total Budget Commitments":="PO Commitments"+"PRN Commitments"+"Store Requisition Commitments"+"Imprest Application Commitment";
+                                                                 "Available Funds":="Project Budget"-"Actual Project Costs"-"Total Budget Commitments";
+                                                                 "Global Dimension 2 Code":=Project;
+                                                                 VALIDATE("Global Dimension 2 Code");
+                                                                END;
+                                                              END;
+                                                               }
+    { 4   ;   ;Project Description ;Text250        }
+    { 5   ;   ;Objective           ;BLOB          ;SubType=User-Defined }
+    { 6   ;   ;Terms of Reference  ;BLOB          ;SubType=Memo }
+    { 7   ;   ;Requestor           ;Code20        ;TableRelation=Resource WHERE (Type=CONST(Person));
+                                                   OnValidate=BEGIN
+                                                                IF ResourceRec.GET(Requestor) THEN;
+                                                                "Requestor Name":=ResourceRec.Name;
+                                                              END;
+
+                                                   Editable=No }
+    { 8   ;   ;Requestor Name      ;Text50        ;Editable=No }
+    { 9   ;   ;Total Subsistence Allowance;Decimal;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members".Entitlement WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                        Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 10  ;   ;Total Casuals Cost  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum(Casuals.Amount WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                         Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 11  ;   ;Total Other Costs   ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Other Costs"."Line Amount" WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                      Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 12  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Pending Approval,Released,Rejected;
+                                                   OptionString=Open,Pending Approval,Released,Rejected;
+                                                   Editable=Yes }
+    { 13  ;   ;Posted              ;Boolean       ;Editable=No }
+    { 14  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionClass='1,1,1' }
+    { 15  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionClass='1,1,2' }
+    { 16  ;   ;Datetime Posted     ;DateTime       }
+    { 17  ;   ;Posted By           ;Code50        ;FieldClass=Normal;
+                                                   Editable=No }
+    { 18  ;   ;No. Series          ;Code20        ;TableRelation="No. Series" }
+    { 19  ;   ;Currency            ;Code20        ;TableRelation=Currency.Code;
+                                                   Editable=Yes }
+    { 20  ;   ;Date Filter         ;Date          ;FieldClass=FlowFilter }
+    { 21  ;   ;Work Type Filter    ;Code20        ;FieldClass=FlowFilter;
+                                                   TableRelation=Currency.Code }
+    { 22  ;   ;Project Task        ;Code20        ;TableRelation="Job Task"."Job Task No." WHERE (Job Task Type=CONST(Posting));
+                                                   OnValidate=BEGIN
+                                                                IF TaskRec.GET(Project,"Project Task") THEN;
+                                                                 "Project Task Description":=TaskRec.Description;
+                                                              END;
+                                                               }
+    { 23  ;   ;Project Task Description;Text250    }
+    { 24  ;   ;Project Maintenance Costs;Decimal  ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members"."Expected Maintenance Cost" WHERE (Imprest Memo No.=FIELD(No.)));
+                                                   Editable=No }
+    { 25  ;   ;Project Lead Costs  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members".Entitlement WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                        Type=CONST(Machine)));
+                                                   Editable=No }
+    { 26  ;   ;Project Budget      ;Decimal       ;FieldClass=Normal;
+                                                   CaptionML=ENU=Total Project Budget;
+                                                   Editable=No }
+    { 27  ;   ;Total Fuel Costs    ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members"."Expected Maintenance Cost" WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                                        Expense Type=CONST(Fuel),
+                                                                                                                        Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 28  ;   ;Total Maintenance Costs;Decimal    ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members"."Expected Maintenance Cost" WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                                        Expense Type=CONST(Maintenance),
+                                                                                                                        Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 29  ;   ;Actual Project Costs;Decimal       ;Editable=No }
+    { 94  ;   ;Shortcut Dimension 3 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(3));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(3,"Shortcut Dimension 3 Code");
+                                                              END;
+
+                                                   CaptionClass='1,2,3' }
+    { 100 ;   ;Shortcut Dimension 4 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(4));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(4,"Shortcut Dimension 4 Code");
+                                                              END;
+
+                                                   CaptionClass='1,2,4' }
+    { 101 ;   ;Shortcut Dimension 5 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(5)) }
+    { 50014;  ;Department Name     ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Global Dimension 1 Code)));
+                                                   Editable=No }
+    { 50015;  ;Project Name        ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Global Dimension 2 Code)));
+                                                   Editable=No }
+    { 50016;  ;Unit  Name          ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Shortcut Dimension 3 Code)));
+                                                   Editable=No }
+    { 50017;  ;Division Name       ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Shortcut Dimension 4 Code)));
+                                                   Editable=No }
+    { 50018;  ;Destination Name    ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Shortcut Dimension 5 Code))) }
+    { 57001;  ;PO Commitments      ;Decimal       ;FieldClass=Normal;
+                                                   CaptionML=ENU=Purchase Order Commitments;
+                                                   Editable=No }
+    { 57002;  ;PRN Commitments     ;Decimal       ;FieldClass=Normal;
+                                                   CaptionML=ENU=Purchase Requisition(PRN) Commitments;
+                                                   Editable=No }
+    { 57003;  ;Store Requisition Commitments;Decimal;
+                                                   FieldClass=Normal;
+                                                   CaptionML=ENU=Store Requisition(S11) Commitments;
+                                                   Editable=No }
+    { 57004;  ;Imprest Application Commitment;Decimal;
+                                                   FieldClass=Normal;
+                                                   CaptionML=ENU=Imprest Applications Commitments;
+                                                   Editable=No }
+    { 57005;  ;Total Budget Commitments;Decimal   ;Editable=No }
+    { 57006;  ;Available Funds     ;Decimal       ;Editable=No }
+    { 57007;  ;User ID             ;Code50        ;TableRelation="User Setup"."User ID";
+                                                   OnValidate=VAR
+                                                                UserMgt@1000 : Codeunit 418;
+                                                              BEGIN
+                                                                //UserMgt.ValidateUserID("User ID");
+                                                              END;
+
+                                                   OnLookup=VAR
+                                                              UserMgt@1000 : Codeunit 418;
+                                                            BEGIN
+                                                              //UserMgt.LookupUserID("User ID");
+                                                            END;
+
+                                                   CaptionML=ENU=User ID;
+                                                   NotBlank=Yes }
+    { 57008;  ;Document Type       ;Option        ;OptionString=Imprest Memo }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;No.,Project,Project Description,Date,Requestor,Requestor Name }
+  }
+  CODE
+  {
+    VAR
+      NoSeriesMgt@1000000011 : Codeunit 396;
+      CashMgt@1000000000 : Record 57004;
+      Text000@1000000013 : TextConst 'ENU=Cash management setup does''nt exist';
+      Text001@1000000014 : TextConst 'ENU=Create an Imprest A/C for Employee No. %1 under the Employee Card \Please contact system Administrator';
+      Text002@1000000015 : TextConst 'ENU=Cheque No. already exists';
+      JobRec@1000000001 : Record 167;
+      ResourceRec@1000000002 : Record 156;
+      TaskRec@1000000003 : Record 1001;
+      UserSetup@1000000004 : Record 91;
+      ImprestMemo@1000000005 : Record 57008;
+      Text003@1000000006 : TextConst 'ENU=Another Project Imprest Memo No %1 you created is still Open, Please check or reuse it!';
+      DIM@1000000007 : Record 349;
+
+    LOCAL PROCEDURE InsertTOR@1000000000();
+    VAR
+      Instr@1000000003 : InStream;
+      TOR@1000000002 : BigText;
+      Outstr@1000000001 : OutStream;
+      TermsText@1000000000 : Text;
+    BEGIN
+      TOR.ADDTEXT(TermsText);
+      "Terms of Reference".CREATEOUTSTREAM(Outstr);
+      TOR.WRITE(Outstr);
+      INSERT;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

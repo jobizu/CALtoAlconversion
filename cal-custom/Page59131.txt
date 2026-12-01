@@ -1,0 +1,144 @@
+OBJECT Page 59131 File Allocation Entry
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/20/22;
+    Time=11:42:30 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table59081;
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 21      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 20      ;1   ;Action    ;
+                      Name=Assign;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                   //TESTFIELD("Nature of Receipt");
+                                   TESTFIELD("Assign User ID");
+                                   TESTFIELD("Employee No");
+                                   FileReceivingHeader.RESET;
+                                   FileReceivingHeader.SETRANGE(No,"Document No");
+                                   IF FileReceivingHeader.FINDSET THEN BEGIN
+                                    FileReceivingHeader."Assigned To":="Assign User ID";
+                                    FileReceivingHeader."Assigned To Name":="Employee Name";
+                                    FileReceivingHeader."Assigned to Employee No":="Employee No";
+                                    FileReceivingHeader.Remarks:=Remarks;
+                                    //FileReceivingHeader."Assigned Employee Email":=e
+                                    //CaseRegister."Nature of Receipt":="Nature of Receipt";
+                                   // CaseRegister."Under Protest Details":="Under Protest Details";
+                                    FileReceivingHeader.Status:=FileReceivingHeader.Status::Assigned;
+                                    IF FileReceivingHeader.MODIFY(TRUE) THEN BEGIN
+                                      Posted:=TRUE;
+                                      "Posted By":=USERID;
+                                      "Posted On":=CURRENTDATETIME;
+                                      MODIFY(TRUE);
+                                      END;
+                                    END;
+
+                                   SMTPMailSetup.GET;
+                                   Email2:= SMTPMailSetup."Email Sender Address";
+                                   UserSetup.GET(USERID);
+                                   Employee.RESET;
+                                   Employee.SETRANGE("No.",Rec."Employee No");
+                                   IF Employee.FINDSET THEN
+                                   SMTP.CreateMessage('Electronic Document Management System',Email2,Employee."Company E-Mail",
+                                   'File Management',
+                                   'Dear '+"Employee Name"+' ,<BR><BR>'+
+                                    'Kindly note that File No '+ "File No"+' :<b>'+"File Name"+'</b> has been marked to you <BR>'+
+                                   'Kindly take the necessary action.'
+                                     ,TRUE);
+                                   SMTP.AppendBody('<BR><BR>Kind Regards,'+'<BR><BR>NACOSTI<BR>'+
+                                   '<BR>[THIS IS AN AUTOMATED MESSAGE - PLEASE DO NOT REPLY DIRECTLY TO THIS EMAIL]<BR>');
+                                   SMTP.Send();
+
+
+                                   MESSAGE('Assigned Successfully');
+                                   CurrPage.CLOSE;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="File No" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="File Name" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Folio Name" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Employee No" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Assign User ID" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Employee Name" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=Remarks;
+                MultiLine=Yes }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr=Posted;
+                Editable=false }
+
+    { 15  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 16  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 17  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 18  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 19  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      FileReceivingHeader@1000 : Record 59080;
+      CrmGeneralSetup@1009 : Record 69503;
+      legalEmail@1008 : Text;
+      Email2@1007 : Text;
+      CompanyInformation@1006 : Record 79;
+      UserSetup@1005 : Record 91;
+      Body@1004 : Text;
+      SMTP@1003 : Codeunit 400;
+      FileAllocationEntries@1002 : Record 59081;
+      FileAllocationEntries1@1001 : Record 59081;
+      SMTPMailSetup@1010 : Record 409;
+      Employee@1011 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

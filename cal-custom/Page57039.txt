@@ -1,0 +1,249 @@
+OBJECT Page 57039 Approved Imprest Memo
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/01/19;
+    Time=[ 9:32:25 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Editable=No;
+    InsertAllowed=Yes;
+    DeleteAllowed=No;
+    ModifyAllowed=No;
+    SourceTable=Table57008;
+    SourceTableView=WHERE(Status=FILTER(Released),
+                          Posted=CONST(No));
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 Show:=((Status=Status::Released) AND NOT Posted);
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       Show:=((Status=Status::Released) AND NOT Posted);
+
+                       CALCFIELDS("Terms of Reference",Objective);
+                       "Terms of Reference".CREATEINSTREAM(Instr);
+                       TOR.READ(Instr);
+                       TORText:=FORMAT(TOR);
+
+
+                       Objective.CREATEINSTREAM(ObjInstr);
+                       Obj.READ(ObjInstr);
+                       ObjText:=FORMAT(Obj);
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000024;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000028;1 ;Action    ;
+                      Name=Post;
+                      Promoted=Yes;
+                      Enabled=Show;
+                      PromotedIsBig=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //*Added to limit posting of a memo rights*David*
+                                 usersetup.GET(USERID);
+                                 IF usersetup."Post Memo"=FALSE THEN
+                                 ERROR('You do not have sufficient rights to Post An Imprest Memo! Please! contact System Administrator for Assistance.');
+                                 PaymentPost.PostImprestMemo(Rec);
+                               END;
+                                }
+      { 1000000031;1 ;Action    ;
+                      Name=Print;
+                      OnAction=BEGIN
+                                 //Ushindi changes
+
+                                  SETRANGE("No.","No.");
+                                  REPORT.RUN(57001,TRUE,TRUE,Rec);
+                                  RESET;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Imprest Request Memo;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No." }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date }
+
+    { 1000000004;2;Field  ;
+                SourceExpr=Project }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Project Description" }
+
+    { 1000000006;2;Field  ;
+                Name=Objective;
+                SourceExpr=ObjText;
+                MultiLine=Yes;
+                OnValidate=BEGIN
+                             CALCFIELDS(Objective);
+                             Objective.CREATEINSTREAM(ObjInstr);
+                             Obj.READ(ObjInstr);
+
+                             IF ObjText<>FORMAT(Obj) THEN
+                             BEGIN
+                              CLEAR(Objective);
+                              CLEAR(Obj);
+                              Obj.ADDTEXT(ObjText);
+                              Objective.CREATEOUTSTREAM(ObjOutStr);
+                              Obj.WRITE(ObjOutStr);
+                             END;
+                           END;
+                            }
+
+    { 1000000007;2;Field  ;
+                Name=Terms of Reference;
+                SourceExpr=TORText;
+                MultiLine=Yes;
+                OnValidate=BEGIN
+                             CALCFIELDS("Terms of Reference");
+                             "Terms of Reference".CREATEINSTREAM(Instr);
+                             TOR.READ(Instr);
+
+                             IF TORText<>FORMAT(TOR) THEN
+                             BEGIN
+                              CLEAR("Terms of Reference");
+                              CLEAR(TOR);
+                              TOR.ADDTEXT(TORText);
+                              "Terms of Reference".CREATEOUTSTREAM(OutStr);
+                              TOR.WRITE(OutStr);
+                             END;
+                           END;
+                            }
+
+    { 1000000008;2;Field  ;
+                SourceExpr=Requestor }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Requestor Name" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Total Subsistence Allowance" }
+
+    { 1000000027;2;Field  ;
+                SourceExpr="Total Fuel Costs" }
+
+    { 1000000029;2;Field  ;
+                SourceExpr="Total Maintenance Costs" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Total Casuals Cost" }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Total Other Costs" }
+
+    { 1000000013;2;Field  ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 1000000014;2;Field  ;
+                SourceExpr="Global Dimension 1 Code" }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="Global Dimension 2 Code" }
+
+    { 5   ;1   ;Group     ;
+                Name=Travel Details;
+                Visible=FALSE;
+                GroupType=Group }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=From }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=Destination }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Time Out" }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Journey Route" }
+
+    { 1000000020;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57034;
+                PartType=Page }
+
+    { 1000000030;1;Part   ;
+                Name=Fuel/Maintenance;
+                SubPageLink=Imprest Memo No.=FIELD(No.),
+                            Type=CONST(Machine);
+                PagePartID=Page57052;
+                PartType=Page }
+
+    { 1000000021;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57035;
+                PartType=Page }
+
+    { 1000000022;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57036;
+                PartType=Page }
+
+    { 1000000023;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57037;
+                PartType=Page }
+
+    { 1000000016;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000017;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000018;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000019;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      OpenApprovalEntriesExist@1000000000 : Boolean;
+      ApprovalsMgmt@1000000001 : Codeunit 1535;
+      PaymentPost@1000000002 : Codeunit 57000;
+      Show@1000000003 : Boolean INDATASET;
+      TOR@1000000011 : BigText;
+      Instr@1000000010 : InStream;
+      OutStr@1000000009 : OutStream;
+      TORText@1000000008 : Text;
+      Obj@1000000007 : BigText;
+      ObjInstr@1000000006 : InStream;
+      ObjOutStr@1000000005 : OutStream;
+      ObjText@1000000004 : Text;
+      usersetup@1000000012 : Record 91;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

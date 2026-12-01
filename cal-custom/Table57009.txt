@@ -1,0 +1,494 @@
+OBJECT Table 57009 Project Members
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/24/26;
+    Time=[ 2:36:25 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Imprest Memo No.    ;Code20        ;TableRelation="Imprest Memo" }
+    { 2   ;   ;No.                 ;Code20        ;TableRelation=IF (Type=CONST(Person)) Resource WHERE (Type=CONST(Person),
+                                                                                                         Blocked=CONST(No))
+                                                                                                         ELSE IF (Type=CONST(Machine)) Resource WHERE (Type=CONST(Machine));
+                                                   OnValidate=BEGIN
+                                                                IF ImprestMemo.GET("Imprest Memo No.") THEN;
+                                                                 IF "No."=ImprestMemo.Requestor THEN
+                                                                    "Project Lead":=TRUE
+                                                                 ELSE
+                                                                    "Project Lead":=FALSE;
+
+                                                                IF ResourceRec.GET("No.") THEN;
+                                                                Name:=ResourceRec.Name;
+                                                                "Job Group":=ResourceRec."Resource Group No.";
+                                                                CASE Type OF
+                                                                  Type::Person:
+                                                                    BEGIN
+                                                                      IF EmployeeRec.GET("No.") THEN
+                                                                      BEGIN
+                                                                        //Ushindi...Insert Bank Details
+
+                                                                       //***Added 15.01.2020 Hunaina
+                                                                        EmpLedgerEntry.RESET;
+                                                                        EmpLedgerEntry.SETRANGE("Employee No.", EmployeeRec."No.");
+                                                                        //EmpLedgerEntry.SETFILTER(EmpLedgerEntry."Journal Batch Name",'IMPVOU');
+                                                                        EmpLedgerEntry.SETRANGE(Reversed,FALSE);
+                                                                        IF EmpLedgerEntry.FINDSET THEN BEGIN
+                                                                          REPEAT
+                                                                        EmpLedgerEntry.CALCFIELDS("Remaining Amount");
+                                                                        TotalBal+=EmpLedgerEntry."Remaining Amount";
+                                                                        UNTIL EmpLedgerEntry.NEXT=0;
+                                                                        END;
+                                                                        //MESSAGE('R Amnt %1, Emp', TotalBal, EmpLedgerEntry."Employee No.");
+                                                                        IF (TotalBal*1)>0 THEN
+                                                                           ERROR('Please Surrender your outstanding imprest balance of  %1',TotalBal*-1);
+                                                                         // END;
+                                                                       {
+                                                                       EmployeeRec.CALCFIELDS(EmployeeRec."Bank Name",EmployeeRec."Bank Branch Name",EmployeeRec.Balance);
+                                                                        IF (EmployeeRec.Balance*-1)>0 THEN
+                                                                           ERROR('Please Surrender your outstanding imprest balance of  %1',EmployeeRec.Balance*-1);} //Commented 15.01.2020
+
+                                                                        "Bank Account Number":=EmployeeRec."Bank Account Number";
+                                                                        "Bank Branch":=EmployeeRec."Bank Branch";
+                                                                        "Bank Branch Name":=EmployeeRec."Bank Branch Name";
+                                                                        "Bank Name":=EmployeeRec."Bank Name";
+                                                                        "Job Title":=EmployeeRec."Job Title";
+                                                                        "Directorate Code":=EmployeeRec."Directorate Code";
+                                                                        "Department Code":=EmployeeRec."Department Code";
+                                                                         Division:=EmployeeRec.Division;
+                                                                      END;
+                                                                        //Ushindi Changes
+                                                                      CustRec.RESET;
+                                                                      CustRec.SETRANGE("No.","No.");
+                                                                       IF CustRec.FIND('-') THEN
+                                                                         BEGIN
+                                                                           CustRec.CALCFIELDS("Balance (LCY)",Balance);
+                                                                           "Outstanding Amount":=CustRec."Balance (LCY)";
+                                                                           IF CustRec."Balance (LCY)">CustRec."Credit Limit (LCY)" THEN //David accountability of unsurrendered imprests
+                                                                             ERROR(Text001,"No.",CustRec."Balance (LCY)",CustRec.Balance-CustRec."Credit Limit (LCY)");
+                                                                         END;
+                                                                      END;
+                                                                  Type::Machine:
+                                                                    BEGIN
+                                                                    END;
+                                                                END;
+                                                                //Ushindi
+                                                                CALCFIELDS(Project);
+                                                                //Ushindi
+                                                                ProjectMembers.RESET;
+                                                                ProjectMembers.SETRANGE("No.","No.");
+                                                                ProjectMembers.SETRANGE("Imprest Memo No.","Imprest Memo No.");
+                                                                {IF ProjectMembers.FINDSET THEN
+                                                                BEGIN
+                                                                ERROR('Employee Already Exists');
+                                                                END;}
+                                                              END;
+                                                               }
+    { 3   ;   ;Name                ;Text150        }
+    { 4   ;   ;Job Group           ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee."Salary Scale" WHERE (No.=FIELD(No.))) }
+    { 5   ;   ;Job Title           ;Text50         }
+    { 6   ;   ;Entitlement         ;Decimal       ;OnValidate=BEGIN
+                                                                //"Direct Unit Cost":=(Entitlement-"Transport Costs")/"Time Period";
+                                                              END;
+
+                                                   Editable=No }
+    { 7   ;   ;Outstanding Amount  ;Decimal       ;Editable=No }
+    { 8   ;   ;Tasks to Carry Out  ;Text150        }
+    { 9   ;   ;Expected Output     ;Text150        }
+    { 10  ;   ;Unit of Measure     ;Code20        ;TableRelation="Unit of Measure" }
+    { 11  ;   ;Delivery            ;Decimal        }
+    { 12  ;   ;Work Type           ;Code20        ;TableRelation="Work Type" WHERE (Category=FILTER(Project Team|Machines));
+                                                   OnValidate=BEGIN
+                                                                IF WTRec.GET("Work Type") THEN
+                                                                BEGIN
+                                                                  "Unit of Measure":=WTRec."Unit of Measure Code";
+                                                                  "G/L Account" := WTRec."G/L Account";
+                                                                END;
+
+                                                                ResourceCost.RESET;
+                                                                ResourceCost.SETRANGE("Work Type Code","Work Type");
+                                                                IF ResourceCost.FIND('-') THEN BEGIN
+                                                                  "Currency Code":=ResourceCost."Currency code";
+                                                                   VALIDATE("Currency Code");
+                                                                END;
+                                                              END;
+                                                               }
+    { 13  ;   ;Time Period         ;Decimal       ;OnValidate=BEGIN
+                                                                IF "Work Type"<>'' THEN
+                                                                  BEGIN
+                                                                    IF ResourceRec.GET("No.") THEN;
+                                                                    IF ResourceRec."Resource Group No."<>'' THEN
+                                                                      BEGIN
+                                                                        IF ResourceCost.GET(ResourceCost.Type::Resource,"No.","Work Type") THEN
+                                                                          BEGIN
+                                                                          CASE Type OF
+                                                                            Type::Person:
+                                                                             Entitlement:=(ResourceCost."Direct Unit Cost"*"Time Period");
+
+                                                                            Type::Machine:
+                                                                              //change by David
+                                                                             "Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/"Consumption Rate");
+
+                                                                              //Added the field consumption rate in the formula.
+                                                                           END;
+                                                                          END
+                                                                        ELSE
+                                                                        IF ResourceCost.GET(ResourceCost.Type::"Group(Resource)",ResourceRec."Resource Group No.","Work Type") THEN
+                                                                          BEGIN
+                                                                          CASE Type OF
+                                                                            Type::Person:
+                                                                            Entitlement:=(ResourceCost."Direct Unit Cost"*"Time Period");
+
+                                                                            Type::Machine:
+                                                                             "Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/"Consumption Rate");
+                                                                              //Added the field consumption rate in the formula.
+                                                                              //"Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate";
+                                                                            // "Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period";
+                                                                           END;
+                                                                          END;
+                                                                      END ELSE
+                                                                      BEGIN
+                                                                       IF ResourceCost.GET(ResourceCost.Type::Resource,"No.","Work Type") THEN
+                                                                         BEGIN
+                                                                          CASE Type OF
+                                                                            Type::Person:
+
+                                                                             Entitlement:=(ResourceCost."Direct Unit Cost"*"Time Period")+"Transport Costs";
+                                                                            Type::Machine:
+                                                                                "Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/"Consumption Rate");
+                                                                               //"Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate");
+                                                                              //Added the field consumption rate in the formula.
+                                                                              //"Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate";
+                                                                            // "Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period";
+                                                                           END;
+                                                                          END
+                                                                       ELSE BEGIN
+                                                                        IF ResourceCost.GET(ResourceCost.Type::All,'',"Work Type") THEN
+                                                                          BEGIN
+                                                                          CASE Type OF
+                                                                            Type::Person:
+                                                                             Entitlement:=(ResourceCost."Direct Unit Cost"*"Time Period");
+
+                                                                            Type::Machine:
+                                                                               "Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/"Consumption Rate");
+                                                                               //"Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate");
+                                                                              //Added the field consumption rate in the formula.
+                                                                              //"Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate";
+                                                                             //"Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period";
+                                                                           END;
+                                                                          END
+                                                                        ELSE
+                                                                          ERROR(Text000);
+                                                                       END;
+                                                                      END;
+                                                                  END;
+
+
+                                                                  "Direct Unit Cost":=ResourceCost."Direct Unit Cost";
+                                                                   VALIDATE("Total Entitlement");
+                                                                  //"Vote Item":="G/L Account";
+                                                              END;
+                                                               }
+    { 14  ;   ;Type                ;Option        ;OptionCaptionML=ENU=Person,Machine;
+                                                   OptionString=Person,Machine }
+    { 15  ;   ;Last Maintenance Cost;Decimal       }
+    { 16  ;   ;Expected Maintenance Cost;Decimal  ;Editable=No }
+    { 17  ;   ;Bank Name           ;Text100        }
+    { 18  ;   ;Bank Branch         ;Code100        }
+    { 19  ;   ;Bank Account Number ;Code100        }
+    { 20  ;   ;Project Lead        ;Boolean        }
+    { 21  ;   ;Project Lead Costs  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members".Entitlement WHERE (Type=CONST(Machine))) }
+    { 22  ;   ;Posted              ;Boolean        }
+    { 23  ;   ;Linked              ;Boolean        }
+    { 24  ;   ;Project             ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Imprest Memo".Project WHERE (No.=FIELD(Imprest Memo No.))) }
+    { 25  ;   ;Task No.            ;Code20        ;TableRelation="Job Task"."Job Task No." WHERE (Job Task Type=CONST(Posting),
+                                                                                                  Job No.=FIELD(Project));
+                                                   OnValidate=BEGIN
+                                                                CALCFIELDS(Project);
+                                                                IF TaskRec.GET(Project,"Task No.") THEN;
+                                                                "Tasks to Carry Out":=TaskRec.Description;
+                                                                "Job Task Description":=TaskRec.Description;
+                                                              END;
+                                                               }
+    { 26  ;   ;Expense Type        ;Option        ;OptionCaptionML=ENU=Fuel,Maintenance;
+                                                   OptionString=Fuel,Maintenance }
+    { 27  ;   ;Bank Branch Name    ;Text100        }
+    { 28  ;   ;Actual Time Period  ;Integer       ;OnValidate=BEGIN
+                                                                IF "Work Type"<>'' THEN
+                                                                  BEGIN
+                                                                    IF ResourceRec.GET("No.") THEN;
+                                                                    IF ResourceRec."Resource Group No."<>'' THEN
+                                                                      BEGIN
+                                                                        IF ResourceCost.GET(ResourceCost.Type::Resource,"No.","Work Type") THEN
+                                                                          BEGIN
+                                                                          CASE Type OF
+                                                                            Type::Person:
+                                                                             "Actual Spent":=ResourceCost."Direct Unit Cost"*"Actual Time Period";
+
+                                                                            Type::Machine:
+                                                                              //change by David
+                                                                             "Actual Maintanance Costs":=(ResourceCost."Direct Unit Cost"*"Actual Distance covered"/"Consumption Rate");
+
+                                                                              //Added the field consumption rate in the formula.
+                                                                           END;
+                                                                          END
+                                                                        ELSE
+                                                                        IF ResourceCost.GET(ResourceCost.Type::"Group(Resource)",ResourceRec."Resource Group No.","Work Type") THEN
+                                                                          BEGIN
+                                                                          CASE Type OF
+                                                                            Type::Person:
+                                                                             "Actual Spent":=ResourceCost."Direct Unit Cost"*"Actual Time Period";
+
+                                                                            Type::Machine:
+                                                                             "Actual Maintanance Costs":=(ResourceCost."Direct Unit Cost"*"Actual Distance covered"/"Consumption Rate");
+                                                                              //Added the field consumption rate in the formula.
+                                                                              //"Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate";
+                                                                            // "Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period";
+                                                                           END;
+                                                                          END;
+                                                                      END ELSE
+                                                                      BEGIN
+                                                                       IF ResourceCost.GET(ResourceCost.Type::Resource,"No.","Work Type") THEN
+                                                                         BEGIN
+                                                                          CASE Type OF
+                                                                            Type::Person:
+                                                                             "Actual Spent":=ResourceCost."Direct Unit Cost"*"Actual Time Period";
+
+                                                                            Type::Machine:
+                                                                                "Actual Maintanance Costs":=(ResourceCost."Direct Unit Cost"*"Actual Distance covered"/"Consumption Rate");
+                                                                               //"Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate");
+                                                                              //Added the field consumption rate in the formula.
+                                                                              //"Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate";
+                                                                            // "Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period";
+                                                                           END;
+                                                                          END
+                                                                       ELSE BEGIN
+                                                                        IF ResourceCost.GET(ResourceCost.Type::All,'',"Work Type") THEN
+                                                                          BEGIN
+                                                                          CASE Type OF
+                                                                            Type::Person:
+                                                                             "Actual Spent":=ResourceCost."Direct Unit Cost"*"Actual Time Period";
+
+                                                                            Type::Machine:
+                                                                               "Actual Maintanance Costs":=(ResourceCost."Direct Unit Cost"*"Actual Distance covered"/"Consumption Rate");
+                                                                               //"Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate");
+                                                                              //Added the field consumption rate in the formula.
+                                                                              //"Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate";
+                                                                             //"Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period";
+                                                                           END;
+                                                                          END
+                                                                        ELSE
+                                                                          ERROR(Text000);
+                                                                       END;
+                                                                      END;
+                                                                  END;
+                                                              END;
+                                                               }
+    { 29  ;   ;Actual Spent        ;Decimal       ;OnValidate=BEGIN
+                                                                IF "Work Type"<>'' THEN
+                                                                  BEGIN
+                                                                    IF ResourceRec.GET("No.") THEN;
+                                                                    IF ResourceRec."Resource Group No."<>'' THEN
+                                                                      BEGIN
+                                                                        IF ResourceCost.GET(ResourceCost.Type::Resource,"No.","Work Type") THEN
+                                                                          BEGIN
+                                                                          CASE Type OF
+                                                                            Type::Person:
+                                                                             Entitlement:=ResourceCost."Direct Unit Cost"*"Time Period";
+
+                                                                            Type::Machine:
+                                                                              //change by David
+                                                                             "Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/"Consumption Rate");
+
+                                                                              //Added the field consumption rate in the formula.
+                                                                           END;
+                                                                          END
+                                                                        ELSE
+                                                                        IF ResourceCost.GET(ResourceCost.Type::"Group(Resource)",ResourceRec."Resource Group No.","Work Type") THEN
+                                                                          BEGIN
+                                                                          CASE Type OF
+                                                                            Type::Person:
+                                                                             Entitlement:=ResourceCost."Direct Unit Cost"*"Time Period";
+
+                                                                            Type::Machine:
+                                                                             "Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/"Consumption Rate");
+                                                                              //Added the field consumption rate in the formula.
+                                                                              //"Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate";
+                                                                            // "Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period";
+                                                                           END;
+                                                                          END;
+                                                                      END ELSE
+                                                                      BEGIN
+                                                                       IF ResourceCost.GET(ResourceCost.Type::Resource,"No.","Work Type") THEN
+                                                                         BEGIN
+                                                                          CASE Type OF
+                                                                            Type::Person:
+                                                                             Entitlement:=ResourceCost."Direct Unit Cost"*"Time Period";
+
+                                                                            Type::Machine:
+                                                                                "Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/"Consumption Rate");
+                                                                               //"Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate");
+                                                                              //Added the field consumption rate in the formula.
+                                                                              //"Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate";
+                                                                            // "Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period";
+                                                                           END;
+                                                                          END
+                                                                       ELSE BEGIN
+                                                                        IF ResourceCost.GET(ResourceCost.Type::All,'',"Work Type") THEN
+                                                                          BEGIN
+                                                                          CASE Type OF
+                                                                            Type::Person:
+                                                                             "Actual Spent":=ResourceCost."Direct Unit Cost"*"Actual Time Period";
+
+                                                                            Type::Machine:
+                                                                               "Actual Maintanance Costs":=(ResourceCost."Direct Unit Cost"*"Actual Distance covered"/"Consumption Rate");
+                                                                               //"Expected Maintenance Cost":=(ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate");
+                                                                              //Added the field consumption rate in the formula.
+                                                                              //"Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period"/ResourceCost."Consumption Rate";
+                                                                             //"Expected Maintenance Cost":=ResourceCost."Direct Unit Cost"*"Time Period";
+                                                                           END;
+                                                                          END
+                                                                        ELSE
+                                                                          ERROR(Text000);
+                                                                       END;
+                                                                      END;
+                                                                  END;
+                                                              END;
+
+                                                   Editable=No }
+    { 30  ;   ;Actual Delivery     ;Decimal        }
+    { 31  ;   ;Surrendered         ;Boolean        }
+    { 32  ;   ;Status              ;Option        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Imprest Memo".Status WHERE (No.=FIELD(Imprest Memo No.)));
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released,Rejected;
+                                                   OptionString=Open,Pending Approval,Released,Rejected;
+                                                   Editable=Yes }
+    { 50020;  ;Vote Item           ;Code20        ;TableRelation="G/L Account".No.;
+                                                   NotBlank=Yes;
+                                                   Editable=Yes }
+    { 50021;  ;Vote Amount         ;Decimal       ;Editable=No }
+    { 50022;  ;Actual to Date      ;Decimal       ;Editable=No }
+    { 50023;  ;Commitments         ;Decimal       ;Editable=No }
+    { 50024;  ;Vote Item Desc.     ;Text200       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("G/L Account".Name WHERE (No.=FIELD(Vote Item)));
+                                                   Editable=No }
+    { 50025;  ;Available Funds     ;Decimal       ;Editable=No }
+    { 57000;  ;Job Task Description;Text50        ;CaptionML=ENU=Job Task Description;
+                                                   Editable=No }
+    { 57001;  ;Consumption Rate    ;Decimal       ;FieldClass=Normal }
+    { 57002;  ;Direct Unit Cost    ;Decimal       ;OnValidate=BEGIN
+                                                                //"Direct Unit Cost":=(Entitlement-"Transport Costs")/"Time Period";
+                                                                VALIDATE("Currency Code");
+                                                              END;
+
+                                                   Editable=No }
+    { 57003;  ;Actual Maintanance Costs;Decimal    }
+    { 57004;  ;Actual Distance covered;Decimal     }
+    { 57005;  ;Approved days       ;Integer        }
+    { 57006;  ;G/L Account         ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Receipts and Payment Types1"."G/L Account" WHERE (Code=FIELD(Type of Expense),
+                                                                                                                         Appear on Imprest?=FILTER(Yes)));
+                                                   TableRelation="G/L Account";
+                                                   OnValidate=BEGIN
+                                                                //"Vote Item":="G/L Account";
+                                                              END;
+
+                                                   Editable=Yes }
+    { 57007;  ;Currency Code       ;Code20        ;TableRelation=Currency }
+    { 57008;  ;Type of Expense     ;Code50        ;TableRelation="Receipts and Payment Types1" WHERE (Appear on Imprest?=FILTER(Yes));
+                                                   OnValidate=BEGIN
+                                                                tExpense.RESET;
+                                                                tExpense.SETRANGE(Code,"Type of Expense");
+                                                                IF tExpense.FINDSET THEN
+                                                                  BEGIN
+                                                                    "Vote Item":=tExpense."G/L Account";
+                                                                    gEntry.RESET;
+                                                                          actualAmount:=0;
+                                                                          cSetup.GET;
+                                                                          Bcommitments.RESET;
+                                                                          gEntry.SETRANGE("G/L Account No.",tExpense."G/L Account");
+                                                                          gEntry.SETFILTER(gEntry."Posting Date",'%1..%2',cSetup."Leave Posting Period[FROM]",cSetup."Leave Posting Period[TO]");
+                                                                           IF gEntry.FINDSET THEN
+                                                                             BEGIN
+                                                                               REPEAT
+                                                                               actualAmount:=actualAmount+ABS(gEntry.Amount);
+                                                                               UNTIL gEntry.NEXT=0;
+                                                                             END;
+
+                                                                             "Actual to Date":=actualAmount;
+
+                                                                             Bcommitments.SETRANGE("Account No.","Vote Item");
+                                                                             IF Bcommitments.FINDSET THEN
+                                                                               BEGIN
+                                                                              "Vote Amount":=Bcommitments."Budgeted Amount";
+                                                                              Bcommitments.CALCFIELDS("Commited Amount Imprest","Commited Amount Orders","Commited Amount PRN");
+                                                                              Commitments:=(Bcommitments."Commited Amount Imprest"+Bcommitments."Commited Amount Orders"+Bcommitments."Commited Amount PRN");
+                                                                              "Available Funds":="Vote Amount"-actualAmount-(Bcommitments."Commited Amount Imprest"+Bcommitments."Commited Amount Orders"+Bcommitments."Commited Amount PRN");
+                                                                              END;
+                                                                            END ;
+                                                              END;
+                                                               }
+    { 57009;  ;Transport Costs     ;Decimal       ;OnValidate=BEGIN
+                                                                VALIDATE("Total Entitlement");
+                                                              END;
+                                                               }
+    { 57010;  ;Total Entitlement   ;Decimal       ;OnValidate=BEGIN
+                                                                "Total Entitlement":=Entitlement+"Transport Costs";
+                                                              END;
+
+                                                   Editable=No }
+    { 69022;  ;Currency Factor     ;Integer        }
+    { 70014;  ;Department Code     ;Code30        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Department),
+                                                                                                Direct Reports To=FIELD(Directorate Code));
+                                                   DataClassification=ToBeClassified }
+    { 70018;  ;Directorate Code    ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Directorate));
+                                                   DataClassification=ToBeClassified }
+    { 70019;  ;Division            ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Division/Section),
+                                                                                                Direct Reports To=FIELD(Department Code));
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Imprest Memo No.,No.,Work Type          ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProjectTeam@1000000000 : Record 57009;
+      ImprestMemo@1000000001 : Record 57008;
+      ResourceRec@1000000002 : Record 156;
+      EmployeeRec@1000000003 : Record 5200;
+      CustRec@1000000004 : Record 18;
+      WTRec@1000000005 : Record 200;
+      ResourceCost@1000000006 : Record 202;
+      Text000@1000000007 : TextConst 'ENU=Kindly setup resource costs';
+      TaskRec@1000000008 : Record 1001;
+      Text001@1000000009 : TextConst 'ENU=The staff No. %1 you selected has an outstanding imprest Amounting to Kshs.   %2 that is greater than the credit limit set for the staff by Ksh. %3. You can only have a team with balance less than the set Credit limit.';
+      Localcurr@1000 : BigInteger;
+      currency@1001 : Record 4;
+      tExpense@1002 : Record 57014;
+      fAsset@1007 : Record 5600;
+      Bcommitments@1006 : Record 57021;
+      cSetup@1005 : Record 5218;
+      gEntry@1004 : Record 17;
+      actualAmount@1003 : Decimal;
+      EmpLedgerEntry@1008 : Record 5222;
+      TotalBal@1009 : Decimal;
+      ProjectMembers@1010 : Record 57009;
+
+    BEGIN
+    END.
+  }
+}
+

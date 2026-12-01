@@ -1,0 +1,151 @@
+OBJECT Table 69600 Company Positions
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/24/22;
+    Time=11:46:03 AM;
+    Modified=Yes;
+    Version List=DBSL-HR  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page69832;
+    DrillDownPageID=Page69832;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Position ID         ;Code20        ;NotBlank=Yes }
+    { 2   ;   ;Job Title           ;Text250        }
+    { 3   ;   ;Directly Reports To ;Code30        ;TableRelation="Company Positions";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Hierarchically (Directly) Reports To }
+    { 4   ;   ;Indirectly Reports To;Code30       ;TableRelation="Company Positions";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Functionally (Indirectly) Reports To }
+    { 5   ;   ;Executive Summary/Job Purpose;Text2000;
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;Designation Group   ;Code30        ;TableRelation=Table69601;
+                                                   DataClassification=ToBeClassified }
+    { 7   ;   ;Job Grade ID        ;Code30        ;TableRelation="Salary Scales";
+                                                   DataClassification=ToBeClassified }
+    { 8   ;   ;Overall Appointment Authority;Code30;
+                                                   TableRelation="Responsibility Center".Code WHERE (Blocked?=CONST(No),
+                                                                                                     Field80016=FILTER(2|1));
+                                                   DataClassification=ToBeClassified }
+    { 9   ;   ;Seniority Level     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Operational Level,Mid-Level,Senior-Level,Executive,Supervisory Level;
+                                                   OptionString=,Entry-Level,Mid-Level,Senior Level,Executive,Supervisory Level }
+    { 10  ;   ;Default Terms of Service;Code30    ;TableRelation=Table69617;
+                                                   DataClassification=ToBeClassified }
+    { 11  ;   ;Employment Type     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Permanent,Contract,Casual,Secondment,Internship,Attachment,Volunteer;
+                                                   OptionString=Permanent,Contract,Casual,Secondment,Internship,Attachment,Volunteer }
+    { 12  ;   ;Directorate         ;Code30        ;TableRelation="Responsibility Center".Code WHERE (Operating Unit Type=FILTER(Directorate),
+                                                                                                     Blocked?=CONST(No));
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;Department          ;Code30        ;TableRelation="Responsibility Center".Code WHERE (Operating Unit Type=FILTER(Department),
+                                                                                                     Blocked?=CONST(No));
+                                                   DataClassification=ToBeClassified }
+    { 14  ;   ;Minimum Academic Qualification;Code30;
+                                                   TableRelation=Qualification WHERE (Field69600=FILTER(1),
+                                                                                      Field69604=FILTER(No));
+                                                   OnValidate=BEGIN
+                                                                IF Qualification.GET("Minimum Academic Qualification") THEN
+                                                                  "Academic Hierarchy Code":=Qualification."Academic Hierachy Code";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 15  ;   ;Minimum Work Experience;Integer    ;DataClassification=ToBeClassified }
+    { 16  ;   ;Minimum Mngmnt Experience;Integer  ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Minimum Management Experience }
+    { 17  ;   ;Default Probation Period;DateFormula;
+                                                   DataClassification=ToBeClassified }
+    { 18  ;   ;Default Duty Station;Code30        ;TableRelation=Table69606;
+                                                   OnValidate=BEGIN
+                                                                IF DesignationGroups.GET("Default Duty Station") THEN BEGIN
+                                                                  "Job Grade ID":=DesignationGroups."Job Grade";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 19  ;   ;Effective Date      ;Date          ;DataClassification=ToBeClassified }
+    { 20  ;   ;Travel Frequency    ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=None,Occassional,Frequent;
+                                                   OptionString=None,Occassional,Frequent }
+    { 21  ;   ;Default Work Shift  ;Code30        ;TableRelation=Table69624;
+                                                   OnValidate=BEGIN
+                                                                IF EmployeeWorkShift.GET("Default Work Shift") THEN
+                                                                  "Work Shift Description":=EmployeeWorkShift.Description;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 22  ;   ;Work Shift Description;Text100     ;DataClassification=ToBeClassified }
+    { 23  ;   ;Additional Responsibilities;Boolean;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Additional Responsibilities may be added }
+    { 24  ;   ;Loc Relocation/Transfers;Boolean   ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Local Relocation/Transfers Apply }
+    { 25  ;   ;Int Relocation/Transfers;Boolean   ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=International Relocation/Transfers Apply }
+    { 26  ;   ;Qualifies for Overtime;Boolean     ;DataClassification=ToBeClassified }
+    { 27  ;   ;Direct Hire Unit Cost;Decimal      ;DataClassification=ToBeClassified }
+    { 28  ;   ;Average Monthly Salary (LCY);Decimal;
+                                                   DataClassification=ToBeClassified }
+    { 29  ;   ;Approved Establishment;Integer     ;DataClassification=ToBeClassified }
+    { 30  ;   ;No of Active Contracts;Integer     ;DataClassification=ToBeClassified }
+    { 31  ;   ;No. of Terminated Contracts;Integer;DataClassification=ToBeClassified }
+    { 32  ;   ;Dimension Set ID    ;Integer       ;OnValidate=BEGIN
+                                                                DimMgt.UpdateGlobalDimFromDimSetID("Dimension Set ID",Directorate,Department);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              ShowDimensions;
+                                                            END;
+
+                                                   DataClassification=ToBeClassified }
+    { 33  ;   ;Blocked             ;Boolean       ;DataClassification=ToBeClassified }
+    { 34  ;   ;Academic Hierarchy Code;Integer    ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 35  ;   ;Position Category   ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Employee,Resource,Intern,Management Trainee;
+                                                   OptionString=Employee,Resource,Intern,Management Trainee }
+    { 36  ;   ;Cadre Type          ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Normal Cadre,Common Cadre";
+                                                   OptionString=[ ,Normal Cadre,Common Cadre] }
+    { 37  ;   ;Maximum Monthly Salary (LCY);Decimal;
+                                                   DataClassification=ToBeClassified }
+    { 38  ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Approved,Not Approved";
+                                                   OptionString=[ ,Approved,Not Approved] }
+  }
+  KEYS
+  {
+    {    ;Position ID                             ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Position ID,Job Title                    }
+  }
+  CODE
+  {
+    VAR
+      NoOfPosts@1003 : Decimal;
+      HREmp@1002 : Record 5200;
+      SalaryScales@1000 : Record 69015;
+      EmployeeWorkShift@1001 : Record 69624;
+      DimMgt@1004 : Codeunit 408;
+      Qualification@1005 : Record 5202;
+      DesignationGroups@1006 : Record 69601;
+
+    [External]
+    PROCEDURE ShowDimensions@3();
+    VAR
+      DimMgt@1000 : Codeunit 408;
+    BEGIN
+      DimMgt.ShowDimensionSet("Dimension Set ID",STRSUBSTNO('%1 %2',TABLECAPTION,"Position ID"));
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

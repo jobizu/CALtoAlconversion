@@ -1,0 +1,168 @@
+OBJECT Table 69028 Hr Leave
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/25/19;
+    Time=11:18:59 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20         }
+    { 2   ;   ;Document Type       ;Option        ;CaptionML=ENU=Document Type;
+                                                   OptionCaptionML=ENU=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Store Requisition,Purchase Requisition,Leave Application,Imprest Memo;
+                                                   OptionString=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Store Requisition,Purchase Requisition,Leave Application,Imprest Memo }
+    { 3   ;   ;Leave Type          ;Code20        ;TableRelation="Leave Types";
+                                                   OnValidate=BEGIN
+
+                                                                IF LeaveTypes.GET("Leave Type") THEN BEGIN
+                                                                Description:=LeaveTypes.Description;
+
+                                                                Empl.GET("Request-By No.");
+
+                                                                Empl.SETRANGE(Empl."Date Filter",0D,Date);
+                                                                IF "Leave Type"='ANNUAL' THEN
+                                                                Empl.CALCFIELDS(Empl."Annual Leave Days");
+                                                                //MESSAGE('%1',Empl."Annual Leave Days");
+
+                                                                "Balance Brought Foward":=Empl."Annual Leave Days";
+
+                                                                END;
+                                                              END;
+                                                               }
+    { 4   ;   ;No. Of Days         ;Decimal       ;OnValidate=BEGIN
+                                                                IF "No. Of Days">"Balance Brought Foward" THEN
+                                                                 ERROR('You cannot request Leave days exceeding your Leave Balance.Please Check or confirm your balance with HR!');
+                                                                 "Balance Carried Foward":="Balance Brought Foward"-"No. Of Days";
+                                                              END;
+
+                                                   MinValue=0 }
+    { 5   ;   ;From Date           ;Date           }
+    { 6   ;   ;To Date             ;Date           }
+    { 7   ;   ;Balance Brought Foward;Decimal     ;DecimalPlaces=2:2 }
+    { 8   ;   ;Balance Carried Foward;Decimal     ;DecimalPlaces=2:2 }
+    { 9   ;   ;Leave Posted        ;Boolean        }
+    { 10  ;   ;Leave Posted By     ;Code50         }
+    { 11  ;   ;Leave Posting Date  ;Date           }
+    { 12  ;   ;Leave Posting Time  ;Time           }
+    { 13  ;   ;Description         ;Text30         }
+    { 14  ;   ;Request-By No.      ;Code10        ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+
+
+                                                                //CAW 240908 EALAYER
+                                                                RecEmp.GET("Request-By No.");
+                                                                "Request-By Name":=RecEmp.FullName;
+                                                                "Shortcut Dimension 1 Code":=RecEmp."Global Dimension 1 Code";
+                                                                "Shortcut Dimension 2 Code":=RecEmp."Global Dimension 2 Code";
+
+
+                                                                TESTFIELD(Status,Status::Open);
+                                                              END;
+                                                               }
+    { 15  ;   ;Request-By Name     ;Text50        ;Editable=No }
+    { 16  ;   ;Requester ID        ;Code50        ;TableRelation=User."User Name";
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   Editable=Yes }
+    { 17  ;   ;Status              ;Option        ;CaptionML=ENU=Status;
+                                                   OptionCaptionML=ENU=Open,Released,Pending Approval,Pending Prepayment;
+                                                   OptionString=Open,Released,Pending Approval,Pending Prepayment;
+                                                   Editable=Yes }
+    { 18  ;   ;Responsibility Center;Code10       ;TableRelation="Responsibility Center";
+                                                   OnValidate=BEGIN
+                                                                TESTFIELD(Status,Status::Open);
+                                                              END;
+
+                                                   CaptionML=ENU=Responsibility Center }
+    { 19  ;   ;Date                ;Date           }
+    { 20  ;   ;Shortcut Dimension 1 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(1,"Shortcut Dimension 1 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Shortcut Dimension 1 Code;
+                                                   CaptionClass='1,2,1' }
+    { 21  ;   ;Shortcut Dimension 2 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(2,"Shortcut Dimension 2 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Shortcut Dimension 2 Code;
+                                                   CaptionClass='1,2,2' }
+    { 480 ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   OnLookup=BEGIN
+                                                              ShowDocDim;
+                                                            END;
+
+                                                   CaptionML=ENU=Dimension Set ID;
+                                                   Editable=No }
+    { 3978;   ;Test                ;Code20        ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      "......New Var............"@1010 : Integer;
+      RecEmp@1009 : Record 5200;
+      Users@1008 : Record 2000000120;
+      DefDim@1007 : Record 352;
+      TempDimensionSetEntry@1006 : Record 480;
+      UserSetup@1005 : Record 91;
+      HRSetup@1004 : Record 5218;
+      BeneficiaryRec@1003 : Record 18;
+      LeaveTypes@1002 : Record 69130;
+      Empl@1001 : Record 5200;
+      Jobs@1000 : Record 167;
+      DimMgt@1013 : Codeunit 408;
+      ApprovalsMgmt@1012 : Codeunit 1535;
+      UserSetupMgt@1011 : Codeunit 5700;
+
+    LOCAL PROCEDURE ValidateShortcutDimCode@19(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    VAR
+      OldDimSetID@1005 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      DimMgt.ValidateShortcutDimValues(FieldNumber,ShortcutDimCode,"Dimension Set ID");
+      IF "No." <> '' THEN
+        MODIFY;
+
+      IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+        MODIFY;
+        //IF PurchLinesExist THEN
+          //UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;
+    END;
+
+    PROCEDURE ShowDocDim@32();
+    VAR
+      OldDimSetID@1000 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet2(
+          "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type","No."),
+          "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
+
+      IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+        MODIFY;
+        //IF PurchLinesExist THEN
+          //UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

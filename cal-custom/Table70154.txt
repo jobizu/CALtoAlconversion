@@ -1,0 +1,97 @@
+OBJECT Table 70154 IFS Prebid Register
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/12/20;
+    Time=[ 4:33:41 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Code='' THEN BEGIN
+               ProcurementSetup.GET;
+               ProcurementSetup.TESTFIELD("IFS Prebid Register");
+               NoMgt.InitSeries(ProcurementSetup."IFS Prebid Register",xRec."No. Series",0D,Code,"No. Series");
+               END;
+
+               "Created By":=USERID;
+               "Created Date":=TODAY;
+               "Created Time":=TIME;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code30        ;OnValidate=BEGIN
+                                                                IF Code<>'' THEN
+                                                                  BEGIN
+
+                                                                    ProcurementSetup.TESTFIELD("IFS Prebid Register");
+                                                                    NoMgt.TestManual(ProcurementSetup."IFS Prebid Register");
+                                                                     "No. Series":=''
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;IFS Code            ;Code30        ;TableRelation="Standard Purchase Code";
+                                                   OnValidate=BEGIN
+                                                                IFS.RESET;
+                                                                IFS.SETRANGE(Code,"IFS Code");
+                                                                IF IFS.FINDSET THEN BEGIN
+                                                                  Description:="IFS Code"+'_'+'Prepid Meeting';
+                                                                  "Tender Description":=IFS."Tender Name";
+                                                                  "Pre-bid Purchaser Code":=IFS."Purchaser Code";
+                                                                  "Primary Region":=IFS."Requesting Region";
+                                                                  "Pre-bid Visit Date":=IFS."Mandatory Pre-bid Visit Date";
+                                                                  "Prebid Meeting Venue":=IFS."Prebid Meeting Address";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Description         ;Text250       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Tender Description  ;Text250       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Pre-bid Visit Date  ;Date          ;DataClassification=ToBeClassified }
+    { 6   ;   ;Pre-bid Visit Start Time;Time      ;DataClassification=ToBeClassified }
+    { 7   ;   ;Pre-bid Visit End Date;Date        ;DataClassification=ToBeClassified }
+    { 8   ;   ;Pre-bid Visit End Time;Time        ;DataClassification=ToBeClassified }
+    { 9   ;   ;Pre-bid Purchaser Code;Code30      ;TableRelation=Salesperson/Purchaser;
+                                                   DataClassification=ToBeClassified }
+    { 10  ;   ;No. of Bidders      ;Decimal       ;DataClassification=ToBeClassified }
+    { 11  ;   ;No. of Prebid Attendees;Decimal    ;DataClassification=ToBeClassified }
+    { 12  ;   ;No. Series          ;Code10        ;DataClassification=ToBeClassified }
+    { 13  ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 14  ;   ;Created Date        ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 15  ;   ;Created Time        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 16  ;   ;Primary Region      ;Code30        ;DataClassification=ToBeClassified }
+    { 17  ;   ;Tender External Document No;Code50 ;DataClassification=ToBeClassified }
+    { 18  ;   ;Responsibility Center;Code30       ;TableRelation="Responsibility Center".Code;
+                                                   DataClassification=ToBeClassified }
+    { 19  ;   ;Document Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Active,Cancelled;
+                                                   OptionString=Active,Cancelled }
+    { 20  ;   ;Prebid Meeting Venue;Code50        ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1001 : Record 70060;
+      NoMgt@1000 : Codeunit 396;
+      IFS@1002 : Record 173;
+
+    BEGIN
+    END.
+  }
+}
+

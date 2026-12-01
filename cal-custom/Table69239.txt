@@ -1,0 +1,207 @@
+OBJECT Table 69239 HR Absence and Holiday
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/06/19;
+    Time=[ 3:12:42 PM];
+    Modified=Yes;
+    Version List=Jobs Management V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    DataCaptionFields=Employee No.,Start Date,End Date,Days Lost,Reason,Cost,% On Cost,Additional Cost,Total Cost;
+    OnInsert=BEGIN
+                     {OK:= Employee.GET("Employee No.");
+                     IF OK THEN BEGIN
+                      "Employee First Name":= Employee."First Name";
+                      "Employee Last Name":= Employee."Last Name";
+                      "Job Title":= Employee."Job Title";
+                      Department:= Employee."Department Code";
+
+                     END; }
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee No.        ;Code20        ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+                                                                            {
+                                                                            OK:= Employee.GET("Employee No.");
+                                                                            IF OK THEN BEGIN
+                                                                              "Job Title":= Employee.Position;
+                                                                              Department:= Employee."Department Code";
+                                                                             "Employee First Name":= Employee."First Name";
+                                                                              "Employee Last Name":= Employee."Last Name";
+                                                                            END;
+                                                                            }
+                                                              END;
+                                                               }
+    { 2   ;   ;Start Date          ;Date          ;OnValidate=VAR
+                                                                "lRec Employee"@1000000000 : Record 5200;
+                                                                "lRec Job Budget Entry"@1000000001 : Record 96;
+                                                              BEGIN
+                                                                 {
+                                                                   IF (("End Date" <> 0D) AND ("Start Date" <> 0D)) THEN BEGIN
+                                                                   IF DifDates.ReservedDates("Start Date","End Date","Employee No.") THEN
+                                                                   MESSAGE('The time between %1 and %2 is already scheduled for employee %3',"Start Date","End Date","Employee No.");
+                                                                                   "Days Lost":= DifDates.DifferenceStartEnd("Start Date","End Date");
+                                                                                 {   CompPayPer.FIND('-');
+                                                                                   "Hours Lost":= ("Days Lost") * (CompPayPer."Working Hours Per Day");
+
+                                                                                    Employee.SETFILTER("No.","Employee No.");
+                                                                                    Employee.GET("Employee No.");
+                                                                                    IF (CompPayPer."Working Days Per Year" = 0) THEN
+                                                                                     MESSAGE('Enter the amount of working days per year in the Company Pay Periods Screen! (Setup)')
+                                                                                    ELSE IF (Employee."Contracted Hours" = 0) THEN
+                                                                                     MESSAGE('Amount of contracted hours must be entered onto the employee details screen!')
+                                                                                    ELSE BEGIN
+                                                                                    HourlyRate:= (Employee."Per Annum"/CompPayPer."Working Days Per Year")/(Employee."Contracted Hours"/5);
+                                                                                    Cost:= ("Hours Lost") * (HourlyRate);
+                                                                                    END;
+                                                                                    }
+                                                                                    "Total Cost":= Cost;
+
+                                                                  END;
+                                                                  }
+                                                                  //commented by linus
+                                                                  {
+                                                                  IF "lRec Employee".GET ("Employee No.") THEN BEGIN
+                                                                     IF "lRec Employee"."Resource No." <> '' THEN BEGIN
+                                                                        "lRec Job Budget Entry".SETRANGE("lRec Job Budget Entry".Type,"lRec Job Budget Entry".Type::Resource);
+                                                                        "lRec Job Budget Entry".SETRANGE("lRec Job Budget Entry"."No.","lRec Employee"."Resource No.");
+                                                                        "lRec Job Budget Entry".SETRANGE("lRec Job Budget Entry".Date,"Start Date");
+                                                                        IF "lRec Job Budget Entry".FIND('-') THEN
+                                                                          ERROR ('The employee is already booked for %1 on Job number %2!',"lRec Job Budget Entry".Date,
+                                                                                "lRec Job Budget Entry"."Job No.");
+
+                                                                       END;
+                                                                    END;
+                                                                 }
+                                                              END;
+                                                               }
+    { 3   ;   ;End Date            ;Date          ;OnValidate=VAR
+                                                                "lRec Job budget Entry"@1000000000 : Record 96;
+                                                                "lRec Employee"@1000000001 : Record 5200;
+                                                              BEGIN
+                                                                 {
+                                                                  IF DifDates.ReservedDates("Start Date","End Date","Employee No.") THEN
+                                                                   MESSAGE('The time between %1 and %2 is already scheduled for employee %3',"Start Date","End Date","Employee No.");
+                                                                                   "Days Lost":= DifDates.DifferenceStartEnd("Start Date","End Date");
+                                                                                    CompPayPer.FIND('-');
+                                                                                                     {
+
+                                                                                 // "Hours Lost":= ("Days Lost") * (CompPayPer."Working Hours Per Day");
+
+                                                                                    Employee.SETFILTER("No.","Employee No.");
+                                                                                    Employee.GET("Employee No.");
+                                                                                    IF (CompPayPer."Working Days Per Year" = 0) THEN
+                                                                                     ERROR('Enter the amount of working days per year in the Company Pay Periods Screen! (Setup)')
+                                                                                    ELSE IF (Employee."Contracted Hours" = 0) THEN
+                                                                                     ERROR('Amount of contracted hours must be entered onto the employee details screen!')
+                                                                                    ELSE BEGIN
+                                                                                    HourlyRate:= (Employee."Per Annum"/CompPayPer."Working Days Per Year")/(Employee."Contracted Hours"/5);
+                                                                                    Cost:= ("Hours Lost") * (HourlyRate);
+                                                                                    END;
+                                                                                    }
+                                                                                    "Total Cost":= Cost;
+
+
+                                                                  IF "Start Date" = 0D THEN
+                                                                    ERROR ('You must spesify the Start Date!');
+                                                                }
+
+                                                                  //commented by linus
+                                                                  {
+                                                                  IF "lRec Employee".GET ("Employee No.") THEN BEGIN
+                                                                     IF "lRec Employee"."Resource No." <> '' THEN BEGIN
+                                                                       "lRec Job budget Entry".SETRANGE("lRec Job budget Entry".Type,"lRec Job budget Entry".Type::Resource);
+                                                                       "lRec Job budget Entry".SETRANGE("lRec Job budget Entry"."No.","lRec Employee"."Resource No.");
+                                                                       "lRec Job budget Entry".SETRANGE("lRec Job budget Entry".Date,"Start Date","End Date");
+                                                                       IF "lRec Job budget Entry".FIND('-') THEN
+                                                                        ERROR ('The employee is already booked for %1 on Job number %2!',"lRec Job budget Entry".Date,
+                                                                               "lRec Job budget Entry"."Job No.");
+
+
+                                                                     END;
+                                                                   END;
+                                                                  }
+
+
+                                                                //"Days Lost":="End Date"-"Start Date" ;
+                                                                MESSAGE('%1',"Days Lost");
+                                                              END;
+                                                               }
+    { 4   ;   ;Days Lost           ;Integer       ;OnValidate=BEGIN
+                                                                                 {
+                                                                                   {  CompPayPer.FIND('-');
+                                                                                   "Hours Lost":= ("Days Lost") * (CompPayPer."Working Hours Per Day");
+
+                                                                                    Employee.SETFILTER("No.","Employee No.");
+                                                                                    Employee.GET("Employee No.");
+                                                                                    IF (CompPayPer."Working Days Per Year" = 0) THEN
+                                                                                     MESSAGE('Enter the amount of working days per year in the Company Pay Periods Screen! (Setup)')
+                                                                                    ELSE IF (Employee."Contracted Hours" = 0) THEN
+                                                                                     MESSAGE('Amount of contracted hours must be entered onto the employee details screen!')
+                                                                                    ELSE BEGIN
+                                                                                    HourlyRate:= (Employee."Per Annum"/CompPayPer."Working Days Per Year")/(Employee."Contracted Hours"/5);
+                                                                                    Cost:= ("Hours Lost") * (HourlyRate);
+                                                                                    END;
+                                                                                    "Total Cost":= Cost;
+                                                                                   }
+
+                                                                                  // companyinfo.FIND('-');
+                                                                                   "Hours Lost":= ("Days Lost") * (companyinfo."Working Hours Per Day");
+                                                                                    emp.GET("Employee No.");
+                                                                //                    Cost:= "Days Lost" * emp."Daily Rate";
+
+                                                                                    "Total Cost":= Cost;
+                                                                                    }
+                                                              END;
+                                                               }
+    { 5   ;   ;Reason              ;Option        ;OptionString=Holiday,Sick Leave,Training,Unauthorised,Maternity }
+    { 7   ;   ;Cost                ;Decimal       ;OnValidate=BEGIN
+                                                                             "Total Cost":= Cost + "% On Cost" + "Additional Cost";
+                                                              END;
+                                                               }
+    { 8   ;   ;% On Cost           ;Decimal       ;OnValidate=BEGIN
+                                                                             "Total Cost":= Cost + "% On Cost" + "Additional Cost";
+                                                              END;
+                                                               }
+    { 9   ;   ;Additional Cost     ;Decimal       ;OnValidate=BEGIN
+                                                                             "Total Cost":= Cost + "% On Cost" + "Additional Cost";
+                                                              END;
+                                                               }
+    { 10  ;   ;Total Cost          ;Decimal        }
+    { 11  ;   ;Hours Lost          ;Integer        }
+    { 12  ;   ;Job Title           ;Text30         }
+    { 13  ;   ;Department          ;Code10         }
+    { 14  ;   ;Employee First Name ;Text30         }
+    { 15  ;   ;Employee Last Name  ;Text30         }
+    { 16  ;   ;Resource No.        ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee."Resource No." WHERE (No.=FIELD(Employee No.))) }
+    { 17  ;   ;Comment             ;Boolean       ;FieldClass=Normal;
+                                                   Editable=No }
+    { 18  ;   ;Line No             ;Integer        }
+  }
+  KEYS
+  {
+    {    ;Employee No.,Line No                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Employee@1000000002 : Record 5200;
+      HourlyRate@1000000003 : Decimal;
+      OK@1000000004 : Boolean;
+      emp@1000000005 : Record 5200;
+      companyinfo@1000000006 : Record 79;
+
+    BEGIN
+    END.
+  }
+}
+

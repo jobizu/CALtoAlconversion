@@ -1,0 +1,68 @@
+OBJECT Table 70137 Proc Standing Committee Member
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/29/20;
+    Time=[ 4:25:44 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No.        ;Code20        ;TableRelation="Procurement Standing Committee";
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Committee Type      ;Code20        ;TableRelation="Procurement Committee Types"."Committee Type";
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Line No             ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Role                ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Member,Chairperson,Secretary,Consultant;
+                                                   OptionString=Member,Chairperson,Secretary,Consultant }
+    { 5   ;   ;Member No.          ;Code30        ;TableRelation=Resource.No.;
+                                                   OnValidate=BEGIN
+                                                                Resources.GET;
+                                                                Resources.SETRANGE("No.","Member No.");
+                                                                IF Resources.FINDSET THEN BEGIN
+                                                                  "Member Name":=Resources.Name;
+                                                                  Emp.RESET;
+                                                                  Emp.SETRANGE("No.","Member No.");
+                                                                  IF Emp.FINDSET THEN BEGIN
+                                                                    Designation:=Emp."Job Title";
+                                                                    "ID/Passport No":=Emp."ID Number";
+                                                                    "Tax Registration (PIN) No.":=Emp."P.I.N";
+                                                                    END;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Linked to Resource Table (This shall support definition of both staff and non-staff (e.g. Experts and Consultants) who form the committee }
+    { 6   ;   ;Member Name         ;Text60        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 7   ;   ;Designation         ;Text60        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 8   ;   ;ID/Passport No      ;Code30        ;DataClassification=ToBeClassified }
+    { 9   ;   ;Tax Registration (PIN) No.;Code30  ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Document No.,Committee Type,Line No     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1001 : Record 70060;
+      NoMgt@1000 : Codeunit 396;
+      Resources@1002 : Record 156;
+      Emp@1003 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

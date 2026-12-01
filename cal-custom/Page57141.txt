@@ -1,0 +1,299 @@
+OBJECT Page 57141 Standing Imprest Card-Approved
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/11/19;
+    Time=[ 4:10:20 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table57008;
+    SourceTableView=WHERE(Status=FILTER(Released),
+                          Posted=CONST(No));
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 Show:=((Status=Status::Released));
+                 SetControlAppearance;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       Show:=((Status=Status::Released));
+                       SetControlAppearance;
+                       CALCFIELDS("Terms of Reference",Objective);
+                       "Terms of Reference".CREATEINSTREAM(Instr);
+                       TOR.READ(Instr);
+                       TORText:=FORMAT(TOR);
+
+
+                       Objective.CREATEINSTREAM(ObjInstr);
+                       Obj.READ(ObjInstr);
+                       ObjText:=FORMAT(Obj);
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Document Type":="Document Type"::"Standing Imprest";
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000024;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000026;1 ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=[ENU=Send A&pproval Request;
+                                 ESM=Enviar solicitud a&probaci¢n;
+                                 FRC=Envoyer demande d'a&pprobation;
+                                 ENC=Send A&pproval Request];
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 editTransport:=FALSE;
+                                 TESTFIELD(Status,Status::Open);//status must be open.
+                                 //TESTFIELD("User ID",USERID); //control so that only the initiator of the document can send for approval
+                                 TESTFIELD(Objective);
+                                 TESTFIELD(Subject);
+                                 TESTFIELD(Date);
+                                 TESTFIELD("Imprest Naration");
+                                 IF "Vote Amount"<"Total Subsistence Allowance" THEN
+                                   ERROR('Budgeted Amount is less than the Amount requested');
+
+                                 //check if the requester is part of the team
+                                 ProjectTeam.RESET;
+                                 ProjectTeam.SETRANGE(ProjectTeam."No.",Requestor);
+                                 IF ProjectTeam.FINDFIRST= FALSE THEN
+                                   ERROR(Text001);
+                                 IF Status=Status::"Pending Approval" THEN BEGIN
+                                       IF "User ID"='DYNASOFT' THEN
+                                         editTransport:=TRUE;
+
+                                         END ELSE BEGIN
+                                         editTransport:=FALSE;
+                                         END;
+
+
+                                 IF ApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendImpMemoForApproval(Rec);
+                               END;
+                                }
+      { 1000000025;1 ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=[ENU=Cancel Approval Re&quest;
+                                 ESM=&Cancelar solicitud aprobaci¢n;
+                                 FRC=Annuler demande d'appro&bation;
+                                 ENC=Cancel Approval Re&quest];
+                      Promoted=Yes;
+                      Enabled=OpenApprovalEntriesExist;
+                      Image=Cancel;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 TESTFIELD(Status,Status::"Pending Approval");//status must be open.
+                                 //TESTFIELD("User ID",USERID); //control so that only the initiator of the document can send for approval
+                                 ApprovalsMgmt.OnCancelImpMemoApprovalRequest(Rec);
+                               END;
+                                }
+      { 1000000028;1 ;Action    ;
+                      Name=Post;
+                      Promoted=Yes;
+                      Visible=False;
+                      Enabled=Show;
+                      PromotedIsBig=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+
+                                 PaymentPost.PostImprestMemo(Rec);
+                               END;
+                                }
+      { 1000000032;1 ;Action    ;
+                      Name=Print;
+                      Promoted=Yes;
+                      Visible=TRUE;
+                      PromotedIsBig=Yes;
+                      Image=Report;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+
+                                  SETRANGE("No.","No.");
+                                  REPORT.RUN(57001,TRUE,TRUE,Rec);
+                               END;
+                                }
+      { 1000000047;1 ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      PromotedCategory=New;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+
+                                 ApprovalEntries.Setfilters(DATABASE::"Imprest Memo",6,"No.");
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+      { 1000000048;1 ;Action    ;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      Image=ReleaseDoc;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 415;
+                               BEGIN
+                                 TESTFIELD("Reason to Reopen");
+                                 Releasememo.PerformManualRelease(Rec);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Imprest Request Memo;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No." }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr=Subject;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000039;2;Field  ;
+                CaptionML=ENU=Raised By;
+                SourceExpr="User ID";
+                Editable=false }
+
+    { 1000000009;2;Field  ;
+                SourceExpr=Requestor;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Requestor Name" }
+
+    { 1000000013;2;Field  ;
+                SourceExpr=Status;
+                Editable=True }
+
+    { 1000000014;2;Field  ;
+                CaptionML=ENU=Center/Dept  Code;
+                SourceExpr="Global Dimension 1 Code";
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000038;2;Field  ;
+                CaptionML=ENU=Center/Dept Name;
+                SourceExpr="Department Name" }
+
+    { 1000000015;2;Field  ;
+                CaptionML=ENU=Program Code;
+                SourceExpr="Global Dimension 2 Code";
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Total Other Costs" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Paying Bank Account" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Bank Name";
+                Editable=false }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Payment Type" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Pay Mode" }
+
+    { 11  ;2   ;Field     ;
+                CaptionML=ENU=Transaction No.;
+                SourceExpr="Cheque No" }
+
+    { 12  ;2   ;Field     ;
+                CaptionML=ENU=Transaction Date;
+                SourceExpr="Cheque Date" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr=Currency }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr=Cashier;
+                Editable=false }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Cheque Type" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Payment Narration" }
+
+    { 1000000023;1;Part   ;
+                CaptionML=ENU=Expenses;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57139;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page }
+
+    { 1000000016;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000017;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000018;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000019;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      OpenApprovalEntriesExist@1000000000 : Boolean;
+      ApprovalsMgmt@1000000001 : Codeunit 1535;
+      PaymentPost@1000000002 : Codeunit 57000;
+      Show@1000000003 : Boolean INDATASET;
+      TOR@1000000004 : BigText;
+      Instr@1000000005 : InStream;
+      OutStr@1000000006 : OutStream;
+      TORText@1000000007 : Text;
+      Obj@1000000011 : BigText;
+      ObjInstr@1000000010 : InStream;
+      ObjOutStr@1000000009 : OutStream;
+      ObjText@1000000008 : Text;
+      ProjectTeam@1000000012 : Record 57009;
+      Text001@1000000013 : TextConst 'ENU=The Requestor Must Be Part Of the Project  Team on The Memo';
+      Text002@1000000014 : TextConst 'ENU=The Imprest Memo must be fully approved before printing';
+      Text003@1000000015 : TextConst 'ENU=You do no have rights to post Imprest memo surrender. Please Seek Assistance from Accounts';
+      usersetup@1000000016 : Record 91;
+      Releasememo@1000000017 : Codeunit 57002;
+      pteam@1000000018 : Record 57009;
+      impmemo@1000000019 : Record 57008;
+      exeplan@1000000020 : Record 57010;
+      editTransport@1000 : Boolean;
+      safariteam@1001 : Page 57034;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

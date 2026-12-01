@@ -1,0 +1,709 @@
+OBJECT Page 75237 Standard Purchase Requisition
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/12/20;
+    Time=11:04:02 AM;
+    Modified=Yes;
+    Version List=NAVW17.00;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Standard Purchase Requisition;
+    DeleteAllowed=No;
+    SourceTable=Table38;
+    SourceTableView=WHERE(Document Type=FILTER(Purchase Requisition));
+    PageType=Document;
+    RefreshOnActivate=Yes;
+    OnOpenPage=BEGIN
+                 SetControlAppearance;
+                 IF UserMgt.GetPurchasesFilter <> '' THEN BEGIN
+                   FILTERGROUP(2);
+                   SETRANGE("Responsibility Center",UserMgt.GetPurchasesFilter);
+                   FILTERGROUP(0);
+                 END;
+
+
+                 "Document Type":="Document Type"::"Purchase Requisition";
+
+                 IF (Status=Status::"Pending Approval") THEN BEGIN
+                     CurrPage.EDITABLE:=FALSE;
+                   END;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       JobQueueVisible := "Job Queue Status" = "Job Queue Status"::"Scheduled for Posting";
+                       SetControlAppearance;
+
+                       "Document Type":="Document Type"::"Purchase Requisition";
+
+                       IF (Status=Status::"Pending Approval") THEN BEGIN
+                           CurrPage.EDITABLE:=FALSE;
+                         END;
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Responsibility Center" := UserMgt.GetPurchasesFilter;
+                  "Requisition Type":="Requisition Type"::Project;
+                  "Document Type":="Document Type"::"Purchase Requisition";
+                END;
+
+    OnDeleteRecord=BEGIN
+                     CurrPage.SAVERECORD;
+                     EXIT(ConfirmDeletion);
+                   END;
+
+    OnAfterGetCurrRecord=BEGIN
+                           //CurrPage.IncomingDocAttachFactBox.PAGE.LoadDataFromRecord(Rec);
+                           ShowWorkflowStatus := CurrPage.WorkflowStatus.PAGE.SetFilterOnWorkflowRecord(RECORDID);
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 75      ;0   ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 74      ;1   ;ActionGroup;
+                      CaptionML=ENU=Purchase Requisition;
+                      Image=Order }
+      { 72      ;2   ;Action    ;
+                      Name=Dimensions;
+                      AccessByPermission=TableData 348=R;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      ToolTipML=ENU=View or edit dimensions, such as area, project, or department, that you can assign to sales and purchase documents to distribute costs and analyze transaction history.;
+                      ApplicationArea=#Dimensions;
+                      Promoted=Yes;
+                      Enabled="No." <> '';
+                      PromotedIsBig=Yes;
+                      Image=Dimensions;
+                      PromotedCategory=Category8;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 25      ;2   ;Action    ;
+                      Name=Approvals;
+                      AccessByPermission=TableData 454=R;
+                      CaptionML=ENU=Approvals;
+                      ToolTipML=ENU=View a list of the records that are waiting to be approved. For example, you can see who requested the record to be approved, when it was sent, and when it is due to be approved.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Image=Approvals;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 WorkflowsEntriesBuffer@1001 : Record 832;
+                               BEGIN
+                                 WorkflowsEntriesBuffer.RunWorkflowEntriesPage(RECORDID,DATABASE::"Purchase Header","Document Type","No.");
+                               END;
+                                }
+      { 15      ;2   ;Action    ;
+                      CaptionML=ENU=Co&mments;
+                      ToolTipML=ENU=View or add comments for the record.;
+                      ApplicationArea=#Comments;
+                      RunObject=Page 66;
+                      RunPageLink=Document Type=FIELD(Document Type),
+                                  No.=FIELD(No.),
+                                  Document Line No.=CONST(0);
+                      Promoted=Yes;
+                      Image=ViewComments;
+                      PromotedCategory=Category8 }
+      { 7       ;2   ;Action    ;
+                      Name=AttachDocuments;
+                      CaptionML=ENU=Attach Document;
+                      Promoted=Yes;
+                      Visible=true;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Process;
+                      PromotedOnly=Yes;
+                      OnAction=BEGIN
+                                 DMSManagement.UploadDocument(DMSDocuments."Document Type"::"Imprest Memo","No.",'Imprest Memo',RECORDID);
+                               END;
+                                }
+      { 13      ;2   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1001 : Page 1173;
+                                 RecRef@1000 : RecordRef;
+                               BEGIN
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;
+                               END;
+                                }
+      { 58      ;0   ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 57      ;1   ;ActionGroup;
+                      CaptionML=ENU=Approval }
+      { 27      ;2   ;Action    ;
+                      Name=Approve;
+                      CaptionML=ENU=Approve;
+                      ToolTipML=ENU=Approve the requested changes.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      PromotedIsBig=Yes;
+                      Image=Approve;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 26      ;2   ;Action    ;
+                      Name=Reject;
+                      CaptionML=ENU=Reject;
+                      ToolTipML=ENU=Reject the requested changes.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      PromotedIsBig=Yes;
+                      Image=Reject;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 23      ;2   ;Action    ;
+                      Name=Delegate;
+                      CaptionML=ENU=Delegate;
+                      ToolTipML=ENU=Delegate the requested changes to the substitute approver.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      Image=Delegate;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 22      ;2   ;Action    ;
+                      Name=Comment;
+                      CaptionML=ENU=Comments;
+                      ToolTipML=ENU=View or add comments for the record.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      Image=ViewComments;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.GetApprovalComment(Rec);
+                               END;
+                                }
+      { 21      ;1   ;ActionGroup;
+                      CaptionML=ENU=Release;
+                      Image=ReleaseDoc }
+      { 20      ;2   ;Action    ;
+                      Name=Release;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      ToolTipML=ENU=Release the document to the next stage of processing. When a document is released, it will be included in all availability calculations from the expected receipt date of the items. You must reopen the document before you can make changes to it.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=ReleaseDoc;
+                      PromotedCategory=Category5;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 415;
+                               BEGIN
+                                 //check Budget Control
+                                 ProcSetup.GET;
+                                 IF ProcSetup."Enforce Strict Proc Budget che"=TRUE THEN BEGIN
+                                   IF "Total PRN Amount (LCY)">= "PP Total Available Budget" THEN
+                                     ERROR('There is no enough Budget for No %1 Line No %2 Budget Available %3',"Procurement Plan ID","Procurement Plan Entry No","PP Total Available Budget");
+                                   END;
+                                 ReleasePurchDoc.PerformManualRelease(Rec);
+                               END;
+                                }
+      { 19      ;2   ;Action    ;
+                      Name=Reopen;
+                      CaptionML=ENU=Re&open;
+                      ToolTipML=ENU=Reopen the document to change it after it has been approved. Approved documents have the Released status and must be opened before they can be changed;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Enabled=Status <> Status::Open;
+                      Image=ReOpen;
+                      PromotedCategory=Category5;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1001 : Codeunit 415;
+                               BEGIN
+                                 ReleasePurchDoc.PerformManualReopen(Rec);
+                               END;
+                                }
+      { 56      ;1   ;ActionGroup;
+                      CaptionML=ENU=F&unctions;
+                      Image=Action }
+      { 55      ;2   ;Action    ;
+                      Name=CopyDocument;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Copy Document;
+                      ToolTipML=ENU=Copy document lines and header information from another purchase document to this document. You can copy a posted purchase invoice into a new purchase invoice to quickly create a similar document.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Enabled="No." <> '';
+                      Image=CopyDocument;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 CopyPurchDoc.SetPurchHeader(Rec);
+                                 CopyPurchDoc.RUNMODAL;
+                                 CLEAR(CopyPurchDoc);
+                                 IF GET("Document Type","No.") THEN;
+                               END;
+                                }
+      { 54      ;2   ;Action    ;
+                      Name=Suggest Lines;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Suggest Lines From Requisition Template;
+                      ToolTipML=ENU=Copy document lines and header information from another purchase document to this document. You can copy a posted purchase invoice into a new purchase invoice to quickly create a similar document.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Enabled="No." <> '';
+                      Image=SuggestCapacity;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+
+                                 Procurement.SuggestLinesFromRequisitionTemplate(Rec);
+                               END;
+                                }
+      { 17      ;1   ;ActionGroup;
+                      CaptionML=ENU=Request Approval }
+      { 16      ;2   ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=ENU=Send A&pproval Request;
+                      ToolTipML=ENU=Request approval of the document.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 TESTFIELD("Shortcut Dimension 1 Code");
+                                 TESTFIELD("Shortcut Dimension 2 Code");
+                                 TESTFIELD(Description);
+                                 //TESTFIELD("Requisition Amount");
+
+                                 //check Budget Control
+                                 ProcSetup.GET;
+                                 IF ProcSetup."Enforce Strict Proc Budget che"=TRUE THEN BEGIN
+                                   IF "Total PRN Amount (LCY)">= "PP Total Available Budget" THEN
+                                     ERROR('There is no enough Budget for No %1 Line No %2 Budget Available %3',"Procurement Plan ID","Procurement Plan Entry No","PP Total Available Budget");
+                                   END;
+
+                                 IF ApprovalsMgmt.CheckPurchaseApprovalPossible(Rec) THEN
+                                   ApprovalsMgmt.OnSendPurchaseDocForApproval(Rec);
+                               END;
+                                }
+      { 12      ;2   ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      ToolTipML=ENU=Cancel the approval request.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      Enabled=CanCancelApprovalForRecord OR CanCancelApprovalForFlow;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                                 WorkflowWebhookMgt@1000 : Codeunit 1543;
+                               BEGIN
+                                 ApprovalsMgmt.OnCancelPurchaseApprovalRequest(Rec);
+                                 WorkflowWebhookMgt.FindAndCancel(RECORDID);
+                               END;
+                                }
+      { 9       ;1   ;ActionGroup;
+                      CaptionML=ENU=Print;
+                      Image=Print }
+      { 4       ;2   ;Action    ;
+                      CaptionML=ENU=Check Budget Availability;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      PromotedIsBig=Yes;
+                      Image=Balance;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+
+                                 {BCSetup.GET;
+                                 IF NOT BCSetup.Mandatory THEN
+                                    EXIT;}
+
+                                 {F NOT CheckforRequiredFields THEN
+                                    ERROR('There might be some lines missing the key fields: [TYPE, NO.,AMOUNT] Please recheck your document lines');}
+
+                                 IF Status=Status::Released THEN
+                                   ERROR('This document has already been released. This functionality is available for open documents only');
+                                 {IF SomeLinesCommitted THEN BEGIN
+                                    IF NOT CONFIRM( 'Some or All the Lines Are already Committed do you want to continue',TRUE, "Document Type") THEN
+                                         ERROR('Budget Availability Check and Commitment Aborted');
+                                   DeleteCommitment.RESET;
+                                   DeleteCommitment.SETRANGE(DeleteCommitment."Document Type",DeleteCommitment."Document Type"::LPO);
+                                   DeleteCommitment.SETRANGE(DeleteCommitment."Document No.","No.");
+                                   DeleteCommitment.DELETEALL;
+                                 END;}
+                                    Commitment.CheckLPOCommittment(Rec);
+
+                                 //MESSAGE('Commitments done Successfully for Doc. No %1',"No.");
+                               END;
+                                }
+      { 5       ;2   ;Action    ;
+                      CaptionML=ENU=Cancel Budget Commitment;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      PromotedIsBig=Yes;
+                      Image=CancelAllLines;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                     TESTFIELD(Status,Status::Open);
+
+                                    IF NOT CONFIRM( 'Are you sure you want to Cancel All Commitments Done for this document',TRUE, "Document Type") THEN
+                                         ERROR('Budget Availability Check and Commitment Aborted');
+
+                                   DeleteCommitment.RESET;
+                                   DeleteCommitment.SETRANGE(DeleteCommitment."Commitment Type",DeleteCommitment."Commitment Type"::LPO);
+                                   DeleteCommitment.SETRANGE(DeleteCommitment."Document No.","No.");
+                                   DeleteCommitment.DELETEALL;
+                                   //Tag all the Purchase Line entries as Uncommitted
+                                   {PurchLine.RESET;
+                                   PurchLine.SETRANGE(PurchLine."Document Type","Document Type");
+                                   PurchLine.SETRANGE(PurchLine."Document No.","No.");
+                                   IF PurchLine.FIND('-') THEN BEGIN
+                                      REPEAT
+                                         PurchLine.Committed:=FALSE;
+                                         PurchLine.MODIFY;
+                                      UNTIL PurchLine.NEXT=0;
+                                   END;}
+
+                                 MESSAGE('Commitments Cancelled Successfully for Doc. No %1',"No.");
+                               END;
+                                }
+      { 2       ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 {IF Status<>Status::Released THEN
+                                 ERROR(Text001);
+                                 IF Status=Status::Released THEN BEGIN
+                                 DocPrint.PrintPurchHeader(Rec);
+                                   END;}
+
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(50097,TRUE,TRUE,Rec)
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                CaptionML=ENU=General }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="No.";
+                Editable=False }
+
+    { 28  ;2   ;Field     ;
+                SourceExpr="PRN Type" }
+
+    { 29  ;2   ;Field     ;
+                SourceExpr="Document Date" }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr="Responsibility Center" }
+
+    { 31  ;2   ;Field     ;
+                SourceExpr="Location Code" }
+
+    { 32  ;2   ;Field     ;
+                SourceExpr="Requisition Product Group" }
+
+    { 33  ;2   ;Field     ;
+                SourceExpr="Requisition Template ID" }
+
+    { 1000000004;2;Field  ;
+                NotBlank=Yes;
+                SourceExpr=Description;
+                Editable=NOT OpenApprovalEntriesExist;
+                ShowMandatory=TRUE }
+
+    { 34  ;2   ;Field     ;
+                SourceExpr="Currency Code" }
+
+    { 35  ;2   ;Field     ;
+                SourceExpr="Job Task Budget" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Requester ID";
+                Editable=True }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Request-By No.";
+                Editable=True }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Request-By Name";
+                Editable=True }
+
+    { 36  ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 1 Code" }
+
+    { 37  ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 2 Code" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Directorate Code" }
+
+    { 10  ;2   ;Field     ;
+                CaptionML=ENU=Department/Center Code;
+                SourceExpr="Department Code" }
+
+    { 24  ;2   ;Field     ;
+                SourceExpr=Region }
+
+    { 38  ;2   ;Field     ;
+                SourceExpr="Procurement Plan ID" }
+
+    { 39  ;2   ;Field     ;
+                SourceExpr="Procurement Plan Entry No" }
+
+    { 14  ;2   ;Field     ;
+                CaptionML=ENU=Project ID;
+                SourceExpr=Job;
+                ShowMandatory=true }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Job Task No.";
+                ShowMandatory=True }
+
+    { 40  ;2   ;Field     ;
+                SourceExpr="PP Planning Category" }
+
+    { 41  ;2   ;Field     ;
+                SourceExpr="PP Funding Source ID" }
+
+    { 42  ;2   ;Field     ;
+                SourceExpr="PP Total Budget" }
+
+    { 43  ;2   ;Field     ;
+                SourceExpr="PP Total Actual Costs" }
+
+    { 44  ;2   ;Field     ;
+                SourceExpr="PP Total Commitments" }
+
+    { 45  ;2   ;Field     ;
+                SourceExpr="PP Total Available Budget" }
+
+    { 46  ;2   ;Field     ;
+                SourceExpr="PP Solicitation Type" }
+
+    { 47  ;2   ;Field     ;
+                SourceExpr="PP Procurement Method" }
+
+    { 48  ;2   ;Field     ;
+                SourceExpr="PP Preference/Reservation Code" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="PP  Invitation Notice Type" }
+
+    { 49  ;2   ;Field     ;
+                SourceExpr="PRN Conversion Procedure" }
+
+    { 50  ;2   ;Field     ;
+                SourceExpr="Ordered PRN" }
+
+    { 51  ;2   ;Field     ;
+                SourceExpr="Linked IFS No." }
+
+    { 52  ;2   ;Field     ;
+                SourceExpr="Linked LPO No." }
+
+    { 1000000000;2;Field  ;
+                SourceExpr=Status;
+                Visible=true;
+                Editable=FALSE }
+
+    { 60  ;1   ;Part      ;
+                Name=PurchLines;
+                SubPageLink=Document No.=FIELD(No.);
+                PagePartID=Page75238;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1900000007;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1903326807;1;Part   ;
+                SubPageLink=No.=FIELD(No.);
+                PagePartID=Page9090;
+                ProviderID=60;
+                Visible=FALSE;
+                PartType=Page }
+
+    { 1906354007;1;Part   ;
+                SubPageLink=Table ID=CONST(38),
+                            Document Type=FIELD(Document Type),
+                            Document No.=FIELD(No.);
+                PagePartID=Page9092;
+                Visible=FALSE;
+                PartType=Page }
+
+    { 3   ;1   ;Part      ;
+                SubPageLink=Document Type=FIELD(Document Type),
+                            No.=FIELD(No.),
+                            Line No.=FIELD(Line No.);
+                PagePartID=Page9100;
+                ProviderID=60;
+                PartType=Page }
+
+    { 1000000016;1;Part   ;
+                Name=WorkflowStatus;
+                PagePartID=Page1528;
+                Visible=ShowWorkflowStatus;
+                Enabled=FALSE;
+                Editable=FALSE;
+                PartType=Page;
+                ShowFilter=No }
+
+    { 1900383207;1;Part   ;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 1905767507;1;Part   ;
+                Visible=TRUE;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      ChangeExchangeRate@1001 : Page 511;
+      CopyPurchDoc@1002 : Report 492;
+      MoveNegPurchLines@1006 : Report 6698;
+      ReportPrint@1003 : Codeunit 228;
+      DocPrint@1004 : Codeunit 229;
+      UserMgt@1005 : Codeunit 5700;
+      ArchiveManagement@1007 : Codeunit 5063;
+      JobQueueVisible@1000 : Boolean INDATASET;
+      PurchSetupRec@1000000010 : Record 312;
+      ItemJnlTemplate@1000000009 : Record 82;
+      ItemJnlBatch@1000000008 : Record 233;
+      ItemJnlLine@1000000007 : Record 83;
+      StoreReqHeader@1000000006 : Record 38;
+      StoreReqLine@1000000005 : Record 39;
+      ItemGnl@1000000004 : Record 83;
+      RequisitionLine@1000000003 : Record 39;
+      Linenumber@1000000002 : Integer;
+      Req@1000000001 : Record 38;
+      AvailableBudget@1000000012 : Decimal;
+      Commitment@1008 : Codeunit 70000;
+      DeleteCommitment@1009 : Record 70013;
+      OpenApprovalEntriesExistForCurrUser@1015 : Boolean;
+      OpenApprovalEntriesExist@1014 : Boolean;
+      ShowWorkflowStatus@1013 : Boolean;
+      CanCancelApprovalForRecord@1012 : Boolean;
+      CanRequestApprovalForFlow@1011 : Boolean;
+      CanCancelApprovalForFlow@1010 : Boolean;
+      Procurement@1016 : Codeunit 70000;
+      ProcSetup@1017 : Record 70060;
+      DMSDocuments@1018 : Record 50007;
+      DMSManagement@1019 : Codeunit 50009;
+
+    LOCAL PROCEDURE Post@4(PostingCodeunitID@1000 : Integer);
+    BEGIN
+      SendToPosting(PostingCodeunitID);
+      IF "Job Queue Status" = "Job Queue Status"::"Scheduled for Posting" THEN
+        CurrPage.CLOSE;
+      CurrPage.UPDATE(FALSE);
+    END;
+
+    LOCAL PROCEDURE ApproveCalcInvDisc@1();
+    BEGIN
+      CurrPage.PurchLines.PAGE.ApproveCalcInvDisc;
+    END;
+
+    LOCAL PROCEDURE BuyfromVendorNoOnAfterValidate@19032492();
+    BEGIN
+      IF GETFILTER("Buy-from Vendor No.") = xRec."Buy-from Vendor No." THEN
+        IF "Buy-from Vendor No." <> xRec."Buy-from Vendor No." THEN
+          SETRANGE("Buy-from Vendor No.");
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE PurchaserCodeOnAfterValidate@19046120();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE PaytoVendorNoOnAfterValidate@19048314();
+    BEGIN
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE ShortcutDimension1CodeOnAfterV@19029405();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE ShortcutDimension2CodeOnAfterV@19008725();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE PricesIncludingVATOnAfterValid@19009096();
+    BEGIN
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE CurrencyCodeOnAfterValidate@19068298();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE Prepayment37OnAfterValidate@19040510();
+    BEGIN
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE SetControlAppearance@5();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      //JobQueueVisible := "Job Queue Status" = "Job Queue Status"::"Scheduled for Posting";
+      //HasIncomingDocument := "Incoming Document Entry No." <> 0;
+      //SetExtDocNoMandatoryCondition;
+      //OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

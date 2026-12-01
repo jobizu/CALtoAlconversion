@@ -1,0 +1,311 @@
+OBJECT Page 59129 File Receiving Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/11/22;
+    Time=11:26:59 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table59080;
+    PageType=Document;
+    ActionList=ACTIONS
+    {
+      { 26      ;    ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 24      ;1   ;Action    ;
+                      Name=Allocate File;
+                      ToolTipML=ENU=Approve the requested changes.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=ReceiveLoaner;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 IF Status=Status::Filed THEN BEGIN
+                                   ERROR('ERROR!, This file has been filed, Kindly request it from the Registry')
+
+                                 END;
+                                  IF DIALOG.CONFIRM('Are you sure you want to Allocate this File?',TRUE) THEN BEGIN
+                                  //Status := Status::Ongoing;
+                                   FileAllocationEntries.RESET;
+                                   FileAllocationEntries.SETFILTER("Entry No",'<>%1',0);
+                                   FileAllocationEntries.SETRANGE("Document No",No);
+                                   FileAllocationEntries.SETRANGE(Posted,FALSE);
+                                   IF FileAllocationEntries.FINDFIRST THEN BEGIN
+                                     PAGE.RUN(59131,FileAllocationEntries);
+                                     END ELSE BEGIN
+                                       FileAllocationEntries1.INIT;
+                                       FileAllocationEntries1."Entry No":=FileAllocationEntries1."Entry No"+1;
+                                       FileAllocationEntries1."Document No":=No;
+                                       FileAllocationEntries1."File No":="File No";
+                                       FileAllocationEntries1."File Name":="File Name";
+                                       FileAllocationEntries1."Folio No":="Folio No";
+                                       FileAllocationEntries1."Folio Name":="Folio Name";
+                                       IF FileAllocationEntries1.INSERT(TRUE) THEN BEGIN
+                                         PAGE.RUN(59131,FileAllocationEntries1);
+                                         END;
+                                       END;
+                                  END;
+                               END;
+                                }
+      { 16      ;1   ;Action    ;
+                      Name=View File;
+                      RunObject=Page 59134;
+                      RunPageLink=File No=FIELD(File No);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=ViewPage;
+                      PromotedCategory=Category4 }
+      { 30      ;1   ;Action    ;
+                      Name=Archive File;
+                      Promoted=Yes;
+                      Enabled=Status = Status::Assigned;
+                      PromotedIsBig=Yes;
+                      Image=Archive;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 TESTFIELD(Status,Status::Assigned);
+                                 IF CONFIRM('Are you sure you want to file this File?',TRUE) THEN BEGIN
+                                 IF "Existing File"=TRUE THEN BEGIN
+                                   RecordCreation.RESET;
+                                   RecordCreation.SETRANGE("File No","File No");
+                                   IF RecordCreation.FINDSET THEN
+                                     SNO:=RecordCreation."Last Folio No"+1;
+                                     FileFolioRegistry.INIT;
+                                   FileFolioRegistry."Folio No":=RecordCreation."File No"+'/'+FORMAT(SNO);
+                                   FileFolioRegistry."File No":="File No";
+                                   FileFolioRegistry."File Name":="File Name";
+                                   FileFolioRegistry."Folio Name":="Folio Name";
+                                   FileFolioRegistry."Document No":=No;
+                                   IF FileFolioRegistry.INSERT(TRUE) THEN BEGIN
+                                     RecordLink.RESET;
+                                     RecordLink.SETRANGE("Record ID",Rec.RECORDID);
+                                     IF RecordLink.FINDSET THEN BEGIN
+                                       REPEAT
+                                       RecordLink2.INIT;
+                                       RecordLink2.TRANSFERFIELDS(RecordLink);
+                                       RecordLink3.RESET;
+                                       IF RecordLink3.FINDLAST THEN
+                                       RecordLink2."Link ID":=RecordLink3."Link ID"+1;
+                                       RecordLink2."Record ID":=FileFolioRegistry.RECORDID;
+                                       RecordLink2.URL1:=RecordLink.URL1;
+                                       RecordLink2.URL2:=RecordLink.URL2;
+                                       RecordLink2.URL3:=RecordLink.URL3;
+                                       RecordLink2.URL4:=RecordLink.URL4;
+                                       RecordLink2.Description:=RecordLink.Description;
+                                       RecordLink2.Type:=RecordLink.Type;
+                                       RecordLink2.Company:=RecordLink.Company;
+                                       RecordLink2."User ID":=USERID;
+                                       RecordLink2.INSERT(TRUE);
+                                       UNTIL RecordLink.NEXT=0;
+                                       END;
+                                     RecordCreation."Last Folio No":=SNO;
+                                     RecordCreation.MODIFY(TRUE);
+                                      Status:=Status::Filed;
+                                     MESSAGE('Folio Added to File Successfully');
+
+                                     END;
+                                 END;
+                                 IF "Existing File"=FALSE THEN BEGIN
+                                   RecordCreation.INIT;
+                                   RecordCreation."File No":=RecordCreation."File No";
+                                   RecordCreation."File Name":="File Name";
+                                   RecordCreation."File Type":="File Type";
+                                   RecordCreation."File Classification":="File Classification";
+                                   RecordCreation."Last Folio No":=1;
+                                   IF RecordCreation.INSERT(TRUE) THEN BEGIN
+                                      FileFolioRegistry.INIT;
+                                       FileFolioRegistry."Folio No":=RecordCreation."File No"+'/1';
+                                       FileFolioRegistry."File No":="File No";
+                                       FileFolioRegistry."File Name":="File Name";
+                                       FileFolioRegistry."Folio Name":="Folio Name";
+                                       FileFolioRegistry."Document No":=No;
+                                       IF FileFolioRegistry.INSERT(TRUE) THEN BEGIN
+                                     RecordLink.RESET;
+                                     RecordLink.SETRANGE("Record ID",Rec.RECORDID);
+                                     IF RecordLink.FINDSET THEN BEGIN
+                                       REPEAT
+                                       RecordLink2.INIT;
+                                      // RecordLink2.TRANSFERFIELDS(RecordLink);
+                                       RecordLink3.RESET;
+                                       IF RecordLink3.FINDLAST THEN
+                                       RecordLink2."Link ID":=RecordLink3."Link ID"+1;
+                                       RecordLink2."Record ID":=FileFolioRegistry.RECORDID;
+                                       RecordLink2.URL1:=RecordLink.URL1;
+                                       RecordLink2.URL2:=RecordLink.URL2;
+                                       RecordLink2.URL3:=RecordLink.URL3;
+                                       RecordLink2.URL4:=RecordLink.URL4;
+                                       RecordLink2.Description:=RecordLink.Description;
+                                       RecordLink2.Type:=RecordLink.Type;
+                                       RecordLink2.Company:=RecordLink.Company;
+                                       RecordLink2."User ID":=USERID;
+                                       RecordLink2.INSERT(TRUE);
+                                       UNTIL RecordLink.NEXT=0;
+                                       END;
+                                          Status:=Status::Filed;
+                                         MESSAGE('File and Folio Added Successfully');
+
+                                         END;
+
+
+                                 END;
+
+                                 END;
+                                 END;
+                               END;
+                                }
+      { 9       ;1   ;Action    ;
+                      Name=DocAttach1;
+                      CaptionML=ENU=Attach Documents;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      Promoted=Yes;
+                      Visible=True;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1000 : Page 1173;
+                                 RecRef@1001 : RecordRef;
+                               BEGIN
+                                 IF "File Classification"="File Classification"::"Confidential File" THEN BEGIN
+                                 DMSManagement.UploadFilesDocFolioConfidential("File No",'File',RECORDID);
+                                   END;
+                                 IF "File Classification"="File Classification"::"Top Secret File" THEN BEGIN
+                                 DMSManagement.UploadFilesDocFolioTopSecret("File No",'File',RECORDID);
+                                   END;
+                                   IF "File Classification"="File Classification"::"General File" THEN BEGIN
+                                 DMSManagement.UploadFilesDocFolio("File No",'File',RECORDID);
+                                   END;
+                                   IF "File Classification"="File Classification"::" " THEN BEGIN
+                                 ERROR('ERROR!, You have not specified the File Classification');
+                                   END;
+                               END;
+                                }
+      { 31      ;1   ;Action    ;
+                      Name=View File Allocation Entries;
+                      RunObject=Page 59137;
+                      RunPageLink=Document No=FIELD(No);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=JobLines;
+                      PromotedCategory=Category4 }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=No }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Date }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Received From/Sent To" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Existing File" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="File No" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="File Name" }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="File Type" }
+
+    { 28  ;2   ;Field     ;
+                SourceExpr="File Classification" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Folio Name" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Created By" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Created On" }
+
+    { 29  ;2   ;Field     ;
+                SourceExpr=Remarks;
+                MultiLine=Yes }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=False }
+
+    { 27  ;1   ;Group     ;
+                Name=Allocation Details;
+                Editable=False;
+                GroupType=Group }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Assigned To" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Assigned To Name" }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Assigned to Employee No" }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Assigned Employee Email" }
+
+    { 19  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 20  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 21  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 22  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 23  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      CrmGeneralSetup@1006 : Record 69503;
+      legalEmail@1005 : Text;
+      Email2@1004 : Text;
+      CompanyInformation@1003 : Record 79;
+      UserSetup@1002 : Record 91;
+      Body@1001 : Text;
+      SMTP@1000 : Codeunit 400;
+      FileAllocationEntries@1007 : Record 59081;
+      FileAllocationEntries1@1008 : Record 59081;
+      FileFolioRegistry@1009 : Record 59082;
+      RecordCreation@1010 : Record 59075;
+      SNO@1011 : Integer;
+      DMSManagement@1012 : Codeunit 50009;
+      RecordLink@1013 : Record 2000000068;
+      RecordLink2@1014 : Record 2000000068;
+      RecordLink3@1015 : Record 2000000068;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,80 @@
+OBJECT Table 70212 Tender Cancellation Voucher
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/04/20;
+    Time=10:26:07 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Document No" = '' THEN BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD("Tender Cancellation Nos");
+                 NoSeriesMgt.InitSeries(PurchSetup."Tender Cancellation Nos",xRec."Document No",0D,"Document No","No. Series");
+
+               END;
+
+
+               "Created by":=USERID;
+               "Created Date/Time":=CURRENTDATETIME;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No         ;Code30        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified }
+    { 3   ;   ;Invitation Notice No;Code30        ;TableRelation="Standard Purchase Code".Code;
+                                                   OnValidate=BEGIN
+                                                                IFS.RESET;
+                                                                IFS.SETRANGE(Code,"Invitation Notice No");
+                                                                IF IFS.FINDSET THEN BEGIN
+                                                                  "Tender No.":=IFS."External Document No";
+                                                                  "Tender No.":=IFS.Description;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Tender No.          ;Code80        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 5   ;   ;Tender Name         ;Text100       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 6   ;   ;Cancel Reason Code  ;Code50        ;TableRelation="Tender Cancel Reason Code".Code;
+                                                   DataClassification=ToBeClassified }
+    { 7   ;   ;Description         ;Text250       ;DataClassification=ToBeClassified }
+    { 8   ;   ;Approval Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released }
+    { 9   ;   ;Posted              ;Boolean       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 10  ;   ;Created by          ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 11  ;   ;Created Date/Time   ;DateTime      ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 12  ;No ;No. Series          ;Code10        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;Document No                             ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      IFS@1000 : Record 173;
+      PurchSetup@1002 : Record 70060;
+      NoSeriesMgt@1001 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

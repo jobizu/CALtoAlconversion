@@ -1,0 +1,64 @@
+OBJECT Table 70155 IFS Prebid Register Line
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/23/20;
+    Time=[ 3:57:28 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Prebid Register ID  ;Code30        ;TableRelation="IFS Prebid Register".Code;
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;IFS Code            ;Code30        ;TableRelation="Standard Purchase Code";
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Bidder No           ;Code20        ;TableRelation="Standard Vendor Purchase Code"."Vendor No.";
+                                                   OnValidate=BEGIN
+                                                                Vend.RESET;
+                                                                Vend.SETRANGE("Vendor No.","Bidder No");
+                                                                IF Vend.FINDSET THEN BEGIN
+                                                                  "Name of Participating Bidder":=Vend."Vendor Name";
+                                                                   "Primary Email":=Vend."Primary Email";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Linked to Bidder/Vendor No. that had shown an Intention to Respond (T175) for a given IFS }
+    { 4   ;   ;Name of Participating Bidder;Text250;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Bidder Name as recorded in the Intention to Bid }
+    { 5   ;   ;Primary Email       ;Text80        ;DataClassification=ToBeClassified;
+                                                   Description=Linked to Vendor.Primary Email (It shall be used for vendor communications during the bidding process) }
+    { 6   ;   ;No. of Representatives;Integer     ;FieldClass=FlowField;
+                                                   CalcFormula=Count("IFS Prebid Bidder Attendance" WHERE (Bidder No=FIELD(Bidder No),
+                                                                                                           Prebid Register ID=FIELD(Prebid Register ID),
+                                                                                                           IFS Code=FIELD(IFS Code)));
+                                                   Description=Count Calcfield linked to the IFS Prebid Bidder Attendance Table (Filter based on Prebid Register ID and Bidder No.);
+                                                   Editable=No }
+    { 7   ;   ;Notified            ;Boolean       ;DataClassification=ToBeClassified;
+                                                   Description=Field that indicates whether an email has been sent to the bidder to confirm partcipation in the prebid visit. It shall include a summary of the prebid meeting (Date held, time, venue etc), Bidder's representative and summary of key clarifications made to the bidders) }
+    { 8   ;   ;Date/Time Notified  ;Date          ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Prebid Register ID,IFS Code,Bidder No   ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Vend@1002 : Record 175;
+      ProcurementSetup@1001 : Record 70060;
+      NoMgt@1000 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

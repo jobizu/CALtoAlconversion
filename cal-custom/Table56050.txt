@@ -1,0 +1,283 @@
+OBJECT Table 56050 ICT Helpdesk
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/01/23;
+    Time=12:58:30 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Job No."= '' THEN BEGIN
+                 SalesSetup.GET;
+                 SalesSetup.TESTFIELD(SalesSetup."ICT Helpdesk Nos.");
+                 NoSeriesMgt.InitSeries(SalesSetup."ICT Helpdesk Nos.",xRec."No. Series",0D, "Job No.","No. Series");
+                 END;
+
+               //"Requesting Officer":=UPPERCASE(USERID);
+               UserSetup.GET(USERID);
+
+               IF UserSetup."Portal User" = FALSE THEN BEGIN
+
+               UserSetup.RESET;
+               UserSetup.SETRANGE(UserSetup."User ID",UPPERCASE(USERID));
+               IF UserSetup.FIND('-') THEN
+               BEGIN
+                 Employee.RESET;
+                 Employee.SETRANGE(Employee."No.",UserSetup."Employee No.");
+                 IF Employee.FIND('-')THEN
+                 BEGIN
+                   "Requesting Officer":=UPPERCASE(USERID);
+                   "Employee No":=Employee."No.";
+                   "Requesting Officer Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
+                   "Global Dimension 1 Code":=Employee."Global Dimension 1 Code";
+                   "Global Dimension 2 Code":=Employee."Global Dimension 2 Code";
+                    IF ObjRespCenter.GET(Employee."Department Code") THEN
+                   "Shortcut Dimension 1 Code":=ObjRespCenter.Name;
+                   Email:=Employee."Company E-Mail";
+                   //MESSAGE(Email);
+                   Phone:=Employee."Phone No.";
+                   EXT :=Employee."Ext.";
+                   //"Physical Station":=Employee.Station;
+                   "Request Date":=TODAY;
+                   "Request Time":=TIME;
+                 END;
+               END;
+               END;
+
+
+
+               // DimValue.RESET;
+               // DimValue.SETFILTER(DimValue.Code,Department);
+               // DimValue.SETFILTER(DimValue."Global Dimension No.",'1');
+               // IF DimValue.FIND('-') THEN
+               // BEGIN
+               //  "Region Name":=DimValue.Name
+               // END;
+               //
+               // DimValue.RESET;
+               // DimValue.SETFILTER(DimValue.Code,Department);
+               // DimValue.SETFILTER(DimValue."Global Dimension No.",'2');
+               // IF DimValue.FIND('-') THEN
+               // BEGIN
+               //  "Constituency Name":=DimValue.Name
+               // END;
+               //
+               // DimValue.RESET;
+               // DimValue.SETFILTER(DimValue.Code,Department);
+               // DimValue.SETFILTER(DimValue."Global Dimension No.",'3');
+               // IF DimValue.FIND('-') THEN
+               // BEGIN
+               //  "Department Name":=DimValue.Name;
+               // END;
+             END;
+
+    LookupPageID=Page56147;
+    DrillDownPageID=Page56147;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Job No.             ;Code20        ;OnValidate=BEGIN
+                                                                {
+                                                                Employee.RESET;
+                                                                Employee.SETFILTER(Employee."Emp UserID","Requesting Officer");
+
+                                                                IF Employee.FIND('-') THEN
+                                                                BEGIN
+                                                                  "Requesting Officer Name":=Employee."First Name" +' ' +Employee."Last Name";
+                                                                  Department:=Employee."Department Code";
+                                                                  Email:=Employee."Company E-Mail";
+                                                                  Phone:=Employee."Work Phone Number";
+                                                                  EXT :=Employee."Ext."
+                                                                END;
+
+                                                                DimValue.RESET;
+                                                                DimValue.SETFILTER(DimValue.Code,Department);
+                                                                DimValue.SETFILTER(DimValue."Global Dimension No.",'2');
+                                                                IF DimValue.FIND('-') THEN
+                                                                BEGIN
+                                                                  "Department Name":=DimValue.Name
+                                                                END;
+                                                                }
+                                                              END;
+
+                                                   CaptionML=ENU=Issue No. }
+    { 2   ;   ;Assigned To         ;Code50        ;TableRelation="ICT Officers Category Mapping".UserName;
+                                                   OnValidate=BEGIN
+                                                                UserMngt.ValidateUserID("Assigned To");
+                                                                //UserMngt.LookupUserID("Assigned To");
+
+                                                                IF UserSetup.GET("Assigned To") THEN BEGIN
+                                                                  HrLeave.RESET;
+                                                                  HrLeave.SETRANGE(HrLeave."Employee No",UserSetup."Employee No.");
+                                                                  HrLeave.SETRANGE(HrLeave.Status,HrLeave.Status::Released);
+                                                                  HrLeave.SETFILTER(HrLeave."End Date",'>%1',TODAY);
+                                                                  IF HrLeave.FINDSET THEN BEGIN
+                                                                    ERROR('%1 is on leave until %2 please select another Employee',"Assigned To",HrLeave."End Date");
+                                                                    END;
+                                                                  END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Assigned Date       ;Date           }
+    { 4   ;   ;Assigned Time       ;Time           }
+    { 5   ;   ;Department          ;Code10        ;TableRelation="Responsibility Center"."Operating Unit Type" WHERE (Operating Unit Type=FILTER(Department));
+                                                   Editable=Yes }
+    { 6   ;   ;Department Name     ;Text50         }
+    { 7   ;   ;Physical Station    ;Text30         }
+    { 8   ;   ;Nature of Service   ;Text50         }
+    { 9   ;   ;EXT                 ;Code10         }
+    { 10  ;   ;Requesting Officer  ;Code50         }
+    { 11  ;   ;Requesting Officer Name;Text50      }
+    { 12  ;   ;Phone               ;Code30         }
+    { 13  ;   ;Email               ;Text100        }
+    { 14  ;   ;Request Date        ;Date           }
+    { 15  ;   ;Request Time        ;Time           }
+    { 16  ;   ;Computer not Starting up;Boolean    }
+    { 17  ;   ;Keyboard, Mouse Failure;Boolean     }
+    { 18  ;   ;Printer Failure     ;Boolean        }
+    { 19  ;   ;UPS Failure         ;Boolean        }
+    { 20  ;   ;LCD /Monitor Failure;Boolean        }
+    { 21  ;   ;Storage Device Failure;Boolean      }
+    { 22  ;   ;Hardware Installation;Boolean       }
+    { 23  ;   ;Others, specify HW  ;Text200        }
+    { 24  ;   ;Computer Running /Loading Slow;Boolean }
+    { 25  ;   ;Network Access Problems;Boolean     }
+    { 26  ;   ;Antivirus Inefficiency;Boolean      }
+    { 27  ;   ;Applications        ;Boolean        }
+    { 28  ;   ;Software Installation;Boolean       }
+    { 29  ;   ;Others, specify SW  ;Text200        }
+    { 30  ;   ;Diagnosis           ;Text250        }
+    { 31  ;   ;Action Taken        ;Text250        }
+    { 32  ;   ;Attended By         ;Code50         }
+    { 33  ;   ;Attended Date       ;Date           }
+    { 34  ;   ;Attended Time       ;Time           }
+    { 35  ;   ;Technical Staff Remarks;Text200     }
+    { 36  ;   ;Requesting Officer Remarks;Text200  }
+    { 37  ;   ;Attended by Name    ;Text50         }
+    { 38  ;   ;Status              ;Option        ;OptionCaptionML=ENU=" ,Open,Pending,Assigned,Attended,Resolved,Closed,Escalated";
+                                                   OptionString=[ ,Open,Pending,Assigned,Attended,Resolved,Closed,Escalated] }
+    { 39  ;   ;No. Series          ;Code20         }
+    { 40  ;   ;ICT Issue Category  ;Code50        ;TableRelation="ICT Helpdesk Category";
+                                                   DataClassification=ToBeClassified }
+    { 41  ;   ;Escalated To        ;Code50        ;TableRelation="ICT Helpdesk Category"."Category Head";
+                                                   OnValidate=BEGIN
+                                                                //UserMngt.ValidateUserID("Escalated To");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 42  ;   ;Escalated By        ;Code50        ;DataClassification=ToBeClassified }
+    { 43  ;   ;Escalated Date      ;Date          ;DataClassification=ToBeClassified }
+    { 44  ;   ;Escalated Time      ;Time          ;DataClassification=ToBeClassified }
+    { 45  ;   ;Requester Feedback  ;Text250       ;DataClassification=ToBeClassified }
+    { 46  ;   ;Reopened            ;Boolean       ;DataClassification=ToBeClassified }
+    { 47  ;   ;Reopened By         ;Code50        ;DataClassification=ToBeClassified }
+    { 48  ;   ;Feed Back Given     ;Boolean       ;DataClassification=ToBeClassified }
+    { 49  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   DataClassification=ToBeClassified }
+    { 50  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   DataClassification=ToBeClassified }
+    { 51  ;   ;Shortcut Dimension 1 Code;Text255  ;DataClassification=ToBeClassified }
+    { 52  ;   ;Region Name         ;Text100       ;DataClassification=ToBeClassified }
+    { 53  ;   ;Constituency Name   ;Text100       ;DataClassification=ToBeClassified }
+    { 54  ;   ;Description of the issue;Text2048  ;DataClassification=ToBeClassified }
+    { 55  ;   ;Employee No         ;Code20        ;OnValidate=BEGIN
+                                                                Employee.RESET;
+                                                                Employee.SETRANGE("No.","Employee No");
+                                                                IF Employee.FINDSET THEN BEGIN
+                                                                  "Requesting Officer Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
+                                                                "Global Dimension 1 Code":= Employee.Region;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 56  ;   ;Ascalation Details  ;Text250       ;DataClassification=ToBeClassified }
+    { 57  ;   ;Assigned To EmpNo   ;Text30        ;DataClassification=ToBeClassified }
+    { 58  ;   ;Escalated To EmpNo  ;Code30        ;DataClassification=ToBeClassified }
+    { 59  ;   ;Solved Time         ;Time          ;DataClassification=ToBeClassified }
+    { 60  ;   ;Ict Head Escalation ;Code50        ;TableRelation="ICT Helpdesk Category"."Category Head";
+                                                   DataClassification=ToBeClassified }
+    { 61  ;   ;IT Escalation Details;Text250      ;DataClassification=ToBeClassified }
+    { 62  ;   ;IT Escalation Time  ;Time          ;DataClassification=ToBeClassified }
+    { 63  ;   ;HelpDesk Category   ;Code30        ;TableRelation="ICT Helpdesk Category";
+                                                   OnValidate=VAR
+                                                                TXT001@1000 : TextConst 'ENU=The category %1 has no officer assigned.Consult the System Administrator';
+                                                                ICTHelpdesk@1001 : Record 56055;
+                                                              BEGIN
+                                                                {CategoryMapping.RESET;
+                                                                CategoryMapping.SETRANGE("Help Desk Category","HelpDesk Category");
+                                                                IF CategoryMapping.FINDFIRST THEN BEGIN
+                                                                  CategoryMapping.TESTFIELD(UserName);
+                                                                  "Assigned To":=CategoryMapping.UserName;
+                                                                  "Assigned To EmpNo":=CategoryMapping."Employee No";
+                                                                  "Assigned Date":=TODAY;
+                                                                  ICTHelpdesk.RESET;
+                                                                  ICTHelpdesk.SETRANGE(Code,"HelpDesk Category");
+                                                                  IF ICTHelpdesk.FINDFIRST THEN BEGIN
+                                                                    "Expected Resolution":=CURRENTDATETIME+ICTHelpdesk."Expected Duration"
+                                                                  END;
+                                                                   END ELSE
+                                                                  ERROR(TXT001,"HelpDesk Category");}
+                                                                  CategoryMapping.RESET;
+                                                                CategoryMapping.SETRANGE("Help Desk Category","HelpDesk Category");
+                                                                IF CategoryMapping.FINDFIRST THEN BEGIN
+                                                                  CategoryMapping.TESTFIELD(UserName);
+                                                                  "Assigned To":=CategoryMapping.UserName;
+                                                                  "Assigned To EmpNo":=CategoryMapping."Employee No";
+                                                                  "Assigned Date":=TODAY;
+                                                                  ICTHelpdesk.RESET;
+                                                                  ICTHelpdesk.SETRANGE(Code,"HelpDesk Category");
+                                                                  IF ICTHelpdesk.FINDFIRST THEN BEGIN
+                                                                    "Expected Resolution":=CURRENTDATETIME+ICTHelpdesk."Expected Duration"
+                                                                  END;
+                                                                   END ELSE
+                                                                  ERROR(TXT001,"HelpDesk Category");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 64  ;   ;Expected Resolution ;DateTime      ;DataClassification=ToBeClassified }
+    { 65  ;   ;ICT Inventory       ;Code10        ;TableRelation=IF (Shared Inventory=CONST(No)) "ICT Inventory".Code WHERE (Blocked=CONST(No),
+                                                                                                                             Current Assigned Employee=FIELD(Employee No))
+                                                                                                                             ELSE IF (Shared Inventory=CONST(Yes)) "ICT Inventory".Code WHERE (Shared Inventory=FILTER(Yes),
+                                                                                                                                                                                               Blocked=FILTER(No));
+                                                   OnValidate=BEGIN
+                                                                ICTInventory.RESET;
+                                                                ICTInventory.SETRANGE(Code,"ICT Inventory");
+                                                                IF ICTInventory.FINDSET THEN
+                                                                 "ICT Inventory Name":=ICTInventory.Description;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 66  ;   ;ICT Inventory Name  ;Text250       ;DataClassification=ToBeClassified }
+    { 67  ;   ;Closed Date         ;Date          ;DataClassification=ToBeClassified }
+    { 68  ;   ;Closed Time         ;Time          ;DataClassification=ToBeClassified }
+    { 69  ;   ;Shared Inventory    ;Boolean       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Job No.                                 ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Employee@1005 : Record 5200;
+      DimValue@1004 : Record 349;
+      NoSeriesMgt@1003 : Codeunit 396;
+      SalesSetup@1002 : Record 311;
+      "user id"@1001 : Record 2000000120;
+      UserMngt@1000 : Codeunit 418;
+      UserSetup@1006 : Record 91;
+      ObjRespCenter@1007 : Record 5714;
+      HrLeave@1008 : Record 69205;
+      CategoryMapping@1009 : Record 56054;
+      ICTInventory@1010 : Record 56060;
+
+    BEGIN
+    END.
+  }
+}
+

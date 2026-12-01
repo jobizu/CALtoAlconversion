@@ -1,0 +1,285 @@
+OBJECT Page 75195 Released Purchase Requisitions
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/04/20;
+    Time=11:57:19 AM;
+    Modified=Yes;
+    Version List=NAVW17.00;
+  }
+  PROPERTIES
+  {
+    Editable=No;
+    CaptionML=ENU=Released Purchase Requisitions;
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    SourceTable=Table38;
+    SourceTableView=WHERE(Document Type=FILTER(Purchase Requisition),
+                          Status=FILTER(Released),
+                          IFS Linked=CONST(No));
+    PageType=List;
+    CardPageID=Approved Purchase Req Card;
+    OnOpenPage=VAR
+                 PurchasesPayablesSetup@1000 : Record 312;
+               BEGIN
+                 // IF UserSetup.GET(USERID) THEN BEGIN
+                 // IF UserSetup."Procurement Manager"=FALSE THEN BEGIN
+                 // IF UserSetup."Procurement officer" =FALSE THEN BEGIN
+                 // SETRANGE("Requester ID",USERID);
+                 // END ELSE BEGIN
+                 // FILTERGROUP(2);
+                 // SETRANGE("Assigned User ID",USERID);
+                 // FILTERGROUP(0)
+                 //  END;
+                 // END;
+                 // END;
+                 // SetSecurityFilterOnRespCenter;
+
+                 //JobQueueActive := PurchasesPayablesSetup.JobQueueActive;
+               END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1102601026;1 ;ActionGroup;
+                      CaptionML=ENU=O&rder;
+                      Image=Order }
+      { 1102601035;2 ;Action    ;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      Promoted=No;
+                      PromotedIsBig=No;
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                               END;
+                                }
+      { 1102601028;2 ;Action    ;
+                      ShortCutKey=F7;
+                      CaptionML=ENU=Statistics;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Statistics;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 CalcInvDiscForHeader;
+                                 COMMIT;
+                                 PAGE.RUNMODAL(PAGE::"Purchase Order Statistics",Rec);
+                               END;
+                                }
+      { 1102601036;2 ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=No;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+                                 //ApprovalEntries.Setfilters(DATABASE::"Purchase Header","Document Type","No.");
+                                 ApprovalEntries.Setfilters(DATABASE::"Purchase Header",14,"No.");
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+      { 1102601030;2 ;Action    ;
+                      CaptionML=ENU=Co&mments;
+                      RunObject=Page 66;
+                      RunPageLink=Document Type=FIELD(Document Type),
+                                  No.=FIELD(No.),
+                                  Document Line No.=CONST(0);
+                      Image=ViewComments }
+      { 1900000004;0 ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 9       ;1   ;ActionGroup;
+                      CaptionML=ENU=General;
+                      Image=Print }
+      { 55      ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 DocPrint.PrintPurchHeader(Rec);
+                               END;
+                                }
+      { 10      ;1   ;ActionGroup;
+                      CaptionML=ENU=Release;
+                      Image=ReleaseDoc }
+      { 1102601021;2 ;Action    ;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      Enabled=false;
+                      Image=ReleaseDoc;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 415;
+                               BEGIN
+                                 ReleasePurchDoc.PerformManualRelease(Rec);
+                               END;
+                                }
+      { 1102601022;2 ;Action    ;
+                      CaptionML=ENU=Re&open;
+                      Enabled=false;
+                      Image=ReOpen;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1001 : Codeunit 415;
+                               BEGIN
+                                 ReleasePurchDoc.PerformManualReopen(Rec);
+                               END;
+                                }
+      { 1102601023;2 ;Separator  }
+      { 1102601000;1 ;ActionGroup;
+                      CaptionML=ENU=F&unctions;
+                      Image=Action }
+      { 1102601018;2 ;Action    ;
+                      CaptionML=ENU=Send A&pproval Request;
+                      Image=SendApprovalRequest;
+                      OnAction=BEGIN
+                                 //IF ApprovalMgt.SendPurchaseApprovalRequest(Rec) THEN;
+                               END;
+                                }
+      { 1102601019;2 ;Action    ;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      Image=Cancel;
+                      OnAction=BEGIN
+                                 //IF ApprovalMgt.CancelPurchaseApprovalRequest(Rec,TRUE,TRUE) THEN;
+                               END;
+                                }
+      { 1102601020;2 ;Separator  }
+      { 1102601025;2 ;Action    ;
+                      CaptionML=ENU=Send IC Purchase Order;
+                      Image=IntercompanyOrder;
+                      OnAction=VAR
+                                 ICInOutboxMgt@1000 : Codeunit 427;
+                                 SalesHeader@1002 : Record 36;
+                               BEGIN
+                                 {
+                                 IF ApprovalMgt.PrePostApprovalCheck(SalesHeader,Rec) THEN
+                                   ICInOutboxMgt.SendPurchDoc(Rec,FALSE);
+
+                                 }
+                               END;
+                                }
+      { 12      ;2   ;Action    ;
+                      Name=Archive Document;
+                      Promoted=Yes;
+                      Image=Archive;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 {UserSetup.RESET;
+                                 UserSetup.SETRANGE("User ID",USERID);
+                                 UserSetup.SETRANGE("Archive Document",TRUE);
+                                 IF UserSetup.FIND('-') THEN BEGIN
+                                   SETRANGE("No.","No.");
+                                   //Specifications:=TRUE;
+                                   MODIFY;
+                                 END ELSE
+                                   ERROR('You don''t have rights to archive finance documents,Contact System administrator');
+
+                                   }
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                GroupType=Repeater }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="No." }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Requester ID" }
+
+    { 1000000000;2;Field  ;
+                SourceExpr="Request-By No." }
+
+    { 1000000001;2;Field  ;
+                SourceExpr="Request-By Name" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Shortcut Dimension 2 Code";
+                Visible=FALSE;
+                OnLookup=BEGIN
+                           DimMgt.LookupDimValueCodeNoUpdate(2);
+                         END;
+                          }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Department Name" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Project Name" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Approved Requisition Amount" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr=Status;
+                Importance=Promoted;
+                Visible=true;
+                Style=StrongAccent;
+                StyleExpr=TRUE }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Location Code";
+                Visible=TRUE }
+
+    { 1000000004;2;Field  ;
+                CaptionML=ENU=Request Date;
+                SourceExpr="Order Date" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Requisition Amount" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Procurement Type" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Process Type" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Purchase Type" }
+
+    { 1000000005;2;Field  ;
+                SourceExpr=Description }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr=Job }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Job Name" }
+
+    { 1900000007;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1900383207;1;Part   ;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 1905767507;1;Part   ;
+                Visible=TRUE;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      DimMgt@1000 : Codeunit 408;
+      ReportPrint@1102601001 : Codeunit 228;
+      DocPrint@1102601000 : Codeunit 229;
+      JobQueueActive@1003 : Boolean INDATASET;
+      OpenApprovalEntriesExist@1000000000 : Boolean;
+      UserSetup@1000000001 : Record 91;
+
+    BEGIN
+    END.
+  }
+}
+

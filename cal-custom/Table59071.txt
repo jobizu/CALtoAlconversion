@@ -1,0 +1,130 @@
+OBJECT Table 59071 File Movement Line
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/29/21;
+    Time=[ 4:34:53 PM];
+    Modified=Yes;
+    Version List=File Movement;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No.        ;Code20         }
+    { 2   ;   ;File Type           ;Code20        ;TableRelation="File Types SetUp";
+                                                   OnValidate=BEGIN
+                                                                Setup.RESET;
+                                                                Setup.SETRANGE(Code,"File Type");
+                                                                IF Setup.FIND('-') THEN BEGIN
+                                                                  "File Description":=Setup.Description;
+                                                                  END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Account Type        ;Option        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=File Type:;
+                                                   OptionCaptionML=ENU=Finance,Customer,Vendor,Bank Account,Fixed Asset,Partner/Collaborators,Employee;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner,Employee }
+    { 4   ;   ;Account No.         ;Code20        ;TableRelation=IF (Account Type=CONST(G/L Account)) "G/L Account" WHERE (Account Type=CONST(Posting),
+                                                                                                                           Blocked=CONST(No))
+                                                                                                                           ELSE IF (Account Type=CONST(Customer)) Customer
+                                                                                                                           ELSE IF (Account Type=CONST(Vendor)) Vendor
+                                                                                                                           ELSE IF (Account Type=CONST(Bank Account)) "Bank Account"
+                                                                                                                           ELSE IF (Account Type=CONST(Fixed Asset)) "Fixed Asset"
+                                                                                                                           ELSE IF (Account Type=CONST(IC Partner)) Contact
+                                                                                                                           ELSE IF (Account Type=CONST(Employee)) Employee;
+                                                   OnValidate=BEGIN
+                                                                {
+
+                                                                CASE "Account Type" OF
+                                                                  "Account Type"::"G/L Account":
+                                                                    IF GlAccount.GET("Account No.") THEN BEGIN
+                                                                        "Account Name":=GlAccount.Name;
+                                                                      END;
+                                                                  "Account Type"::Customer:
+                                                                   IF Customer.GET("Account No.") THEN BEGIN
+                                                                        "Account Name":=Customer.Name;
+                                                                      END;
+                                                                  "Account Type"::Vendor:
+                                                                    IF Vendor.GET("Account No.") THEN BEGIN
+                                                                        "Account Name":=Vendor.Name;
+                                                                      END;
+                                                                  "Account Type"::Employee:
+                                                                    IF Employee.GET("Account No.") THEN BEGIN
+                                                                        "Account Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
+                                                                      END;
+                                                                  "Account Type"::"Bank Account":
+                                                                   IF Bank.GET("Account No.") THEN BEGIN
+                                                                        "Account Name":=Bank.Name;
+                                                                      END;
+                                                                  "Account Type"::"Fixed Asset":
+                                                                  IF FixedAsset.GET("Account No.") THEN BEGIN
+                                                                        "Account Name":=FixedAsset.Description;
+                                                                      END;
+                                                                  "Account Type"::"IC Partner":
+                                                                   IF Partners.GET("Account No.") THEN BEGIN
+                                                                        "Account Name":=Partners.Name;
+                                                                      END;
+                                                                END;
+                                                                }
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=File No. }
+    { 5   ;   ;Purpose/Description ;Text100        }
+    { 6   ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=FILTER(1));
+                                                   OnValidate=BEGIN
+                                                                Dept.RESET;
+                                                                Dept.SETRANGE(Code,"Global Dimension 1 Code");
+                                                                IF Dept.FIND('-') THEN BEGIN
+                                                                   "Department Name":=Dept.Name;
+                                                                  END;
+                                                              END;
+                                                               }
+    { 7   ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=FILTER(2)) }
+    { 8   ;   ;Account Name        ;Text100       ;CaptionML=ENU="File Name ";
+                                                   Editable=No }
+    { 9   ;   ;File Number         ;Code50        ;TableRelation="Record Creation"."File No" WHERE (File Type=FIELD(File Type),
+                                                                                                    Disposed=CONST(No));
+                                                   OnValidate=BEGIN
+                                                                {File1.RESET;
+                                                                File1.SETRANGE ("Registry Code)
+                                                                IF File1.FIND ('-') THEN
+                                                                  "File Name":=File1."File Name";}
+
+                                                              END;
+                                                               }
+    { 10  ;   ;Line No.            ;Integer       ;AutoIncrement=Yes }
+    { 11  ;   ;Destination File Location;Code40   ;TableRelation="File Locations Setup".Location }
+    { 12  ;   ;Department Name     ;Code100       ;DataClassification=ToBeClassified }
+    { 13  ;   ;File Description    ;Text250       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 14  ;   ;File Name           ;Text250       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Line No.,Document No.                   ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Vendor@1000000000 : Record 23;
+      Customer@1000 : Record 18;
+      GlAccount@1001 : Record 15;
+      Employee@1002 : Record 5200;
+      Partners@1003 : Record 5050;
+      Bank@1004 : Record 270;
+      FixedAsset@1005 : Record 5600;
+      Dept@1006 : Record 349;
+      Setup@1007 : Record 59073;
+      File1@1008 : Record 59075;
+
+    BEGIN
+    END.
+  }
+}
+

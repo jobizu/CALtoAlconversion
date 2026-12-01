@@ -1,0 +1,161 @@
+OBJECT Page 55019 Committee Recomendations  Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/20/19;
+    Time=[ 7:45:11 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Committee Recomendations  Card;
+    SourceTable=Table55017;
+    PageType=Card;
+    RefreshOnActivate=Yes;
+    ActionList=ACTIONS
+    {
+      { 23      ;    ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 24      ;1   ;ActionGroup }
+      { 25      ;2   ;Action    ;
+                      CaptionML=ENU=Board Meeting Attendance;
+                      RunObject=Page 55009;
+                      RunPageLink=Meeting Code=FIELD(No.Series);
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=Absence;
+                      PromotedCategory=Process }
+      { 29      ;2   ;Action    ;
+                      Name=Publish the Meeting;
+                      Visible=false;
+                      OnAction=BEGIN
+                                 {IF CONFIRM('Are you sure you want to publish meeting No. '+No+' ?')=TRUE THEN
+                                 BEGIN
+                                   Published := TRUE;
+                                   Status := Status::Upcoming;
+                                   "Published By":=USERID;
+                                   "Date Published":=TODAY;
+                                   "Time Published":=TIME;
+                                   MODIFY;
+                                   MESSAGE('Published Successfully');
+
+                                 //notify board members
+                                 BoardMembers.RESET;
+                                 BoardMembers.SETRANGE("Meeting Code",No);
+                                 IF BoardMembers.FINDSET THEN BEGIN
+                                   REPEAT
+                                           CashMgt.GET;
+                                           IF CashMgt."Send Email Notification" = TRUE THEN
+                                           BEGIN
+                                             Email1:='';
+                                             {Body:='Your imprest application no. '+ Imprestheaders."No." + ' has been created from memo no. '+"No."+
+                                             ' Kindly logon to Microsoft Dynamics NAV to confirm and send it for approval.';}
+                                             IF Vend.GET(BoardMembers."Member No") THEN
+                                             Email1:=Vend."E-Mail";
+                                            Email2:='erickdaudi@dynasoft.co.ke';
+                                            //MESSAGE('Email 1%',Email1);
+                                            IF Email1<>'' THEN BEGIN
+                                             SMTP.CreateMessage('NACOSTI',Email2,
+                                             Email1,'Meeting '+'No: '+No,
+                                             'Dear '+BoardMembers."Member Name"+',<BR><BR>'+
+                                             'Your are Invited to attend Meeting no. '+ No + ', Starting on '+FORMAT("Start date")+ ' Time '+FORMAT("Start time")+ ' To Date '+FORMAT("End Date")
+                                             + 'To Time '+FORMAT("End time")+' <BR><BR>',TRUE);
+                                             SMTP.AppendBody('<BR><BR>Location and Venue respectively shall be,'+' '+"Venue/Location"+' , '+ "Conference Venue"+'<BR>');
+                                             SMTP.AppendBody('<BR><BR>Kind Regards,'+'<BR><BR>NACOSTI.<BR>'+'<BR>');
+                                             SMTP.Send();
+                                             END;
+                                           END;
+                                   UNTIL BoardMembers.NEXT=0;
+                                   END;
+                                 END;
+                                 }
+                               END;
+                                }
+      { 26      ;2   ;Action    ;
+                      CaptionML=ENU=Meeting Agenda;
+                      RunObject=Page 55005;
+                      RunPageLink=Description=FIELD(No.Series);
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      PromotedIsBig=Yes;
+                      Image=Agreement }
+      { 27      ;2   ;Action    ;
+                      CaptionML=ENU=Meeting Comments;
+                      RunObject=Page 55011;
+                      RunPageLink=Meeting Code=FIELD(No.Series);
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=NewSum }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=<Control1>;
+                CaptionML=ENU=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Recommendation No" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Meeting Group" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Meeting Group Name" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Created By" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Date of the Meeting" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr=Time }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Meeting Ref No.";
+                TableRelation="Board Meetings1".Title }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="No.Series";
+                Visible=false }
+
+    { 11  ;1   ;Part      ;
+                PagePartID=Page55020;
+                PartType=Page }
+
+    { 21  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 22  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      BoardMembers@1000 : Record 55009;
+      CashMgt@1002 : Record 57004;
+      SMTP@1001 : Codeunit 400;
+      Body@1006 : Text[1024];
+      Email1@1005 : Text[250];
+      Email2@1004 : Text[250];
+      CompInfo@1003 : Record 79;
+      Vend@1007 : Record 23;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,215 @@
+OBJECT Page 75002 Procurement Officer Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/15/20;
+    Time=11:00:59 AM;
+    Modified=Yes;
+    Version List=NAVW114.00;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Salesperson/Purchaser Card;
+    SourceTable=Table13;
+    PageType=Card;
+    PromotedActionCategoriesML=ENU=New,Process,Report,Navigate,Salesperson;
+    OnOpenPage=BEGIN
+                 CRMIntegrationEnabled := CRMIntegrationManagement.IsCRMIntegrationEnabled;
+               END;
+
+    OnNewRecord=BEGIN
+                  "Role Type":="Role Type"::"Procurement Officer";
+                END;
+
+    OnInsertRecord=BEGIN
+                     IF xRec.Code = '' THEN
+                       RESET;
+                   END;
+
+    OnAfterGetCurrRecord=VAR
+                           CRMCouplingManagement@1001 : Codeunit 5331;
+                         BEGIN
+                           IF CRMIntegrationEnabled THEN BEGIN
+                             CRMIsCoupledToRecord := CRMCouplingManagement.IsRecordCoupledToCRM(RECORDID);
+                             IF Code <> xRec.Code THEN
+                               CRMIntegrationManagement.SendResultNotification(Rec);
+                           END;
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 19      ;1   ;ActionGroup;
+                      CaptionML=ENU=&Salesperson;
+                      Image=SalesPerson }
+      { 6       ;2   ;Action    ;
+                      Name=Assigned RFIs;
+                      RunObject=Page 75075;
+                      RunPageLink=Assigned Procurement Officer=FIELD(Code);
+                      Promoted=Yes;
+                      Image=Info;
+                      PromotedCategory=Category4 }
+      { 12      ;2   ;Action    ;
+                      Name=Assigned Invitation For Supply;
+                      RunObject=Page 75077;
+                      RunPageLink=Assigned Procurement Officer=FIELD(Code);
+                      Promoted=Yes;
+                      Image=InwardEntry;
+                      PromotedCategory=Category4 }
+      { 5       ;2   ;Action    ;
+                      Name=Assigned Quotes;
+                      RunObject=Page 9306;
+                      RunPageLink=Purchaser Code=FIELD(Code);
+                      Promoted=Yes;
+                      Image=Quote;
+                      PromotedCategory=Category4 }
+      { 37      ;2   ;Action    ;
+                      Name=Assigned Purchase Orders;
+                      RunObject=Page 9307;
+                      RunPageLink=Purchaser Code=FIELD(Code);
+                      Promoted=Yes;
+                      Image=Order;
+                      PromotedCategory=Category4 }
+      { 7       ;2   ;Action    ;
+                      Name=Assigned Purchase Agreements;
+                      RunObject=Page 9310;
+                      RunPageLink=Purchaser Code=FIELD(Code);
+                      Promoted=Yes;
+                      Image=BlanketOrder;
+                      PromotedCategory=Category4 }
+      { 23      ;2   ;Action    ;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      ToolTipML=ENU=View or edit dimensions, such as area, project, or department, that you can assign to sales and purchase documents to distribute costs and analyze transaction history.;
+                      ApplicationArea=#Dimensions;
+                      RunObject=Page 540;
+                      RunPageLink=Table ID=CONST(13),
+                                  No.=FIELD(Code);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Dimensions;
+                      PromotedCategory=Category5 }
+      { 21      ;2   ;Action    ;
+                      ShortCutKey=F7;
+                      CaptionML=ENU=Statistics;
+                      ToolTipML=ENU=View statistical information, such as the value of posted entries, for the record.;
+                      ApplicationArea=#RelationshipMgmt;
+                      RunObject=Page 5117;
+                      RunPageLink=Code=FIELD(Code);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Statistics;
+                      PromotedCategory=Category5 }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                CaptionML=ENU=General }
+
+    { 2   ;2   ;Field     ;
+                ToolTipML=ENU=Specifies a code for the salesperson or purchaser.;
+                ApplicationArea=#All;
+                SourceExpr=Code }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Employee No" }
+
+    { 4   ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the name of the salesperson or purchaser.;
+                ApplicationArea=#All;
+                SourceExpr=Name;
+                Editable=false }
+
+    { 22  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the salesperson's job title.;
+                ApplicationArea=#RelationshipMgmt;
+                SourceExpr="Job Title";
+                Editable=false }
+
+    { 24  ;2   ;Field     ;
+                SourceExpr="Directorate Code";
+                Editable=False }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Department Code";
+                Editable=False }
+
+    { 29  ;2   ;Field     ;
+                SourceExpr=Division;
+                Editable=false }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr=Region;
+                Editable=false }
+
+    { 31  ;2   ;Field     ;
+                SourceExpr="Employee Status";
+                Editable=false }
+
+    { 10  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the salesperson's telephone number.;
+                ApplicationArea=#RelationshipMgmt;
+                SourceExpr="Phone No.";
+                Editable=false }
+
+    { 8   ;2   ;Field     ;
+                ExtendedDatatype=E-Mail;
+                ToolTipML=ENU=Specifies the salesperson's email address.;
+                ApplicationArea=#RelationshipMgmt;
+                SourceExpr="E-Mail";
+                Editable=false }
+
+    { 1905885101;1;Group  ;
+                CaptionML=ENU=Invoicing }
+
+    { 14  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the code for the global dimension that is linked to the record or entry for analysis purposes. Two global dimensions, typically for the company's most important activities, are available on all cards, documents, reports, and lists.;
+                ApplicationArea=#Dimensions;
+                SourceExpr="Global Dimension 1 Code";
+                Editable=false }
+
+    { 16  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the code for the global dimension that is linked to the record or entry for analysis purposes. Two global dimensions, typically for the company's most important activities, are available on all cards, documents, reports, and lists.;
+                ApplicationArea=#Dimensions;
+                SourceExpr="Global Dimension 2 Code";
+                Editable=false }
+
+    { 1900000007;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 3   ;1   ;Part      ;
+                ApplicationArea=#Basic,#Suite;
+                SubPageLink=Code=FIELD(Code);
+                PagePartID=Page5108;
+                PartType=Page }
+
+    { 1900383207;1;Part   ;
+                ApplicationArea=#RecordLinks;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 1905767507;1;Part   ;
+                ApplicationArea=#Notes;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      CRMIntegrationManagement@1002 : Codeunit 5330;
+      CRMIntegrationEnabled@1001 : Boolean;
+      CRMIsCoupledToRecord@1000 : Boolean;
+
+    BEGIN
+    END.
+  }
+}
+

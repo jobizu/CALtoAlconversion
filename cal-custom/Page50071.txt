@@ -1,0 +1,448 @@
+OBJECT Page 50071 Purchase Requisition
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/15/19;
+    Time=11:06:17 AM;
+    Modified=Yes;
+    Version List=NAVW17.00;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Project Purchase Requisition;
+    DeleteAllowed=No;
+    SourceTable=Table38;
+    SourceTableView=WHERE(Document Type=FILTER(Purchase Requisition),
+                          Requisition Type=CONST(Project));
+    PageType=Document;
+    RefreshOnActivate=Yes;
+    OnOpenPage=BEGIN
+                 SetControlAppearance;
+                 IF UserMgt.GetPurchasesFilter <> '' THEN BEGIN
+                   FILTERGROUP(2);
+                   SETRANGE("Responsibility Center",UserMgt.GetPurchasesFilter);
+                   FILTERGROUP(0);
+                 END;
+
+
+                 "Document Type":="Document Type"::"Purchase Requisition";
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       JobQueueVisible := "Job Queue Status" = "Job Queue Status"::"Scheduled for Posting";
+                       SetControlAppearance;
+
+                       "Document Type":="Document Type"::"Purchase Requisition";
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Responsibility Center" := UserMgt.GetPurchasesFilter;
+                  "Requisition Type":="Requisition Type"::Project;
+                  "Document Type":="Document Type"::"Purchase Requisition";
+                END;
+
+    OnDeleteRecord=BEGIN
+                     CurrPage.SAVERECORD;
+                     EXIT(ConfirmDeletion);
+                   END;
+
+    OnAfterGetCurrRecord=BEGIN
+                           //CurrPage.IncomingDocAttachFactBox.PAGE.LoadDataFromRecord(Rec);
+                           ShowWorkflowStatus := CurrPage.WorkflowStatus.PAGE.SetFilterOnWorkflowRecord(RECORDID);
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 61      ;1   ;ActionGroup;
+                      CaptionML=ENU=O&rder;
+                      Image=Order }
+      { 129     ;2   ;Action    ;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 220     ;2   ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+                                 ApprovalEntries.Setfilters(DATABASE::"Purchase Header","Document Type","No.");
+                                 ApprovalEntries.Setfilters(DATABASE::"Purchase Header",14,"No.");
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+      { 65      ;2   ;Action    ;
+                      CaptionML=ENU=Co&mments;
+                      RunObject=Page 66;
+                      RunPageLink=Document Type=FIELD(Document Type),
+                                  No.=FIELD(No.),
+                                  Document Line No.=CONST(0);
+                      Image=ViewComments }
+      { 2       ;2   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category5;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1000 : Page 1173;
+                                 RecRef@1001 : RecordRef;
+                               BEGIN
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;
+                               END;
+                                }
+      { 1000000015;1 ;ActionGroup;
+                      CaptionML=ENU=Request Approval }
+      { 1000000014;2 ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=ENU=Send A&pproval Request;
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 //TESTFIELD("Shortcut Dimension 1 Code");
+                                 //TESTFIELD("Shortcut Dimension 2 Code");
+                                 TESTFIELD(Description);
+                                 //TESTFIELD("Requester ID",USERID);
+                                 TESTFIELD("Requisition Amount");
+                                 IF ApprovalsMgmt.CheckPurchaseApprovalPossible(Rec) THEN
+                                   ApprovalsMgmt.OnSendPurchaseDocForApproval(Rec);
+                               END;
+                                }
+      { 1000000013;2 ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      Promoted=Yes;
+                      Enabled=OpenApprovalEntriesExist;
+                      Image=Cancel;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 TESTFIELD("Requester ID",USERID);
+                                 ApprovalsMgmt.OnCancelPurchaseApprovalRequest(Rec);
+                               END;
+                                }
+      { 13      ;1   ;ActionGroup;
+                      CaptionML=ENU=Release;
+                      Image=ReleaseDoc }
+      { 73      ;2   ;Separator  }
+      { 137     ;2   ;Action    ;
+                      Name=Release;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      Promoted=Yes;
+                      Enabled=false;
+                      Image=ReleaseDoc;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 415;
+                               BEGIN
+                                 ReleasePurchDoc.PerformManualRelease(Rec);
+                               END;
+                                }
+      { 138     ;2   ;Action    ;
+                      CaptionML=ENU=Re&open;
+                      Enabled=false;
+                      Image=ReOpen;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1001 : Codeunit 415;
+                               BEGIN
+                                 ReleasePurchDoc.PerformManualReopen(Rec);
+                               END;
+                                }
+      { 611     ;2   ;Separator  }
+      { 15      ;1   ;ActionGroup;
+                      CaptionML=ENU=Approval;
+                      Image=Approval }
+      { 19      ;1   ;ActionGroup;
+                      CaptionML=ENU=Print;
+                      Image=Print }
+      { 82      ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 PurchaseHeader@1000 : Record 38;
+                               BEGIN
+                                 PurchaseHeader := Rec;
+                                 CurrPage.SETSELECTIONFILTER(PurchaseHeader);
+                                 PurchaseHeader.PrintRecords(TRUE);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                CaptionML=ENU=General }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="No.";
+                Editable=False }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Requester ID";
+                Editable=True }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Request-By No.";
+                Editable=True }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Request-By Name";
+                Editable=True }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Location Code";
+                Visible=TRUE;
+                Editable=NOT OpenApprovalEntriesExist;
+                ShowMandatory=TRUE }
+
+    { 1000000005;2;Field  ;
+                CaptionML=ENU=Request Date;
+                SourceExpr="Order Date";
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000004;2;Field  ;
+                NotBlank=Yes;
+                SourceExpr=Description;
+                Editable=NOT OpenApprovalEntriesExist;
+                ShowMandatory=TRUE }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Requisition Type";
+                Visible=FALSE }
+
+    { 1000000000;2;Field  ;
+                SourceExpr=Status;
+                Visible=true;
+                Editable=TRUE }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Shortcut Dimension 1 Code";
+                Editable=NOT OpenApprovalEntriesExist;
+                OnValidate=BEGIN
+                             ShortcutDimension2CodeOnAfterV;
+                           END;
+
+                ShowMandatory=TRUE }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Department Name";
+                Editable=false }
+
+    { 1000000026;2;Field  ;
+                SourceExpr="Shortcut Dimension 2 Code";
+                Editable=NOT OpenApprovalEntriesExist;
+                ShowMandatory=TRUE }
+
+    { 1000000012;2;Field  ;
+                CaptionML=ENU=Program Name;
+                SourceExpr="Project Name";
+                Editable=false }
+
+    { 1000000029;2;Field  ;
+                SourceExpr="Shortcut Dimension 3 Code";
+                Editable=NOT OpenApprovalEntriesExist;
+                ShowMandatory=TRUE }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Department Code";
+                Editable=FALSE }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Directorate Code";
+                Editable=FALSE }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Division;
+                Editable=FALSE }
+
+    { 1000000028;2;Field  ;
+                CaptionML=ENU=Section Name;
+                SourceExpr="Unit  Name" }
+
+    { 1000000017;2;Field  ;
+                SourceExpr="Requisition Amount";
+                Style=Favorable;
+                StyleExpr=TRUE }
+
+    { 1000000030;2;Field  ;
+                SourceExpr="No. of Archived Versions";
+                Importance=Additional }
+
+    { 60  ;1   ;Part      ;
+                Name=PurchLines;
+                SubPageLink=Document No.=FIELD(No.);
+                PagePartID=Page50072;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1900000007;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1903326807;1;Part   ;
+                SubPageLink=No.=FIELD(No.);
+                PagePartID=Page9090;
+                ProviderID=60;
+                Visible=FALSE;
+                PartType=Page }
+
+    { 1906354007;1;Part   ;
+                SubPageLink=Table ID=CONST(38),
+                            Document Type=FIELD(Document Type),
+                            Document No.=FIELD(No.);
+                PagePartID=Page9092;
+                Visible=FALSE;
+                PartType=Page }
+
+    { 3   ;1   ;Part      ;
+                SubPageLink=Document Type=FIELD(Document Type),
+                            No.=FIELD(No.),
+                            Line No.=FIELD(Line No.);
+                PagePartID=Page9100;
+                ProviderID=60;
+                PartType=Page }
+
+    { 1000000016;1;Part   ;
+                Name=WorkflowStatus;
+                PagePartID=Page1528;
+                Visible=ShowWorkflowStatus;
+                Enabled=FALSE;
+                Editable=FALSE;
+                PartType=Page;
+                ShowFilter=No }
+
+    { 1900383207;1;Part   ;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 1905767507;1;Part   ;
+                Visible=TRUE;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      ChangeExchangeRate@1001 : Page 511;
+      CopyPurchDoc@1002 : Report 492;
+      MoveNegPurchLines@1006 : Report 6698;
+      ReportPrint@1003 : Codeunit 228;
+      DocPrint@1004 : Codeunit 229;
+      UserMgt@1005 : Codeunit 5700;
+      ArchiveManagement@1007 : Codeunit 5063;
+      JobQueueVisible@1000 : Boolean INDATASET;
+      PurchSetupRec@1000000010 : Record 312;
+      ItemJnlTemplate@1000000009 : Record 82;
+      ItemJnlBatch@1000000008 : Record 233;
+      ItemJnlLine@1000000007 : Record 83;
+      StoreReqHeader@1000000006 : Record 38;
+      StoreReqLine@1000000005 : Record 39;
+      ItemGnl@1000000004 : Record 83;
+      RequisitionLine@1000000003 : Record 39;
+      Linenumber@1000000002 : Integer;
+      Req@1000000001 : Record 38;
+      OpenApprovalEntriesExist@1000000000 : Boolean;
+      ShowWorkflowStatus@1000000011 : Boolean;
+      AvailableBudget@1000000012 : Decimal;
+
+    LOCAL PROCEDURE Post@4(PostingCodeunitID@1000 : Integer);
+    BEGIN
+      SendToPosting(PostingCodeunitID);
+      IF "Job Queue Status" = "Job Queue Status"::"Scheduled for Posting" THEN
+        CurrPage.CLOSE;
+      CurrPage.UPDATE(FALSE);
+    END;
+
+    LOCAL PROCEDURE ApproveCalcInvDisc@1();
+    BEGIN
+      CurrPage.PurchLines.PAGE.ApproveCalcInvDisc;
+    END;
+
+    LOCAL PROCEDURE BuyfromVendorNoOnAfterValidate@19032492();
+    BEGIN
+      IF GETFILTER("Buy-from Vendor No.") = xRec."Buy-from Vendor No." THEN
+        IF "Buy-from Vendor No." <> xRec."Buy-from Vendor No." THEN
+          SETRANGE("Buy-from Vendor No.");
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE PurchaserCodeOnAfterValidate@19046120();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE PaytoVendorNoOnAfterValidate@19048314();
+    BEGIN
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE ShortcutDimension1CodeOnAfterV@19029405();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE ShortcutDimension2CodeOnAfterV@19008725();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE PricesIncludingVATOnAfterValid@19009096();
+    BEGIN
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE CurrencyCodeOnAfterValidate@19068298();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE Prepayment37OnAfterValidate@19040510();
+    BEGIN
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE SetControlAppearance@5();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      //JobQueueVisible := "Job Queue Status" = "Job Queue Status"::"Scheduled for Posting";
+      //HasIncomingDocument := "Incoming Document Entry No." <> 0;
+      //SetExtDocNoMandatoryCondition;
+      //OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

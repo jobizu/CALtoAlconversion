@@ -1,0 +1,180 @@
+OBJECT Table 65005 Research Program
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/24/19;
+    Time=10:27:41 AM;
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Research Program;
+    LookupPageID=Page65010;
+    DrillDownPageID=Page65010;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code30        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Name                ;Text50        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Name }
+    { 3   ;   ;Address             ;Text50        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Address }
+    { 4   ;   ;Address 2           ;Text50        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Address 2 }
+    { 5   ;   ;City                ;Text30        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code".City
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code".City WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                //PostCode.ValidateCity(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=City }
+    { 6   ;   ;Post Code           ;Code20        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code"
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code" WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                //PostCode.ValidatePostCode(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Post Code }
+    { 7   ;   ;Country/Region Code ;Code10        ;TableRelation=Country/Region;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Country/Region Code }
+    { 8   ;   ;Phone No.           ;Text30        ;ExtendedDatatype=Phone No.;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Phone No. }
+    { 9   ;   ;Fax No.             ;Text30        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Fax No. }
+    { 10  ;   ;Name 2              ;Text50        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Name 2 }
+    { 11  ;   ;Contact             ;Text50        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Contact }
+    { 12  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Global Dimension 1 Code;
+                                                   CaptionClass='1,1,1' }
+    { 13  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(2,"Global Dimension 2 Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Global Dimension 2 Code;
+                                                   CaptionClass='1,1,2' }
+    { 14  ;   ;Location Code       ;Code10        ;TableRelation=Location WHERE (Use As In-Transit=CONST(No));
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Location Code }
+    { 15  ;   ;County              ;Text30        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=County;
+                                                   CaptionClass='5,1,' + "Country/Region Code" }
+    { 102 ;   ;E-Mail              ;Text80        ;OnValidate=VAR
+                                                                MailManagement@1000 : Codeunit 9520;
+                                                              BEGIN
+                                                                //MailManagement.ValidateEmailAddressField("E-Mail");
+                                                              END;
+
+                                                   ExtendedDatatype=E-Mail;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Email }
+    { 103 ;   ;Home Page           ;Text90        ;ExtendedDatatype=URL;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Home Page }
+    { 104 ;   ;Program Overview    ;BLOB          ;DataClassification=ToBeClassified }
+    { 105 ;   ;Program Director    ;Code30        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                Employee.RESET;
+                                                                Employee.SETRANGE("No.","Program Director");
+                                                                IF Employee.FIND('-') THEN BEGIN
+                                                                  "Program Director Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 106 ;   ;Blocked             ;Boolean       ;DataClassification=ToBeClassified }
+    { 107 ;   ;Program Director Name;Text200      ;TableRelation=Employee;
+                                                   DataClassification=ToBeClassified }
+    { 50006;  ;No. of Project Areas;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Research Project Area" WHERE (Code=FIELD(Code)));
+                                                   Description=For Statistics }
+    { 50007;  ;No. of Awarded GFO  ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Grant Funding Application" WHERE (Primary Research Program ID=FIELD(Code),
+                                                                                                        Application Status=CONST(Won),
+                                                                                                        Document Date=FIELD(Date filter)));
+                                                   Description=For Statistics }
+    { 50008;  ;No. of Lost Grant GFO;Integer      ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Grant Funding Application" WHERE (Primary Research Program ID=FIELD(Code),
+                                                                                                        Application Status=CONST(Lost),
+                                                                                                        Document Date=FIELD(Date filter)));
+                                                   Description=For Statistics }
+    { 50009;  ;No. of Ongoing RProjects;Integer   ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Research Program=FIELD(Code),
+                                                                                Status=FILTER(Planning|Quote|Open),
+                                                                                Starting Date=FIELD(Date filter),
+                                                                                Document Type=CONST(Project)));
+                                                   Description=For Statistics }
+    { 50010;  ;No. of Completed RProjects;Integer ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Research Program=FIELD(Code),
+                                                                                Status=FILTER(Completed),
+                                                                                Ending Date=FIELD(Date filter),
+                                                                                Document Type=CONST(Project)));
+                                                   Description=For Statistics }
+    { 50011;  ;Total Amount Awarded(LCY);Decimal  ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Grant Funding Application"."Awarded Grant Amount (LCY)" WHERE (Primary Research Program ID=FIELD(Code),
+                                                                                                                                   Document Date=FIELD(Date filter)));
+                                                   Description=For Statistics }
+    { 50012;  ;Date filter         ;Date          ;FieldClass=FlowFilter }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      PostCode@1000 : Record 225;
+      DimMgt@1001 : Codeunit 408;
+      Employee@1002 : Record 5200;
+
+    PROCEDURE SetWorkDescription@120(NewWorkDescription@1000 : Text);
+    VAR
+      TempBlob@1001 : TEMPORARY Record 99008535;
+    BEGIN
+      CLEAR("Program Overview");
+      IF NewWorkDescription = '' THEN
+        EXIT;
+      TempBlob.Blob := "Program Overview";
+      TempBlob.WriteAsText(NewWorkDescription,TEXTENCODING::Windows);
+      "Program Overview" := TempBlob.Blob;
+      MODIFY;
+    END;
+
+    PROCEDURE GetWorkDescription@114() : Text;
+    VAR
+      TempBlob@1000 : TEMPORARY Record 99008535;
+      CR@1004 : Text[1];
+    BEGIN
+      CALCFIELDS("Program Overview");
+      IF NOT "Program Overview".HASVALUE THEN
+        EXIT('');
+      CR[1] := 10;
+      TempBlob.Blob := "Program Overview";
+      EXIT(TempBlob.ReadAsText(CR,TEXTENCODING::Windows));
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

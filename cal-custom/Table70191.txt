@@ -1,0 +1,177 @@
+OBJECT Table 70191 RFI Response
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/02/23;
+    Time=10:14:59 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Document No."='' THEN BEGIN
+               ProcurementSetup.GET;
+               IF "Document Type"="Document Type"::"IFP Response" THEN BEGIN
+               ProcurementSetup.TESTFIELD("IFP Response Nos");
+               NoMgt.InitSeries(ProcurementSetup."IFP Response Nos",xRec."No. Series",0D,"Document No.","No. Series");
+               END ELSE BEGIN
+               ProcurementSetup.TESTFIELD("EOI Response Nos");
+               NoMgt.InitSeries(ProcurementSetup."EOI Response Nos",xRec."No. Series",0D,"Document No.","No. Series");
+                 END;
+               END;
+
+               "Created By":=USERID;
+               "Created Date":=TODAY;
+               "Created Time":=TIME;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=IFP Response,EOI Response;
+                                                   OptionString=IFP Response,EOI Response }
+    { 2   ;   ;Document No.        ;Code20        ;OnValidate=BEGIN
+                                                                IF "Document No."<>'' THEN
+                                                                  BEGIN
+                                                                    ProcurementSetup.GET;
+                                                                    IF "Document Type"="Document Type"::"IFP Response" THEN BEGIN
+                                                                    ProcurementSetup.TESTFIELD("IFP Response Nos");
+                                                                    NoMgt.TestManual(ProcurementSetup."IFP Response Nos");
+                                                                     "No. Series":=''
+                                                                     END ELSE BEGIN
+                                                                       ProcurementSetup.TESTFIELD("EOI Response Nos");
+                                                                    NoMgt.TestManual(ProcurementSetup."EOI Response Nos");
+                                                                     "No. Series":=''
+                                                                       END;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified }
+    { 4   ;   ;Vendor No.          ;Code20        ;TableRelation=Vendor;
+                                                   OnValidate=BEGIN
+                                                                Vend.RESET;
+                                                                Vend.SETRANGE("No.","Vendor No.");
+                                                                IF Vend.FINDSET THEN BEGIN
+                                                                  "Vendor Name":=Vend.Name;
+                                                                  "Vendor Address":=Vend.Address;
+                                                                  "Vendor Address 2":=Vend."Address 2";
+                                                                  "Post Code":=Vend."Post Code";
+                                                                  City:=Vend.City;
+                                                                  "Country/Region Code":=Vend."Country/Region Code";
+                                                                  County:=Vend.County;
+                                                                  "Phone No.":=Vend."Phone No.";
+                                                                  "E-Mail":=Vend."E-Mail";
+
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Vendor Name         ;Text80        ;DataClassification=ToBeClassified }
+    { 6   ;   ;RFI Document No.    ;Code30        ;TableRelation="Request For Information".Code;
+                                                   DataClassification=ToBeClassified }
+    { 7   ;   ;Vendor Representative Name;Text80  ;DataClassification=ToBeClassified }
+    { 8   ;   ;Vendor Repr Designation;Text80     ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Vendor Representative Designation }
+    { 9   ;   ;Vendor Address      ;Text300       ;DataClassification=ToBeClassified }
+    { 10  ;   ;Vendor Address 2    ;Text300       ;DataClassification=ToBeClassified }
+    { 11  ;   ;City                ;Text300       ;TableRelation=IF (Country/Region Code=CONST()) "Post Code".City
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code".City WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidateCity(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              PostCode.LookupPostCode(City,"Post Code",County,"Country/Region Code");
+                                                            END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=City }
+    { 12  ;   ;Phone No.           ;Text300       ;OnValidate=VAR
+                                                                Char@1001 : DotNet "'mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089'.System.Char";
+                                                                i@1000 : Integer;
+                                                              BEGIN
+                                                                FOR i := 1 TO STRLEN("Phone No.") DO
+                                                                  IF Char.IsLetter("Phone No."[i]) THEN
+                                                                    ERROR(PhoneNoCannotContainLettersErr);
+                                                              END;
+
+                                                   ExtendedDatatype=Phone No.;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Phone No. }
+    { 13  ;   ;Country/Region Code ;Code10        ;TableRelation=Country/Region;
+                                                   OnValidate=BEGIN
+                                                                PostCode.CheckClearPostCodeCityCounty(City,"Post Code",County,"Country/Region Code",xRec."Country/Region Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Country/Region Code }
+    { 14  ;   ;Post Code           ;Code20        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code"
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code" WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidatePostCode(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              PostCode.LookupPostCode(City,"Post Code",County,"Country/Region Code");
+                                                            END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Post Code }
+    { 15  ;   ;County              ;Text30        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=County;
+                                                   CaptionClass='5,1,' + "Country/Region Code" }
+    { 16  ;   ;E-Mail              ;Text80        ;OnValidate=VAR
+                                                                MailManagement@1000 : Codeunit 9520;
+                                                              BEGIN
+                                                                MailManagement.ValidateEmailAddressField("E-Mail");
+                                                              END;
+
+                                                   ExtendedDatatype=E-Mail;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Email }
+    { 17  ;   ;Special Group Vendor;Boolean       ;DataClassification=ToBeClassified }
+    { 18  ;   ;Special Group Category;Code30      ;TableRelation="Special Vendor Category".Code;
+                                                   DataClassification=ToBeClassified }
+    { 19  ;   ;Final Evaluation Score;Option      ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Pass,Fail;
+                                                   OptionString=,Pass,Fail }
+    { 20  ;   ;Document Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Draft,Submitted,Evaluation,Closed,Cancelled,Opened;
+                                                   OptionString=Draft,Submitted,Evaluation,Closed,Cancelled,Opened }
+    { 21  ;   ;Date Submitted      ;Date          ;DataClassification=ToBeClassified }
+    { 22  ;   ;No. Series          ;Code10        ;DataClassification=ToBeClassified }
+    { 23  ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 24  ;   ;Created Date        ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 25  ;   ;Created Time        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;Document Type,Document No.              ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1001 : Record 70060;
+      NoMgt@1000 : Codeunit 396;
+      PostCode@1002 : Record 225;
+      PhoneNoCannotContainLettersErr@1003 : TextConst 'ENU=You cannot enter letters in this field.';
+      Vend@1004 : Record 23;
+
+    BEGIN
+    END.
+  }
+}
+

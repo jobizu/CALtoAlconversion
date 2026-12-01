@@ -1,0 +1,579 @@
+OBJECT Report 69006 Close Pay period
+{
+  OBJECT-PROPERTIES
+  {
+    Date=01/23/25;
+    Time=[ 4:55:24 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    ProcessingOnly=Yes;
+    OnPreReport=BEGIN
+                     IF NOT CONFIRM('Please backup up before closing current period! OK to Proceed?') THEN
+                     ERROR('The period has not been closed');
+
+                   //  PayrollRun.RUN;
+                    DeducePayPeriod;
+
+                     ClosePeriodTrans;
+                     CreateNewEntries(PayperiodStart);
+                     UpdateSalaryPointers(PayperiodStart);
+                END;
+
+    UseRequestPage=No;
+  }
+  DATASET
+  {
+    { 1213;    ;DataItem;                    ;
+               DataItemTable=Table69009;
+               OnPostDataItem=BEGIN
+
+                                  IF PayperiodStart<>StartingDate THEN
+                                    ERROR('Cannot Close this Pay period Without Closing the preceding ones')
+                                  ELSE
+                                  BEGIN
+                                  IF PayPeriod.GET(StartingDate) THEN BEGIN
+                                    PayPeriod."Close Pay":=TRUE;
+                                    PayPeriod.Closed:=TRUE;
+                                    PayPeriod.CreateLeaveEntitlment(PayPeriod);
+                                    PayPeriod.MODIFY;
+                                    MESSAGE('The period has been closed');
+                                  END;
+                                  END;
+
+                                // Go thru assignment matrix for loans and validate code
+                                NewPeriod:=CALCDATE('1M',PayperiodStart);
+                                Loan.RESET;
+                                IF Loan.FIND('-') THEN
+                                 BEGIN
+                                  REPEAT
+                                   AssMatrix.RESET;
+                                   AssMatrix.SETRANGE(AssMatrix."Payroll Period",NewPeriod);
+                                   AssMatrix.SETRANGE(Code,Loan.Code);
+                                   IF AssMatrix.FIND('-') THEN BEGIN
+                                    REPEAT
+                                      IF EmpRec.GET("Assignment Matrix-X"."Employee No") THEN BEGIN
+                                         IF (EmpRec.Status=EmpRec.Status::Active) THEN
+                                           AssMatrix.VALIDATE(Code);
+                                           AssMatrix.MODIFY
+                                      END;
+                                      IF AssMatrix."Closing Balance" <= 0 THEN BEGIN
+                                        AssMatrix.Amount := 0;
+                                        AssMatrix.MODIFY;
+                                      END;
+                                     UNTIL AssMatrix.NEXT=0;
+                                    END;
+                                   UNTIL Loan.NEXT=0;
+                                  END;
+                              END;
+                               }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      Proceed@1102750000 : Boolean;
+      CurrentPeriodEnd@1102750001 : Date;
+      DaysAdded@1102750002 : Code[10];
+      PayPeriod@1102750003 : Record 69000;
+      StartingDate@1102750004 : Date;
+      PayperiodStart@1102750005 : Date;
+      LoansUpdate@1102750006 : Boolean;
+      PayHistory@1102750007 : Record 69001;
+      EmpRec@1102750008 : Record 5200;
+      TaxableAmount@1102750009 : Decimal;
+      RightBracket@1102750010 : Boolean;
+      AmountRemaining@1102750011 : Decimal;
+      IncomeTax@1102750012 : Decimal;
+      NetPay@1102750013 : Decimal;
+      Loan@1102750014 : Record 69002;
+      ReducedBal@1102750015 : Decimal;
+      InterestAmt@1102750016 : Decimal;
+      CompRec@1102750017 : Record 5218;
+      HseLimit@1102750018 : Decimal;
+      ExcessRetirement@1102750019 : Decimal;
+      relief@1102750020 : Decimal;
+      Outstanding@1102750021 : Decimal;
+      CreateRec@1102750022 : Boolean;
+      benefits@1102750023 : Record 69005;
+      deductions@1102750024 : Record 69006;
+      InterestDiff@1102750025 : Decimal;
+      Rounding@1102750026 : Boolean;
+      PD@1102750027 : Record 69009;
+      Pay@1102750028 : Record 69005;
+      Ded@1102750029 : Record 69006;
+      TaxCode@1102750030 : Code[10];
+      CfAmount@1102750031 : Decimal;
+      TempAmount@1102750032 : Decimal;
+      EmpRec1@1102750033 : Record 5200;
+      Emprec2@1102750034 : Record 5200;
+      NewPeriod@1160440000 : Date;
+      AssMatrix@1160440001 : Record 69009;
+      PayrollRun@1000000000 : Report 69004;
+      Schedule@1000000001 : Record 69012;
+      Window@1000000002 : Dialog;
+      EmployeeName@1000000003 : Text[200];
+      GetGroup@1000000006 : Codeunit 69002;
+      GroupCode@1000000005 : Code[20];
+      CUser@1000000004 : Code[20];
+      LoanApplicationForm@1000000007 : Record 69011;
+      Discontinue@1000000008 : Boolean;
+      PayPeriodRecX@1000 : Record 69000;
+
+    PROCEDURE GetCurrentPeriod@1(VAR Payperiod@1102750000 : Record 69000);
+    BEGIN
+        CurrentPeriodEnd:=Payperiod."Starting Date";
+        StartingDate:=CurrentPeriodEnd;
+        CurrentPeriodEnd:= CALCDATE('1M',CurrentPeriodEnd-1);
+    END;
+
+    PROCEDURE DeducePayPeriod@2();
+    VAR
+      PayPeriodRec@1102750000 : Record 69000;
+    BEGIN
+      PayPeriodRec.RESET;
+      PayPeriodRec.SETRANGE(PayPeriodRec."Close Pay",FALSE);
+      IF PayPeriodRec.FIND('-') THEN
+      PayperiodStart:=PayPeriodRec."Starting Date";
+    END;
+
+    PROCEDURE ClosePeriodTrans@3();
+    VAR
+      EarnDeduct@1102750000 : Record 69009;
+    BEGIN
+          EarnDeduct.RESET;
+          EarnDeduct.SETRANGE(EarnDeduct."Payroll Period",PayperiodStart);
+          IF EarnDeduct.FIND('-') THEN
+             REPEAT
+                 EarnDeduct.Closed:=TRUE;
+                 EarnDeduct."Payroll Period":=PayperiodStart;
+                 EarnDeduct.MODIFY;
+             UNTIL EarnDeduct.NEXT=0;
+    END;
+
+    PROCEDURE CreateNewEntries@4(VAR CurrPeriodStat@1102750000 : Date);
+    VAR
+      PaymentDed@1102750001 : Record 69009;
+      AssignMatrix@1102750002 : Record 69009;
+    BEGIN
+        {This function creates new entries for the next Payroll period which are accessible and editable
+        by the user of the Payroll. It should ideally create new entries if the EmpRec is ACTIVE}
+           MESSAGE('Test %1',PayperiodStart);
+         NewPeriod:=CALCDATE('+1M',PayperiodStart);
+
+       Window.OPEN('Creating Next period entries ##############################1',EmployeeName);
+           PaymentDed.RESET;
+           PaymentDed.SETRANGE(PaymentDed."Payroll Period",PayperiodStart);
+           PaymentDed.SETRANGE(PaymentDed."Next Period Entry",TRUE);
+           //PaymentDed.SETFILTER(PaymentDed.Amount, '<>%1',0);
+           IF PaymentDed.FIND('-') THEN  BEGIN
+             REPEAT
+                CreateRec:=TRUE;
+                AssignMatrix.INIT;
+                AssignMatrix."Employee No":=PaymentDed."Employee No";
+                AssignMatrix.Type:=PaymentDed.Type;
+                AssignMatrix.Code:=PaymentDed.Code;
+                AssignMatrix."Department Code":=PaymentDed."Department Code";
+                AssignMatrix."Reference No":=PaymentDed."Reference No";
+                AssignMatrix.Retirement:=PaymentDed.Retirement;
+                AssignMatrix."Payroll Period":=CALCDATE('1M',PayperiodStart);
+                AssignMatrix.Amount:=PaymentDed.Amount;
+                AssignMatrix.Description:=PaymentDed.Description;
+                AssignMatrix."Salary Pointer":=EmpRec."Salary Scale";
+                AssignMatrix.Taxable:=PaymentDed.Taxable;
+                AssignMatrix."Tax Deductible":=PaymentDed."Tax Deductible";
+                AssignMatrix.Frequency:=PaymentDed.Frequency;
+                AssignMatrix."Pay Period":=PaymentDed."Pay Period";
+                AssignMatrix."Non-Cash Benefit":=PaymentDed."Non-Cash Benefit";
+                AssignMatrix.Quarters:=PaymentDed.Quarters;
+                AssignMatrix."No. of Units":=PaymentDed."No. of Units";
+                AssignMatrix.Section:=PaymentDed.Section;
+                AssignMatrix."Basic Pay":=PaymentDed."Basic Pay";
+                AssignMatrix."Salary Grade":=PaymentDed."Salary Grade";
+                AssignMatrix."Department Code":=PaymentDed."Department Code";
+                AssignMatrix."Employer Amount":=PaymentDed."Employer Amount";
+                AssignMatrix."Department Code":=PaymentDed."Department Code";
+                AssignMatrix."Next Period Entry":=PaymentDed."Next Period Entry";
+                AssignMatrix."Posting Group Filter":=PaymentDed."Posting Group Filter";
+                AssignMatrix."Loan Repay":=PaymentDed."Loan Repay";
+                AssignMatrix.DebitAcct:=PaymentDed.DebitAcct;
+                AssignMatrix.CreditAcct:=PaymentDed.CreditAcct;
+                AssignMatrix."Basic Salary Code":=PaymentDed."Basic Salary Code";
+                AssignMatrix."Normal Earnings":=PaymentDed."Normal Earnings";
+                AssignMatrix."Effective End Date":=PaymentDed."Effective End Date";
+                AssignMatrix."Effective Start Date":=PaymentDed."Effective Start Date";
+
+                AssignMatrix."Tax Relief":=PaymentDed."Tax Relief";
+
+               // IF PaymentDed."Department Code" ='' THEN
+               //  BEGIN
+                 Emprec2.RESET;
+                 IF Emprec2.GET(PaymentDed."Employee No") THEN BEGIN
+                   Emprec2.CALCFIELDS(Emprec2.Department,Emprec2.Branch,Emprec2.Paypoint,Emprec2."Staffing Group");
+
+                  //AssignMatrix."Department Code":=Emprec2."Global Dimension 1 Code";
+                  AssignMatrix."Department Code":=Emprec2.Department;
+                  AssignMatrix."Profit Centre":=Emprec2."Global Dimension 2 Code";
+                 AssignMatrix.Branch:=Emprec2.Branch;
+                 AssignMatrix."Pay Point":=Emprec2.Paypoint;
+                  AssignMatrix."Staffing Group":=Emprec2."Staffing Group";
+                  AssignMatrix."Posting Group Filter":=Emprec2."Posting Group";
+                 END;
+       //carry forward
+
+      IF deductions.GET(PaymentDed.Code) THEN BEGIN
+
+      IF PaymentDed."Closing Balance">0 THEN BEGIN
+      AssignMatrix."Opening Balance":=PaymentDed."Closing Balance";
+      IF deductions."Balance Type"=deductions."Balance Type"::Decreasing THEN BEGIN
+      IF PaymentDed."Closing Balance"<=ABS(AssignMatrix.Amount) THEN
+      AssignMatrix.Amount:=-PaymentDed."Closing Balance"
+      ELSE
+      AssignMatrix."Closing Balance":=PaymentDed."Closing Balance"+AssignMatrix.Amount;
+      END;
+
+      IF deductions."Balance Type"=deductions."Balance Type"::Increasing THEN
+      AssignMatrix."Closing Balance":=PaymentDed."Closing Balance"-AssignMatrix.Amount;
+      END;
+      END;
+
+               //END EMM
+             IF EmpRec.GET(PaymentDed."Employee No") THEN BEGIN
+                // AssignMatrix."Payroll Group":=EmpRec."Posting Group";
+
+
+             Window.UPDATE(1,EmpRec."First Name"+' '+EmpRec."Middle Name"+ ' '+EmpRec."Last Name");
+
+                 IF (EmpRec.Status=EmpRec.Status::Active) AND (CreateRec=TRUE) THEN
+                    AssignMatrix.INSERT;
+                 END;
+              UNTIL PaymentDed.NEXT=0;
+           END;
+
+
+
+      ///carry forward any Non-recurring deductions;;
+
+           PaymentDed.RESET;
+           PaymentDed.SETRANGE(PaymentDed."Payroll Period",PayperiodStart);
+           PaymentDed.SETRANGE(PaymentDed."Next Period Entry",FALSE);
+           PaymentDed.SETFILTER(PaymentDed."Closing Balance", '>%1',0);
+           IF PaymentDed.FIND('-') THEN  BEGIN
+             REPEAT
+                CreateRec:=TRUE;
+                AssignMatrix.INIT;
+                AssignMatrix."Employee No":=PaymentDed."Employee No";
+                AssignMatrix.Type:=PaymentDed.Type;
+                AssignMatrix.Code:=PaymentDed.Code;
+                AssignMatrix."Department Code":=PaymentDed."Department Code";
+                AssignMatrix."Reference No":=PaymentDed."Reference No";
+                AssignMatrix.Retirement:=PaymentDed.Retirement;
+                AssignMatrix."Payroll Period":=CALCDATE('1M',PayperiodStart);
+                AssignMatrix.Amount:=PaymentDed.Amount;
+                AssignMatrix.Description:=PaymentDed.Description;
+                AssignMatrix.Taxable:=PaymentDed.Taxable;
+                AssignMatrix."Tax Deductible":=PaymentDed."Tax Deductible";
+                AssignMatrix.Frequency:=PaymentDed.Frequency;
+                AssignMatrix."Pay Period":=PaymentDed."Pay Period";
+                AssignMatrix."Salary Pointer":=EmpRec."Salary Scale";
+                AssignMatrix."Non-Cash Benefit":=PaymentDed."Non-Cash Benefit";
+                AssignMatrix.Quarters:=PaymentDed.Quarters;
+                AssignMatrix."No. of Units":=PaymentDed."No. of Units";
+                AssignMatrix.Section:=PaymentDed.Section;
+                AssignMatrix."Basic Pay":=PaymentDed."Basic Pay";
+                AssignMatrix."Salary Grade":=PaymentDed."Salary Grade";
+                AssignMatrix."Department Code":=PaymentDed."Department Code";
+                AssignMatrix."Employer Amount":=PaymentDed."Employer Amount";
+                AssignMatrix."Department Code":=PaymentDed."Department Code";
+                AssignMatrix."Next Period Entry":=PaymentDed."Next Period Entry";
+                AssignMatrix."Posting Group Filter":=PaymentDed."Posting Group Filter";
+                AssignMatrix."Loan Repay":=PaymentDed."Loan Repay";
+                AssignMatrix.DebitAcct:=PaymentDed.DebitAcct;
+                AssignMatrix.CreditAcct:=PaymentDed.CreditAcct;
+                AssignMatrix."Basic Salary Code":=PaymentDed."Basic Salary Code";
+                AssignMatrix."Normal Earnings":=PaymentDed."Normal Earnings";
+
+                AssignMatrix."Tax Relief":=PaymentDed."Tax Relief";
+                AssignMatrix."Effective End Date":=PaymentDed."Effective End Date";
+                AssignMatrix."Effective Start Date":=PaymentDed."Effective Start Date";
+               // IF PaymentDed."Department Code" ='' THEN
+               //  BEGIN
+                 Emprec2.RESET;
+                 IF Emprec2.GET(PaymentDed."Employee No") THEN BEGIN
+                   Emprec2.CALCFIELDS(Emprec2.Department,Emprec2.Branch,Emprec2.Paypoint,Emprec2."Staffing Group");
+
+                  //AssignMatrix."Department Code":=Emprec2."Global Dimension 1 Code";
+                  AssignMatrix."Department Code":=Emprec2.Department;
+                  AssignMatrix."Profit Centre":=Emprec2."Global Dimension 2 Code";
+                  AssignMatrix.Branch:=Emprec2.Branch;
+                 AssignMatrix."Pay Point":=Emprec2.Paypoint;
+                 AssignMatrix."Staffing Group":=Emprec2."Staffing Group";
+                  AssignMatrix."Posting Group Filter":=Emprec2."Posting Group";
+                 END;
+
+       //carry forward
+      IF deductions.GET(PaymentDed.Code) THEN BEGIN
+
+      IF PaymentDed."Closing Balance">0 THEN BEGIN
+      AssignMatrix."Opening Balance":=PaymentDed."Closing Balance";
+      IF deductions."Balance Type"=deductions."Balance Type"::Decreasing THEN BEGIN
+      IF PaymentDed."Closing Balance"<=ABS(AssignMatrix.Amount) THEN
+      AssignMatrix.Amount:=-PaymentDed."Closing Balance"
+      ELSE
+      AssignMatrix."Closing Balance":=PaymentDed."Closing Balance"+AssignMatrix.Amount;
+      END;
+
+      IF deductions."Balance Type"=deductions."Balance Type"::Increasing THEN
+      AssignMatrix."Closing Balance":=PaymentDed."Closing Balance"-AssignMatrix.Amount;
+      END;
+      END;
+
+
+               //END EMM
+             IF EmpRec.GET(PaymentDed."Employee No") THEN BEGIN
+                // AssignMatrix."Payroll Group":=EmpRec."Posting Group";
+
+
+             Window.UPDATE(1,EmpRec."First Name"+' '+EmpRec."Middle Name"+ ' '+EmpRec."Last Name");
+
+                 IF (EmpRec.Status=EmpRec.Status::Active) AND (CreateRec=TRUE) THEN
+                    AssignMatrix.INSERT;
+                 END;
+              UNTIL PaymentDed.NEXT=0;
+           END;
+
+
+
+       //end carry forward any Non-recurring deductions;;
+
+
+
+
+      //Manage loans
+
+           PaymentDed.RESET;
+           PaymentDed.SETRANGE(PaymentDed."Payroll Period",NewPeriod);
+           PaymentDed.SETRANGE(Type,PaymentDed.Type::Deduction);
+           IF PaymentDed.FIND('-') THEN  BEGIN
+            REPEAT
+            IF LoanApplicationForm.GET(PaymentDed."Reference No",PaymentDed.Code) THEN
+            BEGIN
+            LoanApplicationForm.SETRANGE(LoanApplicationForm."Date filter",0D,PayperiodStart);
+            LoanApplicationForm.CALCFIELDS(LoanApplicationForm."Total Repayment");
+            IF (LoanApplicationForm."Approved Amount"+LoanApplicationForm."Total Repayment")=0 THEN
+            BEGIN
+            MESSAGE('Loan %1 has expired',PaymentDed."Reference No");
+            PaymentDed.DELETE;
+            END
+            ELSE
+            BEGIN
+            IF (LoanApplicationForm."Approved Amount"+LoanApplicationForm."Total Repayment")<LoanApplicationForm.Repayment THEN
+            BEGIN
+
+            LoanApplicationForm.CALCFIELDS(LoanApplicationForm."Total Repayment");
+
+            PaymentDed.Amount:=-(LoanApplicationForm."Approved Amount"+LoanApplicationForm."Total Repayment");
+            PaymentDed."Next Period Entry":=FALSE;
+            PaymentDed.MODIFY;
+            END;
+
+            END;
+            END;
+
+            UNTIL PaymentDed.NEXT=0;
+           END;
+    END;
+
+    PROCEDURE Initialize@5();
+    VAR
+      InitEarnDeduct@1102750000 : Record 69009;
+    BEGIN
+
+       InitEarnDeduct.SETRANGE(InitEarnDeduct.Closed,FALSE);
+
+       REPEAT
+         InitEarnDeduct."Payroll Period":=PayperiodStart;
+         InitEarnDeduct.MODIFY;
+       UNTIL InitEarnDeduct.NEXT=0;
+    END;
+
+    PROCEDURE GetTaxBracket@6(VAR TaxableAmount@1102750000 : Decimal);
+    VAR
+      TaxTable@1102750001 : Record 69004;
+      TotalTax@1102750002 : Decimal;
+      Tax@1102750003 : Decimal;
+      EndTax@1102750004 : Boolean;
+    BEGIN
+        AmountRemaining:=TaxableAmount;
+        AmountRemaining:=AmountRemaining;
+        AmountRemaining:=ROUND(AmountRemaining,0.01);
+        EndTax:=FALSE;
+
+        TaxTable.SETRANGE("Table Code",TaxCode);
+
+        IF TaxTable.FIND('-') THEN
+        BEGIN
+          REPEAT
+           IF AmountRemaining<=0 THEN
+              EndTax:=TRUE
+           ELSE
+            BEGIN
+             IF ROUND((TaxableAmount),0.01)>TaxTable."Upper Limit" THEN
+              Tax:=TaxTable."Taxable Amount"*TaxTable.Percentage/100
+             ELSE
+             BEGIN
+              Tax:=AmountRemaining*TaxTable.Percentage/100;
+              TotalTax:=TotalTax+Tax;
+              EndTax:=TRUE;
+             END;
+             IF NOT EndTax THEN
+             BEGIN
+             AmountRemaining:=AmountRemaining-TaxTable."Taxable Amount";
+             TotalTax:=TotalTax+Tax;
+             END;
+            END;
+          UNTIL (TaxTable.NEXT=0) OR EndTax=TRUE;
+        END;
+        TotalTax:=TotalTax;
+        IncomeTax:=-TotalTax;
+    END;
+
+    PROCEDURE CreateLIBenefit@7(VAR Employee@1102750000 : Code[10];VAR BenefitCode@1102750001 : Code[10];VAR ReducedBalance@1102750002 : Decimal);
+    VAR
+      PaymentDeduction@1102750003 : Record 69009;
+      Payrollmonths@1102750004 : Record 69000;
+      allowances@1102750005 : Record 69005;
+    BEGIN
+      PaymentDeduction.INIT;
+      PaymentDeduction."Employee No":=Employee;
+      PaymentDeduction.Code:=BenefitCode;
+      PaymentDeduction.Type:=PaymentDeduction.Type::Payment;
+      PaymentDeduction."Payroll Period":=CALCDATE('1M',PayperiodStart);
+      PaymentDeduction.Amount:=ReducedBalance*InterestDiff;
+      PaymentDeduction."Non-Cash Benefit":=TRUE;
+      PaymentDeduction.Taxable:=TRUE;
+      //PaymentDeduction."Next Period Entry":=TRUE;
+      IF allowances.GET(BenefitCode) THEN
+      PaymentDeduction.Description:=allowances.Description;
+      PaymentDeduction.INSERT;
+    END;
+
+    PROCEDURE CoinageAnalysis@8(VAR NetPay@1102750000 : Decimal) NetPay1 : Decimal;
+    VAR
+      Index@1102750002 : Integer;
+      Intex@1102750003 : Integer;
+      AmountArray@1102750004 : ARRAY [15] OF Decimal;
+      NoOfUnitsArray@1102750005 : ARRAY [15] OF Integer;
+      MinAmount@1102750006 : Decimal;
+    BEGIN
+    END;
+
+    PROCEDURE UpdateSalaryPointers@1000000000(VAR PayrollPeriod@1000000001 : Date);
+    VAR
+      Emp@1000000000 : Record 5200;
+      RollingMonth@1000000002 : Integer;
+      Present@1002 : Integer;
+      Halt@1001 : Integer;
+      ScaleBenefits@1000 : Record 69019;
+      IncremenalMonth@1004 : Integer;
+      NewDateMonth@1003 : Integer;
+      SalaryPointersrec@1005 : Record 69014;
+      NewPointer@1006 : Integer;
+      NewPreset@1007 : Code[10];
+      SalaryPrec@1008 : Record 69014;
+      SalaryPointer@1009 : Integer;
+    BEGIN
+      Emp.RESET;
+      Emp.SETRANGE(Emp.Status,Emp.Status::Active);
+      Emp.SETFILTER("Incremental Month",'<>%1',0D);
+      Emp.SETFILTER(Present,'<>%1','');
+      //Emp.SETFILTER(Halt,'<>%1','');
+      //Emp.SETRANGE("No.",'2018012');
+      IF Emp.FINDSET THEN
+      BEGIN
+      REPEAT
+
+      {IF FORMAT(DATE2DMY(NewPeriod,2))=Emp."Incremental Month" THEN
+      BEGIN} ///Commented by Morris 11.12.2020
+      IncremenalMonth := DATE2DMY(Emp."Incremental Month", 2);
+      NewDateMonth:=DATE2DMY(NewPeriod,2);
+      IF NewDateMonth=IncremenalMonth THEN
+      BEGIN
+      EVALUATE(Present,Emp.Present);
+      //EVALUATE(Halt,Emp.Halt);
+      SalaryPointersrec.RESET;
+      // IF (Present+1)<Halt THEN
+      // BEGIN
+      SalaryPointersrec.RESET;
+      SalaryPointersrec.SETRANGE("Salary Scale",Emp."Salary Scale");
+      SalaryPointersrec.SETRANGE("Salary Pointer",Emp.Present);
+      IF SalaryPointersrec.FINDSET THEN BEGIN
+      NewPointer:=SalaryPointersrec."Pointer Int"+1;
+      SalaryPrec.RESET;
+      SalaryPrec.SETRANGE("Salary Scale",Emp."Salary Scale");
+      SalaryPrec.SETRANGE("Pointer Int",NewPointer);
+      IF SalaryPrec.FINDSET THEN BEGIN
+      NewPreset:=SalaryPrec."Salary Pointer";
+      Emp.Previous:=FORMAT(Present);
+      Emp.Present:=NewPreset;
+      //Emp.VALIDATE(Emp.Present);
+      Emp.MODIFY;
+      END;
+      END;
+      //END;
+      // MESSAGE(FORMAT(Emp."First Name"));
+      // ERROR(FORMAT(Emp.Present));
+
+      ScaleBenefits.RESET;
+      ScaleBenefits.SETRANGE(ScaleBenefits."Salary Scale",Emp."Salary Scale");
+      ScaleBenefits.SETRANGE(ScaleBenefits."Salary Pointer",Emp.Present);
+      ScaleBenefits.SETFILTER("ED Code",'<>%1','HRDY');
+      IF ScaleBenefits.FIND('-') THEN
+      REPEAT
+      AssMatrix.INIT;
+      AssMatrix."Employee No":=Emp."No.";
+      AssMatrix.VALIDATE(AssMatrix."Employee No");
+      AssMatrix.Type:=AssMatrix.Type::Payment;
+      AssMatrix.Code:=ScaleBenefits."ED Code";
+      //AssMatrix.VALIDATE(AssMatrix.Code);
+      AssMatrix."Payroll Period":=CALCDATE('1M',PayperiodStart);
+      AssMatrix.Amount:=ScaleBenefits.Amount;
+      IF NOT AssMatrix.INSERT THEN BEGIN
+      AssMatrix.RESET;
+      AssMatrix.SETRANGE("Employee No",Emp."No.");
+      AssMatrix.SETRANGE(Code,ScaleBenefits."ED Code");
+      AssMatrix.SETRANGE("Payroll Period",CALCDATE('1M',PayperiodStart));
+      IF AssMatrix.FIND('-') THEN BEGIN
+      AssMatrix.Amount:=ScaleBenefits.Amount;
+      AssMatrix.MODIFY;
+      END;
+      END;
+      UNTIL ScaleBenefits.NEXT=0;
+      END;
+      UNTIL Emp.NEXT=0;
+      // validate codes.
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+  }
+}
+

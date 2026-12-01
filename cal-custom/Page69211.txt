@@ -1,0 +1,375 @@
+OBJECT Page 69211 HR Leave Adjustment
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/09/21;
+    Time=[ 5:23:44 PM];
+    Modified=Yes;
+    Version List=Human Resource V1.0(Dynasoft Systems);
+  }
+  PROPERTIES
+  {
+    SaveValues=Yes;
+    InsertAllowed=Yes;
+    DeleteAllowed=Yes;
+    ModifyAllowed=Yes;
+    SourceTable=Table69212;
+    DelayedInsert=Yes;
+    PageType=Worksheet;
+    AutoSplitKey=No;
+    PromotedActionCategoriesML=ENU=New,Process,Report,Functions;
+    ShowFilter=Yes;
+    OnOpenPage=VAR
+                 JnlSelected@1102755001 : Boolean;
+                 InsuranceJnlManagement@1102755000 : Codeunit 69011;
+               BEGIN
+
+                 OpenedFromBatch := ("Journal Batch Name" <> '') AND ("Journal Template Name" = '');
+                 IF OpenedFromBatch THEN BEGIN
+                   CurrentJnlBatchName := "Journal Batch Name";
+                   InsuranceJnlManagement.OpenJournal(CurrentJnlBatchName,Rec);
+                   EXIT;
+                 END;
+                 InsuranceJnlManagement.TemplateSelection(PAGE::"HR Leave Journal Lines",Rec,JnlSelected);
+                 IF NOT JnlSelected THEN
+                   ERROR('');
+                 InsuranceJnlManagement.OpenJournal(CurrentJnlBatchName,Rec);
+               END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1102755001;1 ;ActionGroup;
+                      CaptionML=ENU=F&unctions }
+      { 1102755002;2 ;Action    ;
+                      Name=Post Adjustment;
+                      CaptionML=ENU=Post Adjustment;
+                      Promoted=Yes;
+                      Image=PostBatch;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+
+                                 //IF ISEMPTY THEN EXIT;
+
+                                 //RESET;
+                                 //SETRANGE("Journal Template Name",'ISSUE');
+                                 //SETRANGE("Journal Batch Name",'LEAVE');
+                                 //IF FIND('-') THEN BEGIN
+                                 CODEUNIT.RUN(CODEUNIT::"HR Leave Jnl.-Post",Rec);
+
+                                 //END;
+
+                                 CurrentJnlBatchName := GETRANGEMAX("Journal Batch Name");
+                                 CurrPage.UPDATE(FALSE);
+                               END;
+                                }
+      { 1102755004;2 ;Action    ;
+                      Name=Batch Allocation;
+                      Promoted=Yes;
+                      Image=Batch;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                        //dtOpenPeriod:=HRLeavePeriods.Starts;
+                                        dtOpenPeriod:=TODAY;
+                                        CurrentYear  := DATE2DMY(dtOpenPeriod,3);
+                                        dtNewPeriod  := CALCDATE('1Y', dtOpenPeriod);
+                                        intNewYear   := DATE2DMY(dtNewPeriod,3);
+                                        PeriodStartDate:= dtNewPeriod;
+                                        NewPeriodRange:=FORMAT(CurrentYear)+FORMAT('\')+FORMAT(intNewYear);
+
+                                 AllocationDone:=FALSE;
+
+                                 HRJournalBatch.RESET;
+                                 HRJournalBatch.GET("Journal Template Name","Journal Batch Name");
+
+                                 //GET THE CURRENT LEAVE PERIOD
+                                 HRLeavePeriods.RESET;
+                                 //HRLeavePeriods.SETRANGE(,TRUE);
+                                 HRLeavePeriods.SETRANGE(HRLeavePeriods.Closed,FALSE);
+                                 HRLeavePeriods.FIND('-');
+
+                                 //WE ARE ALLOCATING FOR ACTIVE EMPLOYEES ONLY
+                                 HREmp.RESET;
+                                 HREmp.SETRANGE(HREmp.Status,HREmp.Status::Active);
+                                 HREmp.FINDFIRST;
+                                 HRLeaveTypes.RESET;
+                                 HRLeaveTypes.FINDFIRST;
+                                     BEGIN
+                                      REPEAT
+
+                                               //CHECK IF ALLOCATION OF CURRENT LEAVE TYPE FOR THE CURRENT PERIOD AND FOR CURRENT EMPLOYEE HAS BEEN DONE
+                                               HRLeaveLedger.SETRANGE(HRLeaveLedger."Staff No.",HREmp."No.");
+                                               HRLeaveLedger.SETRANGE(HRLeaveLedger."Leave Type",HRLeaveTypes.Code);
+                                               HRLeaveLedger.SETRANGE(HRLeaveLedger."Leave Entry Type",HRJournalBatch.Type);
+                                               //HRLeaveLedger.SETRANGE(HRLeaveLedger."Leave Period",FORMAT(HRLeavePeriods.Starts));
+                                               HRLeaveLedger.SETRANGE("Leave Period",HRLeavePeriods.Description);
+                                               IF NOT HRLeaveLedger.FIND('-') THEN
+
+                                               OK:=CheckGender(HREmp,HRLeaveTypes);
+
+                                               IF OK THEN
+
+                                                 BEGIN
+                                                     //INSERT INTO JOURNAL
+                                                      INIT;
+                                                     "Journal Template Name":="Journal Template Name";
+                                                     "Journal Batch Name":="Journal Batch Name";
+                                                     "Line No.":="Line No."+1000;
+                                                     "Leave Period":=NewPeriodRange;
+                                                     "Staff No.":=HREmp."No.";
+                                                      VALIDATE("Staff No.");
+                                                     "Posting Date":=TODAY;
+                                                      Description:=HRJournalBatch."Posting Description";
+                                                     "Leave Entry Type":=HRJournalBatch.Type;
+                                                     "Leave Type":=HRLeaveTypes.Code;
+                                                     { IF HRLeaveTypes.Code='ANNUAL' THEN BEGIN
+                                                      IF HREmp.GET("Staff No.") THEN BEGIN
+                                                      Grades.RESET;
+                                                      Grades.SETRANGE(Grades."Salary Grade",HREmp.Grade);
+                                                      IF Grades.FIND('-') THEN BEGIN
+                                                      "No. of Days":=Grades."Leave Days";
+                                                      END
+                                                      END
+                                                      END ELSE}
+                                                     "No. of Days":=HRLeaveTypes.Days;
+                                                     "Leave Period Start Date":=HRLeavePeriods.Starts;
+                                                     "Leave Period End Date":=HRLeavePeriods.Ends;
+                                                     "Document No.":='Allocation';
+
+                                                      INSERT();
+
+                                               {IF (HREmp."Leave Balance"<>0) AND (HRLeaveTypes."Max Carry Forward Days"<>0) THEN BEGIN
+                                                 IF CarryOverAll THEN BEGIN
+                                                     CarryForwardLeave:=HREmp."Leave Balance"
+                                                 END ELSE
+                                                 BEGIN
+                                                  IF HREmp."Leave Balance">=HRLeaveTypes."Max Carry Forward Days" THEN
+                                                     CarryForwardLeave:=HRLeaveTypes."Max Carry Forward Days"
+                                                    ELSE
+                                                    CarryForwardLeave:=HREmp."Leave Balance";
+
+                                                 END;
+                                                     INIT;
+                                                     "Journal Template Name":="Journal Template Name";
+                                                     "Journal Batch Name":="Journal Batch Name";
+                                                     "Line No.":="Line No."+1000;
+                                                     "Leave Period":=FORMAT(HRLeavePeriods.Starts);
+                                                     "Staff No.":=HREmp."No.";
+                                                      VALIDATE("Staff No.");
+                                                     "Posting Date":=TODAY;
+                                                      Description:=HRJournalBatch."Posting Description";
+                                                     "Leave Entry Type":="Leave Entry Type"::Reimbursement;
+                                                     "Leave Type":=HRLeaveTypes.Code;
+                                                     "No. of Days":=CarryForwardLeave;
+                                                     "Leave Period Start Date":=HRLeavePeriods.Starts;
+                                                     //"Leave Period End Date":=HRLeavePeriods.Ends;
+                                                     "Document No.":='N/A';
+                                                      IF CarryForwardLeave<>0 THEN
+                                                      INSERT();
+
+                                               END;  }
+                                                     AllocationDone:=TRUE;
+
+                                                 END;
+
+
+                                               //UNTIL HRLeaveTypes.NEXT=0;
+
+                                               //HRLeaveTypes.FINDFIRST;
+
+                                       UNTIL HREmp.NEXT=0;
+                                     END;
+                                 HRLeaveTypes.FINDFIRST;
+
+                                 IF NOT AllocationDone THEN
+                                 MESSAGE('Allocation of leave days for '+FORMAT(HRLeavePeriods.Starts)+
+                                  ' period has already been done for all ACTIVE employees');
+                               END;
+                                }
+      { 1102755006;2 ;Action    ;
+                      Name=Reimbursement Adjustment;
+                      OnAction=BEGIN
+                                 //Get Current Year
+                                 HRLeavePeriods.RESET;
+                                 //HRLeavePeriods.SETRANGE(HRLeavePeriods."Reimbursement Clossing Date",TRUE);
+                                 HRLeavePeriods.SETRANGE(HRLeavePeriods.Closed,FALSE);
+                                 IF HRLeavePeriods.FIND('-') THEN
+                                 StartDate:= HRLeavePeriods.Starts;
+                                    IF TODAY<=(StartDate) THEN
+                                   ;// ERROR(Text0001);
+
+                                 HRLeavePeriods.RESET;
+                                 //HRLeavePeriods.SETRANGE(HRLeavePeriods."New Fiscal Year",TRUE);
+                                 HRLeavePeriods.SETRANGE(HRLeavePeriods.Closed,FALSE);
+                                 IF HRLeavePeriods.FIND('-') THEN BEGIN
+                                                         //CHECK IF ALLOCATION OF CURRENT LEAVE TYPE FOR THE CURRENT PERIOD AND FOR CURRENT EMPLOYEE HAS BEEN DONE
+                                  HRLeaveLedger.SETRANGE("Leave Entry Type",HRLeaveLedger."Leave Entry Type"::Reimbursement);
+                                  HRLeaveLedger.SETRANGE(HRLeaveLedger."Leave Period",FORMAT(HRLeavePeriods.Starts));
+                                   IF  HRLeaveLedger.FIND('-') THEN
+                                        BEGIN
+                                          REPEAT
+
+                                        //INSERT INTO JOURNAL
+                                         INIT;
+                                         "Journal Template Name":="Journal Template Name";
+                                         "Journal Batch Name":="Journal Batch Name";
+                                         "Line No.":="Line No."+1000;
+                                         "Leave Period":=FORMAT(HRLeavePeriods.Starts);
+                                         "Staff No.":=HRLeaveLedger."Staff No.";
+                                         VALIDATE("Staff No.");
+                                         "Posting Date":=TODAY;
+                                         Description:='Reimbursement Rerversal as at '+FORMAT(StartDate);
+                                         "Leave Entry Type":="Leave Entry Type"::Reimbursement;
+                                         "Leave Type":=HRLeaveLedger."Leave Type";
+                                         "No. of Days":=-HRLeaveLedger."No. of days";
+                                         "Leave Period Start Date":=HRLeavePeriods.Starts;
+                                         //"Leave Period End Date":=HRLeavePeriods.Ends;
+                                         "Document No.":='N/A';
+                                         INSERT();
+                                      UNTIL HRLeaveLedger.NEXT=0;
+                                    END;
+                                  END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1102755024;1;Field  ;
+                Lookup=Yes;
+                CaptionML=ENU=Batch Name;
+                SourceExpr=CurrentJnlBatchName;
+                OnValidate=BEGIN
+
+                             InsuranceJnlManagement.CheckName(CurrentJnlBatchName,Rec);
+                               CurrentJnlBatchNameOnAfterVali;
+                           END;
+
+                OnLookup=BEGIN
+                           CurrPage.SAVERECORD;
+
+                           //Rec.RESET;
+
+                           InsuranceJnlManagement.LookupName(CurrentJnlBatchName,Rec);
+                           CurrPage.UPDATE(FALSE);
+                         END;
+                          }
+
+    { 1102755000;1;Group  ;
+                GroupType=Repeater }
+
+    { 1102755005;2;Field  ;
+                SourceExpr="Line No.";
+                Visible=false }
+
+    { 1102755007;2;Field  ;
+                SourceExpr="Leave Period" }
+
+    { 1102755009;2;Field  ;
+                SourceExpr="Staff No." }
+
+    { 1102755011;2;Field  ;
+                SourceExpr="Staff Name" }
+
+    { 1102755015;2;Field  ;
+                SourceExpr="Leave Type" }
+
+    { 1102755013;2;Field  ;
+                SourceExpr="Posting Date" }
+
+    { 1102755003;2;Field  ;
+                SourceExpr="Leave Entry Type" }
+
+    { 1000000000;2;Field  ;
+                SourceExpr="Leave Application No." }
+
+    { 1102755017;2;Field  ;
+                SourceExpr="No. of Days" }
+
+    { 1102755027;2;Field  ;
+                SourceExpr=Description }
+
+    { 1102755019;2;Field  ;
+                SourceExpr="Leave Period Start Date" }
+
+    { 1102755021;2;Field  ;
+                SourceExpr="Leave Period End Date" }
+
+    { 1102755029;2;Field  ;
+                SourceExpr="Document No." }
+
+  }
+  CODE
+  {
+    VAR
+      HRLeaveTypes@1102755000 : Record 69206;
+      HREmp@1102755001 : Record 5200;
+      HRLeaveLedger@1102755002 : Record 69215;
+      InsuranceJnlManagement@1102755013 : Codeunit 69011;
+      ReportPrint@1102755012 : Codeunit 228;
+      CurrentJnlBatchName@1102755011 : Code[30];
+      InsuranceDescription@1102755010 : Text[30];
+      FADescription@1102755009 : Text[30];
+      ShortcutDimCode@1102755008 : ARRAY [8] OF Code[20];
+      OpenedFromBatch@1102755007 : Boolean;
+      HRLeavePeriods@1102755004 : Record 69214;
+      AllocationDone@1102755005 : Boolean;
+      HRJournalBatch@1102755006 : Record 69209;
+      OK@1102755003 : Boolean;
+      OldHrLeaveLedger@1102755014 : Record 69215;
+      CarryForwardLeave@1102755015 : Decimal;
+      StartDate@1102755016 : Date;
+      Text0001@1102755017 : TextConst 'ENU=Reversal cannot be done before the date of Reimbursement expiry';
+      Grades@1000000000 : Record 69158;
+      dtOpenPeriod@1005 : Date;
+      intNewYear@1004 : Integer;
+      dtNewPeriod@1003 : Date;
+      CurrentYear@1002 : Integer;
+      PeriodStartDate@1001 : Date;
+      NewPeriodRange@1000 : Text;
+
+    PROCEDURE CheckGender@1102755000(Emp@1102755000 : Record 5200;LeaveType@1102755001 : Record 69206) Allocate : Boolean;
+    BEGIN
+
+      //CHECK IF LEAVE TYPE ALLOCATION APPLIES TO EMPLOYEE'S GENDER
+
+      IF Emp.Gender=Emp.Gender::Male THEN BEGIN
+       IF LeaveType.Gender=LeaveType.Gender::Female THEN
+       Allocate:=TRUE;
+      END;
+
+      IF Emp.Gender=Emp.Gender::" " THEN BEGIN
+       IF LeaveType.Gender=LeaveType.Gender::Male THEN
+       Allocate:=TRUE;
+      END;
+
+      IF LeaveType.Gender=LeaveType.Gender::Both THEN
+      Allocate:=TRUE;
+      EXIT(Allocate);
+
+      IF Emp.Gender<>LeaveType.Gender THEN
+      Allocate:=FALSE;
+
+      EXIT(Allocate);
+    END;
+
+    LOCAL PROCEDURE CurrentJnlBatchNameOnAfterVali@19002411();
+    BEGIN
+      CurrPage.SAVERECORD;
+      InsuranceJnlManagement.SetName(CurrentJnlBatchName,Rec);
+      CurrPage.UPDATE(FALSE);
+    END;
+
+    PROCEDURE CarryOverAll@1() CarryOver : Boolean;
+    BEGIN
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

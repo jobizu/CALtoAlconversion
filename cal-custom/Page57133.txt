@@ -1,0 +1,146 @@
+OBJECT Page 57133 processed Memos
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/29/17;
+    Time=[ 4:06:18 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Editable=No;
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    ModifyAllowed=Yes;
+    SourceTable=Table57008;
+    SourceTableView=WHERE(Status=FILTER(Released),
+                          Imprest Created=CONST(Yes));
+    PageType=List;
+    CardPageID=Archived Staff Claims;
+    OnOpenPage=BEGIN
+                 {
+                 CALCFIELDS("Terms of Reference");
+                 "Terms of Reference".CREATEINSTREAM(Instr);
+                 TOR.READ(Instr);
+                 TOR.GETSUBTEXT(TermsText,1) ;
+                 }
+                 IF UserSetup.GET(USERID) THEN BEGIN
+                 IF UserSetup."Accounts User"=FALSE THEN
+                 SETRANGE("User ID",USERID);
+                 END
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       {
+                       CALCFIELDS("Terms of Reference");
+                       "Terms of Reference".CREATEINSTREAM(Instr);
+                       TOR.READ(Instr);
+                       TOR.GETSUBTEXT(TermsText,1) ;
+                       }
+                       IF UserSetup.GET(USERID) THEN BEGIN
+                       IF UserSetup."Accounts User"=FALSE THEN
+                       SETRANGE("User ID",USERID);
+                       END
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000015;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000018;1 ;Action    ;
+                      Name=Print;
+                      OnAction=BEGIN
+                                 //Ushindi changes
+
+                                  SETRANGE("No.","No.");
+                                  REPORT.RUN(57001,TRUE,TRUE,Rec);
+                                  RESET;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="No." }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr=Date }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr=Project;
+                Visible=FALSE }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Project Description";
+                Visible=FALSE }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr=Objective;
+                Visible=FALSE }
+
+    { 5   ;2   ;Field     ;
+                Name=Terms of Reference;
+                SourceExpr=TermsText;
+                Visible=FALSE }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Subject }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=Requestor }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Requestor Name" }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr=Status }
+
+    { 1000000011;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000012;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000013;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000014;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      Instr@1000000000 : InStream;
+      TOR@1000000001 : BigText;
+      Outstr@1000000002 : OutStream;
+      TermsText@1000000003 : Text;
+      ApprovalsMgmt@1000000004 : Codeunit 1535;
+      SalesRec@1000000005 : Record 36;
+      OpenApprovalEntriesExist@1000000006 : Boolean;
+      UserSetup@1000000007 : Record 91;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

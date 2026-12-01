@@ -1,0 +1,325 @@
+OBJECT Page 75238 Purchase Requisition Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/02/20;
+    Time=11:25:20 AM;
+    Modified=Yes;
+    Version List=NAVW17.00;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Lines;
+    MultipleNewLines=Yes;
+    LinksAllowed=No;
+    SourceTable=Table39;
+    DelayedInsert=Yes;
+    SourceTableView=WHERE(Document Type=FILTER(Purchase Requisition));
+    PageType=ListPart;
+    AutoSplitKey=Yes;
+    OnAfterGetRecord=BEGIN
+                       ShowShortcutDimCode(ShortcutDimCode);
+                     END;
+
+    OnNewRecord=BEGIN
+                  InitType;
+                  CLEAR(ShortcutDimCode);
+                END;
+
+    OnDeleteRecord=VAR
+                     ReservePurchLine@1000 : Codeunit 99000834;
+                   BEGIN
+                   END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000004;0 ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1907935204;1 ;ActionGroup;
+                      CaptionML=ENU=&Line;
+                      Image=Line }
+      { 1906421304;2 ;ActionGroup;
+                      CaptionML=ENU=Item Availability by;
+                      Image=ItemAvailability }
+      { 1903984904;2 ;Action    ;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDimensions;
+                               END;
+                                }
+      { 1903079404;2 ;Action    ;
+                      CaptionML=ENU=Co&mments;
+                      Image=ViewComments;
+                      OnAction=BEGIN
+                                 ShowLineComments;
+                               END;
+                                }
+      { 1907184504;2 ;Action    ;
+                      Name=ItemChargeAssignment;
+                      CaptionML=ENU=Item Charge &Assignment;
+                      OnAction=BEGIN
+                                 ShowItemChargeAssgnt;
+                               END;
+                                }
+      { 1906587504;1 ;ActionGroup;
+                      CaptionML=ENU=F&unctions;
+                      Image=Action }
+      { 1901312904;2 ;Action    ;
+                      CaptionML=ENU=E&xplode BOM;
+                      Image=ExplodeBOM;
+                      OnAction=BEGIN
+                                 ExplodeBOM;
+                               END;
+                                }
+      { 1901313304;2 ;Action    ;
+                      Name=Insert Ext. Texts;
+                      CaptionML=ENU=Insert &Ext. Texts;
+                      Image=Text;
+                      OnAction=BEGIN
+                                 InsertExtendedText(TRUE);
+                               END;
+                                }
+      { 1906391504;2 ;Action    ;
+                      Name=Reserve;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Reserve;
+                      Image=Reserve;
+                      OnAction=BEGIN
+                                 FIND;
+                                 ShowReservation;
+                               END;
+                                }
+      { 1903502504;2 ;Action    ;
+                      Name=OrderTracking;
+                      CaptionML=ENU=Order &Tracking;
+                      Image=OrderTracking;
+                      OnAction=BEGIN
+                                 ShowTracking;
+                               END;
+                                }
+      { 1905926804;1 ;ActionGroup;
+                      CaptionML=ENU=O&rder;
+                      Image=Order }
+      { 1903621804;2 ;ActionGroup;
+                      CaptionML=ENU=Dr&op Shipment;
+                      Image=Delivery }
+      { 1903563204;3 ;Action    ;
+                      CaptionML=ENU=Sales &Order;
+                      Image=Document;
+                      OnAction=BEGIN
+                                 OpenSalesOrderForm;
+                               END;
+                                }
+      { 1903169104;2 ;ActionGroup;
+                      CaptionML=ENU=Speci&al Order;
+                      Image=SpecialOrder }
+      { 1901038504;3 ;Action    ;
+                      CaptionML=ENU=Sales &Order;
+                      Image=Document;
+                      OnAction=BEGIN
+                                 OpenSpecOrderSalesOrderForm;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                GroupType=Repeater }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr=Type }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="No.";
+                Visible=TRUE;
+                Editable=TRUE;
+                OnValidate=BEGIN
+                             ShowShortcutDimCode(ShortcutDimCode);
+                             NoOnAfterValidate;
+                           END;
+
+                ShowMandatory=TRUE }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Description;
+                Editable=false;
+                ShowMandatory=TRUE }
+
+    { 36  ;2   ;Field     ;
+                SourceExpr="Unit of Measure Code";
+                Visible=true;
+                Editable=true }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr=Quantity }
+
+    { 12  ;2   ;Field     ;
+                BlankZero=Yes;
+                SourceExpr="Direct Unit Cost";
+                Editable=DirectAmtEditable;
+                OnValidate=BEGIN
+                             //TESTFIELD(Quantity);
+                             //IF "Available Funds"<"Line Amount" THEN
+                               //ERROR(Text002,"Available Funds");
+                           END;
+                            }
+
+    { 1000000008;2;Field  ;
+                SourceExpr=Amount;
+                Editable=AmountEditable }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Amount Including VAT" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Currency Code" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Location Code" }
+
+    { 68  ;2   ;Field     ;
+                SourceExpr="Unit Cost (LCY)";
+                Visible=FALSE }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="VAT %" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Variant Code" }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Item Category Code" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Job No.";
+                Visible=false }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Job Task No.";
+                Visible=false }
+
+  }
+  CODE
+  {
+    VAR
+      TransferExtendedText@1002 : Codeunit 378;
+      ItemAvailFormsMgt@1006 : Codeunit 353;
+      ShortcutDimCode@1003 : ARRAY [8] OF Code[20];
+      UpdateAllowedVar@1000 : Boolean;
+      Text000@1001 : TextConst 'ENU=Unable to execute this function while in view only mode.';
+      PurchHeader@1005 : Record 38;
+      PurchPriceCalcMgt@1004 : Codeunit 7010;
+      Text001@1007 : TextConst 'ENU=You cannot use the Explode BOM function because a prepayment of the purchase order has been invoiced.';
+      Text002@1008 : TextConst 'ENU=The Amount Requested is more than the available funds.The available funds are Kshs. %1';
+      "----------Editable............................................................."@1012 : Integer;
+      AmountEditable@1011 : Boolean;
+      LineAmountEditable@1010 : Boolean;
+      QuantityEditable@1009 : Boolean;
+      DirectAmtEditable@1016 : Boolean;
+      FillItem@1013 : Boolean;
+      FillService@1014 : Boolean;
+      Planitems@1015 : Record 70008;
+
+    PROCEDURE ApproveCalcInvDisc@7();
+    BEGIN
+      CODEUNIT.RUN(CODEUNIT::"Purch.-Disc. (Yes/No)",Rec);
+    END;
+
+    PROCEDURE CalcInvDisc@1();
+    BEGIN
+      CODEUNIT.RUN(CODEUNIT::"Purch.-Calc.Discount",Rec);
+    END;
+
+    PROCEDURE ExplodeBOM@3();
+    BEGIN
+      IF "Prepmt. Amt. Inv." <> 0 THEN
+        ERROR(Text001);
+      CODEUNIT.RUN(CODEUNIT::"Purch.-Explode BOM",Rec);
+    END;
+
+    PROCEDURE OpenSalesOrderForm@5();
+    VAR
+      SalesHeader@1000 : Record 36;
+      SalesOrder@1001 : Page 42;
+    BEGIN
+      TESTFIELD("Sales Order No.");
+      SalesHeader.SETRANGE("No.","Sales Order No.");
+      SalesOrder.SETTABLEVIEW(SalesHeader);
+      SalesOrder.EDITABLE := FALSE;
+      SalesOrder.RUN;
+    END;
+
+    PROCEDURE InsertExtendedText@6(Unconditionally@1000 : Boolean);
+    BEGIN
+    END;
+
+    PROCEDURE ShowTracking@10();
+    VAR
+      TrackingForm@1000 : Page 99000822;
+    BEGIN
+    END;
+
+    PROCEDURE OpenSpecOrderSalesOrderForm@12();
+    VAR
+      SalesHeader@1000 : Record 36;
+      SalesOrder@1001 : Page 42;
+    BEGIN
+      TESTFIELD("Special Order Sales No.");
+      SalesHeader.SETRANGE("No.","Special Order Sales No.");
+      SalesOrder.SETTABLEVIEW(SalesHeader);
+      SalesOrder.EDITABLE := FALSE;
+      SalesOrder.RUN;
+    END;
+
+    PROCEDURE UpdateForm@13(SetSaveRecord@1000 : Boolean);
+    BEGIN
+      CurrPage.UPDATE(SetSaveRecord);
+    END;
+
+    PROCEDURE SetUpdateAllowed@14(UpdateAllowed@1000 : Boolean);
+    BEGIN
+      UpdateAllowedVar := UpdateAllowed;
+    END;
+
+    PROCEDURE UpdateAllowed@4() : Boolean;
+    BEGIN
+      IF UpdateAllowedVar = FALSE THEN BEGIN
+        MESSAGE(Text000);
+        EXIT(FALSE);
+      END;
+      EXIT(TRUE);
+    END;
+
+    PROCEDURE ShowPrices@17();
+    BEGIN
+    END;
+
+    PROCEDURE ShowLineDisc@16();
+    BEGIN
+    END;
+
+    LOCAL PROCEDURE NoOnAfterValidate@19066594();
+    BEGIN
+      InsertExtendedText(FALSE);
+      IF (Type = Type::"Charge (Item)") AND ("No." <> xRec."No.") AND
+         (xRec."No." <> '')
+      THEN
+        CurrPage.SAVERECORD;
+    END;
+
+    LOCAL PROCEDURE CrossReferenceNoOnAfterValidat@19048248();
+    BEGIN
+      InsertExtendedText(FALSE);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

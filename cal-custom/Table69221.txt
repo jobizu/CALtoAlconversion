@@ -1,0 +1,67 @@
+OBJECT Table 69221 Training Participants
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/23/17;
+    Time=10:30:22 AM;
+    Modified=Yes;
+    Version List=Training Management V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page39005559;
+    DrillDownPageID=Page39005559;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Line No             ;Integer       ;AutoIncrement=Yes }
+    { 2   ;   ;Employee Code       ;Code30        ;TableRelation=Employee.No.;
+                                                   OnValidate=VAR
+                                                                TrainingNeed@1000000000 : Record 69124;
+                                                              BEGIN
+                                                                HRemp.RESET;
+                                                                IF HRemp.GET("Employee Code") THEN BEGIN
+                                                                "Employee Name":=HRemp."First Name"+' '+HRemp."Middle Name"+' '+HRemp."Last Name";
+                                                                "Job Title":=HRemp."Job Title";
+                                                                "Job Description":=HRemp.Position;
+                                                                "Global Dimension 1 Code":=HRemp."Global Dimension 1 Code";
+                                                                "Global Dimension 2 Code":=HRemp."Global Dimension 2 Code";
+                                                                //***********Added to facilitate the development of bondage report
+                                                                TrainingNeed.GET("Training Code");
+                                                                Bonded := TrainingNeed."Bondage Required";
+                                                                END
+                                                              END;
+                                                               }
+    { 3   ;   ;Employee Name       ;Text60         }
+    { 4   ;   ;Objectives          ;Text100        }
+    { 5   ;   ;Training Code       ;Code20         }
+    { 6   ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionML=ENU=Shortcut Dimension 2 Code;
+                                                   CaptionClass='1,2,2' }
+    { 7   ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionML=ENU=Shortcut Dimension 1 Code;
+                                                   CaptionClass='1,2,1' }
+    { 8   ;   ;Job Title           ;Code30        ;TableRelation="Company Jobs" }
+    { 9   ;   ;Job Description     ;Text100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Company Jobs"."Job Description" WHERE (Job ID=FIELD(Job Title)));
+                                                   Editable=No }
+    { 10  ;   ;Bonded              ;Boolean        }
+  }
+  KEYS
+  {
+    {    ;Training Code,Employee Code             ;Clustered=Yes }
+    { No ;                                         }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      HRemp@1000000000 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,191 @@
+OBJECT Page 57002 Approved Payment Vouchers
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/26/26;
+    Time=11:24:59 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table57000;
+    SourceTableView=WHERE(Payment Type=CONST(Payment Voucher),
+                          Status=CONST(Released),
+                          Posted=CONST(No),
+                          banked=CONST(No),
+                          Archive Document=CONST(No));
+    PageType=List;
+    CardPageID=Approved Payment Voucher;
+    OnOpenPage=BEGIN
+                 UserSetup.RESET;
+                 UserSetup.SETRANGE("User ID",USERID);
+                 IF UserSetup.FINDSET THEN BEGIN
+                 IF UserSetup."Accounts User"=FALSE THEN
+                 SETRANGE("Created By", USERID);
+                 //ERROR('You do not have permision to view Payment Vouchers');
+                 END;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       UserSetup.RESET;
+                       UserSetup.SETRANGE("User ID",USERID);
+                       IF UserSetup.FINDSET THEN BEGIN
+                       IF UserSetup."Accounts User"=FALSE THEN
+                         SETRANGE("Created By", USERID);
+                       //ERROR('You do not have permision to view Payment Vouchers');
+                       END;
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 9       ;    ;ActionContainer;
+                      CaptionML=ENU=options;
+                      ActionContainerType=NewDocumentItems }
+      { 8       ;1   ;Action    ;
+                      Name=Banked Payment Voucher;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SendTo;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 Payments.RESET;
+                                 Payments.SETRANGE(Select,TRUE);
+                                 Payments.SETRANGE("Payment Type",Payments."Payment Type"::"Payment Voucher");
+                                 IF Payments.FIND('-') THEN BEGIN
+                                   REPEAT
+                                      Payments.banked:=TRUE;
+                                      Payments.MODIFY;
+                                     UNTIL Payments.NEXT=0;
+                                 END;
+                                 MESSAGE('Banked Successfully');
+                               END;
+                                }
+      { 7       ;1   ;Action    ;
+                      Name=Archieve Document;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=AddAction;
+                      PromotedCategory=Process;
+                      PromotedOnly=Yes;
+                      OnAction=BEGIN
+                                 IF CONFIRM('Are you sure you want to Archieve this Document??',FALSE) =TRUE THEN BEGIN
+                                   "Archive Document":=TRUE;
+                                   MESSAGE('Action Complete!');
+                                   END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr=Select }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No.";
+                Editable=False }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date;
+                Editable=False }
+
+    { 1000000004;2;Field  ;
+                SourceExpr=Type;
+                Editable=False }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Pay Mode";
+                Editable=False }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Cheque No";
+                Editable=False }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Cheque Date";
+                Editable=False }
+
+    { 1000000008;2;Field  ;
+                SourceExpr=Payee;
+                Editable=False }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Created By";
+                Editable=False }
+
+    { 1000000010;2;Field  ;
+                SourceExpr=Posted;
+                Editable=False }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Posted By";
+                Editable=False }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Posted Date";
+                Editable=False }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Total Amount";
+                Editable=False }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Total VAT Amount";
+                Editable=False }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Total Witholding Tax Amount";
+                Editable=False }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="VAT Wthheld six %";
+                Editable=False }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Total Retention Amount";
+                Editable=False }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Total Net Amount" }
+
+    { 1000000014;2;Field  ;
+                SourceExpr=Status;
+                Editable=False }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="Imprest Amount";
+                Editable=False }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Petty Cash Amount";
+                Editable=False }
+
+    { 1000000017;2;Field  ;
+                SourceExpr=Project;
+                Editable=False }
+
+    { 1000000018;2;Field  ;
+                SourceExpr="Project Description";
+                Editable=False }
+
+  }
+  CODE
+  {
+    VAR
+      UserSetup@1000000000 : Record 91;
+      Payments@1000 : Record 57000;
+
+    BEGIN
+    END.
+  }
+}
+

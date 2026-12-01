@@ -1,0 +1,141 @@
+OBJECT XMLport 70003 Import Procurement Plan1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/21/20;
+    Time=10:54:15 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnPostXMLport=BEGIN
+                    MESSAGE('Procurement Plan Imported Successfully');
+                  END;
+
+    Format=Variable Text;
+  }
+  ELEMENTS
+  {
+    { [{B165F0DA-DDBB-4CD3-8F38-F412855E9678}];  ;Root                ;Element ;Text    ;
+                                                  Import::OnAfterAssignVariable=BEGIN
+                                                                                  ProcurementPlanLines.RESET;
+                                                                                  IF ProcurementPlanLines.FINDLAST THEN
+                                                                                    LineNo:=ProcurementPlanLines."PP Line No"+1;
+                                                                                END;
+                                                                                 }
+
+    { [{1B250CEA-3F63-48DC-A78D-8D7DAD30B304}];1 ;ProcurementPlan     ;Element ;Table   ;
+                                                  SourceTable=Table70101;
+                                                  Import::OnAfterInsertRecord=BEGIN
+
+
+
+                                                                                PPEntry.RESET;
+                                                                                PPEntry.SETRANGE("Procurement Plan ID","Procurement Plan Entry"."Procurement Plan ID");
+                                                                                IF PPEntry.FINDSET THEN BEGIN
+                                                                                  REPEAT
+                                                                                  ProcurementPlanLines.RESET;
+                                                                                  ProcurementPlanLines.SETRANGE("Procurement Plan ID","Procurement Plan Entry"."Procurement Plan ID");
+                                                                                  ProcurementPlanLines.SETRANGE("Planning Category","Procurement Plan Entry"."Planning Category");
+                                                                                  IF NOT ProcurementPlanLines.FINDSET THEN BEGIN
+                                                                                  ProcurementPlanLines.INIT;
+                                                                                  ProcurementPlanLines.VALIDATE(ProcurementPlanLines."Procurement Plan ID","Procurement Plan Entry"."Procurement Plan ID");
+                                                                                  ProcurementPlanLines."PP Line No":=LineNo+1;
+                                                                                  ProcurementPlanLines.VALIDATE("Planning Category","Procurement Plan Entry"."Planning Category");
+                                                                                  ProcurementPlanLines.VALIDATE("Procurement Type","Procurement Plan Entry"."Procurement Type");
+                                                                                  ProcurementPlanLines.VALIDATE("Solicitation Type","Procurement Plan Entry"."Solicitation Type");
+                                                                                  ProcurementPlanLines.VALIDATE("Procurement Method","Procurement Plan Entry"."Procurement Method");
+                                                                                  ProcurementPlanLines.VALIDATE("Primary Source of Funds","Procurement Plan Entry"."Funding Source ID");
+                                                                                   ProcurementPlanLines.INSERT(TRUE);
+                                                                                   LineNo+=1;
+                                                                                   END;
+                                                                                   UNTIL PPEntry.NEXT=0;
+                                                                                  END;
+
+                                                                              END;
+                                                                               }
+
+    { [{B10A16F1-7574-44D6-AB62-8D216448F153}];2 ;Plan                ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Procurement Plan Entry::Procurement Plan ID }
+
+    { [{91FD7FC5-9556-4808-8209-FB7D53D287CE}];2 ;PlanningCategory    ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Procurement Plan Entry::Planning Category }
+
+    { [{3D714E1D-CDBD-4C9D-BFA2-6BFF91ACF5DA}];2 ;ResponsibilityCenter;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Procurement Plan Entry::Region }
+
+    { [{A7DF52E9-CFD2-4FE0-B5CA-1E439EE9E303}];2 ;ProcurementType     ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Procurement Plan Entry::Procurement Type }
+
+    { [{DD109856-386C-459A-9FD4-D57E2A72D311}];2 ;Solicitationtype    ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Procurement Plan Entry::Solicitation Type }
+
+    { [{DDFBDEB0-49BE-4F05-BA40-41A0BEC66E12}];2 ;ProcurementMethod   ;Element ;Field   ;
+                                                  DataType=Option;
+                                                  SourceField=Procurement Plan Entry::Procurement Method }
+
+    { [{2F55B57F-217C-4E0B-B4F5-45177E1FF96C}];2 ;FundingSource       ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Procurement Plan Entry::Funding Source ID }
+
+    { [{6FC7011A-597D-4341-9C17-F34DB6708389}];2 ;Quantity            ;Element ;Field   ;
+                                                  DataType=Decimal;
+                                                  SourceField=Procurement Plan Entry::Quantity }
+
+    { [{982262B0-D174-4B8E-BB40-E1C84E57B544}];2 ;UnitCost            ;Element ;Field   ;
+                                                  DataType=Decimal;
+                                                  SourceField=Procurement Plan Entry::Unit Cost }
+
+    { [{AFFDA1BF-B721-4108-93A7-78A832EEEDC0}];2 ;preferenceReservation;Element;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Procurement Plan Entry::Preference/Reservation Code }
+
+    { [{E6007C6A-FBC7-4133-9DCF-657A6B731204}];2 ;Directorate         ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Procurement Plan Entry::Directorate }
+
+    { [{FBECF6BA-BF1A-45EC-A158-3A5ABB1C5604}];2 ;Department          ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Procurement Plan Entry::Department }
+
+    { [{52892727-F816-4BB8-9C86-28C4860134EC}];2 ;Constituency        ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Procurement Plan Entry::Constituency }
+
+    { [{3A41ECAD-B57C-4855-BFA0-2A256A85EFFA}];2 ;Road                ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Procurement Plan Entry::Road No. }
+
+  }
+  EVENTS
+  {
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  CODE
+  {
+    VAR
+      ProcurementPlanLines@1000 : Record 70100;
+      PPEntry@1001 : Record 70101;
+      PPActivity@1002 : Record 70104;
+      PPPlanActivity@1003 : Record 70102;
+      LineNo@1004 : Integer;
+
+    BEGIN
+    END.
+  }
+}
+

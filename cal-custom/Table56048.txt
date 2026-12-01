@@ -1,0 +1,83 @@
+OBJECT Table 56048 Internal Memos
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/13/17;
+    Time=[ 9:29:35 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Code = '' THEN
+               BEGIN
+                 NoSetup.GET;
+                 NoSetup.TESTFIELD(NoSetup."Internal Memo Nos");
+                 NoSeriesMgt.InitSeries(NoSetup."Internal Memo Nos",xRec."No. Series",0D,Code,"No. Series");
+               END;
+
+               Employees.RESET;
+               Employees.SETFILTER(Employees."User ID",UPPERCASE(USERID));
+               IF Employees.FIND('-') THEN
+               BEGIN
+                 "Employee UserID":=USERID;
+                 From:=Employees."Job Title";
+                 "To CEO":='Executive Director';
+                 //HODID:=Employees."HOD ID";
+                 Date:=TODAY;
+
+                 Employees2.RESET;
+                 //Employees2.SETFILTER(Employees2."EMPL. No.",HODID);
+                 IF Employees2.FIND('-') THEN
+                 BEGIN
+                   Through:=Employees2."Job Title";
+                 END;
+
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code20         }
+    { 2   ;   ;RE                  ;Text250        }
+    { 3   ;   ;Employee UserID     ;Code100       ;CaptionML=ENU=UserID }
+    { 4   ;   ;From                ;Text200        }
+    { 5   ;   ;No. Series          ;Code10         }
+    { 6   ;   ;To CEO              ;Text250       ;CaptionML=ENU=To }
+    { 7   ;   ;Through             ;Text250        }
+    { 8   ;   ;Paragraph 1         ;Text250        }
+    { 9   ;   ;Paragraph 2         ;Text250        }
+    { 10  ;   ;Prepared By Date    ;Date           }
+    { 11  ;   ;Approved By         ;Code250        }
+    { 12  ;   ;CEO Approval        ;Code250        }
+    { 13  ;   ;Approved By Date    ;Date           }
+    { 14  ;   ;CEO Approval Date   ;Date           }
+    { 15  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Pending,Pending Approval,CEO Approval,Approved,Rejected,CEO Rejected;
+                                                   OptionString=Pending,Pending Approval,CEO Approval,Approved,Rejected,CEO Rejected }
+    { 16  ;   ;Title               ;Text250        }
+    { 17  ;   ;Date                ;Date           }
+    { 18  ;   ;CEO Comments        ;Text250        }
+    { 19  ;   ;HOD ID              ;Code100        }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSetup@1001 : Record 56019;
+      NoSeriesMgt@1000 : Codeunit 396;
+      Employees@1002 : Record 5200;
+      Employees2@1003 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

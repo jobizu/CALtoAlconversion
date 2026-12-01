@@ -1,0 +1,974 @@
+OBJECT Table 57008 Imprest Memo
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/15/23;
+    Time=[ 3:27:57 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               CashMgt.GET();
+
+               IF "Document Type"="Document Type"::"Imprest Memo" THEN BEGIN
+                 //David to control Imprest application process
+                 IF (CashMgt."Lock Imprest Application"=TRUE) AND (UserSetup."Accounts User"=FALSE) THEN
+                 BEGIN
+                 ERROR(Text005);
+                 END;
+
+               IF "Document Type"="Document Type"::"Imprest Memo" THEN
+                 BEGIN
+                     CustRec.RESET;
+                     CustRec.SETRANGE("No.",Requestor);
+                      IF CustRec.FIND('-') THEN
+                        BEGIN
+                          CustRec.CALCFIELDS("Balance (LCY)",Balance);
+                          IF CustRec."Balance (LCY)">0 THEN
+                            ERROR(Text007,CustRec."Balance (LCY)");
+                        END;
+
+                 END;
+
+                 CashMgt.TESTFIELD("Imprest Memo Nos");
+                 IF "No."='' THEN
+                 NoSeriesMgt.InitSeries(CashMgt."Imprest Memo Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+               IF "Document Type"="Document Type"::"Imprest Surr Memo" THEN BEGIN
+                 CashMgt.TESTFIELD("Imprest Surr Memo Nos");
+                 IF "No."='' THEN
+                 NoSeriesMgt.InitSeries(CashMgt."Imprest Surr Memo Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+
+               IF "Document Type"="Document Type"::"Standing Imprest" THEN BEGIN
+                 CashMgt.TESTFIELD("Standing Imprest Nos");
+                 IF "No."='' THEN
+                 NoSeriesMgt.InitSeries(CashMgt."Standing Imprest Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+
+
+               {CashMgt.GET();
+                 CashMgt.TESTFIELD("Imprest Memo Nos");
+                 IF "No."='' THEN
+                 NoSeriesMgt.InitSeries(CashMgt."Imprest Memo Nos",xRec."No. Series",0D,"No.","No. Series");}
+                 {
+                    //Assign Customer Account
+                   IF UserSetup.GET(USERID) THEN BEGIN
+                      UserSetup.TESTFIELD(Picture);
+
+                    IF Customer.GET(UserSetup.Picture) THEN BEGIN
+                       "Account No.":=Customer."No.";
+                       "Account Name":=Customer.Name;
+                       Payee:=Customer.Name;
+                       END
+                       ELSE
+                       ERROR(Text001,UserSetup.Picture);
+                      END;
+               }
+               //Ushindi
+               //Confirm if any open Memo exists and force reuse
+                   ImprestMemo.RESET;
+                   ImprestMemo.SETRANGE(ImprestMemo.Status,ImprestMemo.Status::Open);
+                   ImprestMemo.SETRANGE(ImprestMemo."User ID",USERID);
+                   ImprestMemo.SETRANGE(ImprestMemo."Document Type","Document Type");
+                   ImprestMemo.SETFILTER("No.",'<>%1',"No.");
+               {IF ImprestMemo.FIND('-') THEN
+               IF "Document Type"="Document Type"::"Imprest Memo" THEN
+               BEGIN
+               ERROR(Text003,ImprestMemo."No.");
+               END;
+               }
+
+
+               //Insert User ID and Resource No/Mapping
+               {UserSetup.RESET;
+               IF NOT UserSetup.GET(USERID) THEN
+               ERROR('%1 is not defined under the User Setup, Please check!',USERID);
+               IF UserSetup.GET(USERID)  THEN BEGIN
+               UserSetup.TESTFIELD(UserSetup."Resource No");
+               UserSetup.TESTFIELD(UserSetup."Employee No.");
+               //UserSetup.TESTFIELD(UserSetup."Imprest Account");
+               //UserSetup.TESTFIELD(UserSetup."Employee Name");
+               "User ID":=USERID;
+               Requestor:=UserSetup."Resource No";
+               "Requestor Name":=UserSetup."Employee Name";
+               END;}
+               //Insert Today Date as default
+               Date:=TODAY;
+               "User ID":=USERID;
+                 //Ushindi
+
+               //added on 28/06/2019 to add HOD
+               IF Emp.GET(Requestor) THEN BEGIN
+               HOD := Emp.HOD;
+               "Global Dimension 1 Code":=Emp."Global Dimension 1 Code";
+               "Global Dimension 2 Code":=Emp."Global Dimension 2 Code";
+               "Shortcut Dimension 1 Code":=Emp."Global Dimension 1 Code";
+               "Directorate Code":=Emp."Directorate Code";
+               "Department Code":=Emp."Department Code";
+               Division:=Emp.Division;
+               END;
+               Budget:=CashMgt."Current Budget";
+               // MESSAGE('%1', CashMgt."Current Budget");
+             END;
+
+    OnDelete=BEGIN
+               ERROR(Text004);
+             END;
+
+    LookupPageID=Page57053;
+    DrillDownPageID=Page57053;
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20        ;OnValidate=BEGIN
+
+                                                                  {IF "No."<>xRec."No." THEN
+                                                                      NoSeriesMgt.TestManual(CashMgt."Imprest Memo Nos");}
+                                                                       IF "Document Type"="Document Type"::"Imprest Memo" THEN BEGIN
+                                                                  IF "No."<>xRec."No." THEN
+                                                                       NoSeriesMgt.TestManual(CashMgt."Imprest Memo Nos");
+                                                                  END;
+
+                                                                  IF "Document Type"="Document Type"::"Imprest Surr Memo" THEN BEGIN
+                                                                  IF "No."<>xRec."No." THEN
+                                                                      NoSeriesMgt.TestManual(CashMgt."Imprest Surr Memo Nos");
+
+                                                                  END;
+
+                                                                  IF "Document Type"="Document Type"::"Standing Imprest" THEN BEGIN
+                                                                  IF "No."<>xRec."No." THEN
+                                                                      NoSeriesMgt.TestManual(CashMgt."Standing Imprest Nos");
+
+                                                                  END;
+                                                              END;
+
+                                                   NotBlank=No;
+                                                   Editable=No }
+    { 2   ;   ;Date                ;Date           }
+    { 3   ;   ;Project             ;Code20        ;TableRelation=Job;
+                                                   OnValidate=BEGIN
+                                                                IF JobRec.GET(Project) THEN BEGIN
+                                                                 JobRec.CALCFIELDS("Project Budget","Actual Project Costs",
+                                                                 "PO Commitments","PRN Commitments","Store Requisition Commitments","Imprest Application Commitment");
+                                                                 "Project Description":=JobRec.Description;
+                                                                 "Project Budget":=JobRec."Project Budget";
+                                                                 "Actual Project Costs":=JobRec."Actual Project Costs";
+                                                                 "PO Commitments":=JobRec."PO Commitments";
+                                                                 "PRN Commitments":=JobRec."PRN Commitments";
+                                                                 "Store Requisition Commitments":=JobRec."Store Requisition Commitments";
+                                                                 "Imprest Application Commitment":=JobRec."Imprest Application Commitment";
+                                                                  "Total Budget Commitments":="PO Commitments"+"PRN Commitments"+"Store Requisition Commitments"+"Imprest Application Commitment";
+                                                                 "Available Funds":="Project Budget"-"Actual Project Costs"-"Total Budget Commitments";
+                                                                 "Global Dimension 2 Code":=Project;
+                                                                 VALIDATE("Global Dimension 2 Code");
+                                                                END;
+                                                              END;
+                                                               }
+    { 4   ;   ;Project Description ;Text250        }
+    { 5   ;   ;Objective           ;BLOB          ;SubType=User-Defined }
+    { 6   ;   ;Terms of Reference  ;BLOB          ;SubType=Memo }
+    { 7   ;   ;Requestor           ;Code30        ;TableRelation=Resource WHERE (Type=CONST(Person),
+                                                                                 Blocked=CONST(No));
+                                                   OnValidate=BEGIN
+
+                                                                ResourceRec.RESET;
+                                                                ResourceRec.SETRANGE("No.",Requestor);
+                                                                IF ResourceRec.FIND('-') THEN BEGIN
+                                                                 "Requestor Name":=ResourceRec.Name;
+                                                                END;
+
+                                                                Emp.RESET;
+                                                                Emp.SETRANGE("No.",Requestor);
+                                                                IF Emp.FIND('-') THEN BEGIN
+                                                                 "Global Dimension 1 Code":=Emp."Global Dimension 1 Code";
+                                                                  HOD := Emp.HOD;
+                                                                  "Directorate Code":=Emp."Directorate Code";
+                                                                  "Global Dimension 1 Code":=Emp."Department Code";
+                                                                  VALIDATE("Global Dimension 1 Code");
+                                                                  "Global Dimension 2 Code":=Emp."Global Dimension 2 Code";
+                                                                  VALIDATE("Global Dimension 2 Code");
+                                                                  "Department Code":=Emp."Department Code";
+                                                                  Division:=Emp.Division;
+                                                                  "Shortcut Dimension 1 Code":=Emp."Department Code";
+                                                                  "Shortcut Dimension 4 Code":=Emp."Directorate Code";
+                                                                  VALIDATE("Shortcut Dimension 4 Code");
+
+                                                                END;
+                                                              END;
+
+                                                   Editable=Yes }
+    { 8   ;   ;Requestor Name      ;Text50        ;Editable=No }
+    { 9   ;   ;Total Subsistence Allowance;Decimal;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members".Entitlement WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                        Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 10  ;   ;Total Casuals Cost  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum(Casuals.Amount WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                         Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 11  ;   ;Total Other Costs   ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Other Costs"."Line Amount" WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                      Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 12  ;   ;Status              ;Option        ;OnValidate=BEGIN
+                                                                IF Status=Status::"Pending Approval" THEN BEGIN
+
+                                                                    Commitment.ImprestmemoCommittment(Rec);
+                                                                END;
+
+                                                                IF Status=Status::Open THEN BEGIN
+
+                                                                    Commitment.ImprestMemoUnCommittment(Rec);
+
+
+                                                                END
+                                                              END;
+
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released,Rejected;
+                                                   OptionString=Open,Pending Approval,Released,Rejected;
+                                                   Editable=Yes }
+    { 13  ;   ;Posted              ;Boolean       ;Editable=Yes }
+    { 14  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+                                                              END;
+
+                                                   CaptionClass='1,1,1' }
+    { 15  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(2,"Global Dimension 2 Code");
+                                                              END;
+
+                                                   CaptionClass='1,1,2' }
+    { 16  ;   ;Datetime Posted     ;DateTime       }
+    { 17  ;   ;Posted By           ;Code50        ;FieldClass=Normal;
+                                                   Editable=Yes }
+    { 18  ;   ;No. Series          ;Code20        ;TableRelation="No. Series" }
+    { 19  ;   ;Currency Code       ;Code20        ;TableRelation=Currency.Code;
+                                                   OnValidate=BEGIN
+                                                                IF "Currency Code" <> '' THEN BEGIN
+                                                                  getCurrency;
+                                                                  IF ("Currency Code" <> xRec."Currency Code") OR
+                                                                     (Date <> xRec.Date) OR
+                                                                     (CurrFieldNo = FIELDNO("Currency Code")) OR
+                                                                    ("Currency Factor" = 0)
+                                                                  THEN
+                                                                    "Currency Factor" :=
+                                                                      CurrExchRate.ExchangeRate(Date,"Currency Code");
+                                                                END ELSE
+                                                                  "Currency Factor" := 0;
+                                                                VALIDATE("Currency Factor");
+
+                                                                //IF (("Currency Code" <> xRec."Currency Code") AND (Amount <> 0)) THEN
+                                                                //  PaymentToleranceMgt.PmtTolGenJnl(Rec);
+                                                                safTeam.RESET;
+                                                                //safTeam.SETRANGE(safTeam."Document Type","Document Type");
+                                                                safTeam.SETRANGE(safTeam."No.","No.");
+                                                                IF safTeam.FINDFIRST THEN BEGIN
+                                                                REPEAT
+                                                                safTeam."Currency Code":="Currency Code";
+                                                                safTeam.VALIDATE(safTeam."Currency Code");
+                                                                safTeam.VALIDATE(safTeam."Currency Factor");
+                                                                safTeam.MODIFY;
+                                                                UNTIL safTeam.NEXT=0;
+                                                                END;
+                                                              END;
+
+                                                   Editable=Yes }
+    { 20  ;   ;Date Filter         ;Date          ;FieldClass=FlowFilter }
+    { 21  ;   ;Work Type Filter    ;Code20        ;FieldClass=FlowFilter;
+                                                   TableRelation=Currency.Code }
+    { 22  ;   ;Project Task        ;Code20        ;TableRelation="Job Task"."Job Task No." WHERE (Job Task Type=CONST(Posting));
+                                                   OnValidate=BEGIN
+                                                                IF TaskRec.GET(Project,"Project Task") THEN;
+                                                                 "Project Task Description":=TaskRec.Description;
+                                                              END;
+                                                               }
+    { 23  ;   ;Project Task Description;Text250    }
+    { 24  ;   ;Project Maintenance Costs;Decimal  ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members"."Expected Maintenance Cost" WHERE (Imprest Memo No.=FIELD(No.)));
+                                                   Editable=No }
+    { 25  ;   ;Project Lead Costs  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members".Entitlement WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                        Type=CONST(Machine)));
+                                                   Editable=No }
+    { 26  ;   ;Project Budget      ;Decimal       ;FieldClass=Normal;
+                                                   CaptionML=ENU=Total Project Budget;
+                                                   Editable=No }
+    { 27  ;   ;Total Fuel Costs    ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members"."Expected Maintenance Cost" WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                                        Expense Type=CONST(Fuel),
+                                                                                                                        Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 28  ;   ;Total Maintenance Costs;Decimal    ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members"."Expected Maintenance Cost" WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                                        Expense Type=CONST(Maintenance),
+                                                                                                                        Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 29  ;   ;Actual Project Costs;Decimal       ;Editable=No }
+    { 94  ;   ;Shortcut Dimension 3 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(3));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(3,"Shortcut Dimension 3 Code");
+                                                              END;
+
+                                                   CaptionClass='1,2,3' }
+    { 100 ;   ;Shortcut Dimension 4 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(4));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(4,"Shortcut Dimension 4 Code");
+                                                              END;
+
+                                                   CaptionClass='1,2,4' }
+    { 101 ;   ;Shortcut Dimension 5 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(5)) }
+    { 102 ;   ;Imprest Memo Doc. No.;Code20       ;TableRelation="Imprest Memo" WHERE (Posted=CONST(Yes));
+                                                   OnValidate=BEGIN
+                                                                IF ImprestMemo.GET("Imprest Memo Doc. No.") THEN;
+                                                                UpdateSurrender(Rec,ImprestMemo);
+                                                              END;
+                                                               }
+    { 103 ;   ;Actual Subsistence Allowance;Decimal;
+                                                   FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members"."Actual Spent" WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                           Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 104 ;   ;Actual Casuals Cost ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum(Casuals."Actual Amount" WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                  Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 105 ;   ;Actual Other Costs  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Other Costs"."Actual Line Amount" WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                             Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 106 ;   ;Actual Fuel Costs   ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members"."Actual Maintanance Costs" WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                                       Expense Type=CONST(Fuel),
+                                                                                                                       Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 107 ;   ;Actual Maintenance Costs;Decimal   ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members"."Actual Maintanance Costs" WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                                       Expense Type=CONST(Maintenance),
+                                                                                                                       Work Type=FIELD(Work Type Filter)));
+                                                   Editable=No }
+    { 108 ;   ;Total Transport Costs;Decimal      ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Members"."Transport Costs" WHERE (Imprest Memo No.=FIELD(No.),
+                                                                                                              Work Type=FIELD(Work Type Filter))) }
+    { 50014;  ;Department Name     ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Global Dimension 1 Code)));
+                                                   Editable=No }
+    { 50015;  ;Project Name        ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Global Dimension 2 Code)));
+                                                   Editable=No }
+    { 50016;  ;Unit  Name          ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Shortcut Dimension 3 Code)));
+                                                   Editable=No }
+    { 50017;  ;Division Name       ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Shortcut Dimension 4 Code)));
+                                                   Editable=No }
+    { 50018;  ;Destination Name    ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Shortcut Dimension 5 Code))) }
+    { 50020;  ;Vote Item           ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Project Members"."Vote Item" WHERE (Imprest Memo No.=FIELD(No.)));
+                                                   TableRelation="G/L Account".No.;
+                                                   OnValidate=BEGIN
+                                                                //  GLBudgetEntry.RESET;
+                                                                //             GLBudgetEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                //             GLBudgetEntry.SETRANGE("Budget Name",CashMgt."Current Budget");
+                                                                //               GLBudgetEntry.CALCSUMS(GLBudgetEntry.Amount);
+                                                                //              "Vote Amount" := GLBudgetEntry.Amount;
+                                                                //          IF CashMgt.GET() THEN BEGIN
+                                                                //            GLBudgetEntry.RESET;
+                                                                //            GLBudgetEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                //            GLBudgetEntry.SETRANGE("Budget Name",CashMgt."Current Budget");
+                                                                //            GLBudgetEntry.CALCSUMS(GLBudgetEntry.Amount);
+                                                                //            "Vote Amount" := GLBudgetEntry.Amount;
+                                                                //            END;
+                                                              END;
+
+                                                   Editable=No }
+    { 50021;  ;Vote Amount         ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("G/L Budget Entry".Amount WHERE (G/L Account No.=FIELD(Vote Item),
+                                                                                                    Budget Name=FIELD(Budget)));
+                                                   OnValidate=BEGIN
+                                                                // GLBudgetEntry.RESET;
+                                                                // GLBudgetEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                // IF GLBudgetEntry.FINDSET THEN
+                                                                //  BEGIN
+                                                                //    "Vote Amount":=GLBudgetEntry.Amount;
+                                                                //    END;
+                                                              END;
+
+                                                   Editable=No }
+    { 50022;  ;Actual to Date      ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Average("Project Members"."Actual to Date" WHERE (Imprest Memo No.=FIELD(No.)));
+                                                   Editable=No }
+    { 50023;  ;Commitments         ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Commitment Entries1".Amount WHERE (Job=FIELD(Job),
+                                                                                                       Job Task No=FIELD(Job  Task),
+                                                                                                       Type=CONST(Committed)));
+                                                   Editable=No }
+    { 50024;  ;Vote Item Desc.     ;Text200       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("G/L Account".Name WHERE (No.=FIELD(Vote Item)));
+                                                   Editable=No }
+    { 57001;  ;PO Commitments      ;Decimal       ;FieldClass=Normal;
+                                                   CaptionML=ENU=Purchase Order Commitments;
+                                                   Editable=No }
+    { 57002;  ;PRN Commitments     ;Decimal       ;FieldClass=Normal;
+                                                   CaptionML=ENU=Purchase Requisition(PRN) Commitments;
+                                                   Editable=No }
+    { 57003;  ;Store Requisition Commitments;Decimal;
+                                                   FieldClass=Normal;
+                                                   CaptionML=ENU=Store Requisition(S11) Commitments;
+                                                   Editable=No }
+    { 57004;  ;Imprest Application Commitment;Decimal;
+                                                   FieldClass=Normal;
+                                                   CaptionML=ENU=Imprest Applications Commitments;
+                                                   Editable=No }
+    { 57005;  ;Total Budget Commitments;Decimal   ;Editable=No }
+    { 57006;  ;Available Funds     ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Average("Project Members"."Available Funds" WHERE (Imprest Memo No.=FIELD(No.)));
+                                                   Editable=No }
+    { 57007;  ;User ID             ;Code50        ;TableRelation="User Setup"."User ID";
+                                                   OnValidate=VAR
+                                                                UserMgt@1000 : Codeunit 418;
+                                                              BEGIN
+                                                                //UserMgt.ValidateUserID("User ID");
+                                                              END;
+
+                                                   OnLookup=VAR
+                                                              UserMgt@1000 : Codeunit 418;
+                                                            BEGIN
+                                                              UserMgt.LookupUserID("User ID");
+                                                            END;
+
+                                                   CaptionML=ENU=User ID;
+                                                   NotBlank=Yes }
+    { 57008;  ;Document Type       ;Option        ;OptionCaptionML=ENU=Imprest Memo,Imprest Surr Memo,Standing Imprest;
+                                                   OptionString=Imprest Memo,Imprest Surr Memo,Standing Imprest }
+    { 57009;  ;No. Printed         ;Integer        }
+    { 57010;  ;Surrendered         ;Boolean        }
+    { 57011;  ;Total memo costs    ;Decimal        }
+    { 57012;  ;Approved No. days   ;Integer        }
+    { 57013;  ;Reason to Reopen    ;Text100        }
+    { 57014;  ;Frequency of Reopen ;Integer        }
+    { 57015;  ;Reopened by         ;Code100        }
+    { 57016;  ;Reopened Date       ;DateTime       }
+    { 57017;  ;Imprest Naration    ;Text100       ;CaptionML=ENU=Destination Narations }
+    { 57018;  ;Imprest No.         ;Code50         }
+    { 57019;  ;Subject             ;Code100        }
+    { 57020;  ;Start Date          ;Date          ;OnValidate=BEGIN
+                                                                {
+                                                                IF "Start Date"=0D THEN BEGIN
+                                                                "Return Date":=0D;
+                                                                EXIT;
+                                                                END ELSE BEGIN
+                                                                  VALIDATE("No. of days");
+                                                                END;
+                                                                }
+                                                              END;
+                                                               }
+    { 57021;  ;End Date            ;Date          ;Editable=No }
+    { 57022;  ;No. of days         ;Decimal       ;OnValidate=BEGIN
+                                                                //CALCULATE THE END DATE AND RETURN DATE
+                                                                IF "No. of days" < 0 THEN
+                                                                ERROR(Text008);
+                                                                BEGIN
+                                                                IF ("No. of days" <> 0) AND ("Start Date" <> 0D) THEN
+                                                                "Return Date" := DetermineImprestReturnDate("Start Date","No. of days");
+                                                                "End Date" := DeterminethisImprestEndDate("Return Date");
+                                                                MODIFY;
+                                                                END;
+                                                                {
+                                                                "Due Date":=CALCDATE('2WD',"Return Date");
+                                                                VarDate:="Due Date";
+                                                                Weekend:=DetermineIfIsNonWorking("Due Date");;
+
+                                                                IF Weekend = TRUE THEN
+                                                                BEGIN
+                                                                  REPEAT
+                                                                    VarDate:=CALCDATE('1D',VarDate);
+                                                                    Weekend:=DetermineIfIsNonWorking(VarDate);
+                                                                    "Due Date":=VarDate;
+
+                                                                  UNTIL Weekend= FALSE;
+                                                                END;}
+
+                                                                //testing
+                                                                //"End Date" := CALCDATE("No. of days","Start Date");
+                                                                {
+                                                                "Return Date":= CALCDATE('2WD',"End Date");
+                                                                HRSetup.GET;
+                                                                REPEAT
+                                                                NonWorking := CalendarMgt.CheckDateStatus(HRSetup."Base Calendar","Return Date",DateDscr);
+                                                                IF NonWorking THEN
+                                                                "Return Date"  := CALCDATE('-1D',"Return Date");
+                                                                UNTIL NOT NonWorking;
+                                                                }
+                                                                "Due Date":= CALCDATE('2WD',"Return Date");
+                                                                HRSetup.GET;
+                                                                REPEAT
+                                                                NonWorking := CalendarMgt.CheckDateStatus(HRSetup."Base Calender Code","Due Date",DateDscr);
+                                                                IF NonWorking THEN
+                                                                "Due Date"  := CALCDATE('-1D',"Due Date");
+                                                                UNTIL NOT NonWorking;
+
+
+                                                                //MESSAGE('"Return Date"%1 "Start Date"%2 "End Date"%3 "Due Date"%4',"Return Date","Start Date","End Date","Due Date");
+                                                              END;
+                                                               }
+    { 57023;  ;Return Date         ;Date          ;Editable=No }
+    { 57024;  ;Due Date            ;Date          ;Editable=No }
+    { 69017;  ;Imprest Created     ;Boolean        }
+    { 69018;  ;Imprest             ;Integer        }
+    { 69019;  ;Converted By        ;Code100        }
+    { 69020;  ;Date converted      ;Date           }
+    { 69021;  ;Time converted      ;Time           }
+    { 69022;  ;Currency Factor     ;Integer        }
+    { 69023;  ;Job                 ;Code50        ;TableRelation=Job;
+                                                   OnValidate=BEGIN
+                                                                IF JobRec.GET(Job) THEN
+                                                                  "Job Name":=JobRec.Description;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 69024;  ;Job  Task           ;Code50        ;TableRelation="Job Task"."Job Task No." WHERE (Job No.=FIELD(Job),
+                                                                                                  Job Task Type=CONST(Posting),
+                                                                                                  Department Code=FIELD(Department Code),
+                                                                                                  Directorate Code=FIELD(Directorate Code));
+                                                   OnValidate=BEGIN
+
+                                                                TaskRec.RESET;
+                                                                TaskRec.SETRANGE("Job No.",Job);
+                                                                TaskRec.SETRANGE("Job Task No.","Job  Task");
+                                                                IF TaskRec.FIND('-') THEN BEGIN
+                                                                  TaskRec.CALCFIELDS("Schedule (Total Cost)","Remaining (Total Cost)","Usage (Total Cost)",Commitments);
+                                                                  "Job Task Name":=TaskRec.Description;
+                                                                  "Job Task Budget":=TaskRec."Schedule (Total Cost)";
+                                                                    "Job Task Remaining Amount":=TaskRec."Schedule (Total Cost)"-(TaskRec."Usage (Total Cost)");
+                                                                END;
+                                                                // Update Payment Table
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 69025;  ;Job Name            ;Text250       ;DataClassification=ToBeClassified }
+    { 69026;  ;Job Task Name       ;Text250       ;DataClassification=ToBeClassified }
+    { 69027;  ;Job Task Budget     ;Decimal       ;DataClassification=ToBeClassified }
+    { 69028;  ;Job Task Remaining Amount;Decimal  ;DataClassification=ToBeClassified }
+    { 69029;  ;Paying Bank Account ;Code20        ;TableRelation=IF (Payment Type=CONST(Payment Voucher)) "Bank Account" WHERE (Type=CONST(Bank))
+                                                                 ELSE IF (Payment Type=CONST(Imprest)) "Bank Account" WHERE (Type=FILTER(Bank|Petty Cash))
+                                                                 ELSE IF (Payment Type=CONST(Petty Cash)) "Bank Account" WHERE (Type=FILTER(Petty Cash))
+                                                                 ELSE IF (Payment Type=CONST(Bank Transfer)) "Bank Account" WHERE (Type=FILTER(Bank|Petty Cash));
+                                                   OnValidate=BEGIN
+                                                                IF Bank.GET("Paying Bank Account") THEN
+                                                                  "Bank Name":=Bank.Name;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 69030;  ;Payment Type        ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Payment Voucher,Imprest,Staff Claim,Imprest Surrender,Petty Cash,Bank Transfer,Petty Cash Surrender,Surrender;
+                                                   OptionString=Payment Voucher,Imprest,Staff Claim,Imprest Surrender,Petty Cash,Bank Transfer,Petty Cash Surrender,Surrender }
+    { 69031;  ;Currency            ;Code20        ;TableRelation=Currency.Code;
+                                                   DataClassification=ToBeClassified }
+    { 69032;  ;Cashier             ;Text50        ;DataClassification=ToBeClassified }
+    { 69033;  ;Cheque Type         ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionString=[ ,Computer Check,Manual Check] }
+    { 69034;  ;Payment Narration   ;Text250       ;DataClassification=ToBeClassified }
+    { 69035;  ;Bank Name           ;Text100       ;DataClassification=ToBeClassified }
+    { 69036;  ;Pay Mode            ;Code20        ;TableRelation="Pay Mode";
+                                                   DataClassification=ToBeClassified }
+    { 69037;  ;Cheque No           ;Code20        ;OnValidate=BEGIN
+                                                                {
+                                                                IF "Cheque No"<>'' THEN BEGIN
+                                                                PV.RESET;
+                                                                PV.SETRANGE(PV."Cheque No","Cheque No");
+                                                                IF PV.FIND('-') THEN BEGIN
+                                                                IF PV."No." <> "No." THEN
+                                                                   ERROR(Text002);
+                                                                END;
+                                                                END;
+                                                                }
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 69038;  ;Cheque Date         ;Date          ;DataClassification=ToBeClassified }
+    { 69039;  ;Responsibility Center;Code100      ;TableRelation="Responsibility Center";
+                                                   DataClassification=ToBeClassified }
+    { 69040;  ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=[ENU=Dimension Set ID;
+                                                              ESM=Dimension Set ID;
+                                                              FRC=Dimension Set ID;
+                                                              ENC=Dimension Set ID];
+                                                   Editable=No }
+    { 69041;  ;Shortcut Dimension 1 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1),
+                                                                                               Blocked=CONST(No));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(1,"Shortcut Dimension 1 Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Shortcut Dimension 1 Code;
+                                                   CaptionClass='1,2,1' }
+    { 69042;  ;Shortcut Dimension 2 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2),
+                                                                                               Blocked=CONST(No));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(2,"Shortcut Dimension 2 Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Shortcut Dimension 2 Code;
+                                                   CaptionClass='1,2,2' }
+    { 69043;  ;From                ;Code150       ;DataClassification=ToBeClassified }
+    { 69044;  ;Destination         ;Code150       ;DataClassification=ToBeClassified }
+    { 69045;  ;Time Out            ;Time          ;DataClassification=ToBeClassified }
+    { 69046;  ;Journey Route       ;Code150       ;DataClassification=ToBeClassified }
+    { 69047;  ;HOD                 ;Boolean       ;DataClassification=ToBeClassified;
+                                                   Editable=Yes }
+    { 70014;  ;Department Code     ;Code30        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Department),
+                                                                                                Direct Reports To=FIELD(Directorate Code));
+                                                   DataClassification=ToBeClassified }
+    { 70018;  ;Directorate Code    ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Directorate));
+                                                   DataClassification=ToBeClassified }
+    { 70019;  ;Division            ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Division/Section),
+                                                                                                Direct Reports To=FIELD(Department Code));
+                                                   DataClassification=ToBeClassified }
+    { 70020;  ;Budget              ;Code30        ;TableRelation="G/L Budget Name";
+                                                   DataClassification=ToBeClassified }
+    { 70021;  ;Archive Document    ;Boolean       ;OnValidate=BEGIN
+                                                                IF CONFIRM('Are you sure you want to archive this Imprest Memo No. '+"No."+' ?')=TRUE THEN BEGIN
+                                                                  MESSAGE('Document archived successfully');
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;No.,Project,Project Description,Date,Requestor,Requestor Name }
+  }
+  CODE
+  {
+    VAR
+      NoSeriesMgt@1000000011 : Codeunit 396;
+      CashMgt@1000000000 : Record 57004;
+      Text000@1000000013 : TextConst 'ENU=Cash management setup does''nt exist';
+      Text001@1000000014 : TextConst 'ENU=Create an Imprest A/C for Employee No. %1 under the Employee Card \Please contact system Administrator';
+      Text002@1000000015 : TextConst 'ENU=Cheque No. already exists';
+      JobRec@1000000001 : Record 167;
+      ResourceRec@1000000002 : Record 156;
+      TaskRec@1000000003 : Record 1001;
+      UserSetup@1000000004 : Record 91;
+      ImprestMemo@1000000005 : Record 57008;
+      Text003@1000000006 : TextConst 'ENU=Another Project Imprest Memo No %1 you created is still Open, Please check or reuse it!';
+      Text004@1000000007 : TextConst 'ENU="Deleting Imprest memo No. %1 Will create a gap in number series for Imprest memos which will Raise Audit Queries. "';
+      Text005@1000000008 : TextConst 'ENU=You are currently not allowed to Apply for Imprest, Kindly seek advice from Accounts and Finance office.';
+      Text006@1000000009 : TextConst 'ENU=Another Project Imprest Surrender Memo No %1 you created is still Open, Please check or reuse it!';
+      CustRec@1000000010 : Record 18;
+      Text007@1000000012 : TextConst 'ENU=You have an Outstanding Imprest Amounting to %1 that you need to clear before raising another imprest. Kindly clear with Finance.';
+      varDaysApplied@1003 : Integer;
+      ReturnDateLoop@1002 : Boolean;
+      mWeekDay@1001 : Integer;
+      mMinDays@1000 : Integer;
+      HRSetup@1005 : Record 5218;
+      BaseCalendarChange@1004 : Record 7601;
+      Text008@1006 : TextConst 'ENU=Days Applied For cannot be negative';
+      Weekend@1008 : Boolean;
+      VarDate@1007 : Date;
+      test@1009 : Integer;
+      TargetDate@1010 : Date;
+      SourceDate@1011 : Date;
+      CalendarMgt@1012 : Codeunit 7600;
+      NonWorking@1013 : Boolean;
+      DateDscr@1014 : Text[30];
+      CurrencyCode@1015 : Code[10];
+      Currency@1016 : Record 4;
+      CurrExchRate@1017 : Record 330;
+      safTeam@1018 : Record 57009;
+      others@1019 : Record 57012;
+      Bank@1020 : Record 270;
+      Text051@1021 : TextConst 'ENU=You may have changed a dimension.\\Do you want to update the lines?';
+      DimMgt@1023 : Codeunit 408;
+      PurchLine@1022 : Record 56008;
+      Emp@1024 : Record 5200;
+      TotalImprestAmount@1025 : Decimal;
+      Commitment@1026 : Codeunit 70000;
+      Committments@1027 : Record 70013;
+      GLBudgetEntry@1028 : Record 96;
+      Payments@1029 : Record 57000;
+
+    LOCAL PROCEDURE InsertTOR@1000000000();
+    VAR
+      Instr@1000000003 : InStream;
+      TOR@1000000002 : BigText;
+      Outstr@1000000001 : OutStream;
+      TermsText@1000000000 : Text;
+    BEGIN
+      TOR.ADDTEXT(TermsText);
+      "Terms of Reference".CREATEOUTSTREAM(Outstr);
+      TOR.WRITE(Outstr);
+      INSERT;
+    END;
+
+    LOCAL PROCEDURE UpdateSurrender@1000000002(VAR CurrRec@1000000001 : Record 57008;ImpMemo@1000000000 : Record 57008);
+    VAR
+      ProjectMembers@1000000002 : Record 57009;
+      NewProjectMembers@1000000003 : Record 57009;
+      Casuals@1000000004 : Record 57011;
+      NewCasuals@1000000005 : Record 57011;
+      OtherCosts@1000000006 : Record 57012;
+      NewOtherCosts@1000000007 : Record 57012;
+      ExecPlan@1000000008 : Record 57010;
+      NewExecPlan@1000000009 : Record 57010;
+    BEGIN
+      CurrRec.TRANSFERFIELDS(ImpMemo,FALSE);
+      CurrRec."Document Type":=CurrRec."Document Type"::"Imprest Surr Memo";
+      CurrRec."Imprest Memo Doc. No.":=ImpMemo."No.";
+      ImpMemo.CALCFIELDS("Terms of Reference",Objective);
+      CALCFIELDS("Terms of Reference",Objective);
+      CurrRec."Terms of Reference":=ImpMemo."Terms of Reference";
+      CurrRec.Objective:=ImpMemo.Objective;
+      CurrRec.Status:=CurrRec.Status::Open;
+      CurrRec.Posted:=FALSE;
+      CurrRec."Posted By":='';
+      CurrRec.MODIFY;
+
+      NewProjectMembers.RESET;
+      NewProjectMembers.SETRANGE("Imprest Memo No.",CurrRec."No.");
+      NewProjectMembers.DELETEALL;
+
+      ProjectMembers.RESET;
+      ProjectMembers.SETRANGE("Imprest Memo No.",ImpMemo."No.");
+        IF ProjectMembers.FIND('-') THEN
+          REPEAT
+            NewProjectMembers.INIT;
+            NewProjectMembers.TRANSFERFIELDS(ProjectMembers);
+            NewProjectMembers."Imprest Memo No.":=CurrRec."No.";
+            NewProjectMembers.Posted:=FALSE;
+            IF NOT NewProjectMembers.GET(NewProjectMembers."Imprest Memo No.",NewProjectMembers."No.",
+              NewProjectMembers."Work Type") THEN
+            NewProjectMembers.INSERT;
+          UNTIL ProjectMembers.NEXT=0;
+
+
+       NewCasuals.RESET;
+       NewCasuals.SETRANGE("Imprest Memo No.",CurrRec."No.");
+       NewCasuals.DELETEALL;
+
+       Casuals.RESET;
+       Casuals.SETRANGE("Imprest Memo No.",ImpMemo."No.");
+        IF Casuals.FIND('-') THEN
+          REPEAT
+            NewCasuals.INIT;
+            NewCasuals.TRANSFERFIELDS(Casuals);
+            NewCasuals."Imprest Memo No.":=CurrRec."No.";
+            NewCasuals.Posted:=FALSE;
+            IF NOT NewCasuals.GET(NewCasuals."Imprest Memo No.",NewCasuals.Type,NewCasuals."Resource No.") THEN
+            NewCasuals.INSERT;
+          UNTIL Casuals.NEXT=0;
+      //
+
+      //Loop Through the Miscelleneous Costs
+
+       NewOtherCosts.RESET;
+       NewOtherCosts.SETRANGE("Imprest Memo No.",CurrRec."No.");
+       NewOtherCosts.DELETEALL;
+
+       OtherCosts.RESET;
+       OtherCosts.SETRANGE("Imprest Memo No.",ImpMemo."No.");
+        IF OtherCosts.FIND('-') THEN
+          REPEAT
+            NewOtherCosts.TRANSFERFIELDS(OtherCosts);
+            NewOtherCosts."Imprest Memo No.":=CurrRec."No.";
+            NewOtherCosts.Posted:=FALSE;
+            IF NOT NewOtherCosts.GET(NewOtherCosts."Imprest Memo No.",NewOtherCosts."Line No.") THEN
+            NewOtherCosts.INSERT;
+          UNTIL OtherCosts.NEXT=0;
+      //
+
+      NewExecPlan.RESET;
+      NewExecPlan.SETRANGE("Imprest Memo No.",CurrRec."No.");
+      NewExecPlan.DELETEALL;
+
+      ExecPlan.RESET;
+      ExecPlan.SETRANGE("Imprest Memo No.",ImpMemo."No.");
+       IF ExecPlan.FIND('-') THEN
+          REPEAT
+           NewExecPlan.INIT;
+           NewExecPlan.TRANSFERFIELDS(ExecPlan);
+           NewExecPlan."Imprest Memo No.":=CurrRec."No.";
+           IF NOT NewExecPlan.GET(NewExecPlan."Imprest Memo No.",NewExecPlan.Period) THEN
+           NewExecPlan.INSERT;
+          UNTIL ExecPlan.NEXT=0;
+    END;
+
+    PROCEDURE DetermineImprestReturnDate@1102760002(VAR fBeginDate@1102760000 : Date;VAR fDays@1102760001 : Decimal) fReturnDate : Date;
+    BEGIN
+      varDaysApplied := fDays;
+      fReturnDate := fBeginDate;
+      {REPEAT
+       BEGIN
+          fReturnDate := CALCDATE('1D', fReturnDate);
+          varDaysApplied := varDaysApplied - 1;
+        END;
+        //MESSAGE('varDaysApplied,%1,%2',varDaysApplied,fReturnDate);
+      UNTIL varDaysApplied = 0;
+
+      //If Date to return is saturday add 2 days to returen on monday
+       mWeekDay := DATE2DWY(fReturnDate, 1);
+       IF mWeekDay=6 THEN
+        fReturnDate := CALCDATE('+2D', fReturnDate)
+       ELSE IF mWeekDay=7 THEN
+        fReturnDate := CALCDATE('+1D', fReturnDate);
+
+       EXIT(fReturnDate);
+       }
+
+      //Added by Morris
+
+      fReturnDate:=CALCDATE(FORMAT(fDays)+'D',fBeginDate);
+    END;
+
+    PROCEDURE DeterminethisImprestEndDate@1102760025(VAR fDate@1102760000 : Date) fEndDate : Date;
+    BEGIN
+      ReturnDateLoop := TRUE;
+      fEndDate := fDate;
+      IF fEndDate <> 0D THEN BEGIN
+        fEndDate := CALCDATE('-1D', fEndDate);
+        WHILE (ReturnDateLoop) DO BEGIN
+        IF DetermineIfIsNonWorking(fEndDate) THEN
+          fEndDate := CALCDATE('-1D', fEndDate)
+         ELSE
+          ReturnDateLoop := FALSE;
+        END
+        END;
+      EXIT(fEndDate);
+       MESSAGE('fEndDate,%1',fEndDate);
+    END;
+
+    PROCEDURE DetermineIfIsNonWorking@1102760000(VAR bcDate@1102760000 : Date) Isnonworking : Boolean;
+    BEGIN
+      HRSetup.FIND('-');
+      HRSetup.TESTFIELD(HRSetup."Base Calendar");
+      BaseCalendarChange.SETFILTER(BaseCalendarChange."Base Calendar Code",HRSetup."Base Calendar");
+      BaseCalendarChange.SETRANGE(BaseCalendarChange.Date,bcDate);
+      IF BaseCalendarChange.FIND('-') THEN BEGIN
+      IF BaseCalendarChange.Nonworking = FALSE THEN
+      MESSAGE('Start date can only be a Working Day Date');
+      EXIT(TRUE);
+      END;
+
+      {
+      Customized.RESET;
+      Customized.SETRANGE(Customized.Date,bcDate);
+      IF Customized.FIND('-') THEN BEGIN
+          IF Customized."Non Working" = TRUE THEN
+          EXIT(TRUE)
+          ELSE
+          EXIT(FALSE);
+      END;
+       }
+    END;
+
+    LOCAL PROCEDURE getCurrency@2();
+    BEGIN
+      {CurrencyCode :="Currency Code";
+      IF CurrencyCode='' THEN
+        BEGIN
+          CLEAR(Currency);
+          Currency.InitRoundingPrecision
+         END ELSE
+          IF CurrencyCode<>Currency.Code THEN BEGIN
+            Currency.GET("Currency Code");
+            Currency.TESTFIELD("Amount Rounding Precision");
+            END;
+            }
+    END;
+
+    LOCAL PROCEDURE UpdateAllLineDim@34(NewParentDimSetID@1000 : Integer;OldParentDimSetID@1001 : Integer);
+    VAR
+      NewDimSetID@1002 : Integer;
+      ReceivedShippedItemLineDimChangeConfirmed@1003 : Boolean;
+    BEGIN
+      // Update all lines with changed dimensions.
+
+      IF NewParentDimSetID = OldParentDimSetID THEN
+        EXIT;
+      IF NOT CONFIRM(Text051) THEN
+        EXIT;
+
+      PurchLine.RESET;
+      //PurchLine.SETRANGE("Document Type","Document Type");
+      PurchLine.SETRANGE("Receipt No.","No.");
+      PurchLine.LOCKTABLE;
+      IF PurchLine.FIND('-') THEN
+        REPEAT
+          NewDimSetID := DimMgt.GetDeltaDimSetID(PurchLine."Dimension Set ID",NewParentDimSetID,OldParentDimSetID);
+          IF PurchLine."Dimension Set ID" <> NewDimSetID THEN BEGIN
+            PurchLine."Dimension Set ID" := NewDimSetID;
+
+
+            DimMgt.UpdateGlobalDimFromDimSetID(
+              PurchLine."Dimension Set ID",PurchLine."Shortcut Dimension 1 Code",PurchLine."Shortcut Dimension 2 Code");
+            PurchLine.MODIFY;
+          END;
+        UNTIL PurchLine.NEXT = 0;
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnAfterCreateDimTableIDs@164(VAR ReceiptHeader@1000 : Record 56007;FieldNo@1001 : Integer;VAR TableID@1003 : ARRAY [10] OF Integer;VAR No@1002 : ARRAY [10] OF Code[20]);
+    BEGIN
+    END;
+
+    [External]
+    PROCEDURE PurchLinesExist@3() : Boolean;
+    BEGIN
+      PurchLine.RESET;
+      //PurchLine.SETRANGE("Document Type","Document Type");
+      PurchLine.SETRANGE("Receipt No.","No.");
+      EXIT(PurchLine.FINDFIRST);
+    END;
+
+    [External]
+    PROCEDURE ValidateShortcutDimCode@19(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    VAR
+      OldDimSetID@1005 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      DimMgt.ValidateShortcutDimValues(FieldNumber,ShortcutDimCode,"Dimension Set ID");
+      IF "No." <> '' THEN
+        MODIFY;
+
+      IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+        MODIFY;
+        IF PurchLinesExist THEN
+          UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;
+    END;
+
+    PROCEDURE ShowDocDim@6();
+    VAR
+      OldDimSetID@1000 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet2(
+          "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type","No."),
+          "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
+
+      IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+        MODIFY;
+        IF PurchLinesExist THEN
+          UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,85 @@
+OBJECT Table 69659 Application Referees
+{
+  OBJECT-PROPERTIES
+  {
+    Date=01/26/21;
+    Time=[ 7:55:28 AM];
+    Modified=Yes;
+    Version List=DBSL-HR  MNGMT V1;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Application No.     ;Code30        ;TableRelation="Job Applications"."Application No.";
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Candidate No.       ;Code30        ;DataClassification=ToBeClassified }
+    { 3   ;   ;Line No.            ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Rererence Type      ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Previous Employer,Current Employer,Other Referee";
+                                                   OptionString=[ ,Previous Employer,Current Employer,Other Referee] }
+    { 5   ;   ;Name                ;Text100       ;DataClassification=ToBeClassified }
+    { 6   ;   ;Designation/Title   ;Text100       ;DataClassification=ToBeClassified }
+    { 7   ;   ;Institution         ;Text100       ;DataClassification=ToBeClassified }
+    { 8   ;   ;Address             ;Text100       ;CaptionML=ENU=Address }
+    { 9   ;   ;Address 2           ;Text50        ;CaptionML=ENU=Address 2 }
+    { 10  ;   ;City                ;Text30        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code".City
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code".City WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidateCity(City,"Post Code",City,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              PostCode.LookupPostCode(City,"Post Code",City,"Country/Region Code");
+                                                            END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=City }
+    { 11  ;   ;Post Code           ;Code20        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code"
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code" WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidatePostCode(City,"Post Code",City,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              PostCode.LookupPostCode(City,"Post Code",City,"Country/Region Code");
+                                                            END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=Post Code }
+    { 12  ;   ;Country/Region Code ;Code30        ;TableRelation=Country/Region;
+                                                   CaptionML=ENU=County }
+    { 13  ;   ;Phone No.           ;Text15        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Phone No. }
+    { 14  ;   ;E-Mail              ;Text70        ;OnValidate=VAR
+                                                                MailManagement@1000 : Codeunit 9520;
+                                                              BEGIN
+                                                                MailManagement.ValidateEmailAddressField("E-Mail");
+                                                              END;
+
+                                                   ExtendedDatatype=E-Mail;
+                                                   CaptionML=ENU=Email }
+    { 15  ;   ;Years Known         ;Integer       ;DataClassification=ToBeClassified }
+    { 16  ;   ;Relationship        ;Text50        ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Application No.,Candidate No.,Line No.  ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      PostCode@1000 : Record 225;
+
+    BEGIN
+    END.
+  }
+}
+

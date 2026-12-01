@@ -1,0 +1,115 @@
+OBJECT Table 69002 Loans transactionsX
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/21/07;
+    Time=10:00:59 AM;
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    OnDelete=BEGIN
+               IF "Amount Paid"<>0 THEN
+               ERROR('Cannot delete a loan with repayments');
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code10        ;TableRelation=DeductionsX WHERE (Loan=CONST(Yes));
+                                                   OnValidate=BEGIN
+                                                                IF Deductions.GET(Code) THEN
+                                                                BEGIN
+                                                                Name:=Deductions.Description;
+                                                                "Maximum limit":=Deductions."Maximum Amount";
+                                                                "Repayment Grace period":=Deductions."Grace period";
+                                                                "Repayment Period":=Deductions."Repayment Period";
+                                                                END;
+                                                                  IF EmpRec.GET(Employee) THEN
+                                                                    "Debtor Code":=EmpRec."Debtor Code";
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 2   ;   ;Name                ;Text30         }
+    { 3   ;   ;Employee            ;Code20        ;TableRelation=Employee }
+    { 4   ;   ;Maximum limit       ;Decimal        }
+    { 5   ;   ;Loan Amount         ;Decimal        }
+    { 6   ;   ;Repayment Grace period;DateFormula  }
+    { 7   ;   ;Repayment Period    ;DateFormula    }
+    { 8   ;   ;Outstanding Amount  ;Decimal        }
+    { 9   ;   ;Amount Paid         ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee),
+                                                                                                       Type=CONST(Deduction),
+                                                                                                       Code=FIELD(Code),
+                                                                                                       Payroll Period=FIELD(Date Filter))) }
+    { 10  ;   ;Period Repayments   ;Decimal       ;OnValidate=BEGIN
+                                                                 IF "Period Repayments"<>0 THEN
+                                                                 BEGIN
+                                                                 "No. of Repayments Period":=ROUND("Loan Amount"/"Period Repayments",1);
+
+                                                                 END;
+                                                              END;
+                                                               }
+    { 11  ;   ;Repayment Begin Date;Date           }
+    { 12  ;   ;Repayment End Date  ;Date           }
+    { 13  ;   ;Loan Date           ;Date          ;OnValidate=BEGIN
+                                                                "Repayment Begin Date":=CALCDATE("Repayment Grace period","Loan Date");
+                                                                "Repayment End Date":=CALCDATE("Repayment Period","Repayment Begin Date");
+                                                              END;
+                                                               }
+    { 14  ;   ;No. of Repayments Period;Integer   ;InitValue=1;
+                                                   OnValidate=BEGIN
+                                                                IF "No. of Repayments Period"<>0 THEN
+                                                                "Period Repayments":="Loan Amount"/"No. of Repayments Period";
+                                                                "Period Repayments":=ROUND("Period Repayments",1,'>');
+                                                              END;
+                                                               }
+    { 15  ;   ;Interest Rate       ;Decimal        }
+    { 16  ;   ;Opening Balance     ;Decimal        }
+    { 17  ;   ;Date Filter         ;Date          ;FieldClass=FlowFilter;
+                                                   TableRelation="Payroll PeriodX" }
+    { 18  ;   ;Interest Type       ;Option        ;OptionString=Compound,Simple,Simple Reducing Balance }
+    { 19  ;   ;Interest Repaid to Date;Decimal    ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X"."Interest Amount" WHERE (Employee No=FIELD(Employee),
+                                                                                                                  Type=CONST(Deduction),
+                                                                                                                  Code=FIELD(Code),
+                                                                                                                  Payroll Period=FIELD(UPPERLIMIT(Date Filter)))) }
+    { 20  ;   ;Cumm. Period Repayments;Decimal    ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X"."Period Repayment" WHERE (Employee No=FIELD(Employee),
+                                                                                                                   Type=CONST(Deduction),
+                                                                                                                   Code=FIELD(Code),
+                                                                                                                   Payroll Period=FIELD(Date Filter))) }
+    { 21  ;   ;Bal Account Type    ;Option        ;OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset }
+    { 22  ;   ;Bal Account No      ;Code10        ;TableRelation=IF (Bal Account Type=CONST(G/L Account)) "G/L Account"
+                                                                 ELSE IF (Bal Account Type=CONST(Bank Account)) "Bank Account" }
+    { 23  ;   ;Interest Account    ;Code10        ;TableRelation="G/L Account" }
+    { 24  ;   ;Debt Updated        ;Boolean        }
+    { 25  ;   ;Debtor Code         ;Code10        ;TableRelation=Customer }
+    { 26  ;   ;External Interest Rate;Decimal      }
+    { 27  ;   ;Cumm. Period Repayments1;Decimal   ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X"."Period Repayment" WHERE (Employee No=FIELD(Employee),
+                                                                                                                   Type=CONST(Deduction),
+                                                                                                                   Code=FIELD(Code),
+                                                                                                                   Payroll Period=FIELD(Date Filter),
+                                                                                                                   Closed=CONST(Yes))) }
+  }
+  KEYS
+  {
+    {    ;Code,Employee                           ;SumIndexFields=Loan Amount;
+                                                   Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Deductions@1102750000 : Record 69006;
+      EmpRec@1102750001 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

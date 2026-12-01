@@ -1,0 +1,116 @@
+OBJECT Table 65009 Research Output Register
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/02/19;
+    Time=[ 1:08:33 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF No = '' THEN BEGIN
+                 GrantsSetup.GET;
+                 GrantsSetup.TESTFIELD("Research Output Nos");
+                 NoSeriesMgt.InitSeries(GrantsSetup."Research Output Nos",xRec."No. Series",0D,No,"No. Series");
+               END;
+
+               "Document Date":=TODAY;
+               "Created By":=USERID;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20        ;OnValidate=BEGIN
+                                                                IF No <> xRec.No THEN BEGIN
+                                                                   GrantsSetup.GET;
+                                                                  NoSeriesMgt.TestManual( GrantsSetup."Research Output Nos");
+                                                                  "No. Series" := '';
+                                                                END;
+
+                                                                "Created By":=USERID;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified }
+    { 3   ;   ;Created By          ;Code20        ;DataClassification=ToBeClassified }
+    { 4   ;   ;Research Project Id ;Code20        ;TableRelation=Job;
+                                                   OnValidate=BEGIN
+                                                                IF Jobs.GET("Research Project Id") THEN BEGIN
+                                                                   "Principle Investigator":=Jobs."Person Responsible";
+                                                                   "Research Program Id":=Jobs."Research Program";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Research Program Id ;Code50        ;DataClassification=ToBeClassified }
+    { 6   ;   ;Research Output Category;Code50    ;TableRelation="Research Output Categories";
+                                                   DataClassification=ToBeClassified }
+    { 7   ;   ;Principle Investigator;Code50      ;DataClassification=ToBeClassified }
+    { 8   ;   ;Research Output SubCategory;Code50 ;TableRelation="Research Output Categories" WHERE (code=FIELD(Research Output Category));
+                                                   DataClassification=ToBeClassified }
+    { 9   ;   ;Research Output Title;Code250      ;DataClassification=ToBeClassified }
+    { 10  ;   ;Abstract            ;Code100       ;DataClassification=ToBeClassified }
+    { 11  ;   ;Comments            ;BLOB          ;DataClassification=ToBeClassified }
+    { 12  ;   ;Publication Status  ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,In Preparation,Submitted,Accepted/In-Press,E-Pub,Published,UnPublished,N/A";
+                                                   OptionString=[ ,In Preparation,Submitted,Accepted/In-Press,E-Pub,Published,UnPublished,N/A] }
+    { 13  ;   ;Visibilty Category  ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Public-No Restricition,Backend-Scientists,Confidential-Authors,Editors Only";
+                                                   OptionString=[ ,Public-No Restricition,Backend-Scientists,Confidential-Authors,Editors Only] }
+    { 14  ;   ;Approval Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released,Rejected;
+                                                   OptionString=Open,Pending Approval,Released,Rejected }
+    { 15  ;   ;No. Series          ;Code20        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GrantsSetup@1001 : Record 65010;
+      NoSeriesMgt@1000 : Codeunit 396;
+      Jobs@1002 : Record 167;
+      ROCategory@1003 : Record 65007;
+
+    PROCEDURE SetWorkDescription@120(NewWorkDescription@1000 : Text);
+    VAR
+      TempBlob@1001 : TEMPORARY Record 99008535;
+    BEGIN
+      CLEAR(Comments);
+      IF NewWorkDescription = '' THEN
+        EXIT;
+      TempBlob.Blob := Comments;
+      TempBlob.WriteAsText(NewWorkDescription,TEXTENCODING::Windows);
+      Comments := TempBlob.Blob;
+      MODIFY;
+    END;
+
+    PROCEDURE GetWorkDescription@114() : Text;
+    VAR
+      TempBlob@1000 : TEMPORARY Record 99008535;
+      CR@1004 : Text[1];
+    BEGIN
+      CALCFIELDS(Comments);
+      IF NOT Comments.HASVALUE THEN
+        EXIT('');
+      CR[1] := 10;
+      TempBlob.Blob := Comments;
+      EXIT(TempBlob.ReadAsText(CR,TEXTENCODING::Windows));
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,82 @@
+OBJECT Table 70036 Inspection Header1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/24/20;
+    Time=[ 9:59:44 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD(PurchSetup."Inspection Nos");
+                 NoSeriesMgt.InitSeries(PurchSetup."Inspection Nos",xRec."No. Series",0D,"Inspection No","No. Series");
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Inspection No       ;Code20         }
+    { 2   ;   ;Order No            ;Code20        ;TableRelation="Purchase Header".No. WHERE (Document Type=CONST(Order));
+                                                   OnValidate=BEGIN
+                                                                 PurchLines.RESET;
+                                                                 PurchLines.SETRANGE(PurchLines."Document Type",PurchLines."Document Type"::Order);
+                                                                 PurchLines.SETRANGE(PurchLines."Document No.","Order No");
+                                                                 IF PurchLines.FIND('-') THEN
+                                                                 BEGIN
+                                                                 InspectLines.INIT;
+                                                                 InspectLines."Inspection No":="Inspection No";
+                                                                 InspectLines."Line No":=PurchLines."Line No.";
+                                                                 InspectLines.Description:=PurchLines.Specifications;
+                                                                 InspectLines."Unit of Measure":=PurchLines."Unit of Measure";
+                                                                 InspectLines."Quantity Ordered":=PurchLines.Quantity;
+                                                                 //InspectLines."Quantity Received":=
+                                                                 IF NOT InspectLines.GET(InspectLines."Inspection No",InspectLines."Line No") THEN
+                                                                 InspectLines.INSERT;
+
+                                                                 END;
+                                                                 IF PO.GET(PO."Document Type"::Order,"Order No") THEN BEGIN
+                                                                 "Supplier Name":=PO."Buy-from Vendor Name";
+                                                                   "Tender/Quotation No.":=PO."Contract No."
+                                                                END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Commitee Appointment No;Code20     ;TableRelation="Tender Commitee Appointment1" }
+    { 4   ;   ;Inspection Date     ;Date           }
+    { 5   ;   ;Supplier Name       ;Text80         }
+    { 6   ;   ;No. Series          ;Code20         }
+    { 7   ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Released,Pending Approval,Pending Prepayment,Rejected,Payment Processing;
+                                                   OptionString=Open,Released,Pending Approval,Pending Prepayment,Rejected,Payment Processing }
+    { 8   ;   ;Amount              ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line".Amount WHERE (Document Type=CONST(Order),
+                                                                                                 Document No.=FIELD(Order No)));
+                                                   Editable=Yes }
+    { 9   ;   ;Amount Invoiced     ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purch. Inv. Line".Amount WHERE (Document No.=FIELD(Order No))) }
+    { 10  ;   ;Temp Amount         ;Decimal        }
+    { 11  ;   ;Tender/Quotation No.;Code20        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;Inspection No                           ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      PurchLines@1000000000 : Record 39;
+      InspectLines@1000000001 : Record 70037;
+      PO@1000000002 : Record 38;
+      PurchSetup@1000000003 : Record 312;
+      NoSeriesMgt@1000000004 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,61 @@
+OBJECT Table 80019 Annual Strategy Workplan
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/10/19;
+    Time=[ 4:20:05 PM];
+    Modified=Yes;
+    Version List=SPM;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF No = '' THEN BEGIN
+                 SPMSetup.GET;
+                 SPMSetup.TESTFIELD("Work Plan Nos");
+                 NoSeriesMgt.InitSeries(SPMSetup."Work Plan Nos",xRec."No. Series",0D,No,"No. Series");
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code30        ;OnValidate=BEGIN
+                                                                IF No <> xRec.No THEN BEGIN
+                                                                   SPMSetup.GET;
+                                                                    NoSeriesMgt.TestManual(SPMSetup."Work Plan Nos");
+                                                                   "No. Series" := '';
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Description         ;Code255       ;DataClassification=ToBeClassified }
+    { 3   ;   ;Strategy Plan ID    ;Code50        ;TableRelation="Corporate Strategic Plans".Code;
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Year Reporting Code ;Code50        ;TableRelation="Annual Reporting Codes".Code;
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Start Date          ;Date          ;DataClassification=ToBeClassified }
+    { 6   ;   ;End Date            ;Date          ;DataClassification=ToBeClassified }
+    { 7   ;   ;No. Series          ;Code10        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      SPMSetup@1000 : Record 80021;
+      NoSeriesMgt@1001 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

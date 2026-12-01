@@ -1,0 +1,216 @@
+OBJECT Table 90001 For Master Roll
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/09/17;
+    Time=10:10:17 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+                 TBL.CALCFIELDS(TBL."Gross Pay",TBL.PAYE,TBL.NHIF,TBL.NSSF,TBL."Total Deduction");
+             END;
+
+  }
+  FIELDS
+  {
+    { 10  ;   ;Employee Code       ;Code20         }
+    { 20  ;   ;Employee Name       ;Text100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee.Initials WHERE (No.=FIELD(Employee Code))) }
+    { 30  ;   ;Gross Pay           ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Tax Relief=FILTER(No),
+                                                                                                       Type=FILTER(Payment),
+                                                                                                       Payroll Period=FIELD(PeriodFilter),
+                                                                                                       Non-Cash Benefit=FILTER(No))) }
+    { 40  ;   ;PAYE                ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Paye=FILTER(Yes),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 50  ;   ;NHIF                ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=FILTER(D002),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 60  ;   ;NSSF                ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D003),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 70  ;   ;PeriodFilter        ;Date          ;FieldClass=FlowFilter;
+                                                   TableRelation="Payroll PeriodX"."Starting Date";
+                                                   OnValidate=BEGIN
+                                                                //MESSAGE('%1',PeriodFilter);
+                                                                MESSAGE('%1',PeriodFilter);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              //MESSAGE('%1',PeriodFilter);
+                                                            END;
+                                                             }
+    { 80  ;   ;Department          ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Default Dimension"."Dimension Value Code" WHERE (No.=FIELD(Employee Code),
+                                                                                                                        Table ID=CONST(5200),
+                                                                                                                        Dimension Code=CONST(DEPARTMENT))) }
+    { 90  ;   ;Total Deduction     ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Type=FILTER(Deduction),
+                                                                                                       Employee No=FIELD(Employee Code),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 91  ;   ;Net Pay             ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Tax Relief=FILTER(No),
+                                                                                                       Payroll Period=FIELD(PeriodFilter),
+                                                                                                       Non-Cash Benefit=FILTER(No))) }
+    { 100 ;   ;Cimbria Investment Group;Decimal   ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D004),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 110 ;   ;Co-op Share Contribution;Decimal   ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D005),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 120 ;   ;Pinnacle            ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D006),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 130 ;   ;Taqwa Contribution  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D007),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 140 ;   ;Welfare             ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D008),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 150 ;   ;X-Mas               ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D009),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 160 ;   ;Emergency Co-op Loan;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=FILTER(D010|D021),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 170 ;   ;Normal Co-op Loan   ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=FILTER(D022|D011),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 180 ;   ;School Fees Co-op Loan;Decimal     ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=FILTER(D012|D023),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 190 ;   ;Subsidiary Loan     ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=FILTER(D013|D024),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 200 ;   ;Pension             ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D014),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 210 ;   ;Co-op Share Registration;Decimal   ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D015),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 220 ;   ;Salary Advance      ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D016),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 230 ;   ;Staff Debts         ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D017),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 240 ;   ;Motor Vehicle1      ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D018),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 250 ;   ;Instant Loan        ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=FILTER(D019|D025),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 260 ;   ;Medical Insurance Deduction;Decimal;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D020),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 320 ;   ;HELB                ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D026),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 330 ;   ;Motor Vehicle       ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D027),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 340 ;   ;Loan guarantee      ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D028),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 350 ;   ;All Loans           ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=FILTER(D022|D011|D010|D021|D012|D023|D013|D024|D019|D025),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 351 ;   ;Bal bf              ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Assignment Matrix-X"."Opening Balance" WHERE (Employee No=FIELD(Employee Code),
+                                                                                                                     Payroll Period=FIELD(PeriodFilter),
+                                                                                                                     Code=FIELD(Loan Code))) }
+    { 352 ;   ;Bal Cf              ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X"."Closing Balance" WHERE (Employee No=FIELD(Employee Code),
+                                                                                                                  Payroll Period=FIELD(PeriodFilter),
+                                                                                                                  Code=FIELD(Loan Code))) }
+    { 353 ;   ;Loan Code           ;Code20        ;FieldClass=FlowFilter;
+                                                   TableRelation=DeductionsX.Code WHERE (Loan?=CONST(Yes)) }
+    { 355 ;   ;AddLoan             ;Decimal        }
+    { 356 ;   ;LoanID              ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Assignment Matrix-X"."Loan Product Type" WHERE (Payroll Period=FIELD(PeriodFilter),
+                                                                                                                       Code=FIELD(Loan Code))) }
+    { 358 ;   ;Interests           ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Type=FILTER(Deduction),
+                                                                                                       Payroll Period=FIELD(PeriodFilter),
+                                                                                                       Interest=FILTER(Yes),
+                                                                                                       Loan Product Type=FIELD(LoanID))) }
+    { 359 ;   ;BdDates             ;Date           }
+    { 360 ;   ;BdInterest          ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Assignment Matrix-X".Amount WHERE (Interest=FILTER(Yes),
+                                                                                                          Employee No=FIELD(Employee Code),
+                                                                                                          Payroll Period=FIELD(PeriodFilter),
+                                                                                                          MainLoanCode=FIELD(Loan Code))) }
+    { 3662;   ;Benevolence Insurance;Decimal      ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(D029),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 3663;   ;1.5                 ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X"."Hours 1.5" WHERE (Employee No=FIELD(Employee Code),
+                                                                                                            Payroll Period=FIELD(PeriodFilter))) }
+    { 3664;   ;2.0                 ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X"."Hours 2.0" WHERE (Employee No=FIELD(Employee Code),
+                                                                                                            Payroll Period=FIELD(PeriodFilter))) }
+    { 3665;   ;leave               ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X"."Leave Days" WHERE (Employee No=FIELD(Employee Code),
+                                                                                                             Payroll Period=FIELD(PeriodFilter))) }
+    { 3666;   ;1.5 Amount          ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(E007),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 3667;   ;2.0 Amount          ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(E009),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+    { 3668;   ;Leave Amount        ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee Code),
+                                                                                                       Code=CONST(E013),
+                                                                                                       Payroll Period=FIELD(PeriodFilter))) }
+  }
+  KEYS
+  {
+    {    ;Employee Code                           ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      TBL@1000000000 : Record 90001;
+
+    BEGIN
+    END.
+  }
+}
+

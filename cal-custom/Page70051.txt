@@ -1,0 +1,127 @@
+OBJECT Page 70051 Contract Management
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/30/19;
+    Time=[ 4:06:29 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table70029;
+    SourceTableView=WHERE(Status=CONST(Open),
+                          Assigned User=FILTER(''));
+    PageType=List;
+    CardPageID=Contract Management Header;
+    ActionList=ACTIONS
+    {
+      { 14      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 13      ;1   ;Action    ;
+                      Name=;
+                      CaptionML=ENU=&Assign Users;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Approve;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 PurchRec@1001 : Record 70029;
+                                 Text001@1000 : TextConst 'ENU=Are you sure you want to assign the selected requisition to a procurement officer';
+                               BEGIN
+                                 PurchSetup.GET;
+                                 //PurchSetup.TESTFIELD("DIRECTOR LEGAL");
+                                 //IF (USERID = PurchSetup."DIRECTOR LEGAL") THEN BEGIN
+                                       IF CONFIRM(Text005)=TRUE THEN BEGIN
+                                                 //ProcPage.RUN;
+                                                 //ProcPage.SETSELECTIONFILTER(UserSetup);
+                                                  IF PAGE.RUNMODAL(51511952,UserSetup)=ACTION::LookupOK THEN BEGIN
+                                                      UserRecID:=UserSetup."User ID" ;
+                                                  END;
+                                                  IF UserRecID<>'' THEN BEGIN
+                                                     contractrec.RESET;
+                                                     contractrec.GET(Code);
+                                                     contractrec."Assigned User":=UserRecID;
+                                                     contractrec.MODIFY;
+                                                     MESSAGE('%1  Successfully Assigned',UserRecID);
+                                                  END;
+                                       END;
+                                 //END;
+                                 {IF (USERID <> PurchSetup."DIRECTOR LEGAL") THEN BEGIN
+                                    ERROR ('You do not have the right to this function');
+                                 END;}
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=Code }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Date }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Contract Description" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Tender No" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Contract Vol No" }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr=Supplier }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr="Supplier Name" }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="Contract Status" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Serial No" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Start Date" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="End Date" }
+
+    { 17  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 10  ;1   ;Part      ;
+                Visible=TRUE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 9   ;1   ;Part      ;
+                Visible=TRUE;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      PurchSetup@1001 : Record 312;
+      UserRecID@1000 : Code[70];
+      UserSetup@1002 : Record 91;
+      Text005@1003 : TextConst 'ENU=Are you sure you want to Assign this Contract to a Legal Officer?';
+      contractrec@1004 : Record 70029;
+
+    BEGIN
+    END.
+  }
+}
+

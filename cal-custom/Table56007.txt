@@ -1,0 +1,361 @@
+OBJECT Table 56007 Receipts Header1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/06/22;
+    Time=[ 3:01:02 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+               //No. series
+               IF "No." = '' THEN BEGIN
+                 CashMgt.GET;
+                 CashMgt.TESTFIELD(CashMgt."Receipt Nos");
+                 NoSeriesMgt.InitSeries(CashMgt."Receipt Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+               //insert today's date as default
+               Date:=TODAY;
+               Cashier:=USERID;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20        ;OnValidate=BEGIN
+                                                                //GLSetup.GET;
+                                                                {
+                                                                IF "No."<>xRec."No." THEN BEGIN
+                                                                  NoSeriesMgt.TestManual(GLSetup."Receipt Nos");
+                                                                  END;
+
+                                                                }
+
+                                                                IF "No."<>xRec."No." THEN
+                                                                NoSeriesMgt.TestManual(CashMgt."Receipt Nos");
+                                                              END;
+                                                               }
+    { 2   ;   ;Date                ;Date           }
+    { 3   ;   ;Pay Mode            ;Code20        ;TableRelation="Pay Mode" }
+    { 4   ;   ;Cheque No           ;Code20         }
+    { 5   ;   ;Cheque Date         ;Date           }
+    { 6   ;   ;Amount              ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Receipt Lines1".Amount WHERE (Receipt No.=FIELD(No.))) }
+    { 7   ;   ;Amount(LCY)         ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Receipt Lines1"."Amount LCY" WHERE (Receipt No.=FIELD(No.)));
+                                                   OnValidate=BEGIN
+                                                                IF Amount <> 0 THEN
+                                                                "Amount(LCY)":=Amount/"Conversion Rate";
+                                                              END;
+
+                                                   Editable=No }
+    { 8   ;   ;Bank Code           ;Code20        ;TableRelation="Bank Account" }
+    { 9   ;   ;Received From       ;Text70         }
+    { 10  ;   ;On Behalf Of        ;Text70         }
+    { 11  ;   ;Cashier             ;Code50         }
+    { 12  ;   ;Posted              ;Boolean        }
+    { 13  ;   ;Posted Date         ;Date           }
+    { 14  ;   ;Posted Time         ;Time           }
+    { 15  ;   ;Posted By           ;Code30         }
+    { 16  ;   ;No. Series          ;Code20        ;TableRelation="No. Series" }
+    { 17  ;   ;Currency Code       ;Code20        ;TableRelation=Currency;
+                                                   OnValidate=BEGIN
+                                                                IF "Currency Code"<>'' THEN BEGIN
+                                                                IF NOT (CurrFieldNo IN [0,FIELDNO("Posting Date")]) OR ("Currency Code" <> xRec."Currency Code") THEN
+                                                                  //TestStatusOpen;
+                                                                IF (CurrFieldNo <> FIELDNO("Currency Code")) AND ("Currency Code" = xRec."Currency Code") THEN
+                                                                  UpdateCurrencyFactor
+                                                                ELSE
+                                                                  IF "Currency Code" <> xRec."Currency Code" THEN
+                                                                    UpdateCurrencyFactor
+                                                                  ELSE
+                                                                    IF "Currency Code" <> '' THEN BEGIN
+                                                                      UpdateCurrencyFactor;
+                                                                      IF "Conversion Rate" <> xRec."Conversion Rate" THEN
+                                                                        ConfirmUpdateCurrencyFactor;
+                                                                    END;
+                                                                VALIDATE("Amount(LCY)");
+                                                                END;
+                                                              END;
+                                                               }
+    { 18  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionClass='1,1,1' }
+    { 19  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionClass='1,1,2' }
+    { 20  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Pending Approval,Pending Prepayment,Released,,,Closed;
+                                                   OptionString=Open,Pending Approval,Pending Prepayment,Released,,,Closed }
+    { 21  ;   ;Fully Allocated     ;Boolean       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Petty Cash Lines"."Fully Allocated" WHERE (Receipt No.=FIELD(No.))) }
+    { 22  ;   ;Allocated Amount    ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Petty Cash Lines"."Cash Receipt Amount" WHERE (Receipt No.=FIELD(No.))) }
+    { 23  ;   ;Fully Allocated Imprest;Boolean    ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Imprest Lines"."Fully Allocated" WHERE (Receipt No.=FIELD(No.))) }
+    { 24  ;   ;Depot Name          ;Text150       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 25  ;   ;Department Name     ;Text100       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 26  ;   ;Being Payment of    ;Text250       ;DataClassification=ToBeClassified }
+    { 27  ;   ;Payment Reference   ;Code100       ;DataClassification=ToBeClassified }
+    { 28  ;   ;ID                  ;Code15        ;DataClassification=ToBeClassified }
+    { 29  ;   ;Tel No              ;Code20        ;DataClassification=ToBeClassified }
+    { 80  ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionString=Payment Voucher,Petty Cash,Imprest,Imprest Surrender,Bank Transfer,Surrender,Staff Claims }
+    { 480 ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=[ENU=Dimension Set ID;
+                                                              ESM=Dimension Set ID;
+                                                              FRC=Dimension Set ID;
+                                                              ENC=Dimension Set ID];
+                                                   Editable=No }
+    { 481 ;   ;Posting Date        ;Date          ;DataClassification=ToBeClassified }
+    { 482 ;   ;Reason for Reversing;Text250       ;DataClassification=ToBeClassified }
+    { 483 ;   ;Reversed            ;Boolean       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 484 ;   ;Reversed By         ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 485 ;   ;Date Reversed       ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 486 ;   ;Time Reversed       ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 487 ;   ;Shortcut Dimension 1 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1),
+                                                                                               Blocked=CONST(No));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(1,"Shortcut Dimension 1 Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Shortcut Dimension 1 Code;
+                                                   CaptionClass='1,2,1' }
+    { 488 ;   ;Shortcut Dimension 2 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2),
+                                                                                               Blocked=CONST(No));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(2,"Shortcut Dimension 2 Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Shortcut Dimension 2 Code;
+                                                   CaptionClass='1,2,2' }
+    { 489 ;   ;Direct Income Voucher;Boolean      ;DataClassification=ToBeClassified }
+    { 490 ;   ;Expense Account     ;Code20        ;TableRelation="G/L Account".No.;
+                                                   DataClassification=ToBeClassified }
+    { 491 ;   ;Conversion Rate     ;Decimal       ;DataClassification=ToBeClassified }
+    { 492 ;   ;Select              ;Boolean       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSeriesMgt@1001 : Codeunit 396;
+      GLSetup@1000 : Record 98;
+      CashMgt@1000000000 : Record 57004;
+      DimMgt@1002 : Codeunit 408;
+      Text051@1003 : TextConst 'ENU=You may have changed a dimension.\\Do you want to update the lines?';
+      PurchLine@1004 : Record 56008;
+      CurrencyDate@1005 : Date;
+      CurrExchRate@1006 : Record 330;
+      MissingExchangeRatesQst@1007 : TextConst '@@@=%1 - currency code, %2 - posting date;ENU=There are no exchange rates for currency %1 and date %2. Do you want to add them now? Otherwise, the last change you made will be reverted.';
+      Confirmed@1008 : Boolean;
+      Text022@1009 : TextConst 'ENU=Are you sure you want to update the currency';
+
+    [External]
+    PROCEDURE CreateDim@16(Type1@1000 : Integer;No1@1001 : Code[20];Type2@1002 : Integer;No2@1003 : Code[20];Type3@1004 : Integer;No3@1005 : Code[20];Type4@1006 : Integer;No4@1007 : Code[20]);
+    VAR
+      SourceCodeSetup@1010 : Record 242;
+      TableID@1011 : ARRAY [10] OF Integer;
+      No@1012 : ARRAY [10] OF Code[20];
+      OldDimSetID@1008 : Integer;
+    BEGIN
+      SourceCodeSetup.GET;
+      TableID[1] := Type1;
+      No[1] := No1;
+      TableID[2] := Type2;
+      No[2] := No2;
+      TableID[3] := Type3;
+      No[3] := No3;
+      TableID[4] := Type4;
+      No[4] := No4;
+      OnAfterCreateDimTableIDs(Rec,CurrFieldNo,TableID,No);
+
+      "Shortcut Dimension 1 Code" := '';
+      "Shortcut Dimension 2 Code" := '';
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.GetRecDefaultDimID(
+          Rec,CurrFieldNo,TableID,No,SourceCodeSetup.Purchases,"Shortcut Dimension 1 Code","Shortcut Dimension 2 Code",0,0);
+
+      IF (OldDimSetID <> "Dimension Set ID") AND PurchLinesExist THEN BEGIN
+        MODIFY;
+        UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;
+    END;
+
+    [External]
+    PROCEDURE ValidateShortcutDimCode@19(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    VAR
+      OldDimSetID@1005 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      DimMgt.ValidateShortcutDimValues(FieldNumber,ShortcutDimCode,"Dimension Set ID");
+      IF "No." <> '' THEN
+        MODIFY;
+
+      IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+        MODIFY;
+        IF PurchLinesExist THEN
+          UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;
+    END;
+
+    [External]
+    PROCEDURE ShowDocDim@32();
+    VAR
+      OldDimSetID@1000 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet2(
+          "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type","No."),
+          "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
+
+      IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+        MODIFY;
+        IF PurchLinesExist THEN
+          UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;
+    END;
+
+    LOCAL PROCEDURE UpdateAllLineDim@34(NewParentDimSetID@1000 : Integer;OldParentDimSetID@1001 : Integer);
+    VAR
+      NewDimSetID@1002 : Integer;
+      ReceivedShippedItemLineDimChangeConfirmed@1003 : Boolean;
+    BEGIN
+      // Update all lines with changed dimensions.
+
+      IF NewParentDimSetID = OldParentDimSetID THEN
+        EXIT;
+      IF NOT CONFIRM(Text051) THEN
+        EXIT;
+
+      PurchLine.RESET;
+      //PurchLine.SETRANGE("Document Type","Document Type");
+      PurchLine.SETRANGE("Receipt No.","No.");
+      PurchLine.LOCKTABLE;
+      IF PurchLine.FIND('-') THEN
+        REPEAT
+          NewDimSetID := DimMgt.GetDeltaDimSetID(PurchLine."Dimension Set ID",NewParentDimSetID,OldParentDimSetID);
+          IF PurchLine."Dimension Set ID" <> NewDimSetID THEN BEGIN
+            PurchLine."Dimension Set ID" := NewDimSetID;
+
+
+            DimMgt.UpdateGlobalDimFromDimSetID(
+              PurchLine."Dimension Set ID",PurchLine."Shortcut Dimension 1 Code",PurchLine."Shortcut Dimension 2 Code");
+            PurchLine.MODIFY;
+          END;
+        UNTIL PurchLine.NEXT = 0;
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnAfterCreateDimTableIDs@164(VAR ReceiptHeader@1000 : Record 56007;FieldNo@1001 : Integer;VAR TableID@1003 : ARRAY [10] OF Integer;VAR No@1002 : ARRAY [10] OF Code[20]);
+    BEGIN
+    END;
+
+    [External]
+    PROCEDURE PurchLinesExist@3() : Boolean;
+    BEGIN
+      PurchLine.RESET;
+      //PurchLine.SETRANGE("Document Type","Document Type");
+      PurchLine.SETRANGE("Receipt No.","No.");
+      EXIT(PurchLine.FINDFIRST);
+    END;
+
+    [External]
+    PROCEDURE UpdateCurrencyFactor@12();
+    VAR
+      UpdateCurrencyExchangeRates@1001 : Codeunit 1281;
+      ConfirmManagement@1002 : Codeunit 27;
+      Updated@1000 : Boolean;
+    BEGIN
+      OnBeforeUpdateCurrencyFactor(Rec,Updated);
+      IF Updated THEN
+        EXIT;
+
+      IF "Currency Code" <> '' THEN BEGIN
+        IF "Posting Date" <> 0D THEN
+          CurrencyDate := "Posting Date"
+        ELSE
+          CurrencyDate := WORKDATE;
+
+        IF UpdateCurrencyExchangeRates.ExchangeRatesForCurrencyExist(CurrencyDate,"Currency Code") THEN BEGIN
+          "Conversion Rate" := CurrExchRate.ExchangeRate(CurrencyDate,"Currency Code");
+
+        END ELSE BEGIN
+          IF ConfirmManagement.ConfirmProcess(
+               STRSUBSTNO(MissingExchangeRatesQst,"Currency Code",CurrencyDate),TRUE)
+          THEN BEGIN
+            UpdateCurrencyExchangeRates.OpenExchangeRatesPage("Currency Code");
+            UpdateCurrencyFactor;
+          END ELSE
+            RevertCurrencyCodeAndPostingDate;
+        END;
+      END ELSE
+        "Conversion Rate" := 0;
+
+      OnAfterUpdateCurrencyFactor(Rec,GetHideValidationDialog);
+    END;
+
+    LOCAL PROCEDURE ConfirmUpdateCurrencyFactor@13() : Boolean;
+    BEGIN
+      IF GetHideValidationDialog OR NOT GUIALLOWED THEN
+        Confirmed := TRUE
+      ELSE
+        Confirmed := CONFIRM(Text022,FALSE);
+      IF Confirmed THEN
+        VALIDATE("Conversion Rate")
+      ELSE
+        "Conversion Rate" := xRec."Conversion Rate";
+      EXIT(Confirmed);
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnBeforeUpdateCurrencyFactor@95(VAR ReceiptHeader@1000 : Record 56007;VAR Updated@1001 : Boolean);
+    BEGIN
+    END;
+
+    LOCAL PROCEDURE RevertCurrencyCodeAndPostingDate@167();
+    BEGIN
+      "Currency Code" := xRec."Currency Code";
+      "Posting Date" := xRec."Posting Date";
+      MODIFY;
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnAfterUpdateCurrencyFactor@127(VAR ReceiptHeader@1000 : Record 56007;HideValidationDialog@1001 : Boolean);
+    BEGIN
+    END;
+
+    [External]
+    PROCEDURE GetHideValidationDialog@100() : Boolean;
+    BEGIN
+      //EXIT(HideValidationDialog);
+    END;
+
+    [External]
+    PROCEDURE SetHideValidationDialog@14(NewHideValidationDialog@1000 : Boolean);
+    BEGIN
+      //HideValidationDialog := NewHideValidationDialog;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

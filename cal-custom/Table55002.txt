@@ -1,0 +1,142 @@
+OBJECT Table 55002 Board Meetings
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/23/19;
+    Time=10:29:43 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               //No. series
+               IF No = '' THEN BEGIN
+                 CashMgt.GET;
+                 CashMgt.TESTFIELD(CashMgt."Meeting Nos.");
+                 NoSeriesMgt.InitSeries(CashMgt."Meeting Nos.",xRec."No. Series",0D,No,"No. Series");
+               END;
+               "Convened by":=USERID;
+               EMP.RESET;
+               EMP.SETRANGE("User ID",USERID);
+               IF EMP.FINDSET THEN BEGIN
+                 "Contact Email":=EMP."Company E-Mail";
+               //MESSAGE('%1 %2',"Convened by",EMP."Company E-Mail");
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20        ;OnValidate=BEGIN
+
+                                                                IF No<>xRec.No THEN
+                                                                NoSeriesMgt.TestManual(CashMgt."Meeting Nos.");
+                                                              END;
+                                                               }
+    { 2   ;   ;Title               ;Text250        }
+    { 3   ;   ;Start date          ;Date           }
+    { 4   ;   ;Start time          ;Time           }
+    { 5   ;   ;End Date            ;Date           }
+    { 6   ;   ;End time            ;Time           }
+    { 7   ;   ;Venue/Location      ;Text100        }
+    { 8   ;   ;Convened by         ;Code50        ;TableRelation="User Setup";
+                                                   OnValidate=BEGIN
+                                                                "Convened by":=USERID;
+                                                              END;
+
+                                                   Editable=No }
+    { 9   ;   ;Contact Tel. No     ;Code50         }
+    { 10  ;   ;Contact Email       ;Text100        }
+    { 11  ;   ;Description         ;Text250       ;TableRelation="Board Committees" }
+    { 12  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Pending,Upcoming,In progress,Completed,Cancelled;
+                                                   OptionString=Pending,Upcoming,In progress,Completed,Cancelled }
+    { 13  ;   ;Published           ;Boolean        }
+    { 14  ;   ;Meeting group Code  ;Code20        ;TableRelation="Board Committees";
+                                                   OnValidate=BEGIN
+                                                                Committees.GET("Meeting group Code");
+                                                                "Meeting group" := Committees.Description;
+
+                                                                COMMIT;
+
+                                                                //add the attendees of the meeting 06/09/2019
+                                                                Members.RESET;
+                                                                Members.SETRANGE(Committee,"Meeting group Code");
+                                                                IF Members.FINDSET THEN
+                                                                BEGIN
+                                                                  REPEAT
+                                                                    Atendance.INIT;
+                                                                     Atendance."Meeting Code" := No;
+                                                                     Atendance."Meeting Name" := Title;
+                                                                     Atendance."Member No" := Members.Code;
+                                                                     Atendance."Member Name" := Members.Names;
+                                                                     Atendance."Commitee No" := "Meeting group Code";
+                                                                     Atendance."Meeting Date" := "Start date";
+                                                                     Atendance.Venue := "Venue/Location";
+                                                                    Atendance.INSERT(TRUE);
+                                                                  UNTIL Members.NEXT=0;
+                                                                END;
+                                                              END;
+                                                               }
+    { 15  ;   ;Meeting group       ;Text100       ;Editable=No }
+    { 16  ;   ;Conference Venue    ;Text100        }
+    { 17  ;   ;Parking Arrangement ;Option        ;OptionCaptionML=ENU=Transport Provided, Taxi Reimbursement, Mileage Claim, Both Transport provided and Taxi Reimbursement;
+                                                   OptionString=Transport Provided, Taxi Reimbursement, Mileage Claim, Both Transport provided and Taxi Reimbursement }
+    { 18  ;   ;Access requirement  ;Text100        }
+    { 19  ;   ;No. Series          ;Code20        ;DataClassification=ToBeClassified }
+    { 20  ;   ;Board Meeting Category Code;Code20 ;TableRelation="Board Committees1";
+                                                   OnValidate=BEGIN
+                                                                Committees1.GET("Board Meeting Category Code");
+                                                                "Board Meeting Category" := Committees1.Description;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 21  ;   ;Board Meeting Category;Text250     ;DataClassification=ToBeClassified }
+    { 22  ;   ;Meeting Status      ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Scheduled,Rescheduled,Confirmed;
+                                                   OptionString=Scheduled,Rescheduled,Confirmed }
+    { 23  ;   ;Published By        ;Code20        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 24  ;   ;Date Published      ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 25  ;   ;Time Published      ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 26  ;   ;Cancelled By        ;Code20        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 27  ;   ;Date Cancelled      ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 28  ;   ;Time Cancelled      ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 29  ;   ;Completed By        ;Code20        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 30  ;   ;Date Completed      ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 31  ;   ;Time Completed      ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 32  ;   ;Meeting Type        ;Option        ;FieldClass=Normal;
+                                                   OptionCaptionML=ENU=Special Committee Meeting,Scheduled Committee Meeting;
+                                                   OptionString=Special Committee Meeting,Scheduled Committee Meeting }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Committees@1000 : Record 55000;
+      NoSeriesMgt@1001 : Codeunit 396;
+      CashMgt@1002 : Record 57004;
+      EMP@1003 : Record 5200;
+      Committees1@1004 : Record 55011;
+      Members@1005 : Record 55001;
+      Atendance@1006 : Record 55009;
+
+    BEGIN
+    END.
+  }
+}
+

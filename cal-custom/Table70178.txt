@@ -1,0 +1,392 @@
+OBJECT Table 70178 Bid Evaluation Register
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/26/20;
+    Time=10:30:16 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Code='' THEN BEGIN
+               ProcurementSetup.GET;
+               ProcurementSetup.TESTFIELD("Bid Opening Nos");
+               NoMgt.InitSeries(ProcurementSetup."Bid Opening Nos",xRec."No. Series",0D,Code,"No. Series");
+               END;
+
+               "Created By":=USERID;
+               "Created Date":=TODAY;
+               "Evaluation Date":=TODAY;
+               "Created Time":=TIME;
+               IF "Evaluator Category"="Evaluator Category"::"Individual Evaluator" THEN BEGIN
+                 Emp.RESET;
+                 Emp.SETRANGE("User ID",USERID);
+                 IF Emp.FINDSET THEN BEGIN
+                 BidCommitte.RESET;
+                 BidCommitte.SETRANGE("Member No.",Emp."No.");
+                 BidCommitte.SETRANGE("Role Type",BidCommitte."Role Type"::Secretary);
+                 IF BidCommitte.FINDSET THEN BEGIN
+                   ERROR('Below Role Type %1 is not allowed to do review ',BidCommitte."Role Type"::Secretary);
+                   END;
+                   END;
+                 END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code30        ;OnValidate=BEGIN
+                                                                IF Code<>'' THEN
+                                                                  BEGIN
+
+                                                                    ProcurementSetup.TESTFIELD("Bid Opening Nos");
+                                                                    NoMgt.TestManual(ProcurementSetup."Bid Opening Nos");
+                                                                     "No. Series":=''
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 2   ;   ;Evaluation Type     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Preliminary Evaluation,Technical Evaluation,Financial Evaluation,Due Dilligence;
+                                                   OptionString=Preliminary Evaluation,Technical Evaluation,Financial Evaluation,Due Dilligence;
+                                                   Editable=No }
+    { 3   ;   ;Evaluator Category  ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Evaluation Committee,Individual Evaluator;
+                                                   OptionString=Evaluation Committee,Individual Evaluator;
+                                                   Editable=No }
+    { 4   ;   ;Evaluation Lead     ;Code20        ;TableRelation=Resource.No.;
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Evaluation Lead Name;Text80        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 6   ;   ;Bid No.             ;Code30        ;TableRelation="Purchase Header".No. WHERE (Document Type=CONST(Quote),
+                                                                                              Invitation For Supply No=FIELD(IFS Code));
+                                                   OnValidate=BEGIN
+                                                                Bids.RESET;
+                                                                Bids.SETRANGE("No.","Bid No.");
+                                                                IF Bids.FINDSET THEN BEGIN
+                                                                  IF "Evaluation Type"="Evaluation Type"::"Preliminary Evaluation" THEN
+                                                                  Description:='Preliminary Evaluation: '+"Bid No."
+                                                                  ELSE IF "Evaluation Type"="Evaluation Type"::"Technical Evaluation" THEN
+                                                                  Description:='Technical Evaluation: '+"Bid No."
+                                                                  ELSE
+                                                                  Description:='Financial Evaluation: '+"Bid No.";
+                                                                  "Vendor No.":=Bids."Buy-from Vendor No.";
+                                                                  "Bidder Name":=Bids."Buy-from Vendor Name";
+                                                                  END;
+                                                                VALIDATE("Bid Scoring Document No.");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 7   ;   ;Vendor No.          ;Code30        ;TableRelation=Vendor.No.;
+                                                   DataClassification=ToBeClassified }
+    { 8   ;   ;Bidder Name         ;Text80        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 9   ;   ;Description         ;Text100       ;DataClassification=ToBeClassified;
+                                                   Editable=Yes }
+    { 10  ;   ;Evaluation Date     ;Date          ;DataClassification=ToBeClassified }
+    { 11  ;   ;Evaluation Venue    ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 12  ;   ;IFS Code            ;Code30        ;TableRelation="Standard Purchase Code".Code;
+                                                   OnValidate=BEGIN
+                                                                IFS.RESET;
+                                                                IFS.SETRANGE(Code,"IFS Code");
+                                                                IF IFS.FINDSET THEN BEGIN
+                                                                  VALIDATE("Appointed Bid Evaluation Commi",IFS."Bid Evaluation Committe");
+                                                                  "Primary Region":=IFS."Requesting Region";
+                                                                 "Bid Envelop Type":=IFS."Bid Envelop Type";
+                                                                 VALIDATE("Bid Scoring Document No.",IFS."Bid Scoring Template");
+                                                                 //VALIDATE("Bid Scoring Document No.");
+                                                                 "Bid Opening Register No.":=IFS."Bid Opening Register";
+                                                                 //Description:='Preliminary Evaluation: '+"Bid No.";
+                                                                 "Bid Opening Date":=IFS."Bid Opening Date";
+                                                                 "Appointed Bid Evaluation Commi":=IFS."Bid Evaluation Committe";
+                                                                 "Evaluation Venue":=IFS."Bid Opening Venue";
+                                                                 "Tender Evaluation Deadline":=CALCDATE(ProcurementSetup."Default Tender Evaluation Peri","Bid Opening Date");
+                                                                 "Document Status":="Document Status"::Active;
+                                                                 "Evaluation Date":=TODAY;
+                                                                 "Purchaser Code":=IFS."Purchaser Code";
+                                                                 IF "Evaluation Type"="Evaluation Type"::"Financial Evaluation" THEN
+                                                                 Description:='Financial Evaluation: '+"IFS Code";
+                                                                 "Finance Opening Register No.":=IFS."Finance Opening Register";
+                                                                 "Finance Opening Date":=IFS."Finance Bid Opening Date";
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;Bid Scoring Document No.;Code30    ;TableRelation="Bid Scoring Template".Code;
+                                                   OnValidate=BEGIN
+                                                                Bidevaluationscore.RESET;
+                                                                IF Bidevaluationscore.FINDLAST THEN
+                                                                LineNo:=Bidevaluationscore."Line No";
+
+                                                                Bidevaluationscore.RESET;
+                                                                Bidevaluationscore.SETRANGE("Bid Scoring Document No.","Bid Scoring Document No.");
+                                                                Bidevaluationscore.SETRANGE(Code,Code);
+                                                                IF Bidevaluationscore.FINDSET THEN BEGIN
+                                                                  Bidevaluationscore.DELETEALL;
+
+                                                                  END;
+
+                                                                BidEvaluationCriteria.RESET;
+                                                                BidEvaluationCriteria.SETRANGE("Template ID","Bid Scoring Document No.");
+                                                                BidEvaluationCriteria.SETRANGE("Document No",Code);
+                                                                IF BidEvaluationCriteria.FINDSET THEN BEGIN
+                                                                  BidEvaluationCriteria.DELETEALL;
+                                                                  END;
+
+                                                                BidEvalScore.RESET;
+                                                                BidEvalScore.SETRANGE("Template ID","Bid Scoring Document No.");
+                                                                BidEvalScore.SETRANGE("Document No",Code);
+                                                                IF BidEvalScore.FINDSET THEN BEGIN
+                                                                  BidEvalScore.DELETEALL;
+                                                                  END;
+
+                                                                BidSCoreGuide.RESET;
+                                                                BidSCoreGuide.SETRANGE("Template ID","Bid Scoring Document No.");
+                                                                BidSCoreGuide.SETRANGE("Evaluation Type","Evaluation Type");
+                                                                IF BidSCoreGuide.FINDSET THEN BEGIN
+                                                                  REPEAT
+                                                                  Bidevaluationscore.INIT;
+                                                                  Bidevaluationscore.Code:=Code;
+                                                                  Bidevaluationscore."Line No":=LineNo+1;;
+                                                                  Bidevaluationscore."Bid No.":="Bid No.";
+                                                                  Bidevaluationscore."Vendor No.":="Vendor No.";
+                                                                  Bidevaluationscore."Criteria Group":=BidSCoreGuide."Criteria Group ID";
+                                                                  Bidevaluationscore."Requirement ID":=BidSCoreGuide."Requirement ID";
+                                                                  Bidevaluationscore."Evaluation Requirement":=BidSCoreGuide."Evaluation Requirement";
+                                                                  Bidevaluationscore."Rating Type":=BidSCoreGuide."Rating Type";
+                                                                  Bidevaluationscore."Target Qty":=BidSCoreGuide."Target Qty";
+                                                                  Bidevaluationscore."Target Value/KPI":=BidSCoreGuide."Target Value";
+                                                                  Bidevaluationscore."Unit of Measure":=BidSCoreGuide."Unit of Measure";
+                                                                  //Bidevaluationscore."Response Value":=Bid
+                                                                  //Bidevaluationscore."Bid Response Actual Qty":=BidSCoreGuide.
+                                                                  //Bidevaluationscore."Score %":=
+                                                                  Bidevaluationscore."Assigned Weight %":=BidSCoreGuide."Assigned Weight %";
+                                                                  //Bidevaluationscore."Weighted Line Score":=BidSCoreGuide.
+                                                                  Bidevaluationscore."Equipment Type":=BidSCoreGuide."Equipment Type";
+                                                                  Bidevaluationscore."Desired Perfomance Direction":=BidSCoreGuide."Desired Perfomance Direction";
+                                                                  Bidevaluationscore."Bid Scoring Document No.":="Bid Scoring Document No.";
+                                                                  Bidevaluationscore.INSERT(TRUE);
+                                                                  LineNo+=1;
+                                                                UNTIL BidSCoreGuide.NEXT=0;
+                                                                END;
+
+                                                                //add bid evaluation criteria
+                                                                EvaluationCriteria.RESET;
+                                                                EvaluationCriteria.SETRANGE("Template ID","Bid Scoring Document No.");
+                                                                EvaluationCriteria.SETRANGE("Evaluation Type","Evaluation Type");
+                                                                IF EvaluationCriteria.FINDSET THEN BEGIN
+                                                                  REPEAT
+                                                                    BidEvaluationCriteria.INIT;
+                                                                    BidEvaluationCriteria."Template ID":=EvaluationCriteria."Template ID";
+                                                                    BidEvaluationCriteria."Criteria Group ID":=EvaluationCriteria."Criteria Group ID";
+                                                                    BidEvaluationCriteria."Document No":=Code;
+                                                                    BidEvaluationCriteria."Evaluation Type":=EvaluationCriteria."Evaluation Type";
+                                                                    BidEvaluationCriteria.Description:=EvaluationCriteria.Description;
+                                                                    BidEvaluationCriteria."Total Weight %":=EvaluationCriteria."Total Weight %";
+                                                                    BidEvaluationCriteria.INSERT(TRUE);
+                                                                    UNTIL EvaluationCriteria.NEXT=0;
+                                                                  END;
+
+                                                                //add Bid Evaluation Score Guide
+                                                                  BidScore.RESET;
+                                                                  BidScore.SETRANGE("Template ID","Bid Scoring Document No.");
+                                                                  BidScore.SETRANGE("Evaluation Type","Evaluation Type");
+                                                                  IF BidScore.FINDSET THEN BEGIN
+                                                                    REPEAT
+                                                                    BidEvalScore.INIT;
+                                                                    BidEvalScore."Template ID":=BidScore."Template ID";
+                                                                    BidEvalScore."Criteria Group ID":=BidScore."Criteria Group ID";
+                                                                    BidEvalScore."Requirement ID":=BidScore."Requirement ID";
+                                                                    BidEvalScore."Entry No":=BidScore."Entry No";
+                                                                    BidEvalScore."Response Value":=BidScore."Response Value";
+                                                                    BidEvalScore."Document No":=Code;
+                                                                    BidEvalScore."Target Qty":=BidScore."Target Qty";
+                                                                    BidEvalScore."Rating Type":=BidScore."Rating Type";
+                                                                    BidEvalScore."Evaluation Type":=BidScore."Evaluation Type";
+                                                                    BidEvalScore."Desired Perfomance Direction":=BidScore."Desired Perfomance Direction";
+                                                                    BidEvalScore."Min Bid Value":=BidScore."Min Bid Value";
+                                                                    BidEvalScore."Max Bid Value":=BidScore."Max Bid Value";
+                                                                    BidEvalScore."Min Date Value":=BidScore."Min Date Value";
+                                                                    BidEvalScore."Max Date Value":=BidScore."Max Date Value";
+                                                                    BidEvalScore."Score %":=BidScore."Score %";
+                                                                    BidEvalScore.INSERT(TRUE);
+                                                                    UNTIL BidScore.NEXT=0;
+                                                                    END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=30;
+                                                   Editable=No }
+    { 14  ;   ;Bid Scoring Document Type;Option   ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Bid Score Template,Bid Score Voucher;
+                                                   OptionString=Bid Score Template,Bid Score Voucher }
+    { 15  ;   ;Bid Opening Register No.;Code30    ;TableRelation="Bid Opening Register".Code;
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 16  ;   ;Bid Opening Date    ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 17  ;   ;Tender Evaluation Deadline;Date    ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 18  ;   ;Appointed Bid Evaluation Commi;Code30;
+                                                   TableRelation="IFS Tender Committee"."Document No.";
+                                                   OnValidate=BEGIN
+                                                                BidCommitte.RESET;
+                                                                BidCommitte.SETRANGE("Appointed Bid Opening Com","Appointed Bid Evaluation Commi");
+                                                                BidCommitte.SETRANGE("Document No.",Code);
+                                                                IF BidCommitte.FINDSET THEN BEGIN
+                                                                  BidCommitte.DELETEALL;
+                                                                END;
+
+                                                                UserSetup.GET(USERID);
+                                                                IFSTenderCommitte.RESET;
+                                                                IFSTenderCommitte.SETRANGE("Document No.","Appointed Bid Evaluation Commi");
+                                                                IF IFSTenderCommitte.FINDSET THEN BEGIN
+                                                                REPEAT
+
+                                                                BidCommitte.INIT;
+                                                                BidCommitte."Document No.":=Code;
+                                                                BidCommitte."Line No":=IFSTenderCommitte."Line No";
+                                                                BidCommitte."Appointed Bid Opening Com":="Appointed Bid Evaluation Commi";
+                                                                BidCommitte."Role Type":=IFSTenderCommitte.Role;
+
+                                                                BidCommitte."Member No.":=IFSTenderCommitte."Member No.";
+                                                                BidCommitte."Member Name":=IFSTenderCommitte."Member Name";
+                                                                IF  "Evaluator Category"="Evaluator Category"::"Evaluation Committee" THEN BEGIN
+                                                                IF BidCommitte."Role Type"=BidCommitte."Role Type"::Chairperson THEN BEGIN
+                                                                "Evaluation Lead":=BidCommitte."Member No.";
+                                                                "Evaluation Lead Name":=BidCommitte."Member Name";
+                                                                END;
+                                                                END ELSE BEGIN
+                                                                "Evaluation Lead":=UserSetup."Employee No.";
+                                                                "Evaluation Lead Name":=UserSetup."Employee Name";
+                                                                END;
+                                                                BidCommitte.Designation:=IFSTenderCommitte.Designation;
+                                                                BidCommitte."ID/Passport No":=IFSTenderCommitte."ID/Passport No";
+                                                                BidCommitte."Tax Registration (PIN) No.":=IFSTenderCommitte."Tax Registration (PIN) No.";
+                                                                BidCommitte.Email:=IFSTenderCommitte."Member Email";
+                                                                BidCommitte."Telephone No.":=IFSTenderCommitte."Telephone No.";
+                                                                BidCommitte."Staff  No.":=IFSTenderCommitte."Staff  No.";
+                                                                BidCommitte."IFS Code":="IFS Code";
+                                                                BidCommitte.INSERT(TRUE);
+
+                                                                UNTIL IFSTenderCommitte.NEXT=0;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Appointed Bid Evaluation Committee }
+    { 19  ;   ;Primary Region      ;Code30        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 20  ;   ;Bid Envelop Type    ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=1-Envelop,2-Envelop;
+                                                   OptionString=1-Envelop,2-Envelop;
+                                                   Editable=No }
+    { 21  ;   ;Final Opening Done  ;Boolean       ;DataClassification=ToBeClassified }
+    { 22  ;   ;Purchaser Code      ;Code20        ;TableRelation=Salesperson/Purchaser;
+                                                   DataClassification=ToBeClassified }
+    { 23  ;   ;Preliminary Evaluation Score;Option;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Responsive,Non-Responsive;
+                                                   OptionString=,Responsive,Non-Responsive }
+    { 24  ;   ;Weighted Technical Eval Score;Decimal;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Weighted Technical Evaluation  Score }
+    { 25  ;   ;Technical Evaluation  Decision;Option;
+                                                   DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Pass,Fail;
+                                                   OptionString=,Pass,Fail }
+    { 26  ;   ;Weighted Financial Eval Score;Decimal;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Weighted Financial Evaluation  Score }
+    { 27  ;   ;Award Decision      ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Award,Unsuccesful;
+                                                   OptionString=,Award,Unsuccesful }
+    { 28  ;   ;Tender Evaluation Comm Remarks;Text80;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Tender Evaluation Committee Remarks }
+    { 29  ;   ;Document Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Active,Cancelled;
+                                                   OptionString=Active,Cancelled }
+    { 30  ;   ;No. Series          ;Code10        ;DataClassification=ToBeClassified }
+    { 31  ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 32  ;   ;Created Date        ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 33  ;   ;Created Time        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 34  ;   ;Posted              ;Boolean       ;DataClassification=ToBeClassified }
+    { 35  ;   ;Posted By           ;Code30        ;DataClassification=ToBeClassified }
+    { 36  ;   ;Posted Date         ;Date          ;DataClassification=ToBeClassified }
+    { 37  ;   ;Preliminary Evaluation No;Code20   ;TableRelation="Bid Evaluation Register".Code WHERE (Evaluation Type=CONST(Preliminary Evaluation),
+                                                                                                       Preliminary Evaluation Score=CONST(Responsive));
+                                                   OnValidate=BEGIN
+                                                                BidEvaluationregister.RESET;
+                                                                BidEvaluationregister.SETRANGE(Code,"Preliminary Evaluation No");
+                                                                IF BidEvaluationregister.FINDSET THEN BEGIN
+                                                                  VALIDATE("IFS Code",BidEvaluationregister."IFS Code");
+                                                                  VALIDATE("Bid No.",BidEvaluationregister."Bid No.");
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 38  ;   ;No of Passed Requirements;Integer  ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Bid Evaluation Score Entry" WHERE (Code=FIELD(Code),
+                                                                                                         Evaluation Results=CONST(Pass)));
+                                                   Editable=No }
+    { 39  ;   ;No of Failed Requirements;Integer  ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Bid Evaluation Score Entry" WHERE (Code=FIELD(Code),
+                                                                                                         Evaluation Results=CONST(Fail)));
+                                                   Editable=No }
+    { 40  ;   ;Finance Opening Register No.;Code30;TableRelation="Bid Opening Register".Code;
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 41  ;   ;Finance Opening Date;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 42  ;   ;Tech Evaluation Ranking;Code20     ;DataClassification=ToBeClassified }
+    { 43  ;   ;Due Dilgence Date   ;Date          ;DataClassification=ToBeClassified }
+    { 44  ;   ;Due Diligence Rating;Code20        ;DataClassification=ToBeClassified;
+                                                   Description=Due Diligence Assessment Rating }
+    { 45  ;   ;Due Diligence Report ID;Option     ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Pass,Fail;
+                                                   OptionString=,Pass,Fail }
+    { 46  ;   ;Approval Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1004 : Record 70060;
+      NoMgt@1003 : Codeunit 396;
+      IFS@1002 : Record 173;
+      IFSTenderCommitte@1001 : Record 70142;
+      BidCommitte@1000 : Record 70179;
+      Bids@1005 : Record 38;
+      Bidevaluationscore@1006 : Record 70180;
+      BidSCoreGuide@1007 : Record 70091;
+      LineNo@1008 : Integer;
+      BidScore@1009 : Record 70093;
+      BidEvaluationCriteria@1010 : Record 70215;
+      EvaluationCriteria@1011 : Record 70092;
+      BidEvalScore@1012 : Record 70216;
+      BidEvaluationregister@1013 : Record 70178;
+      BidOpening@1014 : Record 70173;
+      UserSetup@1015 : Record 91;
+      Emp@1016 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

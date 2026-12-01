@@ -1,0 +1,211 @@
+OBJECT Table 70008 Procurement Plan 1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/25/26;
+    Time=12:34:18 PM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page70007;
+    DrillDownPageID=Page70007;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Plan Year           ;Code20         }
+    { 2   ;   ;Plan Item No        ;Code20        ;NotBlank=Yes }
+    { 3   ;   ;Procurement Type    ;Option        ;OnValidate=BEGIN
+                                                                 IF "Procurement Type"="Procurement Type"::Service THEN
+                                                                 Type:=Type::"G/L Account";
+
+                                                                 IF "Procurement Type"="Procurement Type"::Goods THEN
+                                                                 Type:=Type::Item;
+
+                                                                 IF "Procurement Type"="Procurement Type"::Works THEN
+                                                                 Type:=Type::"G/L Account";
+                                                              END;
+
+                                                   OptionString=[ ,Service,Goods,Works] }
+    { 4   ;   ;Unit of Measure     ;Code10        ;TableRelation="Unit of Measure" }
+    { 5   ;   ;Unit Cost           ;Decimal       ;OnValidate=BEGIN
+                                                                 "Estimated Cost":=Quantity*"Unit Cost";
+                                                              END;
+                                                               }
+    { 6   ;   ;Procurement Method  ;Code10        ;TableRelation="Procurement Method" }
+    { 7   ;   ;Source of Funds     ;Code20        ;TableRelation="G/L Account" }
+    { 8   ;   ;Estimated Cost      ;Decimal        }
+    { 9   ;   ;Advertisement Date  ;Date           }
+    { 10  ;   ;Bid/Quotation Opening Date;Date     }
+    { 11  ;   ;Proposal Evaluation date;Date       }
+    { 12  ;   ;Financial Opening date;Date         }
+    { 13  ;   ;Negotiation date    ;Date           }
+    { 14  ;   ;Notification of award date;Date     }
+    { 15  ;   ;Contract Date       ;Date           }
+    { 16  ;   ;Contract End Date (Planned);Date    }
+    { 17  ;   ;Department Code     ;Code10        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Department),
+                                                                                                Direct Reports To=FIELD(Directorate Code)) }
+    { 18  ;   ;TOR/Technical specs due Date;Date   }
+    { 19  ;   ;Item Description    ;Text250        }
+    { 20  ;   ;Quantity            ;Decimal       ;OnValidate=BEGIN
+                                                                 VALIDATE("Unit Cost");
+                                                              END;
+                                                               }
+    { 21  ;   ;Category            ;Code10         }
+    { 22  ;   ;Process Type        ;Option        ;OptionString=[ ,Direct,RFQ,RFP,Tender] }
+    { 23  ;   ;Approved Budget     ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Procurement Plan Entry1".Amount WHERE (Budget Name=FIELD(Plan Year),
+                                                                                                           Procurement Item=FIELD(Plan Item No))) }
+    { 24  ;   ;Plan Status         ;Option        ;OptionString=[ ,Open,Approved,Rejected] }
+    { 25  ;   ;Type                ;Option        ;OptionString=[ ,G/L Account,Item,,Fixed Asset,Charge (Item)] }
+    { 26  ;   ;No.                 ;Code20        ;TableRelation=IF (Type=CONST(" ")) "Standard Text"
+                                                                 ELSE IF (Type=CONST(G/L Account)) "G/L Account"
+                                                                 ELSE IF (Type=CONST(Item)) Item
+                                                                 ELSE IF (Type=CONST(3)) Resource
+                                                                 ELSE IF (Type=CONST(Fixed Asset)) "Fixed Asset"
+                                                                 ELSE IF (Type=CONST("Charge (Item)")) "Item Charge";
+                                                   OnValidate=BEGIN
+                                                                IF GLAcc.GET("No.") THEN
+                                                                BEGIN
+                                                                "Item Description":=GLAcc.Name;
+                                                                END;
+
+
+                                                                IF ItemRec.GET("No.") THEN
+                                                                BEGIN
+                                                                 "Item Description":=ItemRec.Description;
+                                                                 "Unit of Measure":=ItemRec."Base Unit of Measure";
+                                                                 "Unit Cost":=ItemRec."Last Direct Cost";
+
+                                                                END;
+                                                              END;
+                                                               }
+    { 27  ;   ;Actual              ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("G/L Entry".Amount WHERE (Procurement Plan Item=FIELD(Plan Item No),
+                                                                                             Procurement Plan=FIELD(Plan Year))) }
+    { 28  ;   ;Commitment          ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Commitment Entries1".Amount WHERE (Procurement Plan=FIELD(Plan Year),
+                                                                                                       Vote Item=FIELD(Plan Item No))) }
+    { 29  ;   ;Test                ;Code10         }
+    { 30  ;   ;Requisition Items   ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line".Amount WHERE (Procurement Plan=FIELD(Plan Year),
+                                                                                                 Procurement Plan Item=FIELD(Plan Item No),
+                                                                                                 Requisition Status=CONST(Approved))) }
+    { 31  ;   ;Funding Source Code ;Code10        ;TableRelation="Funding Source" }
+    { 32  ;   ;Output Code         ;Code10         }
+    { 33  ;   ;Objective Code      ;Code10         }
+    { 34  ;   ;Outcome Code        ;Code10         }
+    { 35  ;   ;Target Groups       ;Code10        ;TableRelation="Vendor Target Groups".Code }
+    { 36  ;   ;Margin of preference for Local;Decimal }
+    { 37  ;   ;Quarter 1 Amount    ;Decimal        }
+    { 38  ;   ;Quarter 2 Amount    ;Decimal        }
+    { 39  ;   ;Quarter 3 Amount    ;Decimal        }
+    { 40  ;   ;Quarter 4 Amount    ;Decimal        }
+    { 41  ;   ;Quarter 1 Qty       ;Decimal       ;DataClassification=ToBeClassified }
+    { 42  ;   ;Quarter 2 Qty       ;Decimal       ;DataClassification=ToBeClassified }
+    { 43  ;   ;Quarter 3 Qty       ;Decimal       ;DataClassification=ToBeClassified }
+    { 44  ;   ;Quarter 4 Qty       ;Decimal       ;DataClassification=ToBeClassified }
+    { 45  ;   ;Youth               ;Boolean       ;DataClassification=ToBeClassified }
+    { 46  ;   ;Women               ;Boolean       ;DataClassification=ToBeClassified }
+    { 47  ;   ;PWD                 ;Boolean       ;DataClassification=ToBeClassified }
+    { 48  ;   ;Citizen Contractors ;Boolean       ;DataClassification=ToBeClassified }
+    { 5700;   ;Responsibility Center;Code10       ;TableRelation="Responsibility Center";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Responsibility Center }
+    { 5701;   ;Job ID              ;Code10        ;TableRelation=Job.No.;
+                                                   DataClassification=ToBeClassified }
+    { 5702;   ;Job Task No.        ;Code10        ;TableRelation="Job Task"."Job Task No." WHERE (Job No.=FIELD(Job ID),
+                                                                                                  Directorate Code=FIELD(Directorate Code));
+                                                   DataClassification=ToBeClassified }
+    { 5703;   ;Workplan Task No.   ;Code20        ;TableRelation="Job Task"."Job Task No." WHERE (Job No.=FIELD(Job ID),
+                                                                                                  Directorate Code=FIELD(Directorate Code));
+                                                   OnValidate=BEGIN
+                                                                VALIDATE("Job Task No.","Workplan Task No.");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Job Task No. }
+    { 70000;  ;Directorate Code    ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Directorate));
+                                                   DataClassification=ToBeClassified }
+    { 70001;  ;Division            ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Division/Section),
+                                                                                                Direct Reports To=FIELD(Department Code));
+                                                   DataClassification=ToBeClassified }
+    { 70026;  ;Item Category       ;Code20        ;TableRelation="Item Category".Code WHERE (Indentation=CONST(0));
+                                                   OnValidate=BEGIN
+                                                                {ItemCategory.RESET;
+                                                                ItemCategory.SETRANGE("Item No","Item Category Description");
+                                                                IF ItemCategory.FIND('-') THEN
+                                                                  "Item Category Description":=ItemCategory.Description;}
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 70027;No;General Item Category;Code20       ;TableRelation="General Item Categories".Code;
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Plan Year,Department Code,Plan Item No  ;SumIndexFields=Estimated Cost;
+                                                   Clustered=Yes }
+    {    ;Source of Funds                         ;SumIndexFields=Estimated Cost }
+    {    ;Plan Item No                             }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Plan Year,Plan Item No,Item Description,Estimated Cost,Approved Budget }
+  }
+  CODE
+  {
+    VAR
+      GLAcc@1000000000 : Record 15;
+      ItemRec@1000000001 : Record 27;
+
+    PROCEDURE CheckAttachment@1000000000(VAR ProcurementPlan@1000000000 : Record 70008) LinkExists : Boolean;
+    VAR
+      RecLink@1000000001 : Record 2000000068;
+      SearchString@1000000002 : Text[50];
+      ProcPlanRef@1000000003 : RecordRef;
+      RecLinkRef@1000000004 : RecordRef;
+    BEGIN
+      ProcPlanRef.GETTABLE(ProcurementPlan);
+      SearchString:=FORMAT(ProcPlanRef.RECORDID);
+
+      RecLink.SETFILTER(RecLink."Record ID",SearchString);
+      IF RecLink.FIND('-') THEN
+      BEGIN
+      LinkExists:=TRUE;
+      REPEAT
+       //MESSAGE('%1 %2',RecLink."Link ID",RecLink.Description);
+      UNTIL RecLink.NEXT=0;
+      END
+      ELSE
+      LinkExists:=FALSE;
+    END;
+
+    PROCEDURE FindManagersEmail@1000000001(VAR ProcurePlan@1000000000 : Record 70008) Memailaddress : Text[50];
+    VAR
+      Jobs@1000000001 : Record 69105;
+      Emp@1000000002 : Record 5200;
+    BEGIN
+      Jobs.RESET;
+      Jobs.SETRANGE(Jobs.Management,TRUE);
+      Jobs.SETRANGE(Jobs."Dimension 1",ProcurePlan."Department Code");
+      IF Jobs.FIND('-') THEN
+      BEGIN
+      //MESSAGE('%1',Jobs."Job ID");
+      Emp.RESET;
+      Emp.SETRANGE(Emp.Position,Jobs."Job ID");
+      IF Emp.FIND('-') THEN
+      Memailaddress:=Emp."Company E-Mail";
+      IF Memailaddress='' THEN
+      ERROR('set company address for employee %1',Emp."No.");
+      END
+      ELSE
+      ERROR('Manager for Department %1 has not been defined in the system',ProcurePlan."Department Code");
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,140 @@
+OBJECT Table 59003 Transport Requisition
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/21/19;
+    Time=11:23:34 AM;
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Transport Requisition No" = '' THEN BEGIN
+                    FltMgtSetup.GET;
+                    FltMgtSetup.TESTFIELD(FltMgtSetup."Transport Req No");
+                    NoSeriesMgt.InitSeries(FltMgtSetup."Transport Req No",xRec."No. Series",0D,"Transport Requisition No","No. Series");
+                    END;
+                    "User Id":= USERID;
+                    "Added On":= CURRENTDATETIME;
+
+               //added on 28/06/2019 to add the HOD
+               HrEmployee.RESET;
+               HrEmployee.SETRANGE("User ID","User Id");
+               IF HrEmployee.FINDSET THEN
+               BEGIN
+                 HOD := HrEmployee.HOD;
+                 "Directorate Code":=HrEmployee."Directorate Code";
+                 "Department Code":=HrEmployee."Department Code";
+                 Division:=HrEmployee.Division;
+                 "Employee No" := HrEmployee."No.";
+               END;
+               //
+             END;
+
+    OnModify=BEGIN
+                  {IF (Status=Status::Approved) OR (Status=Status::Approved) THEN
+                     ERROR(Text0001);}
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Transport Requisition No;Code20     }
+    { 2   ;   ;Commencement        ;Text30         }
+    { 3   ;   ;Destination         ;Text30         }
+    { 4   ;   ;Vehicle Allocated   ;Code20        ;TableRelation="Fleet Vehicles."."Registration No." }
+    { 5   ;   ;Driver Allocated    ;Code20        ;TableRelation="Vehicle Drivers".Driver;
+                                                   OnValidate=BEGIN
+                                                                    drivers.RESET;
+                                                                    drivers.SETRANGE(drivers.Driver,"Driver Allocated");
+                                                                    IF drivers.FIND('-') THEN
+                                                                   // "Driver Name":=HrEmployee."First Name"+' '+HrEmployee."Middle Name"+' '+HrEmployee."Last Name";
+                                                                   "Driver Name":=drivers."Driver Name";
+                                                                   "Vehicle Allocated by":=USERID;
+                                                              END;
+                                                               }
+    { 6   ;   ;Requested By        ;Code50        ;TableRelation="User Setup" }
+    { 7   ;   ;Date of Request     ;Date          ;OnValidate=BEGIN
+                                                                  IF "Date of Request" < TODAY THEN
+                                                                  ERROR('Date requested can not be less than today');
+                                                              END;
+                                                               }
+    { 8   ;   ;Vehicle Allocated by;Code30         }
+    { 9   ;   ;Opening Odometer Reading;Decimal   ;DecimalPlaces=0:0 }
+    { 10  ;   ;Status              ;Option        ;OptionString=Open,Pending Approval,Approved,Rejected,Cancelled,Closed }
+    { 13  ;   ;Date of Trip        ;Date          ;OnValidate=BEGIN
+
+
+                                                                    IF "Date of Trip" < TODAY THEN
+                                                                  ERROR('Date requested can not be less than today');
+
+                                                                   IF "Date of Trip" < "Date of Request"  THEN
+                                                                  ERROR('Date of Trip can not be less than Date of Requested');
+                                                              END;
+                                                               }
+    { 14  ;   ;Purpose of Trip     ;Text250        }
+    { 60  ;   ;No. Series          ;Code20        ;Description=Stores the number series in the database }
+    { 61  ;   ;Comments            ;Text250        }
+    { 62  ;   ;Department          ;Code20         }
+    { 63  ;   ;Driver Name         ;Text100        }
+    { 64  ;   ;Responsibility Center;Code10       ;TableRelation="Responsibility Center";
+                                                   OnValidate=BEGIN
+
+                                                                {TESTFIELD(Status,Status::Open);
+                                                                IF NOT UserMgt.CheckRespCenter(1,Department) THEN
+                                                                  ERROR(
+                                                                    Text001,
+                                                                    RespCenter.TABLECAPTION,UserMgt.GetPurchasesFilter); }
+                                                              END;
+
+                                                   CaptionML=ENU=Responsibility Center }
+    { 65  ;   ;Loaded to WorkTicket;Boolean        }
+    { 66  ;   ;Time out            ;Time           }
+    { 67  ;   ;Time In             ;Time           }
+    { 68  ;   ;Journey Route       ;Text250        }
+    { 69  ;   ;Time Requested      ;Time           }
+    { 70  ;   ;Closing Odometer Reading;Decimal   ;DecimalPlaces=0:0 }
+    { 71  ;   ;Work Ticket No      ;Code20        ;TableRelation="Dialy Work Ticket Header"."Daily Work Ticket" WHERE (Status=CONST(Approved)) }
+    { 72  ;   ;No of Days Requested;Integer        }
+    { 73  ;   ;Authorized  By      ;Text30         }
+    { 74  ;   ;Position            ;Text30         }
+    { 75  ;   ;User Id             ;Code100        }
+    { 76  ;   ;Added On            ;DateTime       }
+    { 77  ;   ;HOD                 ;Boolean       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 70014;No;Department Code     ;Code30        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Department),
+                                                                                                Direct Reports To=FIELD(Directorate Code));
+                                                   DataClassification=ToBeClassified }
+    { 70018;  ;Directorate Code    ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Directorate));
+                                                   DataClassification=ToBeClassified }
+    { 70019;  ;Division            ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Division/Section),
+                                                                                                Direct Reports To=FIELD(Department Code));
+                                                   DataClassification=ToBeClassified }
+    { 70020;  ;Employee No         ;Code20        ;TableRelation=Employee;
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Transport Requisition No                ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      FltMgtSetup@1102756000 : Record 59006;
+      NoSeriesMgt@1102756001 : Codeunit 396;
+      Text0001@1102756002 : TextConst 'ENU=You cannot modify an Approved or Closed Record';
+      HrEmployee@1102756003 : Record 5200;
+      UserMgt@1102756004 : Codeunit 418;
+      Text001@1102756005 : TextConst 'ENU=Your identification is set up to process from %1 %2 only.';
+      RespCenter@1102756006 : Record 5714;
+      drivers@1000000000 : Record 59004;
+
+    BEGIN
+    END.
+  }
+}
+

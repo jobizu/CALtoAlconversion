@@ -1,0 +1,70 @@
+OBJECT Table 70021 Bidder Mandatory Requirements
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/17/19;
+    Time=[ 7:01:12 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Tender No           ;Code20         }
+    { 2   ;   ;Company Name        ;Text50         }
+    { 3   ;   ;Specification       ;Text250        }
+    { 4   ;   ;Complied            ;Boolean        }
+    { 5   ;   ;Type                ;Option        ;OptionCaptionML=ENU=" ,Non Stock Item,Item,,Fixed Asset";
+                                                   OptionString=[ ,Non Stock Item,Item,,Fixed Asset] }
+    { 6   ;   ;No                  ;Code30        ;TableRelation=IF (Type=CONST(Non Stock Item)) "G/L Account"
+                                                                 ELSE IF (Type=CONST(Item)) Item
+                                                                 ELSE IF (Type=CONST(Fixed Asset)) "Fixed Asset" }
+    { 7   ;   ;Description         ;Text100        }
+    { 8   ;   ;Remarks             ;Text250        }
+    { 9   ;   ;Evaluater User Id   ;Code80        ;TableRelation="User Setup";
+                                                   DataClassification=ToBeClassified }
+    { 10  ;   ;Technical           ;Boolean       ;DataClassification=ToBeClassified }
+    { 11  ;   ;Technical name      ;Text250       ;DataClassification=ToBeClassified }
+    { 12  ;   ;Technical score     ;Decimal       ;OnValidate=BEGIN
+                                                                 IF "Technical score">"Technical Maximum Score" THEN BEGIN
+                                                                     ERROR('Score MUST not Exceed Maximum Score of %1',"Technical Maximum Score");
+                                                                 END;
+                                                                 IF "Technical score"<0 THEN BEGIN
+                                                                     ERROR('Score MUST be between 0 and %1',"Technical Maximum Score");
+                                                                 END;
+
+                                                                 procrec.RESET;
+                                                                 procrec.GET("Tender No");
+                                                                 "System Score":=ROUND((("Technical score"/"Technical Maximum Score")*procrec."Technical Score"),0.01);
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;Technical Maximum Score;Decimal    ;DataClassification=ToBeClassified }
+    { 14  ;   ;Finacial            ;Boolean       ;DataClassification=ToBeClassified }
+    { 15  ;   ;Financial name      ;Text250       ;DataClassification=ToBeClassified }
+    { 16  ;   ;Financial Score     ;Decimal       ;DataClassification=ToBeClassified }
+    { 17  ;   ;Technical Remarks   ;Text250       ;DataClassification=ToBeClassified }
+    { 18  ;   ;Entryno             ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 19  ;   ;Quoted Amount       ;Decimal       ;DataClassification=ToBeClassified }
+    { 20  ;   ;System Score        ;Decimal       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Tender No,Company Name,Specification    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      procrec@1000 : Record 70002;
+
+    BEGIN
+    END.
+  }
+}
+

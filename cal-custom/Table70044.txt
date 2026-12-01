@@ -1,0 +1,74 @@
+OBJECT Table 70044 Disposal Plan Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/15/19;
+    Time=12:33:31 PM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page70109;
+    DrillDownPageID=Page70109;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Disposal header     ;Code20        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Line No.            ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Type                ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Fixed Asset,Item;
+                                                   OptionString=Fixed Asset,Item }
+    { 4   ;   ;Item No.            ;Code20        ;TableRelation=IF (Type=CONST(Item)) Item
+                                                                 ELSE IF (Type=CONST(Fixed Asset)) "Fixed Asset";
+                                                   OnValidate=BEGIN
+                                                                Item.RESET;
+                                                                Item.SETRANGE("No.","Item No.");
+                                                                IF Item.FINDSET THEN
+                                                                  "Description of Item":=Item.Description;
+
+                                                                FA.RESET;
+                                                                FA.SETRANGE("No.","Item No.");
+                                                                IF FA.FINDSET THEN
+                                                                  "Description of Item":=FA.Description
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Description of Item ;Text50        ;DataClassification=ToBeClassified }
+    { 6   ;   ;Unit of Issue       ;Code10        ;TableRelation="Unit of Measure";
+                                                   DataClassification=ToBeClassified }
+    { 7   ;   ;Quantity            ;Decimal       ;DataClassification=ToBeClassified }
+    { 8   ;   ;Date Of Purchase    ;Date          ;DataClassification=ToBeClassified }
+    { 9   ;   ;Purchase Unit Price ;Decimal       ;DataClassification=ToBeClassified }
+    { 10  ;   ;Total Purchase Price;Decimal       ;DataClassification=ToBeClassified }
+    { 11  ;   ;General Condition   ;Text50        ;DataClassification=ToBeClassified }
+    { 12  ;   ;Disposal committee Recommend;Text250;
+                                                   TableRelation="Tender Commitee Appointment1"."Committee Name";
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;Estimated current value;Decimal    ;DataClassification=ToBeClassified }
+    { 14  ;   ;Accounting Officer Decision;Text30 ;DataClassification=ToBeClassified }
+    { 15  ;   ;Disposal Type       ;Code20        ;TableRelation="Disposal Types".Code WHERE (Blocked=CONST(No));
+                                                   DataClassification=ToBeClassified }
+    { 16  ;   ;Disposal Methods    ;Text50        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Disposal Types".Description WHERE (Code=FIELD(Disposal Type))) }
+  }
+  KEYS
+  {
+    {    ;Disposal header,Line No.                ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Description of Item                      }
+  }
+  CODE
+  {
+    VAR
+      Item@1000 : Record 27;
+      FA@1001 : Record 5600;
+
+    BEGIN
+    END.
+  }
+}
+

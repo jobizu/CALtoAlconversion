@@ -1,0 +1,68 @@
+OBJECT Table 50015 Service Items
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/14/18;
+    Time=11:41:04 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Service Code" = '' THEN
+               BEGIN
+                 Glsetup.GET;
+                 Glsetup.TESTFIELD(Glsetup."Service Nos.");
+                 NoSeriesMgt.InitSeries(Glsetup."Service Nos.",xRec."No. Series",0D,"Service Code","No. Series");
+               END;
+             END;
+
+    LookupPageID=Page50085;
+    DrillDownPageID=Page50085;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Service Code        ;Code20        ;OnValidate=BEGIN
+
+                                                                 IF "Service Code" <> xRec."Service Code"THEN BEGIN
+                                                                 Glsetup.GET;
+                                                                  NoSeriesMgt.TestManual(Glsetup."Service Nos.");
+                                                                  "No. Series" := '';
+                                                                 END;
+                                                              END;
+
+                                                   Editable=Yes }
+    { 2   ;   ;Service Name        ;Text100        }
+    { 3   ;   ;G/L Account         ;Code10        ;TableRelation="G/L Account";
+                                                   OnValidate=BEGIN
+                                                                 IF GlAcount.GET("G/L Account") THEN BEGIN
+                                                                 "G/L Account Name":=GlAcount.Name;
+                                                                 END;
+                                                              END;
+                                                               }
+    { 4   ;   ;G/L Account Name    ;Text100        }
+    { 107 ;   ;No. Series          ;Code10        ;TableRelation="No. Series";
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 108 ;   ;Capex               ;Boolean        }
+  }
+  KEYS
+  {
+    {    ;Service Code,Service Name               ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GlAcount@1002 : Record 15;
+      NoSeriesMgt@1001 : Codeunit 396;
+      Glsetup@1000 : Record 98;
+
+    BEGIN
+    END.
+  }
+}
+

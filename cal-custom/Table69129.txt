@@ -1,0 +1,107 @@
+OBJECT Table 69129 Employee Leaves
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/11/14;
+    Time=[ 7:34:31 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page69170;
+    DrillDownPageID=Page69170;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee No         ;Code20        ;TableRelation=Employee.No.;
+                                                   NotBlank=No }
+    { 2   ;   ;Leave Code          ;Code20        ;TableRelation="Leave Types".Code;
+                                                   OnValidate=BEGIN
+
+
+                                                                {
+                                                                "Leave Types".RESET;
+                                                                "Leave Types".SETRANGE("Leave Types".Code,"Leave Code");
+                                                                IF "Leave Types".FIND('-') THEN BEGIN;
+                                                                IF "Leave Types".Gender <> "Leave Types".Gender::Both THEN BEGIN
+                                                                EmployeeRec.RESET;
+                                                                EmployeeRec.SETRANGE(EmployeeRec."No.","Employee No");
+                                                                IF "Leave Types".Gender = "Leave Types".Gender::Female THEN BEGIN
+                                                                IF EmployeeRec.Gender <> EmployeeRec.Gender::Female THEN BEGIN
+                                                                "Leave Code":='';
+                                                                Balance:=0;
+                                                                ERROR('%1','You cannot assign this employee this leave.');
+                                                                END;
+                                                                END
+                                                                ELSE
+                                                                Balance:="Leave Types".Days;
+                                                                END
+                                                                ELSE
+                                                                Balance:="Leave Types".Days;
+                                                                END;
+
+                                                                Balance:="Leave Types".Days;
+
+                                                                }
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 3   ;   ;Posting  Date       ;Date           }
+    { 4   ;   ;No. Of Days         ;Decimal       ;OnValidate=BEGIN
+                                                                  TESTFIELD("Adjustment Type");
+                                                                IF "Adjustment Type"="Adjustment Type"::"Positive Adjustment" THEN BEGIN
+                                                                IF "No. Of Days"<=0 THEN
+                                                                ERROR('NO. OF DAYS MUST BE POSITIVE.PLEASE CHECK!!')
+                                                                END;
+
+                                                                IF "Adjustment Type"="Adjustment Type"::"Negative Adjustment" THEN BEGIN
+                                                                IF "No. Of Days">=0 THEN
+                                                                ERROR('NO. OF DAYS MUST BE NEGATIVE.PLEASE CHECK!!')
+                                                                END;
+                                                              END;
+                                                               }
+    { 5   ;   ;Acrued Days         ;Decimal       ;Editable=No }
+    { 6   ;   ;Total Days Taken    ;Decimal       ;FieldClass=Normal }
+    { 7   ;   ;Entitlement         ;Decimal        }
+    { 8   ;   ;Balance Brought Forward;Decimal     }
+    { 9   ;   ;Recalled Days       ;Decimal       ;FieldClass=Normal }
+    { 10  ;   ;From Date           ;Date           }
+    { 11  ;   ;To Date             ;Date           }
+    { 12  ;   ;First Name          ;Text100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee."First Name" WHERE (No.=FIELD(Employee No)));
+                                                   Editable=No }
+    { 13  ;   ;Last Name           ;Text100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee."Last Name" WHERE (No.=FIELD(Employee No)));
+                                                   Editable=No }
+    { 14  ;   ;Description         ;Text100        }
+    { 15  ;   ;Posted              ;Boolean       ;OnValidate=BEGIN
+                                                                  TESTFIELD("Adjustment Type");
+                                                                  TESTFIELD("No. Of Days");
+                                                                   IF "No. Of Days"=0 THEN
+
+                                                                ERROR('Input No. of Days');
+                                                              END;
+                                                               }
+    { 16  ;   ;Adjustment Type     ;Option        ;OptionString=[ ,Negative Adjustment,Positive Adjustment] }
+    { 17  ;   ;Document No.        ;Code20         }
+  }
+  KEYS
+  {
+    {    ;Employee No,Leave Code,Posting  Date    ;SumIndexFields=No. Of Days;
+                                                   Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      "Leave Types"@1000000000 : Record 69130;
+      EmployeeRec@1000000001 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

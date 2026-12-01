@@ -1,0 +1,103 @@
+OBJECT Table 59075 Record Creation
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/29/22;
+    Time=10:12:51 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "File No" = '' THEN BEGIN
+                  GenLedgerSetup.GET;
+                 GenLedgerSetup.TESTFIELD(GenLedgerSetup."File Creation Nos");
+                 NoSeriesMgt.InitSeries(GenLedgerSetup."File Creation Nos",xRec."No. Series",0D,"File No","No. Series");
+                 END;
+
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;File No             ;Code20        ;DataClassification=ToBeClassified }
+    { 2   ;   ;File Type           ;Code50        ;TableRelation="File Types SetUp".Code;
+                                                   DataClassification=ToBeClassified;
+                                                   NotBlank=Yes }
+    { 3   ;   ;Registry Code       ;Text250       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Creation date       ;Date          ;DataClassification=ToBeClassified }
+    { 5   ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified }
+    { 6   ;   ;File Name           ;Text250       ;DataClassification=ToBeClassified }
+    { 7   ;   ;Description         ;Text250       ;DataClassification=ToBeClassified }
+    { 8   ;   ;No. Series          ;Code10        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 9   ;   ;File Classification ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU="      ,General File, Top Secret File, Confidential File";
+                                                   OptionString=[      ,General File, Top Secret File, Confidential File] }
+    { 10  ;   ;File Location       ;Text100       ;DataClassification=ToBeClassified }
+    { 14  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionClass='1,1,1' }
+    { 15  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionClass='1,1,2' }
+    { 16  ;   ;Custody             ;Code30        ;TableRelation=Employee.No. WHERE (Status=CONST(Active),
+                                                                                     Global Dimension 1 Code=FIELD(Global Dimension 1 Code));
+                                                   OnValidate=BEGIN
+                                                                Employees.RESET;
+                                                                Employees.SETRANGE("No.",Custody);
+                                                                IF Employees.FINDSET THEN
+                                                                  "Employee Name":=Employees."First Name"+' '+Employees."Last Name";
+                                                                "Assigned Employee":=Employees."User ID";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Employee No }
+    { 17  ;   ;Employee Name       ;Text250       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 18  ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Submitted,Assigned;
+                                                   OptionString=Open,Submitted,Assigned;
+                                                   Editable=No }
+    { 19  ;   ;Assigned Employee   ;Code50        ;TableRelation="User Setup"."User ID";
+                                                   OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID","Assigned Employee");
+                                                                IF UserSetup.FINDSET THEN BEGIN
+                                                                  Custody:=UserSetup."Employee No.";
+                                                                  "Employee Name":=UserSetup."Employee Name";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 20  ;   ;Disposed            ;Boolean       ;DataClassification=ToBeClassified }
+    { 21  ;   ;Disposed By         ;Code50        ;DataClassification=ToBeClassified }
+    { 22  ;   ;Disposed Date       ;Date          ;DataClassification=ToBeClassified }
+    { 23  ;   ;Disposed Time       ;Time          ;DataClassification=ToBeClassified }
+    { 24  ;   ;Last Folio No       ;Integer       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;File No                                 ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GenLedgerSetup@1002 : Record 98;
+      NoSeriesMgt@1001 : Codeunit 396;
+      Vendor@1000 : Record 23;
+      Employees@1003 : Record 5200;
+      UserSetup@1004 : Record 91;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,198 @@
+OBJECT Page 65110 Job Detailed Budget Enties
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/17/19;
+    Time=[ 2:30:13 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    Editable=No;
+    CaptionML=ENU=Job Detailed Budget Enties;
+    SaveValues=Yes;
+    SourceTable=Table1001;
+    DataCaptionFields=Job No.;
+    PageType=List;
+    OnAfterGetRecord=BEGIN
+                       DescriptionIndent := Indentation;
+                       StyleIsStrong := "Job Task Type" <> "Job Task Type"::Posting;
+                     END;
+
+    OnNewRecord=BEGIN
+                  ClearTempDim;
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 56      ;1   ;ActionGroup;
+                      CaptionML=ENU=&Job Task;
+                      Image=Task }
+      { 20      ;2   ;Action    ;
+                      Name=JobPlanningLines;
+                      ShortCutKey=Shift+Ctrl+P;
+                      CaptionML=ENU=Job &Planning Lines;
+                      ToolTipML=ENU=View all planning lines for the job. You use this window to plan what items, resources, and general ledger expenses that you expect to use on a job (budget) or you can specify what you actually agreed with your customer that they should pay for the job (billable).;
+                      ApplicationArea=#Jobs;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=JobLines;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 JobPlanningLine@1000 : Record 1003;
+                                 JobPlanningLines@1001 : Page 1007;
+                               BEGIN
+                                 TESTFIELD("Job Task Type","Job Task Type"::Posting);
+                                 TESTFIELD("Job No.");
+                                 TESTFIELD("Job Task No.");
+                                 JobPlanningLine.FILTERGROUP(2);
+                                 JobPlanningLine.SETRANGE("Job No.","Job No.");
+                                 JobPlanningLine.SETRANGE("Job Task No.","Job Task No.");
+                                 JobPlanningLine.FILTERGROUP(0);
+                                 JobPlanningLines.SetJobTaskNoVisible(FALSE);
+                                 JobPlanningLines.SETTABLEVIEW(JobPlanningLine);
+                                 JobPlanningLines.RUN;
+                               END;
+                                }
+      { 16      ;2   ;Action    ;
+                      Name=JobTaskStatistics;
+                      ShortCutKey=F7;
+                      CaptionML=ENU=Job Task &Statistics;
+                      ToolTipML=ENU=View statistics for the job task.;
+                      ApplicationArea=#Jobs;
+                      RunObject=Page 1024;
+                      RunPageLink=Job No.=FIELD(Job No.),
+                                  Job Task No.=FIELD(Job Task No.);
+                      Image=StatisticsDocument }
+      { 18      ;2   ;Action    ;
+                      ShortCutKey=Shift+F7;
+                      CaptionML=ENU=Job &Task Card;
+                      ToolTipML=ENU=View detailed information about a job task, such as the description of the task and the type, which can be either a heading, a posting, a begin-total, an end-total, or a total.;
+                      ApplicationArea=#Jobs;
+                      RunObject=Page 1003;
+                      RunPageLink=Job No.=FIELD(Job No.),
+                                  Job Task No.=FIELD(Job Task No.);
+                      Image=Task }
+      { 65      ;2   ;Separator ;
+                      CaptionML=ENU=- }
+      { 19      ;2   ;ActionGroup;
+                      CaptionML=ENU=&Dimensions;
+                      Image=Dimensions }
+      { 66      ;3   ;Action    ;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions-&Single;
+                      ToolTipML=ENU=View or edit the single set of dimensions that are set up for the selected record.;
+                      ApplicationArea=#Dimensions;
+                      RunObject=Page 1005;
+                      RunPageLink=Job No.=FIELD(Job No.),
+                                  Job Task No.=FIELD(Job Task No.);
+                      Image=Dimensions }
+      { 21      ;3   ;Action    ;
+                      AccessByPermission=TableData 348=R;
+                      CaptionML=ENU=Dimensions-&Multiple;
+                      ToolTipML=ENU=View or edit dimensions for a group of records. You can assign dimension codes to transactions to distribute costs and analyze historical information.;
+                      ApplicationArea=#Dimensions;
+                      Image=DimensionSets;
+                      OnAction=VAR
+                                 JobTask@1000 : Record 1001;
+                                 JobTaskDimensionsMultiple@1001 : Page 1006;
+                               BEGIN
+                                 CurrPage.SETSELECTIONFILTER(JobTask);
+                                 JobTaskDimensionsMultiple.SetMultiJobTask(JobTask);
+                                 JobTaskDimensionsMultiple.RUNMODAL;
+                               END;
+                                }
+      { 35      ;1   ;ActionGroup;
+                      CaptionML=ENU=History;
+                      Image=History }
+      { 6       ;2   ;Action    ;
+                      ShortCutKey=Ctrl+F7;
+                      CaptionML=ENU=Job Ledger E&ntries;
+                      ToolTipML=ENU=View the job ledger entries.;
+                      ApplicationArea=#Jobs;
+                      RunObject=Page 92;
+                      RunPageView=SORTING(Job No.,Job Task No.);
+                      RunPageLink=Job No.=FIELD(Job No.),
+                                  Job Task No.=FIELD(Job Task No.);
+                      Image=JobLedger }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                IndentationColumnName=DescriptionIndent;
+                IndentationControls=Description;
+                GroupType=Repeater }
+
+    { 24  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the number of the related job.;
+                ApplicationArea=#Jobs;
+                SourceExpr="Job No.";
+                Visible=false;
+                Style=Strong;
+                StyleExpr=StyleIsStrong }
+
+    { 26  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the number of the related job task.;
+                ApplicationArea=#Jobs;
+                SourceExpr="Job Task No.";
+                Style=Strong;
+                StyleExpr=StyleIsStrong }
+
+    { 28  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies a description of the job task. You can enter anything that is meaningful in describing the task. The description is copied and used in descriptions on the job planning line.;
+                ApplicationArea=#Jobs;
+                SourceExpr=Description;
+                Style=Strong;
+                StyleExpr=StyleIsStrong }
+
+    { 40  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies, in the local currency, the total budgeted cost for the job task during the time period in the Planning Date Filter field.;
+                ApplicationArea=#Jobs;
+                SourceExpr="Schedule (Total Cost)" }
+
+    { 44  ;2   ;Field     ;
+                CaptionML=ENU=Actual (Total Cost);
+                ToolTipML=ENU=Specifies, in local currency, the total cost of the usage of items, resources and general ledger expenses posted on the job task during the time period in the Posting Date Filter field.;
+                ApplicationArea=#Jobs;
+                SourceExpr="Usage (Total Cost)" }
+
+    { 1900000007;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1900383207;1;Part   ;
+                ApplicationArea=#RecordLinks;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 1905767507;1;Part   ;
+                ApplicationArea=#Notes;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      DescriptionIndent@1001 : Integer INDATASET;
+      StyleIsStrong@1000 : Boolean INDATASET;
+
+    [External]
+    PROCEDURE SetPurchLineFilters@3(VAR PurchLine@1002 : Record 39;JobNo@1000 : Code[20];JobTaskNo@1001 : Code[20]);
+    BEGIN
+      ApplyPurchaseLineFilters(PurchLine,JobNo,JobTaskNo);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

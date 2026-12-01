@@ -1,0 +1,156 @@
+OBJECT Table 69000 Payroll PeriodX
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/16/23;
+    Time=[ 4:58:50 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+               AccountingPeriod2 := Rec;
+               IF AccountingPeriod2.FIND('>') THEN
+                 AccountingPeriod2.TESTFIELD("Date Locked",FALSE);
+             END;
+
+    OnDelete=BEGIN
+               //TESTFIELD("Date Locked",FALSE);
+             END;
+
+    OnRename=BEGIN
+
+               TESTFIELD("Date Locked",FALSE);
+               AccountingPeriod2 := Rec;
+               IF AccountingPeriod2.FIND('>') THEN
+                AccountingPeriod2.TESTFIELD("Date Locked",FALSE);
+             END;
+
+    LookupPageID=Page69008;
+    DrillDownPageID=Page69008;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Starting Date       ;Date          ;OnValidate=BEGIN
+                                                                Name := FORMAT("Starting Date",0,'<Month Text>');
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 2   ;   ;Name                ;Text10         }
+    { 3   ;   ;New Fiscal Year     ;Boolean       ;OnValidate=BEGIN
+                                                                //TESTFIELD("Date Locked",FALSE);
+                                                              END;
+                                                               }
+    { 4   ;   ;Closed              ;Boolean        }
+    { 5   ;   ;Date Locked         ;Boolean       ;Editable=Yes }
+    { 19  ;   ;Status              ;Option        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Payroll Header".Status WHERE (Payroll Period=FIELD(Starting Date)));
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Pending Prepayment,Released,Rejected;
+                                                   OptionString=Open,Pending Approval,Pending Prepayment,Released,Rejected;
+                                                   Editable=Yes }
+    { 50000;  ;Pay Date            ;Date           }
+    { 50001;  ;Close Pay           ;Boolean       ;OnValidate=BEGIN
+                                                                //TESTFIELD("Close Pay",FALSE);
+                                                              END;
+                                                               }
+    { 50002;  ;P.A.Y.E             ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Payroll Period=FIELD(Starting Date),
+                                                                                                       Paye=CONST(Yes))) }
+    { 50003;  ;Basic Pay           ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Employee Ledger EntryX"."Basic Pay" WHERE (Payroll Period=FIELD(Starting Date))) }
+    { 50004;  ;Market Interest Rate %;Decimal      }
+    { 50005;  ;CMS Starting Date   ;Date           }
+    { 50006;  ;CMS End Date        ;Date           }
+    { 50007;  ;Job Book Lock Date  ;Date           }
+    { 50008;  ;Job Book Locked?    ;Boolean       ;OnValidate=BEGIN
+                                                                  TESTFIELD("Job Book Lock Date");
+                                                                   TESTFIELD("Job Book Start Date");
+                                                                     TESTFIELD("Job Book End Date");
+                                                              END;
+                                                               }
+    { 50009;  ;Job Book Start Date ;Date           }
+    { 50010;  ;Job Book End Date   ;Date           }
+    { 50011;  ;P9 Start Date       ;Date          ;DataClassification=ToBeClassified }
+    { 50012;  ;P9 End Date         ;Date          ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Starting Date                           ;Clustered=Yes }
+    {    ;New Fiscal Year,Date Locked              }
+    {    ;Closed                                   }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      AccountingPeriod2@1102750000 : Record 69000;
+
+    PROCEDURE CreateLeaveEntitlment@1000000000(VAR PayrollPeriod@1000000000 : Record 69000);
+    VAR
+      AccPeriod@1000000001 : Record 50;
+      NextDate@1000000002 : Date;
+      EndOfYear@1000000003 : Boolean;
+      MaturityDate@1000000006 : Date;
+      NextMaturityDate@1000000007 : Date;
+      Emp@1000000008 : Record 5200;
+      CarryForwardDays@1000000009 : Decimal;
+    BEGIN
+      {
+      EndOfYear:=FALSE;
+      NextDate:=CALCDATE('1M',"Starting Date");
+      IF AccPeriod.GET(NextDate) THEN
+      IF AccPeriod."New Fiscal Year" THEN
+      EndOfYear:=TRUE;
+
+      IF EndOfYear THEN
+      BEGIN
+
+      MaturityDate:=CALCDATE('1M',PayrollPeriod."Starting Date")-1;
+      NextMaturityDate:=CALCDATE('1Y',MaturityDate);
+
+      LeaveType.RESET;
+      LeaveType.SETRANGE(LeaveType."Annual Leave",TRUE);
+      IF LeaveType.FIND('-') THEN
+      BEGIN
+
+      Emp.RESET;
+      Emp.SETRANGE(Emp.Status,Emp.Status::Active);
+      IF Emp.FIND('-') THEN
+      REPEAT
+        IF EmpleaveCpy.GET(Emp."No.",LeaveType.Code,MaturityDate) THEN
+        BEGIN
+        EmpleaveCpy.CALCFIELDS(EmpleaveCpy."Total Days Taken");
+        CarryForwardDays:=EmpleaveCpy.Entitlement-EmpleaveCpy."Total Days Taken";
+        IF CarryForwardDays>LeaveType."Max Carry Forward Days" THEN
+        CarryForwardDays:=LeaveType."Max Carry Forward Days";
+        END;
+
+        Empleave.INIT;
+        Empleave."Employee No":=Emp."No.";
+        Empleave."Leave Code":=LeaveType.Code;
+        Empleave."Maturity Date":=NextMaturityDate;
+        Empleave.Entitlement:=LeaveType.Days;
+        Empleave."Balance Brought Forward":=CarryForwardDays;
+        IF NOT Empleave.GET(Empleave."Employee No", Empleave."Leave Code",Empleave."Maturity Date") THEN
+        Empleave.INSERT;
+
+      UNTIL Emp.NEXT=0;
+
+
+      END
+      ELSE
+      ERROR('You must select one leave type as annual on the leave setup');
+
+      END;
+      }
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

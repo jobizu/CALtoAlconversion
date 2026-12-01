@@ -1,0 +1,450 @@
+OBJECT Table 70020 Requisition Lines1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/07/19;
+    Time=12:48:57 PM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+               IF ReqHeader.GET("Requisition No") THEN
+               BEGIN
+                "Procurement Plan":=ReqHeader."Procurement Plan";
+                "Global Dimension 1 Code":=ReqHeader."Global Dimension 1 Code";
+               IF ReqHeader.Status<>ReqHeader.Status::Open THEN
+               ERROR('You cannot add more lines at this stage');
+
+               END;
+             END;
+
+    OnModify=BEGIN
+               {
+               IF ReqHeader.GET("Requisition No") THEN
+               BEGIN
+                IF ReqHeader.Status<>ReqHeader.Status::Open THEN
+                 ERROR('You cannot edit the requisition lines at this stage');
+               END;
+               }
+             END;
+
+    OnDelete=BEGIN
+
+               IF ReqHeader.GET("Requisition No") THEN
+               BEGIN
+                IF ReqHeader.Status<>ReqHeader.Status::Open THEN
+                 ERROR('You cannot delete the requisition lines at this stage');
+               END;
+             END;
+
+    LookupPageID=Page51511172;
+    DrillDownPageID=Page51511172;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Requisition No      ;Code22        ;OnValidate=BEGIN
+
+
+                                                                IF ReqHeader.GET("Requisition No") THEN
+                                                                BEGIN
+                                                                 "Procurement Plan":=ReqHeader."Procurement Plan";
+                                                                 "Global Dimension 1 Code":=ReqHeader."Global Dimension 1 Code";
+                                                                 "Global Dimension 2 Code":=ReqHeader."Global Dimension 2 Code";
+                                                                 "FN Code":=ReqHeader."Global Dimension 4 Code";
+                                                                 "Cost Centre Code":=ReqHeader."Global Dimension 3 Code";
+                                                                END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Line No             ;Integer       ;OnValidate=BEGIN
+
+                                                                IF ReqHeader.GET("Requisition No") THEN
+                                                                BEGIN
+                                                                "Procurement Plan":=ReqHeader."Procurement Plan";
+                                                                 "Global Dimension 1 Code":=ReqHeader."Global Dimension 1 Code";
+                                                                 "Global Dimension 2 Code":=ReqHeader."Global Dimension 2 Code";
+                                                                 "FN Code":=ReqHeader."Global Dimension 4 Code";
+                                                                 "Cost Centre Code":=ReqHeader."Global Dimension 3 Code";
+                                                                END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Type                ;Option        ;OptionCaptionML=[ENU=" ,Non Stock,Item,Asset,Maintenance";
+                                                                    ENG=" ,G/L Account,Item"];
+                                                   OptionString=[ ,Non Stock,Item,Asset,Maintenance] }
+    { 4   ;   ;No                  ;Code10        ;TableRelation=IF (Type=CONST(Non Stock)) "G/L Account"
+                                                                 ELSE IF (Type=CONST(Item)) Item
+                                                                 ELSE IF (Type=CONST(Asset)) "Fixed Asset"
+                                                                 ELSE IF (Type=CONST(Maintenance)) "G/L Account";
+                                                   OnValidate=BEGIN
+                                                                TESTFIELD("Procurement Plan Item");
+
+                                                                 IF Type=Type::Item THEN
+                                                                 BEGIN
+                                                                 IF ItemRec.GET(No) THEN
+                                                                 BEGIN
+                                                                 Inventory.RESET;
+                                                                 Inventory.SETRANGE(Inventory."Invt. Posting Group Code",ItemRec."Inventory Posting Group");
+                                                                 IF Inventory.FIND('-') THEN BEGIN
+                                                                 GLlines.RESET;
+                                                                 GLlines.SETRANGE(GLlines."G/L Account No.",Inventory."Inventory Account");
+                                                                  IF GLlines.FIND('-') THEN BEGIN
+                                                                GLlines.CALCSUMS(GLlines.Amount);
+                                                                "Actual Expense":=GLlines.Amount;
+                                                                END;
+                                                                 ReqHeader.RESET;
+                                                                 ReqHeader.SETRANGE(ReqHeader."No.","Requisition No");
+                                                                 IF ReqHeader.FIND('-')THEN BEGIN
+                                                                 BudgetLines.RESET;
+                                                                 BudgetLines.SETRANGE(BudgetLines."G/L Account No.",Inventory."Inventory Account");
+                                                                 BudgetLines.SETRANGE(BudgetLines."Budget Name","Procurement Plan");
+                                                                 BudgetLines.SETRANGE(BudgetLines."Global Dimension 1 Code",ReqHeader."Global Dimension 1 Code");
+                                                                 BudgetLines.SETRANGE(BudgetLines."Global Dimension 2 Code",ReqHeader."Global Dimension 2 Code");
+                                                                 BudgetLines.SETRANGE(BudgetLines."Budget Dimension 1 Code",ReqHeader."Global Dimension 3 Code");
+                                                                 BudgetLines.SETRANGE(BudgetLines."Budget Dimension 2 Code",ReqHeader."Global Dimension 4 Code");
+                                                                 IF BudgetLines. FIND('-')  THEN
+                                                                 BudgetLines.CALCSUMS(BudgetLines.Amount);
+                                                                 Budgeted:=BudgetLines.Amount;
+                                                                 "Approved Budget Amount":=Budgeted;
+                                                                 "Budget Line":=Inventory."Inventory Account";
+
+                                                                 Description:=ItemRec.Description;
+                                                                 "Unit of Measure":=ItemRec."Base Unit of Measure";
+
+                                                                 ItemRec.CALCFIELDS(ItemRec.Inventory);
+                                                                 "Quantity in Store":=ItemRec.Inventory;
+                                                                  "Unit Cost":=ItemRec."Unit Price";
+
+                                                                 END;
+                                                                 END;
+                                                                 END;
+                                                                 END;
+
+                                                                IF Type=Type::"Non Stock" THEN BEGIN
+                                                                  IF GLAccount.GET(No) THEN
+                                                                  Description:=GLAccount.Name;
+                                                                  "Budget Line":=No;
+                                                                END;
+                                                                IF Type=Type::Asset THEN BEGIN
+                                                                  IF GLAccount.GET(No) THEN
+                                                                  Description:=GLAccount.Name;
+                                                                  "Budget Line":=No;
+                                                                END;
+                                                                IF Type=Type::Maintenance THEN
+                                                                BEGIN
+                                                                 IF GLAccount.GET(No) THEN
+                                                                  Description:=GLAccount.Name;
+                                                                  "Budget Line":=No;
+                                                                END;
+                                                              END;
+                                                               }
+    { 5   ;   ;Description         ;Text250        }
+    { 6   ;   ;Quantity            ;Decimal       ;OnValidate=BEGIN
+                                                                 IF ReqHeader.GET("Requisition No") THEN
+                                                                 BEGIN
+                                                                 IF ReqHeader."Requisition Type"=ReqHeader."Requisition Type"::"Store Requisition" THEN
+                                                                 BEGIN
+                                                                 IF Type=Type::Item THEN
+                                                                 BEGIN
+                                                                 IF ItemRec.GET(No) THEN
+                                                                 BEGIN
+                                                                  Description:=ItemRec.Description;
+                                                                  ItemRec.CALCFIELDS(ItemRec.Inventory);
+                                                                  "Quantity in Store":=ItemRec.Inventory;
+
+                                                                 END;
+
+                                                                 END;
+                                                                 //END;
+                                                                 //END;
+                                                                 "Quantity Approved":=Quantity;
+
+                                                                  VALIDATE("Unit Cost");
+                                                                  VALIDATE(Amount);
+
+                                                                 IF "Quantity in Store"<Quantity THEN
+                                                                   ERROR('Quantity in store of %1 of Stock Item %2 is less than that requisitioned of %3',"Quantity in Store",Description,Quantity);
+                                                                 {
+                                                                   BEGIN
+                                                                   IF CONFIRM(Text002,FALSE,"Quantity in Store",Description,Quantity) THEN
+                                                                     GeneratePR;
+                                                                 END;
+                                                                 }
+                                                                END;
+                                                                //UNTIL RequsitionLines.NEXT=0;
+                                                                  END;
+                                                                // added by Debbie
+                                                                Amount:=Quantity*"Unit Cost";
+                                                                {
+                                                                ProcurementPlan.RESET;
+                                                                ProcurementPlan.SETRANGE(ProcurementPlan."Plan Year","Procurement Plan");
+                                                                ProcurementPlan.SETRANGE(ProcurementPlan."Plan Item No","Procurement Plan Item");
+                                                                ProcurementPlan.CALCSUMS(ProcurementPlan."Requisition Items");
+                                                                IF (ProcurementPlan."Requisition Items"+Amount)>ProcurementPlan."Estimated Cost" THEN
+                                                                 ERROR('Requisitioned amounts have exceeded the amount budgeted for the Procurement Plan Item %1',Procurement Plan Item);
+                                                                }
+
+                                                                ReqHeader.RESET;
+                                                                 IF ReqHeader.GET("Requisition No") THEN
+                                                                 BEGIN
+
+                                                                 "Requisition Date":=ReqHeader."Requisition Date";
+                                                                 "Requisition Type":=ReqHeader."Requisition Type";
+                                                                 END;
+                                                              END;
+                                                               }
+    { 7   ;   ;Unit of Measure     ;Code10        ;TableRelation="Unit of Measure" }
+    { 8   ;   ;Unit Cost           ;Decimal       ;OnValidate=BEGIN
+                                                                  IF "No of Days" <> 0 THEN
+                                                                  Amount:=Quantity*"Unit Cost"*"No of Days"
+                                                                  ELSE
+                                                                  Amount:=Quantity*"Unit Cost";
+                                                                  VALIDATE(Amount);
+                                                              END;
+                                                               }
+    { 9   ;   ;Amount              ;Decimal       ;OnValidate=BEGIN
+                                                                 CALCFIELDS("Approved Budget Amount","Actual Expense"); //,"Commitment Amount"
+                                                                 "Available amount":="Approved Budget Amount"-"Commitment Amount"-"Actual Expense";
+                                                                 IF ReqHeader.GET("Requisition No") THEN BEGIN
+                                                                    IF ReqHeader."Currency Code" <> '' THEN BEGIN
+                                                                     ExchangeR:=CurrExchRate.ExchangeRate(WORKDATE,ReqHeader."Currency Code");
+                                                                    "Amount LCY":=CurrExchRate.ExchangeAmtFCYToLCY(WORKDATE,ReqHeader."Currency Code",Amount,ExchangeR);
+                                                                     END;
+                                                                     IF ReqHeader."Currency Code" = '' THEN BEGIN
+                                                                    "Amount LCY":= Amount;
+                                                                     END;
+                                                                 IF (ReqHeader."Requisition Type"=ReqHeader."Requisition Type"::Quote) OR (ReqHeader."Requisition Type"=ReqHeader."Requisition Type"::"Purchase Requisition") THEN BEGIN
+                                                                 IF (Amount>"Available amount") THEN
+                                                                 BEGIN
+                                                                 ERROR('This amount is above the available amount and therefore your requisition will be rejected');
+                                                                 "Requisition Status":="Requisition Status"::Rejected;
+
+                                                                 END;
+                                                                 END;
+                                                                 END;
+                                                              END;
+                                                               }
+    { 10  ;   ;Procurement Plan    ;Code10        ;TableRelation="Procurement Header".No WHERE (Status=CONST(Approved)) }
+    { 11  ;   ;Procurement Plan Item;Code10       ;TableRelation="Procurement Plan 1"."Plan Item No" WHERE (Plan Year=FIELD(Procurement Plan));
+                                                   OnValidate=BEGIN
+
+                                                                  ProcurementPlan.RESET;
+                                                                  ProcurementPlan.SETRANGE(ProcurementPlan."Plan Item No","Procurement Plan Item");
+                                                                 IF ProcurementPlan.FIND('-') THEN BEGIN
+                                                                 IF ProcurementPlan."Procurement Type"=ProcurementPlan."Procurement Type"::Goods THEN BEGIN
+                                                                   Type:=Type::Item;
+                                                                   No:=ProcurementPlan."No.";
+                                                                 END;
+                                                                 IF ProcurementPlan."Procurement Type"<>ProcurementPlan."Procurement Type"::Service THEN BEGIN
+                                                                  Type:=Type::"Non Stock";
+                                                                  No:=ProcurementPlan."Source of Funds";
+                                                                 END;
+                                                                   "Budget Line":=ProcurementPlan."Source of Funds";
+                                                                    Description:=ProcurementPlan."Item Description";
+                                                                   "Unit of Measure":=ProcurementPlan."Unit of Measure";
+                                                                   "Unit Cost":=ProcurementPlan."Unit Cost";
+                                                                    Budgeted:=BudgetLines.Amount;
+                                                                  "Approved Budget Amount":=ProcurementPlan."Estimated Cost";
+
+                                                                 END;
+                                                              END;
+                                                               }
+    { 12  ;   ;Budget Line         ;Code10         }
+    { 13  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                DimMngmt.ValidateShortcutDimValues(1,"Global Dimension 1 Code","Dimension Set ID");
+
+                                                                {
+                                                                PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 1 Code":="Global Dimension 1 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                END;
+
+                                                                PurchaseReqDet.VALIDATE(PurchaseReqDet."No.");
+                                                                }
+                                                              END;
+
+                                                   CaptionML=ENU=Department;
+                                                   CaptionClass='1,1,1' }
+    { 14  ;   ;Amount LCY          ;Decimal        }
+    { 15  ;   ;Select              ;Boolean        }
+    { 16  ;   ;Request Generated   ;Boolean        }
+    { 17  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                DimMngmt.ValidateShortcutDimValues(2,"Global Dimension 2 Code","Dimension Set ID");
+
+                                                                {
+                                                                PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN  BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 2 Code":="Global Dimension 2 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                 END;
+                                                                 }
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 1 Code;
+                                                   CaptionClass='1,1,2' }
+    { 22  ;   ;Process Type        ;Option        ;OptionString=[ ,Direct,RFQ,RFP,Tender] }
+    { 23  ;   ;Quantity Approved   ;Decimal       ;Editable=Yes }
+    { 24  ;   ;Quantity in Store   ;Decimal       ;Editable=No }
+    { 25  ;   ;Approved Budget Amount;Decimal     ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Procurement Plan 1"."Estimated Cost" WHERE (Plan Year=FIELD(Procurement Plan),
+                                                                                                                   Plan Item No=FIELD(Procurement Plan Item)));
+                                                   OnValidate=BEGIN
+                                                                 "Available amount":="Approved Budget Amount"-"Actual Expense"-"Commitment Amount";
+                                                              END;
+
+                                                   Editable=No }
+    { 26  ;   ;Commitment Amount   ;Decimal       ;FieldClass=Normal;
+                                                   Editable=No }
+    { 27  ;   ;Actual Expense      ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("G/L Entry".Amount WHERE (G/L Account No.=FIELD(No)));
+                                                   Editable=No }
+    { 28  ;   ;Available amount    ;Decimal       ;Editable=No }
+    { 29  ;   ;Requisition Status  ;Option        ;OptionString=[ ,Approved,Rejected] }
+    { 30  ;   ;Requisition Date    ;Date           }
+    { 31  ;   ;Requisition Type    ;Option        ;OptionCaptionML=ENU=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Purchase Requisition,Store Requisition,Imprest,Claim-Accounting,Appointment,Payment Voucher;
+                                                   OptionString=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Purchase Requisition,Store Requisition,Imprest,Claim-Accounting,Appointment,Payment Voucher }
+    { 32  ;   ;Location Code       ;Code20        ;TableRelation=Location }
+    { 33  ;   ;Issued Quantity     ;Decimal        }
+    { 34  ;   ;FN Code             ;Code10        ;OnValidate=BEGIN
+                                                                DimMngmt.ValidateShortcutDimValues(4,"FN Code","Dimension Set ID");
+                                                              END;
+                                                               }
+    { 35  ;   ;Cost Centre Code    ;Code10        ;OnValidate=BEGIN
+                                                                Dimen:="Cost Centre Code";
+                                                                Dimen:=COPYSTR(Dimen, 1, 3);
+                                                                "Global Dimension 2 Code":=Dimen;
+                                                                Dimens:="Cost Centre Code";
+                                                                Dimens:=COPYSTR(Dimens, 1 , 1);
+                                                                "Global Dimension 1 Code":=Dimens;
+
+                                                                DimMngmt.ValidateShortcutDimValues(1,"Global Dimension 1 Code","Dimension Set ID");
+                                                                DimMngmt.ValidateShortcutDimValues(2,"Global Dimension 2 Code","Dimension Set ID");
+                                                                DimMngmt.ValidateShortcutDimValues(3,"Cost Centre Code","Dimension Set ID");
+                                                              END;
+                                                               }
+    { 36  ;   ;FSC Code            ;Code10        ;OnValidate=BEGIN
+                                                                DimMngmt.ValidateShortcutDimValues(5,"FSC Code","Dimension Set ID");
+                                                              END;
+                                                               }
+    { 37  ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   OnLookup=BEGIN
+                                                              ShowDimensions;
+                                                            END;
+
+                                                   CaptionML=ENU=Dimension Set ID;
+                                                   Editable=No }
+    { 50001;  ;No of Days          ;Decimal        }
+  }
+  KEYS
+  {
+    {    ;Requisition No,Line No                  ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ReqHeader@1000000000 : Record 70019;
+      ProcurementPlan@1000000001 : Record 70008;
+      ItemRec@1000000002 : Record 27;
+      RequsitionLines@1000000003 : Record 70020;
+      Mail@1000000004 : Codeunit 397;
+      "Employee Name"@1000000005 : Text[30];
+      CompInfo@1000000006 : Record 79;
+      GLAccount@1000000007 : Record 15;
+      Text000@1000000008 : TextConst 'ENU=The Purchases & Payables Setup doesnt exist';
+      Text001@1000000009 : TextConst 'ENU=Generating a Purchase Requisition based on the store requisition';
+      Text002@1000000010 : TextConst 'ENU=Quantity in store of %1 of Stock Item %2 is less than that requisitioned of %3 do you want to generate a purchase requisition?';
+      GLlines@1000 : Record 17;
+      Budget@1001 : Record 95;
+      BudgetLines@1002 : Record 96;
+      Inventory@1003 : Record 5813;
+      TotalUsed@1004 : Decimal;
+      Budgeted@1005 : Decimal;
+      ExchangeR@1008 : Decimal;
+      CurrencyExchage@1007 : Record 330;
+      CurrExchRate@1006 : Record 330;
+      Dimen@1009 : Text;
+      Dimens@1010 : Text;
+      DimMngmt@1011 : Codeunit 408;
+
+    PROCEDURE GeneratePR@1000000000();
+    VAR
+      PRHeader@1000000000 : Record 70019;
+      PRLines@1000000001 : Record 70020;
+      NoSeriesMgt@1000000002 : Codeunit 396;
+      PPSetup@1000000003 : Record 312;
+      UsersRec@1000000004 : Record 91;
+      Emp@1000000005 : Record 5200;
+      window@1000000006 : Dialog;
+    BEGIN
+      window.OPEN(Text001);
+      IF NOT PPSetup.GET THEN
+       ERROR(Text000);
+      PPSetup.TESTFIELD("Purchase Req No");
+      PRHeader.INIT;
+      PRHeader."Requisition Type":=PRHeader."Requisition Type"::"Purchase Requisition";
+      PRHeader."No.":=NoSeriesMgt.GetNextNo(PPSetup."Purchase Req No",TODAY,TRUE);
+      IF UsersRec.GET(USERID) THEN
+      BEGIN
+      IF Emp.GET(UsersRec."Employee No.") THEN
+      BEGIN
+      PRHeader."Employee Code":=Emp."No.";
+      PRHeader."Employee Name":=Emp."First Name"+' '+Emp."Last Name";
+      PRHeader."Global Dimension 1 Code":=Emp."Global Dimension 1 Code";
+      PRHeader."Global Dimension 2 Code":=Emp."Global Dimension 2 Code";
+      END;
+      END;
+      PRHeader."Procurement Plan":=PPSetup."Effective Procurement Plan";
+      PRHeader."Requisition Date":=TODAY;
+      PRHeader."Raised by":=USERID;
+
+      IF NOT PRHeader.GET(PRHeader."No.") THEN
+       PRHeader.INSERT;
+      window.CLOSE;
+      PAGE.RUN(51511171);
+    END;
+
+    PROCEDURE ValidateShortcutDimCode@14(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    BEGIN
+      DimMngmt.ValidateShortcutDimValues(FieldNumber,ShortcutDimCode,"Dimension Set ID");
+    END;
+
+    PROCEDURE LookupShortcutDimCode@18(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    BEGIN
+      DimMngmt.LookupDimValueCode(FieldNumber,ShortcutDimCode);
+      DimMngmt.ValidateShortcutDimValues(FieldNumber,ShortcutDimCode,"Dimension Set ID");
+    END;
+
+    PROCEDURE ShowDimensions@26();
+    BEGIN
+
+      "Dimension Set ID" :=
+        DimMngmt.EditDimensionSet2(
+          "Dimension Set ID",STRSUBSTNO('%1 %2',"Requisition No","Line No"),
+          "Global Dimension 1 Code","Global Dimension 2 Code");
+    END;
+
+    PROCEDURE ShowShortcutDimCode@15(VAR ShortcutDimCode@1000 : ARRAY [8] OF Code[20]);
+    BEGIN
+      DimMngmt.GetShortcutDimensions("Dimension Set ID",ShortcutDimCode);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

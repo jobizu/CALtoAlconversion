@@ -1,0 +1,243 @@
+OBJECT Report 69150 Update Deduction Code
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/21/23;
+    Time=[ 2:52:54 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  DATASET
+  {
+    { 1   ;    ;DataItem;                    ;
+               DataItemTable=Table5200;
+               DataItemTableView=WHERE(Status=CONST(Active),
+                                       Employee Type=CONST(Project));
+               OnPreDataItem=BEGIN
+                               Window.OPEN('Calculating Payroll To ##############################1',EmployeeName);
+                               PayrollPeriod.SETRANGE(Closed,FALSE);
+                               IF PayrollPeriod.FIND('-') THEN
+                                Month:=PayrollPeriod."Starting Date";
+                               LastMonth:=CALCDATE('-1M',Month);
+                               IF EarningNewCode='' THEN
+                               ERROR('Select Code!!');
+                             END;
+
+               OnAfterGetRecord=BEGIN
+                                  IF EarningNewCode='' THEN
+                                  ERROR('Select Code!!');
+                                  AssignmentMatrixX.RESET;
+                                  AssignmentMatrixX.SETRANGE(Code,EarningNewCode);
+                                  AssignmentMatrixX.SETRANGE(AssignmentMatrixX.Type,Assignmatrix.Type::Deduction);
+                                  AssignmentMatrixX.SETRANGE(AssignmentMatrixX."Employee No",Employee."No.");
+                                  AssignmentMatrixX.SETRANGE(AssignmentMatrixX."Payroll Period",Month);
+                                  IF NOT AssignmentMatrixX.FINDSET THEN BEGIN
+                                    Assignmatrix.INIT;
+                                    Assignmatrix."Employee No":=Employee."No.";
+                                    Assignmatrix.Type:=Assignmatrix.Type::Deduction;
+                                    Assignmatrix.Code:=EarningNewCode;
+                                    Assignmatrix.VALIDATE(Code);
+                                    Assignmatrix."Payroll Period":=Month;
+                                    Assignmatrix."Department Code":=Employee."Global Dimension 1 Code";
+                                    //Assignmatrix.Amount:=0;
+                                    //MESSAGE('Incometax=%1',IncomeTax);
+                                    //Assignmatrix.Paye:=TRUE;
+                                    //Assignmatrix."Taxable amount":=TaxableAmount;
+                                    //Assignmatrix."Less Pension Contribution":=RetireCont;
+                                    //Assignmatrix.Paye:=TRUE;
+                                    Assignmatrix."Posting Group Filter":=Employee."Posting Group";
+                                    Assignmatrix."Profit Centre":=Employee."Global Dimension 2 Code";
+                                    Assignmatrix."Salary Pointer":=Employee."Salary Scale";
+                                    Assignmatrix.Branch:=Employee.Branch;
+                                    Assignmatrix."Pay Point":=Employee.Paypoint;
+                                    Assignmatrix."Staffing Group":=Employee."Staffing Group";
+                                    Assignmatrix."Department Code":=Employee.Department;
+                                    Assignmatrix.VALIDATE(Amount);
+                                    IF Assignmatrix.Amount<>0 THEN
+                                     Assignmatrix.INSERT;
+
+                                   END ELSE
+                                    AssignmentMatrixX.VALIDATE(Code);
+                                END;
+                                 }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+      { 1   ;    ;Container ;
+                  Name=Filters;
+                  ContainerType=ContentArea }
+
+      { 2   ;1   ;Field     ;
+                  Name=New Earning Code;
+                  SourceExpr=EarningNewCode;
+                  TableRelation=DeductionsX.Code WHERE (Block=CONST(No)) }
+
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      AssignmentMatrixX@1000 : Record 69009;
+      Assignmatrix@1076 : Record 69009;
+      BeginDate@1075 : Date;
+      DateSpecified@1074 : Date;
+      BasicSalary@1073 : Decimal;
+      TaxableAmount@1072 : Decimal;
+      CompRec@1071 : Record 5218;
+      HseLimit@1070 : Decimal;
+      TaxCode@1069 : Code[10];
+      retirecontribution@1068 : Decimal;
+      ExcessRetirement@1067 : Decimal;
+      GrossPay@1066 : Decimal;
+      TotalBenefits@1065 : Decimal;
+      TaxablePay@1064 : Decimal;
+      RetireCont@1063 : Decimal;
+      TotalQuarters@1062 : Decimal;
+      IncomeTax@1061 : Decimal;
+      relief@1060 : Decimal;
+      EmpRec@1059 : Record 5200;
+      NetPay@1058 : Decimal;
+      NetPay1@1057 : Decimal;
+      Index@1056 : Integer;
+      Intex@1055 : Integer;
+      AmountRemaining@1054 : Decimal;
+      PayPeriod@1053 : Record 69000;
+      DenomArray@1052 : ARRAY [1,12] OF Text[50];
+      NoOfUnitsArray@1051 : ARRAY [1,12] OF Integer;
+      AmountArray@1050 : ARRAY [1,60] OF Decimal;
+      PayMode@1049 : Text[30];
+      PayPeriodtext@1048 : Text[30];
+      EndDate@1047 : Date;
+      DaysinAmonth@1046 : Decimal;
+      HoursInamonth@1045 : Decimal;
+      Earnings@1044 : Record 69005;
+      CfMpr@1043 : Decimal;
+      Deductions@1042 : Record 69006;
+      NormalOvertimeHours@1041 : Decimal;
+      WeekendOvertime@1040 : Decimal;
+      PayrollPeriod@1039 : Record 69000;
+      Window@1038 : Dialog;
+      EmployeeName@1037 : Text[230];
+      NoOfDays@1036 : Integer;
+      Month@1035 : Date;
+      GetPaye@1034 : Codeunit 69002;
+      GetGroup@1033 : Codeunit 69002;
+      GroupCode@1032 : Code[20];
+      CUser@1031 : Code[20];
+      ScalePointer@1030 : Record 69157;
+      SalaryScale@1029 : Record 69158;
+      CurrentMonth@1028 : Integer;
+      CurrentMonthtext@1027 : Text[30];
+      HseAllow@1026 : Record 69160;
+      Ded@1025 : Record 69006;
+      Assmatrix@1024 : Record 69009;
+      LoanType@1023 : Record 69010;
+      LoanApplication@1022 : Record 69011;
+      LoanBalance@1021 : Decimal;
+      InterestAmt@1020 : Decimal;
+      RefNo@1019 : Code[20];
+      LastMonth@1018 : Date;
+      NextPointer@1017 : Code[10];
+      UserRole@1016 : Record 2000000053;
+      NETPAY3@1015 : Decimal;
+      Assignmatrix2@1014 : Record 69009;
+      InsuranceAmount@1013 : Decimal;
+      Payments@1012 : Record 69005;
+      HRSetup@1011 : Record 5218;
+      EmployeeRec@1010 : Record 5200;
+      ExcessP@1009 : Decimal;
+      NetPayThird@1008 : Record 5200;
+      PayrollPeriodF@1007 : Date;
+      HumanResourcesSetupGRRec@1006 : Record 5218;
+      AssignmentMatrixXGRRec@1005 : Record 69009;
+      AssignmentMatrixXGRRec2@1004 : Record 69009;
+      TotalGratuity@1003 : Decimal;
+      BracketsX@1002 : Record 69008;
+      GratuityTax@1001 : Decimal;
+      EarningNewCode@1077 : Code[50];
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+    <?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="DataSource">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString />
+      </ConnectionProperties>
+      <rd:SecurityType>None</rd:SecurityType>
+    </DataSource>
+  </DataSources>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <Height>2in</Height>
+        <Style />
+      </Body>
+      <Width>6.5in</Width>
+      <Page>
+        <Style />
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <Code>Public Function BlankZero(ByVal Value As Decimal)
+    if Value = 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankPos(ByVal Value As Decimal)
+    if Value &gt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankZeroAndPos(ByVal Value As Decimal)
+    if Value &gt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNeg(ByVal Value As Decimal)
+    if Value &lt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNegAndZero(ByVal Value As Decimal)
+    if Value &lt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+</Code>
+  <Language>=User!Language</Language>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
+  <rd:ReportUnitType>Inch</rd:ReportUnitType>
+  <rd:ReportID>0eeb6585-38ae-40f1-885b-8d50088d51b4</rd:ReportID>
+</Report>
+    END_OF_RDLDATA
+  }
+}
+

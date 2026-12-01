@@ -1,0 +1,231 @@
+OBJECT Report 69013 Close Directors Pay period
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/19/19;
+    Time=[ 3:27:37 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    ProcessingOnly=Yes;
+    OnPreReport=BEGIN
+                     IF NOT CONFIRM('Please backup up before closing current period! OK to Proceed?') THEN
+                     ERROR('The period has not been closed');
+
+                     PayrollRun.RUN;
+
+                     DeducePayPeriod;
+                     ClosePeriodTrans;
+                END;
+
+    UseRequestPage=No;
+  }
+  DATASET
+  {
+    { 1213;    ;DataItem;                    ;
+               DataItemTable=Table69054;
+               OnPostDataItem=BEGIN
+
+                                  IF PayperiodStart<>StartingDate THEN
+                                    ERROR('Cannot Close this Pay period Without Closing the preceding ones')
+                                  ELSE
+                                  BEGIN
+                                  IF PayPeriod.GET(StartingDate) THEN BEGIN
+                                    PayPeriod."Close Pay":=TRUE;
+                                    PayPeriod.Closed:=TRUE;
+                                    PayPeriod.MODIFY;
+                                    MESSAGE('The period has been closed');
+                                  END;
+                                  END;
+                              END;
+                               }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      Proceed@1102750000 : Boolean;
+      CurrentPeriodEnd@1102750001 : Date;
+      DaysAdded@1102750002 : Code[10];
+      PayPeriod@1102750003 : Record 69054;
+      StartingDate@1102750004 : Date;
+      PayperiodStart@1102750005 : Date;
+      LoansUpdate@1102750006 : Boolean;
+      PayHistory@1102750007 : Record 69001;
+      EmpRec@1102750008 : Record 23;
+      TaxableAmount@1102750009 : Decimal;
+      RightBracket@1102750010 : Boolean;
+      AmountRemaining@1102750011 : Decimal;
+      IncomeTax@1102750012 : Decimal;
+      NetPay@1102750013 : Decimal;
+      Loan@1102750014 : Record 69002;
+      ReducedBal@1102750015 : Decimal;
+      InterestAmt@1102750016 : Decimal;
+      CompRec@1102750017 : Record 5218;
+      HseLimit@1102750018 : Decimal;
+      ExcessRetirement@1102750019 : Decimal;
+      relief@1102750020 : Decimal;
+      Outstanding@1102750021 : Decimal;
+      CreateRec@1102750022 : Boolean;
+      benefits@1102750023 : Record 69052;
+      deductions@1102750024 : Record 69053;
+      InterestDiff@1102750025 : Decimal;
+      Rounding@1102750026 : Boolean;
+      PD@1102750027 : Record 69009;
+      Pay@1102750028 : Record 69052;
+      Ded@1102750029 : Record 69053;
+      TaxCode@1102750030 : Code[10];
+      CfAmount@1102750031 : Decimal;
+      TempAmount@1102750032 : Decimal;
+      EmpRec1@1102750033 : Record 23;
+      Emprec2@1102750034 : Record 23;
+      NewPeriod@1160440000 : Date;
+      AssMatrix@1160440001 : Record 69054;
+      PayrollRun@1000000000 : Report 89032;
+      Schedule@1000000001 : Record 69012;
+      Window@1000000002 : Dialog;
+      EmployeeName@1000000003 : Text[200];
+      GetGroup@1000000006 : Codeunit 69002;
+      GroupCode@1000000005 : Code[20];
+      CUser@1000000004 : Code[20];
+      LoanApplicationForm@1000000007 : Record 69011;
+      Discontinue@1000000008 : Boolean;
+      directorLedger@1000 : Record 69051;
+
+    PROCEDURE GetCurrentPeriod@1(VAR Payperiod@1102750000 : Record 69054);
+    BEGIN
+        CurrentPeriodEnd:=Payperiod."Starting Date";
+        StartingDate:=CurrentPeriodEnd;
+        CurrentPeriodEnd:= CALCDATE('1M',CurrentPeriodEnd-1);
+    END;
+
+    PROCEDURE DeducePayPeriod@2();
+    VAR
+      PayPeriodRec@1102750000 : Record 69054;
+    BEGIN
+      PayPeriodRec.RESET;
+      PayPeriodRec.SETRANGE(PayPeriodRec."Close Pay",FALSE);
+      IF PayPeriodRec.FIND('-') THEN
+      PayperiodStart:=PayPeriodRec."Starting Date";
+    END;
+
+    PROCEDURE ClosePeriodTrans@3();
+    VAR
+      EarnDeduct@1102750000 : Record 69051;
+    BEGIN
+          EarnDeduct.RESET;
+          EarnDeduct.SETRANGE(EarnDeduct."Payroll Period",PayperiodStart);
+          IF EarnDeduct.FIND('-') THEN
+             REPEAT
+                 EarnDeduct.Closed:=TRUE;
+                 EarnDeduct."Payroll Period":=PayperiodStart;
+                 EarnDeduct.MODIFY;
+             UNTIL EarnDeduct.NEXT=0;
+    END;
+
+    PROCEDURE Initialize@5();
+    VAR
+      InitEarnDeduct@1102750000 : Record 69051;
+    BEGIN
+
+       InitEarnDeduct.SETRANGE(InitEarnDeduct.Closed,FALSE);
+
+       REPEAT
+         InitEarnDeduct."Payroll Period":=PayperiodStart;
+         InitEarnDeduct.MODIFY;
+       UNTIL InitEarnDeduct.NEXT=0;
+    END;
+
+    PROCEDURE GetTaxBracket@6(VAR TaxableAmount@1102750000 : Decimal);
+    VAR
+      TaxTable@1102750001 : Record 69004;
+      TotalTax@1102750002 : Decimal;
+      Tax@1102750003 : Decimal;
+      EndTax@1102750004 : Boolean;
+    BEGIN
+        AmountRemaining:=TaxableAmount;
+        AmountRemaining:=AmountRemaining;
+        AmountRemaining:=ROUND(AmountRemaining,0.01);
+        EndTax:=FALSE;
+
+        TaxTable.SETRANGE("Table Code",TaxCode);
+
+        IF TaxTable.FIND('-') THEN
+        BEGIN
+          REPEAT
+           IF AmountRemaining<=0 THEN
+              EndTax:=TRUE
+           ELSE
+            BEGIN
+             IF ROUND((TaxableAmount),0.01)>TaxTable."Upper Limit" THEN
+              Tax:=TaxTable."Taxable Amount"*TaxTable.Percentage/100
+             ELSE
+             BEGIN
+              Tax:=AmountRemaining*TaxTable.Percentage/100;
+              TotalTax:=TotalTax+Tax;
+              EndTax:=TRUE;
+             END;
+             IF NOT EndTax THEN
+             BEGIN
+             AmountRemaining:=AmountRemaining-TaxTable."Taxable Amount";
+             TotalTax:=TotalTax+Tax;
+             END;
+            END;
+          UNTIL (TaxTable.NEXT=0) OR EndTax=TRUE;
+        END;
+        TotalTax:=TotalTax;
+        IncomeTax:=-TotalTax;
+    END;
+
+    PROCEDURE CreateLIBenefit@7(VAR Employee@1102750000 : Code[10];VAR BenefitCode@1102750001 : Code[10];VAR ReducedBalance@1102750002 : Decimal);
+    VAR
+      PaymentDeduction@1102750003 : Record 69051;
+      Payrollmonths@1102750004 : Record 69054;
+      allowances@1102750005 : Record 69052;
+    BEGIN
+      PaymentDeduction.INIT;
+      PaymentDeduction."Director No":=Employee;
+      PaymentDeduction.Code:=BenefitCode;
+      PaymentDeduction.Type:=PaymentDeduction.Type::Payment;
+      PaymentDeduction."Payroll Period":=CALCDATE('1M',PayperiodStart);
+      PaymentDeduction.Amount:=ReducedBalance*InterestDiff;
+      PaymentDeduction."Non-Cash Benefit":=TRUE;
+      PaymentDeduction.Taxable:=TRUE;
+      //PaymentDeduction."Next Period Entry":=TRUE;
+      IF allowances.GET(BenefitCode) THEN
+      PaymentDeduction.Description:=allowances.Description;
+      PaymentDeduction.INSERT;
+    END;
+
+    PROCEDURE CoinageAnalysis@8(VAR NetPay@1102750000 : Decimal) NetPay1 : Decimal;
+    VAR
+      Index@1102750002 : Integer;
+      Intex@1102750003 : Integer;
+      AmountArray@1102750004 : ARRAY [15] OF Decimal;
+      NoOfUnitsArray@1102750005 : ARRAY [15] OF Integer;
+      MinAmount@1102750006 : Decimal;
+    BEGIN
+    END;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+  }
+}
+

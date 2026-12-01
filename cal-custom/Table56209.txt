@@ -1,0 +1,83 @@
+OBJECT Table 56209 Departmental Objectives Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/21/19;
+    Time=12:47:50 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Rating = FALSE THEN
+               BEGIN
+                 IF Code = '' THEN
+                 BEGIN
+                   HumanResSetup.GET();
+                   HumanResSetup.TESTFIELD("Salary Voucher Nos");
+                   NoSeriesMgt.InitSeries(HumanResSetup."Salary Voucher Nos",xRec."No. Series",0D,Code,"No. Series");
+                 END;
+               END ELSE
+               BEGIN
+                 IF Code = '' THEN
+                 BEGIN
+                   HumanResSetup.GET();
+                   HumanResSetup.TESTFIELD("Rating Nos.");
+                   NoSeriesMgt.InitSeries(HumanResSetup."Rating Nos.",xRec."No. Series",0D,Code,"No. Series");
+                 END;
+               END;
+
+               "Time Created" := TIME;
+               "Date Created" := TODAY;
+               "Created By" := USERID;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code20         }
+    { 2   ;   ;Created By          ;Code100       ;Editable=No }
+    { 3   ;   ;Date Created        ;Date          ;Editable=No }
+    { 4   ;   ;Time Created        ;Time          ;Editable=No }
+    { 5   ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                DimensionVal.RESET;
+                                                                DimensionVal.SETRANGE(Code,"Global Dimension 1 Code");
+                                                                IF DimensionVal.FINDSET THEN
+                                                                BEGIN
+                                                                  "Department Name" := DimensionVal.Name;
+                                                                END;
+                                                              END;
+
+                                                   CaptionClass='1,1,1' }
+    { 6   ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released }
+    { 7   ;   ;No. Series          ;Code20        ;TableRelation="No. Series";
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 8   ;   ;Appraisal Period    ;Code20        ;TableRelation="Appraisal  Period";
+                                                   CaptionML=ENU=Appraisal Period }
+    { 9   ;   ;Department Name     ;Code100       ;Editable=No }
+    { 10  ;   ;Rating              ;Boolean        }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      HumanResSetup@1002 : Record 5218;
+      NoSeriesMgt@1001 : Codeunit 396;
+      Usersetup@1000 : Record 91;
+      DimensionVal@1003 : Record 349;
+
+    BEGIN
+    END.
+  }
+}
+

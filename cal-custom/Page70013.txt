@@ -1,0 +1,159 @@
+OBJECT Page 70013 Requisition List
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/13/19;
+    Time=[ 3:15:54 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70019;
+    PageType=List;
+    CardPageID=Requisition Header;
+    OnOpenPage=BEGIN
+                  {
+                    SETRANGE("Raised by",USERID);
+
+                    IF UserSetup.GET(USERID) THEN
+                    BEGIN
+
+                    IF UserSetup."Approver ID"=USERID THEN
+                    SETRANGE("Raised by");
+                    ApprovalTemplate.RESET;
+                    ApprovalTemplate.SETRANGE(ApprovalTemplate."Table ID",DATABASE::"Requisition Header1");
+                    ApprovalTemplate.SETRANGE(ApprovalTemplate.Enabled,TRUE);
+                    IF ApprovalTemplate.FIND('-') THEN
+                    BEGIN
+                    AdditionalApprovers.RESET;
+                    AdditionalApprovers.SETRANGE(AdditionalApprovers."Approval Code",ApprovalTemplate."Approval Code");
+                    AdditionalApprovers.SETRANGE(AdditionalApprovers."Approver ID",USERID);
+                    IF AdditionalApprovers.FIND('+') THEN
+                    SETRANGE("Raised by");
+                    END;
+                    IF ApprovalSetup.GET THEN
+                    IF ApprovalSetup."Approval Administrator"=USERID THEN
+                    SETRANGE("Raised by");
+
+
+                    ApprovalTemplate.RESET;
+                    ApprovalTemplate.SETRANGE(ApprovalTemplate."Table ID",DATABASE::"Requisition Header1");
+                    ApprovalTemplate.SETRANGE(ApprovalTemplate.Enabled,TRUE);
+                    IF ApprovalTemplate.FIND('-') THEN
+                    BEGIN
+                    AdditionalApprovers.RESET;
+                    AdditionalApprovers.SETRANGE(AdditionalApprovers."Approval Code",ApprovalTemplate."Approval Code");
+                    IF AdditionalApprovers.FIND('-') THEN
+                    REPEAT
+
+                     UserSetupRec.RESET;
+                     UserSetupRec.SETRANGE(UserSetupRec.Substitute,AdditionalApprovers."Approver ID");
+                     IF UserSetupRec.FIND('-') THEN
+                     SETRANGE("Raised by");
+                    UNTIL AdditionalApprovers.NEXT=0;
+
+                    END;
+                    END;
+                  }
+               END;
+
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                Editable=FALSE;
+                GroupType=Repeater }
+
+    { 1000000001;2;Field  ;
+                SourceExpr="No." }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Employee Code" }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Employee Name" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr=Reason }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Requisition Date" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr=Status }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Raised by" }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="No. Series" }
+
+    { 1000000017;2;Field  ;
+                SourceExpr="Purchase?" }
+
+    { 1000000019;2;Field  ;
+                SourceExpr="MA Approval" }
+
+    { 1000000021;2;Field  ;
+                SourceExpr=Rejected }
+
+    { 1000000023;2;Field  ;
+                SourceExpr="Process Type" }
+
+    { 1000000025;2;Field  ;
+                SourceExpr="Global Dimension 1 Code" }
+
+    { 1000000027;2;Field  ;
+                SourceExpr=Ordered }
+
+    { 1000000029;2;Field  ;
+                SourceExpr=User }
+
+    { 1000000031;2;Field  ;
+                SourceExpr="Global Dimension 2 Code" }
+
+    { 1000000033;2;Field  ;
+                SourceExpr="Global Dimension 3 Code" }
+
+    { 1000000035;2;Field  ;
+                SourceExpr="Procurement Plan" }
+
+    { 1000000037;2;Field  ;
+                SourceExpr="Purchaser Code" }
+
+    { 1000000039;2;Field  ;
+                SourceExpr="Document Type" }
+
+    { 1000000041;2;Field  ;
+                SourceExpr="Currency Code" }
+
+    { 1000000043;2;Field  ;
+                SourceExpr="Date of Use" }
+
+    { 1000000045;2;Field  ;
+                SourceExpr="Requisition Type" }
+
+    { 1000000047;2;Field  ;
+                SourceExpr=Posted }
+
+    { 1000000049;2;Field  ;
+                SourceExpr="No of Approvals" }
+
+  }
+  CODE
+  {
+    VAR
+      ApprovalMgt@1000000006 : Codeunit 1535;
+      UserSetup@1000000005 : Record 91;
+      UserSetupRec@1000000001 : Record 91;
+      Users@1000000000 : Record 91;
+
+    BEGIN
+    END.
+  }
+}
+

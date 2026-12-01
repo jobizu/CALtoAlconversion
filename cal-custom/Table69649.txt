@@ -1,0 +1,401 @@
+OBJECT Table 69649 Applicant
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/25/24;
+    Time=[ 1:08:09 PM];
+    Modified=Yes;
+    Version List=DBSL-HR  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               HumanResourcesSetup.GET;
+                 //HumanResourcesSetup.TESTFIELD(rec."Candida);
+                 Rec.TESTFIELD("Candidate No.");
+                 IF "Candidate No."='' THEN
+                 NoSeriesMgt.InitSeries(Rec."Candidate No.",xRec."No. Series",0D,"Candidate No.","No. Series");
+             END;
+
+    OnDelete=BEGIN
+               AlternativeAddr.SETRANGE("Employee No.","Candidate No.");
+               AlternativeAddr.DELETEALL;
+
+               EmployeeQualification.SETRANGE("Employee No.","Candidate No.");
+               EmployeeQualification.DELETEALL;
+
+               Relative.SETRANGE("Employee No.","Candidate No.");
+               Relative.DELETEALL;
+
+               EmployeeAbsence.SETRANGE("Employee No.","Candidate No.");
+               EmployeeAbsence.DELETEALL;
+
+               MiscArticleInformation.SETRANGE("Employee No.","Candidate No.");
+               MiscArticleInformation.DELETEALL;
+
+               ConfidentialInformation.SETRANGE("Employee No.","Candidate No.");
+               ConfidentialInformation.DELETEALL;
+
+               HumanResComment.SETRANGE("No.","Candidate No.");
+               HumanResComment.DELETEALL;
+
+               DimMgt.DeleteDefaultDim(DATABASE::Employee,"Candidate No.");
+             END;
+
+    OnRename=BEGIN
+               //DimMgt.RenameDefaultDim(DATABASE::Employee,xRec."Candidate No.","Candidate No.");
+               "Last Modified Date Time" := CURRENTDATETIME;
+
+               UpdateSearchName;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Candidate No.       ;Code20        ;AltSearchField=Search Name;
+                                                   CaptionML=ENU=No. }
+    { 2   ;   ;First Name          ;Text30        ;CaptionML=ENU=First Name }
+    { 3   ;   ;Middle Name         ;Text30        ;CaptionML=ENU=Middle Name }
+    { 4   ;   ;Last Name           ;Text30        ;CaptionML=ENU=Last Name }
+    { 5   ;   ;Full Names          ;Text200       ;OnValidate=BEGIN
+                                                                NameBreakdown;
+                                                              END;
+
+                                                   CaptionML=ENU=Initials }
+    { 8   ;   ;Address             ;Text100       ;CaptionML=ENU=Address }
+    { 9   ;   ;Address 2           ;Text50        ;CaptionML=ENU=Address 2 }
+    { 10  ;   ;City                ;Text30        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code".City
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code".City WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidateCity(City,"Post Code","County of Birth",Nationality,(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              //PostCode.LookupPostCode(City,"Post Code","County of Birth",Nationality);
+                                                            END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=City }
+    { 11  ;   ;Post Code           ;Code20        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code"
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code" WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidatePostCode(City,"Post Code","County of Birth",Nationality,(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              //PostCode.LookupPostCode(City,"Post Code","County of Birth",Nationality);
+                                                            END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=Post Code }
+    { 12  ;   ;County of Birth     ;Text30        ;CaptionML=ENU=County }
+    { 13  ;   ;Phone No.           ;Text15        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Phone No. }
+    { 14  ;   ;Mobile Phone No.    ;Text15        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Mobile Phone No. }
+    { 15  ;   ;E-Mail              ;Text70        ;OnValidate=VAR
+                                                                MailManagement@1000 : Codeunit 9520;
+                                                              BEGIN
+                                                                MailManagement.ValidateEmailAddressField("E-Mail");
+                                                              END;
+
+                                                   ExtendedDatatype=E-Mail;
+                                                   CaptionML=ENU=Email }
+    { 16  ;   ;Picture             ;Media         ;ObsoleteState=Pending;
+                                                   ObsoleteReason=Replaced by Image field;
+                                                   CaptionML=ENU=Picture }
+    { 17  ;   ;Birth Date          ;Date          ;CaptionML=ENU=Birth Date }
+    { 18  ;   ;Gender              ;Option        ;CaptionML=ENU=Gender;
+                                                   OptionCaptionML=ENU=" ,Male,Female,Both";
+                                                   OptionString=[ ,Male,Female,Both] }
+    { 19  ;   ;Country/Region Code ;Code10        ;TableRelation=Country/Region;
+                                                   OnValidate=BEGIN
+                                                                //PostCode.CheckClearPostCodeCityCounty(City,"Post Code","County of Birth",Nationality,xRec.Nationality);
+                                                              END;
+
+                                                   CaptionML=ENU=Country/Region Code }
+    { 20  ;   ;ID Number           ;Integer        }
+    { 21  ;   ;Passport No.        ;Code30        ;OnValidate=VAR
+                                                                MailManagement@1000 : Codeunit 9520;
+                                                              BEGIN
+                                                              END;
+
+                                                   ExtendedDatatype=E-Mail }
+    { 22  ;   ;Marital Status      ;Option        ;OptionCaptionML=ENU=" ,Single,Married";
+                                                   OptionString=[ ,Single,Married] }
+    { 23  ;   ;Religion            ;Option        ;OptionString=[ ,Christian,Islam,Hindu, Others] }
+    { 24  ;   ;Ethnic Group        ;Code30        ;TableRelation=Table69150 }
+    { 25  ;   ;Nationality         ;Code30         }
+    { 26  ;   ;Specialization Area ;Code30        ;TableRelation="Domain Area";
+                                                   DataClassification=ToBeClassified }
+    { 27  ;   ;Highest Academic Qualification;Code30;
+                                                   TableRelation=Qualification;
+                                                   OnValidate=BEGIN
+                                                                IF Qualification.GET("Highest Academic Qualification") THEN BEGIN
+                                                                  "Qualification Name":=Qualification.Description;
+                                                                  END
+                                                              END;
+                                                               }
+    { 28  ;   ;Qualification Name  ;Text50        ;DataClassification=ToBeClassified }
+    { 29  ;   ;Work Experience (Years);Integer    ;DataClassification=ToBeClassified }
+    { 30  ;   ;Management Experience (Years);Integer;
+                                                   DataClassification=ToBeClassified }
+    { 31  ;   ;Disability Code     ;Code30        ;TableRelation=Table69642;
+                                                   DataClassification=ToBeClassified }
+    { 32  ;   ;Disabled            ;Boolean       ;DataClassification=ToBeClassified }
+    { 33  ;   ;Disability Description;Text30      ;DataClassification=ToBeClassified }
+    { 34  ;   ;Disability Certificate No;Code30   ;DataClassification=ToBeClassified }
+    { 35  ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Active,Inactive;
+                                                   OptionString=Active,Inactive }
+    { 36  ;   ;Inactive Date       ;Date          ;DataClassification=ToBeClassified }
+    { 37  ;   ;Cause of Inactivity Code;Code30    ;DataClassification=ToBeClassified }
+    { 38  ;   ;Termination Date    ;Date          ;DataClassification=ToBeClassified }
+    { 39  ;   ;Grounds for Term. Code;Code30      ;DataClassification=ToBeClassified }
+    { 40  ;   ;Last Date Modified  ;Date          ;DataClassification=ToBeClassified }
+    { 41  ;   ;Last Modified Date Time;DateTime   ;DataClassification=ToBeClassified }
+    { 42  ;   ;No. of Job Applications;Integer    ;DataClassification=ToBeClassified }
+    { 43  ;   ;Skills & Competences;Text250       ;DataClassification=ToBeClassified }
+    { 44  ;   ;No. Series          ;Code30        ;DataClassification=ToBeClassified }
+    { 45  ;   ;Tittles             ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Prof,Doctor,Mr,Mrs,Miss,Ms";
+                                                   OptionString=[ ,Prof,Doctor,Mr,Mrs,Miss,Ms] }
+    { 46  ;   ;NHIF No             ;Code50        ;DataClassification=ToBeClassified }
+    { 47  ;   ;NSSF No             ;Code50        ;DataClassification=ToBeClassified }
+    { 48  ;   ;KRA Pin             ;Code50        ;DataClassification=ToBeClassified }
+    { 49  ;   ;Employee No         ;Code30        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                Payroll.RESET;
+                                                                Payroll.SETRANGE("No.","Employee No");
+                                                                IF Payroll.FINDFIRST THEN BEGIN
+                                                                 IF Payroll.Status=Payroll.Status::Active THEN
+                                                                   Active:=TRUE;
+                                                                END
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 50  ;   ;Active              ;Boolean       ;DataClassification=ToBeClassified }
+    { 51  ;   ;Inactive Reason Code;Code30        ;DataClassification=ToBeClassified }
+    { 52  ;   ;Profile Completed   ;Boolean       ;DataClassification=ToBeClassified }
+    { 53  ;   ;County of Residence ;Code100       ;DataClassification=ToBeClassified }
+    { 54  ;   ;Disability Certificate Expiry;Date ;DataClassification=ToBeClassified }
+    { 55  ;   ;Alternative Email   ;Text50        ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Candidate No.                           ;Clustered=Yes }
+    {    ;Disability Code,Marital Status           }
+    {    ;Last Name,First Name,Middle Name         }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Candidate No.,First Name,Last Name,Full Names,Field6 }
+    { 2   ;Brick               ;Last Name,First Name,Field6,Field140     }
+  }
+  CODE
+  {
+    VAR
+      HumanResourcesSetup@1000 : Record 5218;
+      Res@1002 : Record 156;
+      PostCode@1003 : Record 225;
+      AlternativeAddr@1554 : Record 5201;
+      EmployeeQualification@1005 : Record 5203;
+      Relative@1006 : Record 5205;
+      EmployeeAbsence@1007 : Record 5207;
+      MiscArticleInformation@1008 : Record 5214;
+      ConfidentialInformation@1009 : Record 5216;
+      HumanResComment@1010 : Record 5208;
+      SalespersonPurchaser@1011 : Record 13;
+      NoSeriesMgt@1012 : Codeunit 396;
+      EmployeeResUpdate@1013 : Codeunit 5200;
+      EmployeeSalespersonUpdate@1014 : Codeunit 5201;
+      DimMgt@1015 : Codeunit 408;
+      Text000@1016 : TextConst 'ENU=Before you can use Online Map, you must fill in the Online Map Setup window.\See Setting Up Online Map in Help.';
+      CauseOfAbsence@1030 : Record 5206;
+      Dates@1029 : Codeunit 69003;
+      SalPointer@1028 : Record 69014;
+      Scale@1027 : Record 69015;
+      DateInt@1026 : Integer;
+      Earnings@1025 : Record 69005;
+      AssMatrix@1024 : Record 69009;
+      Ded@1023 : Record 69006;
+      PayPeriod@1022 : Record 69000;
+      ScaleBenefits@1021 : Record 69019;
+      PeriodStartDate@1020 : Date;
+      Begindate@1019 : Date;
+      Payroll@1018 : Record 5200;
+      OK@1017 : Boolean;
+      "....added by daudi...."@1031 : Integer;
+      UserMgt@1033 : Codeunit 418;
+      BlockedEmplForJnrlErr@1001 : TextConst '@@@="%1 = employee no.";ENU=You cannot create this document because employee %1 is blocked due to privacy.';
+      BlockedEmplForJnrlPostingErr@1517 : TextConst '@@@="%1 = employee no.";ENU=You cannot post this document because employee %1 is blocked due to privacy.';
+      EmployeeLinkedToResourceErr@2018 : TextConst '@@@="%1 = employee no.";ENU=You cannot link multiple employees to the same resource. Employee %1 is already linked to that resource.';
+      GTermination@1004 : Record 5217;
+      EmployeeBank@1034 : Record 69003;
+      EmpNo@1035 : Record 5200;
+      Qualification@1036 : Record 5202;
+
+    [External]
+    PROCEDURE AssistEdit@2() : Boolean;
+    BEGIN
+    END;
+
+    [External]
+    PROCEDURE FullName@1() : Text[100];
+    VAR
+      NewFullName@1000 : Text[100];
+      Handled@1001 : Boolean;
+    BEGIN
+      {OnBeforeGetFullName(Rec,NewFullName,Handled);
+      IF Handled THEN
+        EXIT(NewFullName);
+
+      IF "Middle Name" = '' THEN
+        EXIT("First Name" + ' ' + "Last Name");
+
+      EXIT("First Name" + ' ' + "Middle Name" + ' ' + "Last Name");}
+    END;
+
+    [External]
+    PROCEDURE ValidateShortcutDimCode@29(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    BEGIN
+      DimMgt.ValidateDimValueCode(FieldNumber,ShortcutDimCode);
+      DimMgt.SaveDefaultDim(DATABASE::Employee,"Candidate No.",FieldNumber,ShortcutDimCode);
+      MODIFY;
+    END;
+
+    [External]
+    PROCEDURE DisplayMap@7();
+    VAR
+      MapPoint@1001 : Record 800;
+      MapMgt@1000 : Codeunit 802;
+    BEGIN
+      IF MapPoint.FINDFIRST THEN
+        MapMgt.MakeSelection(DATABASE::Employee,GETPOSITION)
+      ELSE
+        MESSAGE(Text000);
+    END;
+
+    PROCEDURE GetPayPeriod@1000000000();
+    BEGIN
+       PayPeriod.RESET;
+       PayPeriod.SETRANGE(PayPeriod."Close Pay",FALSE);
+       IF PayPeriod.FIND('-') THEN
+       BEGIN
+        //PayPeriodtext:=PayPeriod.Name;
+        Begindate:=PayPeriod."Starting Date";
+        //MESSAGE('%1',Begindate);
+       END;
+    END;
+
+    PROCEDURE CreateResource@1000000001() : Boolean;
+    VAR
+      ResourceRec@1000000000 : Record 156;
+      ResourceGroup@1000000001 : Record 152;
+    BEGIN
+      {IF NOT ResourceRec.GET("No.") THEN
+      BEGIN
+       ResourceRec."No.":="No.";
+       ResourceRec.Name:="First Name"+' '+"Middle Name"+' '+"Last Name";
+       ResourceRec."Job Title":="Job Title";
+       ResourceRec.Type:=ResourceRec.Type::Person;
+       {IF NOT ResourceGroup.GET("Salary Scale") THEN
+         ERROR(Text000,"Salary Scale");}
+       ResourceRec."Resource Group No.":="Salary Scale";
+       ResourceRec.INSERT;
+       EXIT(TRUE)
+      END ELSE
+      EXIT(FALSE);}
+    END;
+
+    PROCEDURE CreateCustomer@1000000002() : Boolean;
+    VAR
+      CustRec@1000000000 : Record 18;
+      CashMgtSetup@1000000001 : Record 57004;
+    BEGIN
+      IF NOT CustRec.GET("Candidate No.") THEN
+      BEGIN
+       CashMgtSetup.GET;
+       CashMgtSetup.TESTFIELD("Imprest Posting Group");
+       CustRec."No.":="Candidate No.";
+       CustRec.Name:="First Name"+' '+"Middle Name"+' '+"Last Name";
+       CustRec."Customer Posting Group":=CashMgtSetup."Imprest Posting Group";
+       CustRec.INSERT;
+       EXIT(TRUE)
+      END ELSE
+       EXIT(FALSE);
+    END;
+
+    LOCAL PROCEDURE UpdateSearchName@4();
+    VAR
+      PrevSearchName@1000 : Code[250];
+    BEGIN
+    END;
+
+    LOCAL PROCEDURE SetSearchNameToFullnameAndInitials@3() : Code[250];
+    BEGIN
+    END;
+
+    [External]
+    PROCEDURE GetBankAccountNo@5() : Text;
+    BEGIN
+    END;
+
+    [External]
+    PROCEDURE CheckBlockedEmployeeOnJnls@8(IsPosting@1000 : Boolean);
+    BEGIN
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnBeforeGetFullName@6(Employee@1000 : Record 5200;VAR NewFullName@1001 : Text[100];VAR Handled@1002 : Boolean);
+    BEGIN
+    END;
+
+    LOCAL PROCEDURE CheckIfAnEmployeeIsLinkedToTheResource@10(ResourceNo@1000 : Code[20]);
+    VAR
+      Employee@1001 : Record 5200;
+    BEGIN
+    END;
+
+    LOCAL PROCEDURE NameBreakdown@13();
+    VAR
+      NamePart@1000 : ARRAY [30] OF Text[100];
+      TempName@1001 : Text[250];
+      FirstName250@1004 : Text[250];
+      i@1002 : Integer;
+      NoOfParts@1003 : Integer;
+    BEGIN
+      TempName := "Full Names";
+      WHILE STRPOS(TempName,' ') > 0 DO BEGIN
+        IF STRPOS(TempName,' ') > 1 THEN BEGIN
+          i := i + 1;
+          NamePart[i] := COPYSTR(TempName,1,STRPOS(TempName,' ') - 1);
+        END;
+        TempName := COPYSTR(TempName,STRPOS(TempName,' ') + 1);
+      END;
+      i := i + 1;
+      NamePart[i] := COPYSTR(TempName,1,MAXSTRLEN(NamePart[i]));
+      NoOfParts := i;
+
+      "First Name" := '';
+      "Middle Name" := '';
+      "Last Name" := '';
+      FOR i := 1 TO NoOfParts DO
+        IF (i = NoOfParts) AND (NoOfParts > 1) THEN
+          "Last Name" := COPYSTR(NamePart[i],1,MAXSTRLEN("Last Name"))
+        ELSE
+          IF (i = NoOfParts - 1) AND (NoOfParts > 2) THEN
+            "Middle Name" := COPYSTR(NamePart[i],1,MAXSTRLEN("Middle Name"))
+          ELSE BEGIN
+            FirstName250 := DELCHR("First Name" + ' ' + NamePart[i],'<',' ');
+            "First Name" := COPYSTR(FirstName250,1,MAXSTRLEN("First Name"));
+          END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

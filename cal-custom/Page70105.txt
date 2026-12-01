@@ -1,0 +1,95 @@
+OBJECT Page 70105 Asset Disposal Quotation
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/26/19;
+    Time=[ 7:37:02 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70002;
+    SourceTableView=WHERE(Process Type=CONST(Low Value));
+    PageType=Card;
+    OnNewRecord=BEGIN
+                      "Process Type":="Process Type"::"Low Value";
+                END;
+
+    OnInsertRecord=BEGIN
+                          "Process Type":="Process Type"::"Low Value";
+                   END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000016;1 ;ActionGroup;
+                      CaptionML=ENU=Asset Disposal }
+      { 1000000018;2 ;Action    ;
+                      CaptionML=ENU=Mandatory Requirements;
+                      RunObject=Page 70022;
+                      RunPageLink=Tender No=FIELD(No) }
+      { 1000000017;2 ;Action    ;
+                      CaptionML=ENU=Bidders;
+                      RunObject=Page 70106;
+                      RunPageLink=Ref No.=FIELD(No) }
+      { 1000000004;2 ;Action    ;
+                      CaptionML=ENU=Generate Orders;
+                      Visible=FALSE;
+                      OnAction=VAR
+                                 QuotationLines@1000000000 : Record 37;
+                               BEGIN
+                                 {
+                                 QuotationLines.SETRANGE(QuotationLines."Asset Disposal No","Asset Disposal No");
+                                 IF QuotationLines.FINDFIRST THEN
+                                  BEGIN
+                                    REPEAT
+                                     QuotationLines.CreateSalesOrder(QuotationLines);
+                                    UNTIL QuotationLines.NEXT=0;
+                                   MESSAGE('Orders Created successfully');
+                                  END;
+                                 }
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                CaptionML=ENU=General }
+
+    { 1000000001;2;Field  ;
+                SourceExpr=No }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Title }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Return Date" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Creation Date" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="User ID" }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Procurement Method" }
+
+    { 1000000019;1;Part   ;
+                SubPageLink=Requisition No=FIELD(No);
+                PagePartID=Page70031 }
+
+  }
+  CODE
+  {
+
+    BEGIN
+    END.
+  }
+}
+

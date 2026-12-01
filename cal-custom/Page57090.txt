@@ -1,0 +1,174 @@
+OBJECT Page 57090 Imprest Memos Surrender-A
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/27/17;
+    Time=10:18:19 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Editable=No;
+    SourceTable=Table57008;
+    SourceTableView=WHERE(Status=CONST(Released),
+                          Posted=CONST(No),
+                          Document Type=FILTER(Imprest Surr Memo));
+    PageType=List;
+    CardPageID=Imprest Memo Surrender-A;
+    OnInit=BEGIN
+             //
+           END;
+
+    OnOpenPage=BEGIN
+                 IF UserSetup.GET(USERID) THEN BEGIN
+                 IF UserSetup."Accounts User"=FALSE THEN
+                 SETRANGE("User ID",USERID);
+                 END
+
+                 {
+                 CALCFIELDS("Terms of Reference");
+                 "Terms of Reference".CREATEINSTREAM(Instr);
+                 TOR.READ(Instr);
+                 TOR.GETSUBTEXT(TermsText,1) ;
+                 }
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       IF UserSetup.GET(USERID) THEN BEGIN
+                       IF UserSetup."Accounts User"=FALSE THEN
+                       SETRANGE("User ID",USERID);
+                       END
+                       {
+                       CALCFIELDS("Terms of Reference");
+                       "Terms of Reference".CREATEINSTREAM(Instr);
+                       TOR.READ(Instr);
+                       TOR.GETSUBTEXT(TermsText,1) ;
+                       }
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000015;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000017;1 ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=[ENU=Send A&pproval Request;
+                                 ESM=Enviar solicitud a&probaci¢n;
+                                 FRC=Envoyer demande d'a&pprobation;
+                                 ENC=Send A&pproval Request];
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 IF ApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendImpMemoForApproval(Rec);
+                               END;
+                                }
+      { 1000000016;1 ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=[ENU=Cancel Approval Re&quest;
+                                 ESM=&Cancelar solicitud aprobaci¢n;
+                                 FRC=Annuler demande d'appro&bation;
+                                 ENC=Cancel Approval Re&quest];
+                      Promoted=Yes;
+                      Enabled=OpenApprovalEntriesExist;
+                      Image=Cancel;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 ApprovalsMgmt.OnCancelSalesApprovalRequest(SalesRec);
+                               END;
+                                }
+      { 1000000018;1 ;Action    ;
+                      Name=Print;
+                      OnAction=BEGIN
+                                 //Ushindi changes
+
+                                  SETRANGE("No.","No.");
+                                  REPORT.RUN(57001,TRUE,TRUE,Rec);
+                                  RESET;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No." }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date }
+
+    { 1000000019;2;Field  ;
+                SourceExpr="Imprest Memo Doc. No." }
+
+    { 1000000004;2;Field  ;
+                SourceExpr=Project }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Project Description" }
+
+    { 1000000006;2;Field  ;
+                SourceExpr=Objective }
+
+    { 1000000007;2;Field  ;
+                Name=Terms of Reference;
+                SourceExpr=TermsText }
+
+    { 1000000008;2;Field  ;
+                SourceExpr=Requestor }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Requestor Name" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr=Status }
+
+    { 1000000011;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000012;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000013;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000014;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      Instr@1000000000 : InStream;
+      TOR@1000000001 : BigText;
+      Outstr@1000000002 : OutStream;
+      TermsText@1000000003 : Text;
+      ApprovalsMgmt@1000000004 : Codeunit 1535;
+      SalesRec@1000000005 : Record 36;
+      OpenApprovalEntriesExist@1000000006 : Boolean;
+      UserSetup@1000000007 : Record 91;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

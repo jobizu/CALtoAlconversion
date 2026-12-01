@@ -1,0 +1,77 @@
+OBJECT Table 69017 Balance adjustments
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/18/08;
+    Time=[ 3:07:57 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+                 "User ID":=USERID;
+                 bal.INIT;
+                 bal.SETRANGE(bal."Employee No.",Code);
+                  bal.SETRANGE(bal."Loan No.","Employee Number");
+                  IF bal.GET(Code) THEN
+                  BEGIN
+                  bal.DELETE;
+                  END
+                  ELSE
+                  bal."Employee No.":=Code;
+                  bal."Loan No.":="Employee Number";
+                  bal.INSERT;
+             END;
+
+    LookupPageID=Page69024;
+    DrillDownPageID=Page69024;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee Number     ;Code10        ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+                                                                  IF emp.GET("Employee Number") THEN
+                                                                  Names:=emp."First Name"+' '+emp."Middle Name"+' '+emp."Last Name";
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 2   ;   ;Names               ;Text100       ;Editable=No }
+    { 3   ;   ;Code                ;Code10        ;TableRelation=DeductionsX.Code WHERE (Block=CONST(No),
+                                                                                         Show Balance=CONST(Yes),
+                                                                                         Insurance Code=CONST(Yes),
+                                                                                         Shares=CONST(Yes));
+                                                   OnValidate=BEGIN
+                                                                IF deduct.GET(Code) THEN
+                                                                Description:=deduct.Description;
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 4   ;   ;Description         ;Text30        ;Editable=No }
+    { 5   ;   ;Amount              ;Decimal       ;NotBlank=Yes }
+    { 6   ;   ;User ID             ;Text30        ;NotBlank=Yes;
+                                                   Editable=No }
+    { 7   ;   ;Source Doc.No.      ;Text30         }
+    { 8   ;   ;Payroll Date        ;Date          ;TableRelation="Payroll PeriodX"."Starting Date";
+                                                   NotBlank=Yes }
+  }
+  KEYS
+  {
+    {    ;Payroll Date,Employee Number,Code       ;Clustered=Yes }
+    {    ;Employee Number,Code                    ;SumIndexFields=Amount }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      bal@1000000000 : Record 69018;
+      emp@1000000001 : Record 5200;
+      deduct@1000000002 : Record 69006;
+
+    BEGIN
+    END.
+  }
+}
+

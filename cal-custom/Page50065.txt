@@ -1,0 +1,615 @@
+OBJECT Page 50065 Approved Stock Replenishment
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/19/15;
+    Time=[ 4:10:12 PM];
+    Modified=Yes;
+    Version List=NAVW17.00;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Lines;
+    MultipleNewLines=Yes;
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    LinksAllowed=No;
+    SourceTable=Table39;
+    DelayedInsert=Yes;
+    SourceTableView=WHERE(Document Type=FILTER(Store Requisition),
+                          Ordered=CONST(No),
+                          Fully Issued=CONST(No),
+                          Type=FILTER(Item|'Charge (Item)'),
+                          Status=CONST(Released),
+                          Requisition Header Type=FILTER(Stock Replenishment));
+    PageType=List;
+    AutoSplitKey=Yes;
+    OnAfterGetRecord=BEGIN
+                       ShowShortcutDimCode(ShortcutDimCode);
+                     END;
+
+    OnNewRecord=BEGIN
+                  InitType;
+                  CLEAR(ShortcutDimCode);
+                END;
+
+    OnDeleteRecord=VAR
+                     ReservePurchLine@1000 : Codeunit 99000834;
+                   BEGIN
+                     IF (Quantity <> 0) AND ItemExists("No.") THEN BEGIN
+                       COMMIT;
+                       IF NOT ReservePurchLine.DeleteLineConfirm(Rec) THEN
+                         EXIT(FALSE);
+                       ReservePurchLine.DeleteLine(Rec);
+                     END;
+                   END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000004;0 ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1903621804;1 ;ActionGroup;
+                      CaptionML=ENU=Purchase Order;
+                      Image=Delivery }
+      { 1903563204;2 ;Action    ;
+                      CaptionML=ENU=Add to Purchase Order;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=AddAction;
+                      OnAction=BEGIN
+                                 //OpenSalesOrderForm;
+
+
+
+                                 IF CONFIRM('Are you sure you would like to Create LPOs from the selected items?',FALSE)=TRUE THEN BEGIN
+
+                                 ReqLine.RESET;
+                                 ReqLine.SETRANGE(ReqLine."Document Type",ReqLine."Document Type"::"Store Requisition");
+                                 ReqLine.SETRANGE(ReqLine.Select2,TRUE);
+                                 ReqLine.SETRANGE("Selected By",USERID);
+                                 ReqLine.SETRANGE(ReqLine.Ordered,FALSE);
+                                 ReqLine.SETRANGE(ReqLine."Fully Issued",FALSE);
+                                 ReqLine.SETRANGE(ReqLine.Category,ReqLine.Category::Item);
+
+                                 IF ReqLine.FIND('-') THEN BEGIN
+                                 REPEAT
+                                  //MESSAGE('%1',ReqLine."No.");
+
+                                 PURCHLINE.RESET;
+                                 PURCHLINE.SETRANGE(PURCHLINE."Document Type",PURCHLINE."Document Type"::Order);
+                                 PURCHLINE.SETRANGE(PURCHLINE."Document No.",ReqLine."PO Number");
+
+                                 IF PURCHLINE.FIND('-')  THEN  BEGIN
+                                 REPEAT
+                                  LineNo:=PURCHLINE."Line No.";
+                                  //MESSAGE('%1',ReqLine."No.");
+                                  UNTIL PURCHLINE.NEXT=0;
+                                 END ELSE BEGIN
+
+                                  LineNo:=0;
+                                  END;
+
+
+
+                                 //MESSAGE('%1',ReqLine."No.");
+                                 PURCHLINE.RESET;
+                                 PURCHLINE.SETRANGE(PURCHLINE."Document Type",PURCHLINE."Document Type"::Order);
+                                 PURCHLINE.SETRANGE(PURCHLINE."Document No.",ReqLine."PO Number");
+                                 PURCHLINE.SETRANGE(PURCHLINE.Type,ReqLine.Type);
+                                 PURCHLINE.SETRANGE(PURCHLINE."No.",ReqLine."No.");
+
+                                 IF PURCHLINE.FINDFIRST=FALSE  THEN BEGIN
+
+                                  // MESSAGE('%1',ReqLine."Service/Item Code");
+
+                                 //MESSAGE('%1',ReqLine."No.");
+                                 PURCHLINE.INIT;
+                                 PURCHLINE."Line No.":=LineNo+10000;
+
+                                 PURCHLINE."Document Type":=PURCHLINE."Document Type"::Order;
+                                 PURCHLINE."Document No.":=ReqLine."PO Number";
+
+                                 PURCHLINE.Type:=ReqLine.Type;
+                                 //PURCHLINE.VALIDATE(PURCHLINE.Type);
+                                 PURCHLINE."No.":=ReqLine."No.";
+                                 IF Type=Type::"G/L Account" THEN BEGIN
+                                 IF Acct.GET(ReqLine."No.") THEN BEGIN
+                                 PURCHLINE."Gen. Bus. Posting Group":=Acct."Gen. Bus. Posting Group";
+                                 PURCHLINE."Gen. Prod. Posting Group":=Acct."Gen. Prod. Posting Group";
+                                 PURCHLINE."VAT Bus. Posting Group":=Acct."VAT Bus. Posting Group";
+                                 PURCHLINE."VAT Prod. Posting Group":=Acct."VAT Prod. Posting Group";
+                                 END;
+
+                                 END;
+                                 PURCHLINE.Category:=ReqLine.Category;
+                                 //PURCHLINE.VALIDATE(PURCHLINE.Category);
+                                 PURCHLINE."Item Category":=ReqLine."Item Category";
+
+                                 PURCHLINE."Service/Item Code":=ReqLine."Service/Item Code";
+                                 PURCHLINE."Location Code":=ReqLine."Location Code";
+                                 //PURCHLINE.VALIDATE(PURCHLINE."Service/Item Code");
+                                 //PURCHLINE.Type:=ReqLine.Type;
+                                 //PURCHLINE.VALIDATE(PURCHLINE.Type);
+                                 PURCHLINE.Quantity:=ReqLine."Qty. Requested";
+                                 PURCHLINE."Dimension Set ID":=ReqLine."Dimension Set ID";
+                                 PURCHLINE.VALIDATE(PURCHLINE."Dimension Set ID");
+                                 PURCHLINE.INSERT(TRUE);
+                                  //MESSAGE('%1',PURCHLINE."Service/Item Code");
+                                 //END;
+                                 PURCHLINE.VALIDATE("Service/Item Code");
+                                 PURCHLINE."Requisition No.":=ReqLine."No.";
+
+                                 IF PURCHLINE.Type=PURCHLINE.Type::"G/L Account" THEN BEGIN
+                                 PURCHLINE.VALIDATE(PURCHLINE."No.");
+                                 PURCHLINE.MODIFY;
+                                  END;
+                                 //PURCHLINE.VALIDATE("Service/Item Code");
+                                 //PURCHLINE.VALIDATE(PURCHLINE.Category);
+                                 PURCHLINE.VALIDATE(PURCHLINE.Quantity);
+                                 LineNo:=LineNo+10000;
+                                 //END;
+
+
+                                 //MESSAGE('%1',ReqLine."No.");
+                                  ReqLine2.RESET;
+                                  ReqLine2.SETRANGE(ReqLine2.Type,ReqLine.Type);
+                                  ReqLine2.SETRANGE(ReqLine2."No.",ReqLine."No.");
+                                  ReqLine2.SETRANGE(ReqLine2.Select2,TRUE);
+                                  ReqLine2.SETFILTER(ReqLine2."Document No.",'>=%1',ReqLine."Document No.");
+                                  ReqLine2.SETFILTER(ReqLine2."Line No.",'<>%1',ReqLine."Line No.");
+
+                                 IF ReqLine2.FIND('-') THEN BEGIN
+
+                                 REPEAT
+                                 //MESSAGE('%1',ReqLine2."No.");
+                                 PURCHLINE.RESET;
+                                 PURCHLINE.SETRANGE(PURCHLINE."Document Type",PURCHLINE."Document Type"::Order);
+                                 PURCHLINE.SETRANGE(PURCHLINE."Document No.",ReqLine."PO Number");
+                                 PURCHLINE.SETRANGE(PURCHLINE.Type,ReqLine.Type);
+                                 PURCHLINE.SETRANGE(PURCHLINE."No.",ReqLine."No.");
+
+                                 IF PURCHLINE.FINDFIRST  THEN BEGIN
+                                 PURCHLINE.Quantity:=PURCHLINE.Quantity+ReqLine2."Qty. Requested";
+                                 PURCHLINE.VALIDATE(PURCHLINE.Quantity);
+                                 PURCHLINE.MODIFY;
+                                 END;
+
+
+                                 UNTIL ReqLine2.NEXT=0;
+                                 END;
+
+                                   END;
+                                 UNTIL ReqLine.NEXT=0;
+                                 END;
+
+                                 ReqLine.RESET;
+                                 ReqLine.SETRANGE(ReqLine."Document Type",ReqLine."Document Type"::"Store Requisition");
+                                 ReqLine.SETRANGE(ReqLine.Select2,TRUE);
+                                 ReqLine.SETRANGE(ReqLine.Ordered,FALSE);
+
+
+                                 IF ReqLine.FIND('-') THEN BEGIN
+                                 REPEAT
+
+                                 PURCHLINE.RESET;
+                                 PURCHLINE.SETRANGE(PURCHLINE."Document Type",PURCHLINE."Document Type"::Order);
+                                 PURCHLINE.SETRANGE(PURCHLINE."Document No.",ReqLine."PO Number");
+                                 PURCHLINE.SETRANGE(PURCHLINE.Type,ReqLine.Type);
+                                 PURCHLINE.SETRANGE(PURCHLINE."No.",ReqLine."No.");
+
+                                 IF PURCHLINE.FINDFIRST  THEN BEGIN
+                                 PURCHLINE.Category:=ReqLine.Category;
+                                 PURCHLINE."Service/Item Code":=ReqLine."Service/Item Code";
+                                 PURCHLINE."Location Code":=ReqLine."Location Code";
+                                 PURCHLINE.Description:=ReqLine.Description;
+                                 PURCHLINE.MODIFY;
+                                 {
+
+                                 //BEGIN--insert line dimension
+                                  DocDim.RESET;
+                                  DocDim.SETRANGE(DocDim."Table ID",39);
+                                  DocDim.SETRANGE(DocDim."Document Type",ReqLine."Document Type");
+                                  DocDim.SETRANGE(DocDim."Document No.",ReqLine."Document No.");
+                                  DocDim.SETRANGE(DocDim."Line No.",ReqLine."Line No.");
+
+                                  IF DocDim.FIND('-') THEN BEGIN
+                                  REPEAT
+
+                                  IF DocDim2.GET(38,PURCHLINE."Document Type"::Order,PURCHLINE."Document No.",0,DocDim."Dimension Code")
+                                  THEN BEGIN
+                                  DocDim2."Dimension Code":=DocDim."Dimension Code";
+                                  DocDim2.VALIDATE( DocDim2."Dimension Code");
+                                  DocDim2."Dimension Value Code":=DocDim."Dimension Value Code";
+                                  DocDim2.VALIDATE(DocDim2."Dimension Value Code");
+                                  DocDim2."Dimension Code":=DocDim."Dimension Code";
+                                  DocDim2.MODIFY;
+
+                                  END ELSE BEGIN
+                                  DocDim2.INIT;
+                                  DocDim2."Table ID":=38;
+                                  DocDim2."Document Type":=PURCHLINE."Document Type";
+                                  DocDim2."Document No.":=PURCHLINE."Document No.";
+                                  DocDim2."Line No.":=0;
+                                  DocDim2."Dimension Code":=DocDim."Dimension Code";
+                                  DocDim2.VALIDATE( DocDim2."Dimension Code");
+                                  DocDim2."Dimension Value Code":=DocDim."Dimension Value Code";
+                                  DocDim2.VALIDATE(DocDim2."Dimension Value Code");
+                                  DocDim2.INSERT(TRUE);
+
+                                  END;
+
+
+                                  IF DocDim2.GET(39,PURCHLINE."Document Type"::Order,PURCHLINE."Document No.",PURCHLINE."Line No.",DocDim."Dimension Code")
+                                  THEN BEGIN
+                                  DocDim2."Dimension Code":=DocDim."Dimension Code";
+                                  DocDim2.VALIDATE( DocDim2."Dimension Code");
+                                  DocDim2."Dimension Value Code":=DocDim."Dimension Value Code";
+                                  DocDim2.VALIDATE(DocDim2."Dimension Value Code");
+                                  DocDim2."Dimension Code":=DocDim."Dimension Code";
+                                  DocDim2.MODIFY;
+
+                                  END ELSE BEGIN
+                                  DocDim2.INIT;
+                                  DocDim2."Table ID":=39;
+                                  DocDim2."Document Type":=PURCHLINE."Document Type";
+                                  DocDim2."Document No.":=PURCHLINE."Document No.";
+                                  DocDim2."Line No.":=PURCHLINE."Line No.";
+                                  DocDim2."Dimension Code":=DocDim."Dimension Code";
+                                  DocDim2.VALIDATE( DocDim2."Dimension Code");
+                                  DocDim2."Dimension Value Code":=DocDim."Dimension Value Code";
+                                  DocDim2.VALIDATE(DocDim2."Dimension Value Code");
+                                  DocDim2.INSERT(TRUE);
+
+                                  END;
+
+                                  UNTIL DocDim.NEXT=0;
+                                  END;
+
+
+                                 //END--insert line dimension
+
+                                  }
+
+                                 END;
+
+
+                                 ReqLine.Ordered:=TRUE;
+                                 ReqLine."Ordered by":=USERID;
+                                 ReqLine."Order Creation date":=TODAY;
+                                 ReqLine."Order Creation Time":=TIME;
+                                 ReqLine.MODIFY;
+
+
+                                 UNTIL ReqLine.NEXT=0;
+                                 END;
+
+
+                                 {
+
+
+                                 //MESSAGE('%1',ReqLine."No.");
+                                  ReqLine2.RESET;
+                                  ReqLine2.SETRANGE(ReqLine2.Type,ReqLine.Type);
+                                  ReqLine2.SETRANGE(ReqLine2."No.",ReqLine."No.");
+                                  ReqLine2.SETFILTER(ReqLine2."Document No.",'>%1',ReqLine."Document No.");
+
+                                 IF ReqLine2.FIND('-') THEN BEGIN
+
+                                 REPEAT
+                                 //MESSAGE('%1',ReqLine."No.");
+                                 PURCHLINE.RESET;
+                                 PURCHLINE.SETRANGE(PURCHLINE."Document Type",PURCHLINE."Document Type"::Order);
+                                 PURCHLINE.SETRANGE(PURCHLINE."Document No.",ReqLine."PO Number");
+                                 PURCHLINE.SETRANGE(PURCHLINE.Type,ReqLine.Type);
+                                 PURCHLINE.SETRANGE(PURCHLINE."No.",ReqLine."No.");
+
+                                 IF PURCHLINE.FINDFIRST  THEN BEGIN
+                                 PURCHLINE.Quantity:=PURCHLINE.Quantity+ReqLine2."Qty. Requested";
+                                 PURCHLINE.VALIDATE(PURCHLINE.Quantity);
+                                 PURCHLINE.MODIFY;
+                                 END;
+
+
+                                 UNTIL ReqLine2.NEXT=0;
+                                 END;
+
+
+                                 }
+
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                GroupType=Repeater }
+
+    { 1000000016;2;Field  ;
+                SourceExpr=Select2 }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Selected By";
+                Editable=false }
+
+    { 1000000018;2;Field  ;
+                SourceExpr="Document No.";
+                Editable=FALSE }
+
+    { 1000000000;2;Field  ;
+                SourceExpr=Category;
+                Editable=FALSE }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Service/Item Code";
+                Editable=FALSE }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr=Type;
+                Editable=FALSE }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="No.";
+                Editable=FALSE;
+                OnValidate=BEGIN
+                             ShowShortcutDimCode(ShortcutDimCode);
+                             NoOnAfterValidate;
+                           END;
+                            }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Description;
+                Editable=FALSE }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="PO Number" }
+
+    { 12  ;2   ;Field     ;
+                BlankZero=Yes;
+                SourceExpr="Direct Unit Cost";
+                Editable=FALSE }
+
+    { 68  ;2   ;Field     ;
+                SourceExpr="Unit Cost (LCY)";
+                Visible=FALSE;
+                Editable=FALSE }
+
+    { 1000000001;2;Field  ;
+                SourceExpr="VAT %";
+                Editable=FALSE }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="VAT Prod. Posting Group";
+                Editable=FALSE }
+
+    { 44  ;2   ;Field     ;
+                BlankZero=Yes;
+                SourceExpr="Line Amount";
+                Editable=FALSE }
+
+    { 1000000008;2;Field  ;
+                SourceExpr=Amount }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Amount Including VAT" }
+
+    { 76  ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 2 Code";
+                Visible=TRUE;
+                Editable=FALSE }
+
+    { 300 ;2   ;Field     ;
+                SourceExpr=ShortcutDimCode[3];
+                CaptionClass='1,2,3';
+                Visible=true;
+                Editable=FALSE;
+                OnValidate=BEGIN
+                             ValidateShortcutDimCode(3,ShortcutDimCode[3]);
+                           END;
+
+                OnLookup=BEGIN
+                           LookupShortcutDimCode(3,ShortcutDimCode[3]);
+                         END;
+                          }
+
+    { 302 ;2   ;Field     ;
+                SourceExpr=ShortcutDimCode[4];
+                CaptionClass='1,2,4';
+                Visible=true;
+                OnValidate=BEGIN
+                             ValidateShortcutDimCode(4,ShortcutDimCode[4]);
+                           END;
+
+                OnLookup=BEGIN
+                           LookupShortcutDimCode(4,ShortcutDimCode[4]);
+                         END;
+                          }
+
+    { 304 ;2   ;Field     ;
+                SourceExpr=ShortcutDimCode[5];
+                CaptionClass='1,2,5';
+                Visible=FALSE;
+                OnValidate=BEGIN
+                             ValidateShortcutDimCode(5,ShortcutDimCode[5]);
+                           END;
+
+                OnLookup=BEGIN
+                           LookupShortcutDimCode(5,ShortcutDimCode[5]);
+                         END;
+                          }
+
+    { 306 ;2   ;Field     ;
+                SourceExpr=ShortcutDimCode[6];
+                CaptionClass='1,2,6';
+                Visible=FALSE;
+                OnValidate=BEGIN
+                             ValidateShortcutDimCode(6,ShortcutDimCode[6]);
+                           END;
+
+                OnLookup=BEGIN
+                           LookupShortcutDimCode(6,ShortcutDimCode[6]);
+                         END;
+                          }
+
+    { 308 ;2   ;Field     ;
+                SourceExpr=ShortcutDimCode[7];
+                CaptionClass='1,2,7';
+                Visible=FALSE;
+                OnValidate=BEGIN
+                             ValidateShortcutDimCode(7,ShortcutDimCode[7]);
+                           END;
+
+                OnLookup=BEGIN
+                           LookupShortcutDimCode(7,ShortcutDimCode[7]);
+                         END;
+                          }
+
+    { 310 ;2   ;Field     ;
+                SourceExpr=ShortcutDimCode[8];
+                CaptionClass='1,2,8';
+                Visible=FALSE;
+                OnValidate=BEGIN
+                             ValidateShortcutDimCode(8,ShortcutDimCode[8]);
+                           END;
+
+                OnLookup=BEGIN
+                           LookupShortcutDimCode(8,ShortcutDimCode[8]);
+                         END;
+                          }
+
+  }
+  CODE
+  {
+    VAR
+      TransferExtendedText@1002 : Codeunit 378;
+      ItemAvailFormsMgt@1006 : Codeunit 353;
+      ShortcutDimCode@1003 : ARRAY [8] OF Code[20];
+      UpdateAllowedVar@1000 : Boolean;
+      Text000@1001 : TextConst 'ENU=Unable to execute this function while in view only mode.';
+      PurchHeader@1005 : Record 38;
+      PurchPriceCalcMgt@1004 : Codeunit 7010;
+      Text001@1007 : TextConst 'ENU=You cannot use the Explode BOM function because a prepayment of the purchase order has been invoiced.';
+      PO@1000000007 : Record 38;
+      PURCHLINE@1000000006 : Record 39;
+      ReqLine@1000000005 : Record 39;
+      ReqLine2@1000000004 : Record 39;
+      LineNo@1000000003 : Integer;
+      Acct@1000000002 : Record 15;
+      DocDim@1000000001 : Record 480;
+      DocDim2@1000000000 : Record 480;
+
+    PROCEDURE ApproveCalcInvDisc@7();
+    BEGIN
+      CODEUNIT.RUN(CODEUNIT::"Purch.-Disc. (Yes/No)",Rec);
+    END;
+
+    PROCEDURE CalcInvDisc@1();
+    BEGIN
+      CODEUNIT.RUN(CODEUNIT::"Purch.-Calc.Discount",Rec);
+    END;
+
+    PROCEDURE ExplodeBOM@3();
+    BEGIN
+      IF "Prepmt. Amt. Inv." <> 0 THEN
+        ERROR(Text001);
+      CODEUNIT.RUN(CODEUNIT::"Purch.-Explode BOM",Rec);
+    END;
+
+    PROCEDURE OpenSalesOrderForm@5();
+    VAR
+      SalesHeader@1000 : Record 36;
+      SalesOrder@1001 : Page 42;
+    BEGIN
+      TESTFIELD("Sales Order No.");
+      SalesHeader.SETRANGE("No.","Sales Order No.");
+      SalesOrder.SETTABLEVIEW(SalesHeader);
+      SalesOrder.EDITABLE := FALSE;
+      SalesOrder.RUN;
+    END;
+
+    PROCEDURE InsertExtendedText@6(Unconditionally@1000 : Boolean);
+    BEGIN
+      IF TransferExtendedText.PurchCheckIfAnyExtText(Rec,Unconditionally) THEN BEGIN
+        CurrPage.SAVERECORD;
+        TransferExtendedText.InsertPurchExtText(Rec);
+      END;
+      IF TransferExtendedText.MakeUpdate THEN
+        UpdateForm(TRUE);
+    END;
+
+    PROCEDURE ShowTracking@10();
+    VAR
+      TrackingForm@1000 : Page 99000822;
+    BEGIN
+      TrackingForm.SetPurchLine(Rec);
+      TrackingForm.RUNMODAL;
+    END;
+
+    PROCEDURE OpenSpecOrderSalesOrderForm@12();
+    VAR
+      SalesHeader@1000 : Record 36;
+      SalesOrder@1001 : Page 42;
+    BEGIN
+      TESTFIELD("Special Order Sales No.");
+      SalesHeader.SETRANGE("No.","Special Order Sales No.");
+      SalesOrder.SETTABLEVIEW(SalesHeader);
+      SalesOrder.EDITABLE := FALSE;
+      SalesOrder.RUN;
+    END;
+
+    PROCEDURE UpdateForm@13(SetSaveRecord@1000 : Boolean);
+    BEGIN
+      CurrPage.UPDATE(SetSaveRecord);
+    END;
+
+    PROCEDURE SetUpdateAllowed@14(UpdateAllowed@1000 : Boolean);
+    BEGIN
+      UpdateAllowedVar := UpdateAllowed;
+    END;
+
+    PROCEDURE UpdateAllowed@4() : Boolean;
+    BEGIN
+      IF UpdateAllowedVar = FALSE THEN BEGIN
+        MESSAGE(Text000);
+        EXIT(FALSE);
+      END;
+      EXIT(TRUE);
+    END;
+
+    PROCEDURE ShowPrices@17();
+    BEGIN
+      PurchHeader.GET("Document Type","Document No.");
+      CLEAR(PurchPriceCalcMgt);
+      PurchPriceCalcMgt.GetPurchLinePrice(PurchHeader,Rec);
+    END;
+
+    PROCEDURE ShowLineDisc@16();
+    BEGIN
+      PurchHeader.GET("Document Type","Document No.");
+      CLEAR(PurchPriceCalcMgt);
+      PurchPriceCalcMgt.GetPurchLineLineDisc(PurchHeader,Rec);
+    END;
+
+    LOCAL PROCEDURE NoOnAfterValidate@19066594();
+    BEGIN
+      InsertExtendedText(FALSE);
+      IF (Type = Type::"Charge (Item)") AND ("No." <> xRec."No.") AND
+         (xRec."No." <> '')
+      THEN
+        CurrPage.SAVERECORD;
+    END;
+
+    LOCAL PROCEDURE CrossReferenceNoOnAfterValidat@19048248();
+    BEGIN
+      InsertExtendedText(FALSE);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

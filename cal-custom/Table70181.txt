@@ -1,0 +1,312 @@
+OBJECT Table 70181 Bid Tabulation Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/24/20;
+    Time=[ 9:02:21 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Code='' THEN BEGIN
+               ProcurementSetup.GET;
+               IF "Document Type"="Document Type"::"Evaluation Report" THEN BEGIN
+               ProcurementSetup.TESTFIELD("Final Evaluation Report Nos");
+               NoMgt.InitSeries(ProcurementSetup."Final Evaluation Report Nos",xRec."No. Series",0D,Code,"No. Series");
+               END;
+               IF "Document Type"="Document Type"::"Professional Opinion" THEN BEGIN
+               ProcurementSetup.TESTFIELD("Proffesional Opinion Nos");
+               NoMgt.InitSeries(ProcurementSetup."Proffesional Opinion Nos",xRec."No. Series",0D,Code,"No. Series");
+               END;
+               IF "Document Type"="Document Type"::"Notice of Award" THEN BEGIN
+               ProcurementSetup.TESTFIELD("Notice of Award");
+               NoMgt.InitSeries(ProcurementSetup."Notice of Award",xRec."No. Series",0D,Code,"No. Series");
+               END;
+               END;
+
+               "Created By":=USERID;
+               "Created Date":=TODAY;
+               "Created Time":=TIME;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code30        ;OnValidate=BEGIN
+                                                                IF Code<>'' THEN
+                                                                  BEGIN
+                                                                    IF "Document Type"="Document Type"::"Evaluation Report" THEN BEGIN
+                                                                    ProcurementSetup.TESTFIELD("Final Evaluation Report Nos");
+                                                                    NoMgt.TestManual(ProcurementSetup."Final Evaluation Report Nos");
+                                                                    END;
+                                                                     IF "Document Type"="Document Type"::"Professional Opinion" THEN BEGIN
+                                                                    ProcurementSetup.TESTFIELD("Proffesional Opinion Nos");
+                                                                    NoMgt.TestManual(ProcurementSetup."Proffesional Opinion Nos");
+                                                                    END;
+                                                                     IF "Document Type"="Document Type"::"Notice of Award" THEN BEGIN
+                                                                    ProcurementSetup.TESTFIELD("Notice of Award");
+                                                                    NoMgt.TestManual(ProcurementSetup."Notice of Award");
+                                                                    END;
+                                                                     "No. Series":=''
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 2   ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Evaluation Report,Professional Opinion,Notice of Award;
+                                                   OptionString=Evaluation Report,Professional Opinion,Notice of Award;
+                                                   Editable=No }
+    { 3   ;   ;IFS Code            ;Code30        ;TableRelation="Standard Purchase Code".Code;
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified }
+    { 5   ;   ;Final Evaluation Report ID;Code30  ;TableRelation="Bid Tabulation Header".Code WHERE (Document Type=CONST(Evaluation Report));
+                                                   OnValidate=BEGIN
+                                                                Procurement.SuggestProffesionOpinion(Rec);
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;Description         ;Text100       ;DataClassification=ToBeClassified }
+    { 7   ;   ;Tender Name         ;Text250       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 8   ;   ;Raised By           ;Code20        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 9   ;   ;Name                ;Text80        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 10  ;   ;Tender Committee Role;Option       ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Member,Chairperson,Secretary,Consultant;
+                                                   OptionString=Member,Chairperson,Secretary,Consultant;
+                                                   Editable=No }
+    { 11  ;   ;Designation/Title   ;Text50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 12  ;   ;Annual Procurement Plan ID;Code30  ;DataClassification=ToBeClassified;
+                                                   Editable=Yes }
+    { 13  ;   ;Procurement Plan Date;Date         ;DataClassification=ToBeClassified }
+    { 14  ;   ;Financial Year Code ;Code20        ;DataClassification=ToBeClassified }
+    { 15  ;   ;Procurement Plan Line No.;Code20   ;DataClassification=ToBeClassified }
+    { 16  ;   ;Procurement Plan Entry No;Integer  ;DataClassification=ToBeClassified }
+    { 17  ;   ;Available Procurement Budget;Decimal;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Available Procurement Budget (LCY) }
+    { 18  ;   ;Budget Narration    ;Text100       ;DataClassification=ToBeClassified }
+    { 19  ;   ;Bid Opening Date    ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 20  ;   ;Evaluation Completion Date;Date    ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 21  ;   ;Appointed Bid Opening Comm;Code20  ;OnValidate=BEGIN
+                                                                BidCommitte.RESET;
+                                                                BidCommitte.SETRANGE("Appointed Bid Opening Com","Appointed Bid Opening Comm");
+                                                                BidCommitte.SETRANGE(Type,BidCommitte.Type::"Bid Opening");
+                                                                BidCommitte.SETRANGE("Document No.",Code);
+                                                                IF BidCommitte.FINDSET THEN BEGIN
+                                                                  BidCommitte.DELETEALL;
+                                                                END;
+
+
+                                                                IFSTenderCommitte.RESET;
+                                                                IFSTenderCommitte.SETRANGE("Document No.","Appointed Bid Opening Comm");
+                                                                IF IFSTenderCommitte.FINDSET THEN BEGIN
+                                                                REPEAT
+
+                                                                BidCommitte.INIT;
+                                                                BidCommitte."Document No.":=Code;
+                                                                BidCommitte."Line No":=IFSTenderCommitte."Line No";
+                                                                BidCommitte."Appointed Bid Opening Com":="Appointed Bid Opening Comm";
+                                                                BidCommitte."Role Type":=IFSTenderCommitte.Role;
+                                                                BidCommitte.Type:=BidCommitte.Type::"Bid Opening";
+                                                                BidCommitte."Member No.":=IFSTenderCommitte."Member No.";
+                                                                BidCommitte."Member Name":=IFSTenderCommitte."Member Name";
+                                                                {IF BidCommitte."Role Type"=BidCommitte."Role Type"::Chairperson THEN BEGIN
+                                                                "Evaluation Lead":=BidCommitte."Member No.";
+                                                                "Evaluation Lead Name":=BidCommitte."Member Name";
+                                                                END;}
+                                                                BidCommitte.Designation:=IFSTenderCommitte.Designation;
+                                                                BidCommitte."ID/Passport No":=IFSTenderCommitte."ID/Passport No";
+                                                                BidCommitte."Tax Registration (PIN) No.":=IFSTenderCommitte."Tax Registration (PIN) No.";
+                                                                BidCommitte.Email:=IFSTenderCommitte."Member Email";
+                                                                BidCommitte."Telephone No.":=IFSTenderCommitte."Telephone No.";
+                                                                BidCommitte."Staff  No.":=IFSTenderCommitte."Staff  No.";
+                                                                BidCommitte."IFS Code":="IFS Code";
+                                                                BidCommitte.INSERT(TRUE);
+
+                                                                UNTIL IFSTenderCommitte.NEXT=0;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Appointed Bid Opening Committee;
+                                                   Editable=No }
+    { 22  ;   ;Appointed Bid Evaluation Com;Code20;OnValidate=BEGIN
+                                                                BidCommitte.RESET;
+                                                                BidCommitte.SETRANGE("Appointed Bid Opening Com","Appointed Bid Evaluation Com");
+                                                                BidCommitte.SETRANGE(Type,BidCommitte.Type::Evaluation);
+                                                                BidCommitte.SETRANGE("Document No.",Code);
+                                                                IF BidCommitte.FINDSET THEN BEGIN
+                                                                  BidCommitte.DELETEALL;
+                                                                END;
+
+
+                                                                IFSTenderCommitte.RESET;
+                                                                IFSTenderCommitte.SETRANGE("Document No.","Appointed Bid Evaluation Com");
+                                                                IF IFSTenderCommitte.FINDSET THEN BEGIN
+                                                                REPEAT
+
+                                                                BidCommitte.INIT;
+                                                                BidCommitte."Document No.":=Code;
+                                                                BidCommitte."Line No":=IFSTenderCommitte."Line No";
+                                                                BidCommitte."Appointed Bid Opening Com":="Appointed Bid Evaluation Com";
+                                                                BidCommitte."Role Type":=IFSTenderCommitte.Role;
+                                                                BidCommitte.Type:=BidCommitte.Type::Evaluation;
+                                                                BidCommitte."Member No.":=IFSTenderCommitte."Member No.";
+                                                                BidCommitte."Member Name":=IFSTenderCommitte."Member Name";
+                                                                {IF BidCommitte."Role Type"=BidCommitte."Role Type"::Chairperson THEN BEGIN
+                                                                "Evaluation Lead":=BidCommitte."Member No.";
+                                                                "Evaluation Lead Name":=BidCommitte."Member Name";
+                                                                END;}
+                                                                BidCommitte.Designation:=IFSTenderCommitte.Designation;
+                                                                BidCommitte."ID/Passport No":=IFSTenderCommitte."ID/Passport No";
+                                                                BidCommitte."Tax Registration (PIN) No.":=IFSTenderCommitte."Tax Registration (PIN) No.";
+                                                                BidCommitte.Email:=IFSTenderCommitte."Member Email";
+                                                                BidCommitte."Telephone No.":=IFSTenderCommitte."Telephone No.";
+                                                                BidCommitte."Staff  No.":=IFSTenderCommitte."Staff  No.";
+                                                                BidCommitte."IFS Code":="IFS Code";
+                                                                BidCommitte.INSERT(TRUE);
+
+                                                                UNTIL IFSTenderCommitte.NEXT=0;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Appointed Bid Evaluation Committee;
+                                                   Editable=No }
+    { 23  ;   ;Primary Region      ;Code20        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 24  ;   ;Approval Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released;
+                                                   Editable=No }
+    { 25  ;   ;Professional Opinion ID;Code20     ;TableRelation="Bid Tabulation Header".Code WHERE (Document Type=CONST(Professional Opinion));
+                                                   DataClassification=ToBeClassified }
+    { 26  ;   ;Awarded Bid No      ;Code20        ;TableRelation="Purchase Header".No. WHERE (Document Type=CONST(Quote));
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 27  ;   ;Awarded Bidder No.  ;Code20        ;TableRelation=Vendor.No.;
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 28  ;   ;Awarded Bidder Name ;Text80        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 29  ;   ;Award Tender Sum Inc Taxes;Decimal ;DataClassification=ToBeClassified;
+                                                   Description=Award Tender Sum Inc Taxes (LCY);
+                                                   Editable=No }
+    { 30  ;   ;Award Acceptance Deadline;Code20   ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Award Acceptance Deadline Duration;
+                                                   Description=Award Acceptance Deadline Duration;
+                                                   Editable=No }
+    { 31  ;   ;Award Acceptance Response;Date     ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Award Acceptance Response Deadline;
+                                                   Description=Award Acceptance Response Deadline;
+                                                   Editable=No }
+    { 32  ;   ;Min. Contract Holding;Code20       ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Min. Contract Holding/Standstill Duration;
+                                                   Description=Min. Contract Holding/Standstill Duration;
+                                                   Editable=No }
+    { 33  ;   ;Earliest Contract Issuance Dt;Date ;DataClassification=ToBeClassified;
+                                                   Description=Earliest Contract Issuance Date Date;
+                                                   Editable=No }
+    { 34  ;   ;Bidder NoA Response Type;Option    ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Accepted,Declined;
+                                                   OptionString=,Accepted,Declined;
+                                                   Description=Bidder NoA Response Type }
+    { 35  ;   ;Bidder NoA Response Date;Date      ;DataClassification=ToBeClassified }
+    { 36  ;   ;No. of Post-Award Disputes;Integer ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 37  ;   ;Document Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Active,Cancelled;
+                                                   OptionString=Active,Cancelled;
+                                                   Editable=No }
+    { 38  ;   ;No. Series          ;Code10        ;DataClassification=ToBeClassified }
+    { 39  ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 40  ;   ;Created Date        ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 41  ;   ;Created Time        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 42  ;   ;Posted              ;Boolean       ;DataClassification=ToBeClassified }
+    { 43  ;   ;Posted By           ;Code30        ;DataClassification=ToBeClassified }
+    { 44  ;   ;Posted Date         ;Date          ;DataClassification=ToBeClassified }
+    { 45  ;   ;Financial Evaluation ID;Code20     ;TableRelation="Bid Evaluation Register".Code WHERE (Evaluation Type=CONST(Financial Evaluation));
+                                                   OnValidate=BEGIN
+                                                                Procurement.SuggestFinalEvalReport(Rec);
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 46  ;   ;General Procurement Remarks;Text250;DataClassification=ToBeClassified }
+    { 47  ;   ;No of submitted bids;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Purchase Header" WHERE (Invitation For Supply No=FIELD(IFS Code)));
+                                                   Editable=No }
+    { 48  ;   ;No of Opened Bids(Tech);Integer    ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Bid Opening Register Line" WHERE (IFS Code=FIELD(IFS Code),
+                                                                                                        Code=FIELD("Bid Opening Register(Tech)")));
+                                                   Editable=No }
+    { 49  ;   ;No of Opened Bids(Finance);Integer ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Bid Opening Register Line" WHERE (IFS Code=FIELD(IFS Code),
+                                                                                                        Code=FIELD("Bid Opening Register(Finance)")));
+                                                   Editable=No }
+    { 50  ;   ;No of Responsive(Tech);Integer     ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Purchase Header" WHERE (Invitation For Supply No=FIELD(IFS Code),
+                                                                                              Passed Tech Evaluation=CONST(Yes))) }
+    { 51  ;   ;No of non- Responsive(Tech);Integer;FieldClass=FlowField;
+                                                   CalcFormula=Count("Purchase Header" WHERE (Invitation For Supply No=FIELD(IFS Code),
+                                                                                              Passed Tech Evaluation=CONST(No)));
+                                                   Editable=No }
+    { 52  ;   ;No of Responsive(Finance);Integer  ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Purchase Header" WHERE (Invitation For Supply No=FIELD(IFS Code),
+                                                                                              Awarded Bid No=FIELD(Code)));
+                                                   Editable=No }
+    { 53  ;   ;No of non- Responsive(Finance);Integer;
+                                                   FieldClass=FlowField;
+                                                   CalcFormula=Count("Purchase Header" WHERE (Invitation For Supply No=FIELD(IFS Code),
+                                                                                              Awarded Bid No=FILTER(<>CODE)));
+                                                   Editable=No }
+    { 54  ;   ;Bid Opening Register(Tech);Code20  ;DataClassification=ToBeClassified }
+    { 55  ;   ;Bid Opening Register(Finance);Code20;
+                                                   DataClassification=ToBeClassified }
+    { 56  ;   ;Procurement Officer License No;Code20;
+                                                   DataClassification=ToBeClassified }
+    { 57  ;   ;Procurement Method  ;Code20        ;TableRelation="Solicitation Type";
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1014 : Record 70060;
+      NoMgt@1013 : Codeunit 396;
+      IFS@1012 : Record 173;
+      IFSTenderCommitte@1011 : Record 70142;
+      BidCommitte@1010 : Record 70179;
+      Bids@1009 : Record 38;
+      Bidevaluationscore@1008 : Record 70180;
+      BidSCoreGuide@1007 : Record 70091;
+      LineNo@1006 : Integer;
+      BidScore@1005 : Record 70093;
+      BidEvaluationCriteria@1004 : Record 70215;
+      EvaluationCriteria@1003 : Record 70092;
+      BidEvalScore@1002 : Record 70216;
+      BidEvaluationregister@1001 : Record 70178;
+      BidOpening@1000 : Record 70173;
+      Procurement@1015 : Codeunit 70000;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,129 @@
+OBJECT Table 70203 Tender Addendum Notice
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/04/20;
+    Time=10:26:15 AM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V2;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Addendum Notice No." = '' THEN BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD("Tender Addendum Notice");
+                 NoSeriesMgt.InitSeries(PurchSetup."Tender Addendum Notice",xRec."Addendum Notice No.",0D,"Addendum Notice No.","No. Series");
+
+               END;
+
+
+               "Created by":=USERID;
+               "Created Date/Time":=CURRENTDATETIME;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Addendum Notice No. ;Code20        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified }
+    { 3   ;   ;Invitation Notice No.;Code30       ;TableRelation="Standard Purchase Code".Code;
+                                                   OnValidate=BEGIN
+                                                                IFS.RESET;
+                                                                IFS.SETRANGE(Code,"Invitation Notice No.");
+                                                                IF IFS.FINDSET THEN BEGIN
+                                                                  Description:="Invitation Notice No."+'_'+'Tender Addendum Notice';
+                                                                  "Tender No":=IFS."External Document No";
+                                                                  "Document Date":=TODAY;
+                                                                  "Tender Description":=IFS."Tender Name";
+                                                                  "Responsibility Center":=IFS."Responsibility Center";
+                                                                  "Original Submission Start Date":=IFS."Submission Start Date";
+                                                                  "Original Submission Start Time":=IFS."Submission Start Time";
+                                                                  "Original Submission End Date":=IFS."Submission End Date";
+                                                                  "Original Submission End Time":=IFS."Submission End Time";
+                                                                  "Original Bid Opening Date":=IFS."Bid Opening Date";
+                                                                  "Original Bid Opening Time":=IFS."Bid Opening Time";
+                                                                  "Original Prebid Meeting Date":=IFS."Mandatory Pre-bid Visit Date";
+
+                                                                  {Description:="IFS Code"+'_'+'Prepid Meeting';
+                                                                  "Tender Description":=IFS."Tender Name";
+                                                                  "Pre-bid Purchaser Code":=IFS."Purchaser Code";
+                                                                  "Primary Region":=IFS."Requesting Region";
+                                                                  "Pre-bid Visit Date":=IFS."Mandatory Pre-bid Visit Date";
+                                                                  "Prebid Meeting Venue":=IFS."Prebid Meeting Address";}
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Description         ;Text50        ;DataClassification=ToBeClassified }
+    { 5   ;   ;Addendum Instructions;Text250      ;DataClassification=ToBeClassified }
+    { 6   ;   ;Primary Addendum Type ID;Code30    ;TableRelation="Tender Addendum Type".Code;
+                                                   OnValidate=BEGIN
+                                                                Taddendum.RESET;
+                                                                Taddendum.SETRANGE(Code,"Primary Addendum Type ID");
+                                                                IF Taddendum.FINDSET THEN BEGIN
+                                                                  "Addendum Type Description":=Taddendum.Description;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 7   ;   ;Addendum Type Description;Text100  ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 8   ;   ;Tender No           ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 9   ;   ;Tender Description  ;Text250       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 10  ;   ;Responsibility Center;Code30       ;TableRelation="Responsibility Center".Code;
+                                                   DataClassification=ToBeClassified }
+    { 11  ;   ;New Submission Start Date;Date     ;DataClassification=ToBeClassified }
+    { 12  ;   ;Original Submission Start Date;Date;DataClassification=ToBeClassified }
+    { 13  ;   ;New Submission Start Time;Time     ;DataClassification=ToBeClassified }
+    { 14  ;   ;Original Submission Start Time;Time;DataClassification=ToBeClassified }
+    { 15  ;   ;New Submission End Date;Date       ;DataClassification=ToBeClassified }
+    { 16  ;   ;Original Submission End Date;Date  ;DataClassification=ToBeClassified }
+    { 17  ;   ;New Submission End Time;Time       ;DataClassification=ToBeClassified }
+    { 18  ;   ;Original Submission End Time;Time  ;DataClassification=ToBeClassified }
+    { 19  ;   ;Original Bid Opening Date;Date     ;DataClassification=ToBeClassified }
+    { 20  ;   ;New Bid Opening Date;Date          ;DataClassification=ToBeClassified }
+    { 21  ;   ;Original Bid Opening Time;Time     ;DataClassification=ToBeClassified }
+    { 22  ;   ;New Bid Opening Time;Time          ;DataClassification=ToBeClassified }
+    { 23  ;   ;Original Prebid Meeting Date;Date  ;DataClassification=ToBeClassified }
+    { 24  ;   ;New Prebid Meeting Date;Date       ;DataClassification=ToBeClassified }
+    { 25  ;   ;Document Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Draft,Published,Evaluation,Closed,Cancelled;
+                                                   OptionString=Draft,Published,Evaluation,Closed,Cancelled }
+    { 26  ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Status;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released;
+                                                   Editable=Yes }
+    { 27  ;   ;Posted              ;Boolean       ;DataClassification=ToBeClassified }
+    { 28  ;   ;Created by          ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 29  ;   ;Created Date/Time   ;DateTime      ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 30  ;No ;No. Series          ;Code10        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;Addendum Notice No.                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      PurchSetup@1000 : Record 70060;
+      NoSeriesMgt@1001 : Codeunit 396;
+      IFS@1002 : Record 173;
+      Taddendum@1003 : Record 70204;
+
+    BEGIN
+    END.
+  }
+}
+

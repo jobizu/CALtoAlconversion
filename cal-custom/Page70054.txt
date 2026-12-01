@@ -1,0 +1,93 @@
+OBJECT Page 70054 Contract Milestones
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/30/19;
+    Time=[ 3:28:14 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70034;
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 19      ;0   ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 9       ;1   ;Action    ;
+                      CaptionML=ENU=Generate Purchase Order;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=CreateBinContent;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 ContMngtHeader.RESET;
+                                 ContMngtHeader.SETRANGE(Code,"Contract Header");
+                                 ContMngtHeader.SETRANGE("Requires Milestone",TRUE);
+                                 IF ContMngtHeader.FIND('-') THEN BEGIN
+
+                                     TenderRec.RESET;
+                                     TenderRec.SETRANGE(No,ContMngtHeader."Tender No");
+                                     IF TenderRec.FIND('-') THEN BEGIN
+
+                                     IF PurchReq.GET(TenderRec."Requisition No")  THEN
+                                     IF PurchReq.Status = PurchReq.Status::Released THEN BEGIN
+
+                                       IF CONFIRM('Are u sure u want to generate Orders for the selected Vendor(s)',TRUE) THEN BEGIN
+                                       //IF USERID = PurchReq."Assigned User ID" THEN
+                                        PurchReq.CreatePurchaseOrder(PurchReq)
+                                       //ELSE ERROR( 'User %1 has not been assigned permission to generate Purchase Order for this requisition',USERID);
+                                       END ELSE EXIT;
+
+                                     END ELSE ERROR(Text000);
+
+                                     END ELSE ERROR('There is no tender document attached to this contract');
+
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Milestone No" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Milestone Description" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Status }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Date of Approval" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Approved By" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="LPO Generated" }
+
+  }
+  CODE
+  {
+    VAR
+      PurchReq@1000 : Record 70019;
+      TenderRec@1001 : Record 70002;
+      Text000@1003 : TextConst 'ENU=The Status has to be Released';
+      Text001@1002 : TextConst 'ENU=A Purchase Order has already been created for this Requisition';
+      ContMngtHeader@1004 : Record 70029;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,87 @@
+OBJECT Table 69210 HR Leave Periods 2
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/21/17;
+    Time=12:07:14 AM;
+    Modified=Yes;
+    Version List=Human Resource V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               {
+               AccountingPeriod2 := Rec;
+               IF AccountingPeriod2.FIND('>') THEN
+                 AccountingPeriod2.TESTFIELD(Description,FALSE);
+               //UpdateAvgItems(1);
+               }
+             END;
+
+    OnModify=BEGIN
+               //UpdateAvgItems(2);
+             END;
+
+    OnDelete=BEGIN
+               //TESTFIELD(Description,FALSE);
+               //UpdateAvgItems(3);
+             END;
+
+    OnRename=BEGIN
+               {
+               TESTFIELD(Description,FALSE);
+               AccountingPeriod2 := Rec;
+               IF AccountingPeriod2.FIND('>') THEN
+                 AccountingPeriod2.TESTFIELD(Description,FALSE);
+               //UpdateAvgItems(4);
+               }
+             END;
+
+    CaptionML=ENU=Leave Periods;
+    LookupPageID=Page69215;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Starting Date       ;Date          ;OnValidate=BEGIN
+                                                                Name := FORMAT("Starting Date",0,Text000);
+                                                              END;
+
+                                                   CaptionML=ENU=Starting Date;
+                                                   NotBlank=Yes }
+    { 2   ;   ;Name                ;Text10        ;CaptionML=ENU=Name }
+    { 3   ;   ;New Fiscal Year     ;Boolean       ;OnValidate=BEGIN
+                                                                TESTFIELD("Date Locked",FALSE);
+                                                              END;
+
+                                                   CaptionML=ENU=New Fiscal Year }
+    { 4   ;   ;Closed              ;Boolean       ;CaptionML=ENU=Closed;
+                                                   Editable=No }
+    { 5   ;   ;Date Locked         ;Boolean       ;CaptionML=ENU=Date Locked;
+                                                   Editable=No }
+    { 6   ;   ;Reimbursement Clossing Date;Boolean }
+  }
+  KEYS
+  {
+    {    ;Starting Date                           ;Clustered=Yes }
+    {    ;New Fiscal Year,Date Locked              }
+    {    ;Closed                                   }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Text000@1000 : TextConst 'ENU=<Month Text>';
+      AccountingPeriod2@1001 : Record 69210;
+      InvtSetup@1002 : Record 313;
+
+    PROCEDURE UpdateAvgItems@1();
+    BEGIN
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

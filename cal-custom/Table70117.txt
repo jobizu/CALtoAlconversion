@@ -1,0 +1,102 @@
+OBJECT Table 70117 Vendor Debarment Voucher Line
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/22/20;
+    Time=11:05:22 AM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V2;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No         ;Code30        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Debarment,Reinstatement;
+                                                   OptionString=Debarment,Reinstatement }
+    { 3   ;   ;Line No.            ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Firm Name           ;Text80        ;DataClassification=ToBeClassified }
+    { 5   ;   ;Debarment Reason Code;Code30       ;TableRelation="Debarment Reason Code".Code;
+                                                   OnValidate=BEGIN
+                                                                DebarmentReason.RESET;
+                                                                DebarmentReason.SETRANGE(Code,"Debarment Reason Code");
+                                                                IF DebarmentReason.FINDSET THEN BEGIN
+                                                                  Description:=DebarmentReason.Description;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;Description         ;Text80        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 7   ;   ;Ineligibility Start Date;Date      ;DataClassification=ToBeClassified;
+                                                   Description=Date available on Debarment Voucher }
+    { 8   ;   ;Ineligibility End Date;Date        ;DataClassification=ToBeClassified;
+                                                   Description=Date available on Debarment Voucher }
+    { 9   ;   ;Reinstatement Date  ;Date          ;DataClassification=ToBeClassified;
+                                                   Description=Date available on Reinstatement Voucher }
+    { 10  ;   ;Vendor No.          ;Code10        ;TableRelation=Vendor;
+                                                   OnValidate=BEGIN
+                                                                Vend.RESET;
+                                                                Vend.SETRANGE("No.","Vendor No.");
+                                                                IF Vend.FINDSET THEN BEGIN
+                                                                "Firm Name":=Vend.Name;
+                                                                "Tax Registration (PIN) No.":=Vend."VAT Registration No.";
+                                                                "Incorporation/Reg No.":=Vend."Incorporation Certificate No.";
+                                                                Address:=Vend.Address;
+                                                                "Address 2":=Vend."Address 2";
+                                                                "Country/Region Code":=Vend."Country/Region Code";
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Link to Vendor records, if the Vendor exists on our database }
+    { 11  ;   ;Tax Registration (PIN) No.;Code20  ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 12  ;   ;Incorporation/Reg No.;Code30       ;DataClassification=ToBeClassified }
+    { 13  ;   ;Address             ;Text300       ;CaptionML=ENU=Address }
+    { 14  ;   ;Address 2           ;Text300       ;CaptionML=ENU=Address 2 }
+    { 15  ;   ;Country/Region Code ;Code10        ;TableRelation=Country/Region;
+                                                   CaptionML=ENU=Country/Region Code }
+    { 16  ;   ;Posted              ;Boolean       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Vendor Debarment Voucher".Posted WHERE (Document No=FIELD(Document No))) }
+    { 17  ;   ;Apply To Entry No.  ;Integer       ;TableRelation="Vendor Debarment Entry"."Entry no";
+                                                   OnValidate=BEGIN
+                                                                VendDebarmentEntry.RESET;
+                                                                VendDebarmentEntry.SETRANGE("Entry no","Apply To Entry No.");
+                                                                IF VendDebarmentEntry.FINDSET THEN BEGIN
+                                                                  "Vendor No.":=VendDebarmentEntry."Vendor No.";
+                                                                  "Tax Registration (PIN) No.":=VendDebarmentEntry."Tax Registration (PIN) No.";
+                                                                  "Incorporation/Reg No.":=VendDebarmentEntry."Incorporation/Reg No.";
+                                                                  Address:=VendDebarmentEntry.Address;
+                                                                  "Address 2":=VendDebarmentEntry."Address 2";
+                                                                  "Country/Region Code":=VendDebarmentEntry."Country/Region Code";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=This field shall only be available on the Reinstatement voucher and it shall link to debarment entries of the vendor being reinstated  . The user has to s }
+  }
+  KEYS
+  {
+    {    ;Document No,Document Type,Line No.      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1000 : Record 70060;
+      NoMgt@1001 : Codeunit 396;
+      Vend@1002 : Record 23;
+      DebarmentReason@1003 : Record 70115;
+      VendDebarmentEntry@1004 : Record 70118;
+
+    BEGIN
+    END.
+  }
+}
+

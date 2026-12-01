@@ -1,0 +1,62 @@
+OBJECT Table 69232 HR Appraisal Eval Areas
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/05/19;
+    Time=[ 7:44:37 PM];
+    Modified=Yes;
+    Version List=Jobs Management V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Assign To           ;Code20        ;TableRelation="Company Jobs" }
+    { 2   ;   ;Code                ;Code20        ;OnValidate=VAR
+                                                                HRAppEvalAreas@1000000000 : Record 69232;
+                                                              BEGIN
+                                                                HRAppEvalAreas.RESET;
+                                                                HRAppEvalAreas.SETRANGE(HRAppEvalAreas.Code,Code);
+                                                                IF HRAppEvalAreas.FIND('-') THEN
+                                                                BEGIN
+                                                                    ERROR('Code [%1] already exist, Please use another code',Code);
+                                                                END;
+                                                              END;
+
+                                                   NotBlank=No }
+    { 3   ;   ;Line No.            ;Integer       ;AutoIncrement=Yes;
+                                                   Editable=No }
+    { 4   ;   ;Categorize As       ;Option        ;OptionCaptionML=ENU=" ,Employee's Subordinates,Employee's Peers,External Sources,Job Specific,Self Evaluation";
+                                                   OptionString=[ ,Employee's Subordinates,Employee's Peers,External Sources,Job Specific,Self Evaluation] }
+    { 5   ;   ;Sub Category        ;Option        ;OptionCaptionML=ENU=" ,Objectives,Core Responsibilities / Duties,Attendance & Punctuality,Communication,Cooperation,Planning & Organization,Quality,Team Work,Sales Skills,Leadership,Performance Coaching";
+                                                   OptionString=[ ,Objectives,Core Responsibilities / Duties,Attendance & Punctuality,Communication,Cooperation,Planning & Organization,Quality,Team Work,Sales Skills,Leadership,Performance Coaching] }
+    { 6   ;   ;Description         ;Text250       ;NotBlank=No }
+    { 7   ;   ;Include in Evaluation Form;Boolean  }
+    { 8   ;   ;External Source Type;Option        ;OptionCaptionML=ENU=" ,Vendor,Customer";
+                                                   OptionString=[ ,Vendor,Customer] }
+    { 9   ;   ;External Source Code;Code10        ;TableRelation=IF (External Source Type=CONST(Customer)) Customer.No.
+                                                                 ELSE IF (External Source Type=CONST(Vendor)) Vendor.No. }
+    { 10  ;   ;External Source Name;Text100       ;FieldClass=Normal }
+    { 11  ;   ;Assigned To         ;Text100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Company Jobs"."Job Description" WHERE (Job ID=FIELD(Assign To)));
+                                                   Editable=No }
+    { 12  ;   ;Blocked             ;Boolean        }
+    { 13  ;   ;Appraisal Period    ;Code20        ;TableRelation="HR Lookup Values".Code WHERE (Type=FILTER(Appraisal Period),
+                                                                                                Closed=CONST(No)) }
+  }
+  KEYS
+  {
+    {    ;Line No.                                ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+
+    BEGIN
+    END.
+  }
+}
+

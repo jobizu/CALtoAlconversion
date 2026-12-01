@@ -1,0 +1,91 @@
+OBJECT Table 59080 File Receiving Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/11/22;
+    Time=11:25:23 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+                IF No = '' THEN BEGIN
+                  FileSetup.GET;
+                   FileSetup.TESTFIELD(FileSetup."File Receiving Nos");
+                 NoSeriesMgt.InitSeries(FileSetup."File Receiving Nos",xRec."No. Series",0D,No,"No. Series");
+                END;
+                "Created By":=USERID;
+                "Created On":=CURRENTDATETIME;
+                "Assigned To":=USERID;
+                Date:=TODAY;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 2   ;   ;Date                ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 3   ;   ;Received From/Sent To;Text250      ;DataClassification=ToBeClassified }
+    { 4   ;   ;Existing File       ;Boolean       ;DataClassification=ToBeClassified }
+    { 5   ;   ;File No             ;Code30        ;TableRelation=IF (Existing File=CONST(Yes)) "Record Creation"."File No";
+                                                   OnValidate=BEGIN
+                                                                //IF "Existing File"=TRUE THEN BEGIN
+                                                                  IF FileMovementHeader.GET("File No") THEN
+                                                                    "File Name":=FileMovementHeader."File Name";
+                                                                  "File Type":=FileMovementHeader."File Type";
+                                                                  "File Classification":=FileMovementHeader."File Classification";
+
+                                                                //END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;File Name           ;Text250       ;DataClassification=ToBeClassified }
+    { 7   ;   ;Folio No            ;Code20        ;DataClassification=ToBeClassified }
+    { 8   ;   ;Folio Name          ;Text250       ;DataClassification=ToBeClassified }
+    { 9   ;   ;Created By          ;Code30        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 10  ;   ;Created On          ;DateTime      ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 11  ;   ;Assigned To         ;Code30        ;TableRelation="User Setup";
+                                                   DataClassification=ToBeClassified }
+    { 12  ;   ;Assigned To Name    ;Text250       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 13  ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=New,Assigned,Filed;
+                                                   OptionString=New,Assigned,Filed }
+    { 14  ;   ;No. Series          ;Code30        ;DataClassification=ToBeClassified }
+    { 15  ;   ;Assigned to Employee No;Code30     ;TableRelation=Employee;
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 16  ;   ;Assigned Employee Email;Text250    ;DataClassification=ToBeClassified }
+    { 17  ;   ;File Type           ;Code50        ;TableRelation="File Types SetUp".Code;
+                                                   DataClassification=ToBeClassified;
+                                                   NotBlank=Yes }
+    { 18  ;   ;File Classification ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,General File,Top Secret File,Confidential File";
+                                                   OptionString=[ ,General File,Top Secret File,Confidential File] }
+    { 19  ;   ;Remarks             ;Text2000      ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      FileSetup@1000 : Record 59072;
+      NoSeriesMgt@1001 : Codeunit 396;
+      FileMovementHeader@1002 : Record 59075;
+
+    BEGIN
+    END.
+  }
+}
+

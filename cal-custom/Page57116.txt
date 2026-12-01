@@ -1,0 +1,318 @@
+OBJECT Page 57116 Audit Imprest Memo
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/03/16;
+    Time=12:20:59 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Permissions=;
+    Editable=No;
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    ModifyAllowed=No;
+    SourceTable=Table57008;
+    DelayedInsert=No;
+    SourceTableView=WHERE(Document Type=CONST(Imprest Memo));
+    PageType=Card;
+    ShowFilter=No;
+    OnOpenPage=BEGIN
+                 Show:=((Status=Status::Released));
+                 SetControlAppearance;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       Show:=((Status=Status::Released));
+                       SetControlAppearance;
+                       CALCFIELDS("Terms of Reference",Objective);
+                       "Terms of Reference".CREATEINSTREAM(Instr);
+                       TOR.READ(Instr);
+                       TORText:=FORMAT(TOR);
+
+
+                       Objective.CREATEINSTREAM(ObjInstr);
+                       Obj.READ(ObjInstr);
+                       ObjText:=FORMAT(Obj);
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Document Type":="Document Type"::"Imprest Memo";
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000024;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000032;1 ;Action    ;
+                      Name=Print;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Report;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+                                 //Ushindi changes
+                                 IF Status<>Status::Released THEN
+                                 ERROR(Text002);
+                                 IF Status=Status::Released THEN BEGIN
+                                  SETRANGE("No.","No.");
+                                  REPORT.RUN(57001,TRUE,TRUE,Rec);
+                                  RESET;
+                                  END;
+                               END;
+                                }
+      { 1000000047;1 ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      PromotedCategory=New;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+
+                                 ApprovalEntries.Setfilters(DATABASE::"Imprest Memo",6,"No.");
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Imprest Request Memo;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No." }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000004;2;Field  ;
+                SourceExpr=Project;
+                Importance=Promoted;
+                Editable=NOT OpenApprovalEntriesExist;
+                ShowMandatory=TRUE }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Project Description";
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000006;2;Field  ;
+                Name=Objective;
+                SourceExpr=ObjText;
+                Importance=Standard;
+                Editable=NOT OpenApprovalEntriesExist;
+                MultiLine=Yes;
+                OnValidate=BEGIN
+                             CALCFIELDS(Objective);
+                             Objective.CREATEINSTREAM(ObjInstr);
+                             Obj.READ(ObjInstr);
+
+                             IF ObjText<>FORMAT(Obj) THEN
+                             BEGIN
+                              CLEAR(Objective);
+                              CLEAR(Obj);
+                              Obj.ADDTEXT(ObjText);
+                              Objective.CREATEOUTSTREAM(ObjOutStr);
+                              Obj.WRITE(ObjOutStr);
+                              //MODIFY;
+                             END;
+                           END;
+
+                ShowMandatory=TRUE }
+
+    { 1000000007;2;Field  ;
+                Name=Terms of Reference;
+                SourceExpr=TORText;
+                Importance=Standard;
+                Editable=NOT OpenApprovalEntriesExist;
+                MultiLine=Yes;
+                OnValidate=BEGIN
+
+                             CALCFIELDS("Terms of Reference");
+                             "Terms of Reference".CREATEINSTREAM(Instr);
+                             TOR.READ(Instr);
+
+                             IF TORText<>FORMAT(TOR) THEN
+                             BEGIN
+                              CLEAR("Terms of Reference");
+                              CLEAR(TOR);
+                              TOR.ADDTEXT(TORText);
+                              "Terms of Reference".CREATEOUTSTREAM(OutStr);
+                              TOR.WRITE(OutStr);
+                              //MODIFY;
+                             END;
+                           END;
+
+                ShowMandatory=TRUE }
+
+    { 1000000039;2;Field  ;
+                CaptionML=ENU=Raised By;
+                SourceExpr="User ID";
+                Editable=false }
+
+    { 1000000009;2;Field  ;
+                SourceExpr=Requestor }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Requestor Name" }
+
+    { 1000000045;2;Field  ;
+                CaptionML=ENU=Destination Code:;
+                SourceExpr="Shortcut Dimension 5 Code" }
+
+    { 1000000046;2;Field  ;
+                SourceExpr="Destination Name";
+                Editable=FALSE }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Total Subsistence Allowance" }
+
+    { 1000000030;2;Field  ;
+                SourceExpr="Total Fuel Costs" }
+
+    { 1000000031;2;Field  ;
+                SourceExpr="Total Maintenance Costs" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Total Casuals Cost" }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Total Other Costs" }
+
+    { 1000000013;2;Field  ;
+                SourceExpr=Status }
+
+    { 1000000014;2;Field  ;
+                SourceExpr="Global Dimension 1 Code";
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000038;2;Field  ;
+                SourceExpr="Department Name" }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="Global Dimension 2 Code";
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000037;2;Field  ;
+                SourceExpr="Project Name" }
+
+    { 1000000036;2;Field  ;
+                SourceExpr="Shortcut Dimension 3 Code" }
+
+    { 1000000035;2;Field  ;
+                SourceExpr="Unit  Name" }
+
+    { 1000000034;2;Field  ;
+                SourceExpr="Shortcut Dimension 4 Code";
+                Editable=true }
+
+    { 1000000033;2;Field  ;
+                SourceExpr="Division Name" }
+
+    { 1000000027;2;Field  ;
+                SourceExpr="Project Budget" }
+
+    { 1000000040;2;Field  ;
+                SourceExpr="Actual Project Costs" }
+
+    { 1000000041;2;Field  ;
+                SourceExpr="PO Commitments" }
+
+    { 1000000042;2;Field  ;
+                SourceExpr="Store Requisition Commitments" }
+
+    { 1000000043;2;Field  ;
+                SourceExpr="Imprest Application Commitment" }
+
+    { 1000000044;2;Field  ;
+                SourceExpr="Total Budget Commitments" }
+
+    { 1000000020;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.),
+                            Type=CONST(Person);
+                PagePartID=Page57034;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page }
+
+    { 1000000029;1;Part   ;
+                Name=Fuel/Maintenance;
+                SubPageLink=Imprest Memo No.=FIELD(No.),
+                            Type=CONST(Machine);
+                PagePartID=Page57052;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page }
+
+    { 1000000021;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57035;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page }
+
+    { 1000000022;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57036;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page }
+
+    { 1000000023;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57037;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page }
+
+    { 1000000016;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000017;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000018;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000019;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      OpenApprovalEntriesExist@1000000000 : Boolean;
+      ApprovalsMgmt@1000000001 : Codeunit 1535;
+      PaymentPost@1000000002 : Codeunit 57000;
+      Show@1000000003 : Boolean INDATASET;
+      TOR@1000000004 : BigText;
+      Instr@1000000005 : InStream;
+      OutStr@1000000006 : OutStream;
+      TORText@1000000007 : Text;
+      Obj@1000000011 : BigText;
+      ObjInstr@1000000010 : InStream;
+      ObjOutStr@1000000009 : OutStream;
+      ObjText@1000000008 : Text;
+      ProjectTeam@1000000012 : Record 57009;
+      Text001@1000000013 : TextConst 'ENU=The Requestor Must Be Part Of the Project  Team on The Memo';
+      Text002@1000000014 : TextConst 'ENU=The Imprest Memo must be fully approved before printing';
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

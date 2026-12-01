@@ -1,0 +1,69 @@
+OBJECT Table 69010 Loan Product Type
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/10/16;
+    Time=11:49:32 AM;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+               IF Code = '' THEN BEGIN
+                HRsetup.GET;
+                HRsetup.TESTFIELD(HRsetup."Loan Product Type Nos.");
+               NoSeriesMgt.InitSeries(HRsetup."Loan Product Type Nos.",xRec."No Series",0D,Code,"No Series");
+               END;
+             END;
+
+    LookupPageID=Page69016;
+    DrillDownPageID=Page69016;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code50        ;OnValidate=BEGIN
+                                                                IF Code <> xRec.Code THEN BEGIN
+                                                                  SalesSetup.GET;
+                                                                  NoSeriesMgt.TestManual(HRsetup."Loan Product Type Nos.");
+                                                                  "No Series":= '';
+                                                                END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Description         ;Text80         }
+    { 3   ;   ;Interest Rate       ;Decimal       ;DecimalPlaces=2:10 }
+    { 4   ;   ;Interest Calculation Method;Option ;OptionString=[ ,Flat Rate,Reducing Balance] }
+    { 5   ;   ;No Series           ;Code10         }
+    { 6   ;   ;No of Instalment    ;Integer        }
+    { 7   ;   ;Loan No Series      ;Code10        ;TableRelation="No. Series".Code }
+    { 8   ;   ;Rounding            ;Option        ;OptionCaptionML=ENU=Nearest,Down,Up;
+                                                   OptionString=Nearest,Down,Up }
+    { 28  ;   ;Rounding Precision  ;Decimal       ;InitValue=1;
+                                                   MinValue=0.01;
+                                                   MaxValue=1 }
+    { 29  ;   ;Loan Category       ;Option        ;OptionString=[ ,Advance,Sacco Loan,Other Loan] }
+    { 30  ;   ;Calculate Interest  ;Boolean        }
+    { 31  ;   ;Interest Deduction Code;Code10     ;TableRelation=DeductionsX }
+    { 32  ;   ;Deduction Code      ;Code50        ;TableRelation=DeductionsX }
+    { 33  ;   ;Internal            ;Boolean        }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+    {    ;Loan Category                            }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      SalesSetup@1000000001 : Record 311;
+      NoSeriesMgt@1000000000 : Codeunit 396;
+      HRsetup@1000000002 : Record 5218;
+
+    BEGIN
+    END.
+  }
+}
+

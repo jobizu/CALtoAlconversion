@@ -1,0 +1,482 @@
+OBJECT Codeunit 57006 RIMSPaymentsPosting
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/27/22;
+    Time=[ 1:41:55 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnRun=BEGIN
+            //MESSAGE(FnReceiveRIMSPayments('RTI0922311','CUST10001','Steve Test','Licenses and Permits - Undergraduate/Diploma(Rest of Africa)',5, 'BANK001',120622D));
+          END;
+
+  }
+  CODE
+  {
+    VAR
+      Rec@1000 : Variant;
+      Batch@1001 : Record 232;
+
+    [External]
+    PROCEDURE FnReceiveRIMSPayments@2(refno@1000 : Text[30];customercode@1001 : Text[20];fullname@1002 : Text[150];customerdetails@1003 : Text[255];amount@1004 : Decimal;bankcode@1005 : Text[10];paymentdate@1006 : Date;paymode@1011 : Code[20];currencycode@1012 : Code[20];fundingsourcecode@1013 : Code[100];paymentreference@1015 : Code[100]) status : Text;
+    VAR
+      RIMSPaymentBuffer@1007 : Record 57024;
+      ReceiptHeader@1008 : Record 56007;
+      ReceiptLines@1009 : Record 56008;
+      GlobalPaymentsPosting@1010 : Codeunit 57000;
+      CashManagementSetup@1014 : Record 57004;
+    BEGIN
+      CashManagementSetup.GET;
+      RIMSPaymentBuffer.RESET;
+      RIMSPaymentBuffer.SETRANGE(RIMSPaymentBuffer."RIMS Ref No",refno);
+      //RIMSPaymentBuffer.SETRANGE(RIMSPaymentBuffer."Payment Reference No",paymentreference);
+      IF RIMSPaymentBuffer.FIND('-') THEN BEGIN
+        status:= 'error'+'*'+'Payment Reference No Already Exists';
+        END ELSE BEGIN
+          RIMSPaymentBuffer.INIT;
+          RIMSPaymentBuffer."RIMS Ref No":=refno;
+          RIMSPaymentBuffer."Customer Code":=customercode;
+          RIMSPaymentBuffer."Full Name":=fullname;
+          RIMSPaymentBuffer."Customer Details":=customerdetails;
+          RIMSPaymentBuffer."Paid Amount":=amount;
+          RIMSPaymentBuffer."Payment Date":=paymentdate;
+          RIMSPaymentBuffer."Bank Code":=bankcode;
+          RIMSPaymentBuffer."Pay Mode":=paymode;
+          RIMSPaymentBuffer."Currency Code":=currencycode;
+          RIMSPaymentBuffer."Funding Source Code":=fundingsourcecode;
+          RIMSPaymentBuffer."Payment Reference No":=paymentreference;
+          RIMSPaymentBuffer.Posted:=FALSE;
+          IF RIMSPaymentBuffer.INSERT(TRUE) THEN BEGIN
+            ReceiptHeader.RESET;
+            ReceiptHeader.SETRANGE(ReceiptHeader."Payment Reference", RIMSPaymentBuffer."Payment Reference No");
+            IF ReceiptHeader.FIND('-') THEN BEGIN
+              END ELSE BEGIN
+                 status:= 'error'+'*'+'Payment Reference No Already Exists on Receipts Header';
+                END;
+                ReceiptHeader.INIT;
+                ReceiptHeader."Cheque No":=RIMSPaymentBuffer."RIMS Ref No";
+                ReceiptHeader."Received From":= RIMSPaymentBuffer."Full Name";
+                ReceiptHeader."On Behalf Of":=RIMSPaymentBuffer."Full Name";
+                ReceiptHeader."Cheque Date":=RIMSPaymentBuffer."Payment Date";
+                ReceiptHeader."Bank Code":=RIMSPaymentBuffer."Bank Code";
+                ReceiptHeader."Pay Mode":=RIMSPaymentBuffer."Pay Mode";
+                 IF RIMSPaymentBuffer."Currency Code"='KES' THEN
+                     ReceiptHeader."Currency Code":=''
+                  ELSE
+                ReceiptHeader."Currency Code":=RIMSPaymentBuffer."Currency Code";
+                ReceiptHeader."Payment Reference":=RIMSPaymentBuffer."Payment Reference No";
+                ReceiptHeader."Expense Account":=CashManagementSetup."RIMS Income Account";
+                ReceiptHeader."Direct Income Voucher":=TRUE;
+                ReceiptHeader.Amount :=amount;
+                IF ReceiptHeader.INSERT(TRUE) THEN BEGIN
+                  ReceiptLines.INIT;
+                  ReceiptLines."Receipt No.":=ReceiptHeader."No.";
+                  ReceiptLines."Account Type":=ReceiptLines."Account Type"::Customer;
+                  ReceiptLines."Account No.":=RIMSPaymentBuffer."Customer Code";
+                  ReceiptLines."Account Name":=RIMSPaymentBuffer."Customer Details";
+                  ReceiptLines.Description:=ReceiptHeader."Received From";
+                  ReceiptLines.Amount:=ReceiptHeader.Amount;
+                  IF RIMSPaymentBuffer."Currency Code"='KES' THEN
+                     ReceiptLines."Currency Code":=''
+                  ELSE
+                  ReceiptLines."Currency Code":=RIMSPaymentBuffer."Currency Code";
+                  ReceiptLines."Global Dimension 2 Code":=RIMSPaymentBuffer."Funding Source Code";
+                  IF ReceiptLines.INSERT(TRUE) THEN BEGIN
+                    Rec:=ReceiptHeader;
+                    //Post Receipt
+                   // GlobalPaymentsPosting.PostReceipt(Rec);
+                  // PostReceipt(Rec);
+                  PostDirectInvoiceVoucher(Rec);
+
+                    END ELSE BEGIN
+                      END;
+
+                status:= 'success'+'*'+ReceiptHeader."No."+'*'+'Payment Record Created Successfully';
+                  RIMSPaymentBuffer."NAV Receipt No":=ReceiptHeader."No.";
+                  RIMSPaymentBuffer.MODIFY();
+                END ELSE BEGIN
+                status:= 'error'+'*'+'Receipt No  could not be created';
+                END;
+
+            END ELSE BEGIN
+              status:= 'error'+'*'+'Payment record could not be created';
+              END;
+
+          END
+    END;
+
+    PROCEDURE PostReceipt@1000000012(ReceiptRec@1000000000 : Record 56007);
+    VAR
+      RcptLines@1000000001 : Record 56008;
+      GenJnLine@1000000002 : Record 81;
+      LineNo@1000000003 : Integer;
+      VATSetup@1000000005 : Record 325;
+      GLAccount@1000000006 : Record 15;
+      Customer@1000000007 : Record 18;
+      Vendor@1000000008 : Record 23;
+      GLEntry@1000000009 : Record 17;
+      CMSetup@1000000004 : Record 57004;
+    BEGIN
+      //IF CONFIRM(Text017,FALSE,ReceiptRec."No.")=TRUE THEN BEGIN
+      //ReceiptRec.RESET;
+      //ReceiptRec.SETRANGE(ReceiptRec.Posted, TRUE);
+      //IF ReceiptRec.FIND('-') THEN BEGIN
+      // // ERROR(Text018,ReceiptRec."No.");
+      //  END ELSE BEGIN
+
+      ReceiptRec.TESTFIELD(Date);
+      ReceiptRec.TESTFIELD("Bank Code");
+      ReceiptRec.TESTFIELD("Received From");
+      ReceiptRec.TESTFIELD("Pay Mode");
+
+      IF ReceiptRec."Pay Mode"='CHEQUE' THEN
+      BEGIN
+       ReceiptRec.TESTFIELD("Cheque No");
+       ReceiptRec.TESTFIELD("Cheque Date");
+      END;
+
+      ReceiptRec.CALCFIELDS(Amount);
+      //Check Lines
+        IF ReceiptRec.Amount=0 THEN
+        ERROR('Amount cannot be zero');
+        RcptLines.RESET;
+        RcptLines.SETRANGE("Receipt No.",ReceiptRec."No.");
+        IF NOT RcptLines.FINDLAST THEN
+        ERROR('Receipt Lines cannot be empty');
+
+        CMSetup.GET();
+        // Delete Lines Present on the General Journal Line
+        GenJnLine.RESET;
+        GenJnLine.SETRANGE(GenJnLine."Journal Template Name",CMSetup."Receipt Template");
+        GenJnLine.SETRANGE(GenJnLine."Journal Batch Name",CMSetup."Receipt Batch Name");
+        GenJnLine.DELETEALL;
+
+
+        Batch.INIT;
+        IF CMSetup.GET() THEN
+        Batch."Journal Template Name":=CMSetup."Receipt Template";
+        Batch.Name:=CMSetup."Receipt Batch Name";
+        IF NOT Batch.GET(Batch."Journal Template Name",Batch.Name) THEN
+        Batch.INSERT;
+
+      //Bank Entries
+      LineNo:=LineNo+10000;
+
+      RcptLines.RESET;
+      RcptLines.SETRANGE("Receipt No.",ReceiptRec."No.");
+      RcptLines.VALIDATE(Amount);
+      RcptLines.CALCSUMS(Amount);
+
+
+
+      GenJnLine.INIT;
+      IF CMSetup.GET THEN
+      GenJnLine."Journal Template Name":=CMSetup."Receipt Template";
+      GenJnLine."Journal Batch Name":=CMSetup."Receipt Batch Name";
+      GenJnLine."Line No.":=LineNo;
+      GenJnLine."Account Type":=GenJnLine."Account Type"::"Bank Account";
+      GenJnLine."Account No.":=ReceiptRec."Bank Code";
+      GenJnLine.VALIDATE(GenJnLine."Account No.");
+       IF ReceiptRec.Date=0D THEN
+        ERROR('You must specify the Receipt date');
+      GenJnLine."Posting Date":=TODAY;
+      GenJnLine."Document No.":=ReceiptRec."No.";
+      GenJnLine."External Document No.":=ReceiptRec."Cheque No";
+      GenJnLine."Payment Method Code":=ReceiptRec."Pay Mode";
+      GenJnLine.Description:='Received from:'+ReceiptRec."Received From";
+      GenJnLine.Amount:=ReceiptRec.Amount;
+      GenJnLine."Currency Code":=ReceiptRec."Currency Code";
+      GenJnLine.VALIDATE("Currency Code");
+      GenJnLine.VALIDATE(GenJnLine.Amount);
+      GenJnLine."Shortcut Dimension 1 Code":=ReceiptRec."Shortcut Dimension 1 Code";
+      GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 1 Code");
+      GenJnLine."Shortcut Dimension 2 Code":=ReceiptRec."Shortcut Dimension 2 Code";
+      GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 2 Code");
+      GenJnLine."Dimension Set ID" :=ReceiptRec."Dimension Set ID";
+
+      IF GenJnLine.Amount<>0 THEN
+       GenJnLine.INSERT;
+
+      //Receipt Lines Entries
+      RcptLines.RESET;
+      RcptLines.SETRANGE(RcptLines."Receipt No.",ReceiptRec."No.");
+      IF RcptLines.FINDFIRST THEN BEGIN
+      REPEAT
+      RcptLines.VALIDATE(RcptLines.Amount);
+      LineNo:=LineNo+10000;
+      GenJnLine.INIT;
+      IF CMSetup.GET THEN
+      GenJnLine."Journal Template Name":=CMSetup."Receipt Template";
+      GenJnLine."Journal Batch Name":=CMSetup."Receipt Batch Name";
+      GenJnLine."Line No.":=LineNo;
+      GenJnLine."Account Type":=RcptLines."Account Type";
+      GenJnLine."Account No.":=RcptLines."Account No.";
+      GenJnLine.VALIDATE(GenJnLine."Account No.");
+      GenJnLine."Posting Date":=ReceiptRec.Date;
+      GenJnLine."Document No.":=ReceiptRec."No.";
+      GenJnLine."External Document No.":=ReceiptRec."Cheque No";
+      GenJnLine."Payment Method Code":=ReceiptRec."Pay Mode";
+      GenJnLine.Description:='Received from:'+ReceiptRec."Received From";
+      GenJnLine.Amount:=-RcptLines.Amount;
+      GenJnLine."Currency Code":=ReceiptRec."Currency Code";
+      GenJnLine.VALIDATE("Currency Code");
+      GenJnLine.VALIDATE(GenJnLine.Amount);
+      GenJnLine."Shortcut Dimension 1 Code":=ReceiptRec."Shortcut Dimension 1 Code";
+      GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 1 Code");
+      GenJnLine."Shortcut Dimension 2 Code":=ReceiptRec."Shortcut Dimension 2 Code";
+      GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 2 Code");
+      GenJnLine."Dimension Set ID" :=ReceiptRec."Dimension Set ID";
+      //GenJnLine."Shortcut Dimension 3 Code":=RcptLines."Shortcut Dimension 3 Code";
+      //GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 3 Code");
+
+      //Application of document
+
+      IF GenJnLine."Account Type"=GenJnLine."Account Type"::Customer THEN BEGIN
+      GenJnLine."Applies-to Doc. Type":=GenJnLine."Applies-to Doc. Type"::Invoice;
+      GenJnLine."Applies-to Doc. No.":=RcptLines."Applies to Doc. No";
+      GenJnLine.VALIDATE(GenJnLine."Applies-to Doc. No.");
+      END;
+
+      IF GenJnLine.Amount<>0 THEN
+       GenJnLine.INSERT;
+
+      UNTIL RcptLines.NEXT=0;
+      END;
+
+      CODEUNIT.RUN(CODEUNIT::"Gen. Jnl.-Post",GenJnLine);
+      GLEntry.RESET;
+      GLEntry.SETRANGE(GLEntry."Document No.",ReceiptRec."No.");
+      GLEntry.SETRANGE(GLEntry.Reversed,FALSE);
+      IF GLEntry.FINDFIRST THEN BEGIN
+      ReceiptRec.Posted:=TRUE;
+      ReceiptRec."Posted By":=USERID;
+      ReceiptRec."Posted Date":=ReceiptRec.Date;
+      ReceiptRec."Posted Time":=TIME;
+      ReceiptRec."Posting Date":=ReceiptRec.Date;
+      ReceiptRec.MODIFY;
+
+      END;
+      //END;
+    END;
+
+    PROCEDURE PostDirectInvoiceVoucher@1(ReceiptRec@1000000000 : Record 56007);
+    VAR
+      RcptLines@1000000001 : Record 56008;
+      GenJnLine@1000000002 : Record 81;
+      LineNo@1000000003 : Integer;
+      VATSetup@1000000005 : Record 325;
+      GLAccount@1000000006 : Record 15;
+      Customer@1000000007 : Record 18;
+      Vendor@1000000008 : Record 23;
+      GLEntry@1000000009 : Record 17;
+      CMSetup@1000000004 : Record 57004;
+    BEGIN
+      //IF CONFIRM(Text017,FALSE,ReceiptRec."No.")=TRUE THEN BEGIN
+
+      //IF ReceiptRec.Posted=TRUE THEN
+      //ERROR(Text018,ReceiptRec."No.");
+      ReceiptRec.TESTFIELD(Date);
+      ReceiptRec.TESTFIELD("Bank Code");
+      ReceiptRec.TESTFIELD("Received From");
+      ReceiptRec.TESTFIELD("Pay Mode");
+
+      IF ReceiptRec."Pay Mode"='CHEQUE' THEN
+      BEGIN
+       ReceiptRec.TESTFIELD("Cheque No");
+        ReceiptRec.TESTFIELD("Payment Reference");
+       ReceiptRec.TESTFIELD("Cheque Date");
+      END;
+
+      ReceiptRec.CALCFIELDS(Amount);
+      //Check Lines
+        IF ReceiptRec.Amount=0 THEN
+        ERROR('Amount cannot be zero');
+        RcptLines.RESET;
+        RcptLines.SETRANGE("Receipt No.",ReceiptRec."No.");
+        IF NOT RcptLines.FINDLAST THEN
+        ERROR('Receipt Lines cannot be empty');
+
+        CMSetup.GET();
+        // Delete Lines Present on the General Journal Line
+        GenJnLine.RESET;
+        GenJnLine.SETRANGE(GenJnLine."Journal Template Name",CMSetup."Receipt Template");
+        GenJnLine.SETRANGE(GenJnLine."Journal Batch Name",CMSetup."Receipt Batch Name");
+        GenJnLine.DELETEALL;
+
+
+        Batch.INIT;
+        IF CMSetup.GET() THEN
+        Batch."Journal Template Name":=CMSetup."Receipt Template";
+        Batch.Name:=CMSetup."Receipt Batch Name";
+        IF NOT Batch.GET(Batch."Journal Template Name",Batch.Name) THEN
+        Batch.INSERT;
+
+      //Bank Entries
+      LineNo:=LineNo+10000;
+
+      RcptLines.RESET;
+      RcptLines.SETRANGE("Receipt No.",ReceiptRec."No.");
+      RcptLines.VALIDATE(Amount);
+      RcptLines.CALCSUMS(Amount);
+
+
+
+      GenJnLine.INIT;
+      IF CMSetup.GET THEN
+      GenJnLine."Journal Template Name":=CMSetup."Receipt Template";
+      GenJnLine."Journal Batch Name":=CMSetup."Receipt Batch Name";
+      GenJnLine."Line No.":=LineNo;
+      GenJnLine."Account Type":=GenJnLine."Account Type"::"Bank Account";
+      GenJnLine."Account No.":=ReceiptRec."Bank Code";
+      GenJnLine.VALIDATE(GenJnLine."Account No.");
+       IF ReceiptRec.Date=0D THEN
+        ERROR('You must specify the Receipt date');
+      GenJnLine."Posting Date":=TODAY;
+      GenJnLine."Document No.":=ReceiptRec."No.";
+      GenJnLine."External Document No.":=ReceiptRec."Cheque No";
+      GenJnLine."Payment Method Code":=ReceiptRec."Pay Mode";
+      GenJnLine.Description:='Received from:'+ReceiptRec."Received From";
+      GenJnLine.Amount:=ReceiptRec.Amount;
+      GenJnLine."Currency Code":=ReceiptRec."Currency Code";
+      GenJnLine.VALIDATE("Currency Code");
+      GenJnLine.VALIDATE(GenJnLine.Amount);
+      GenJnLine."Shortcut Dimension 1 Code":=ReceiptRec."Shortcut Dimension 1 Code";
+      GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 1 Code");
+      GenJnLine."Shortcut Dimension 2 Code":=ReceiptRec."Shortcut Dimension 2 Code";
+      GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 2 Code");
+      GenJnLine."Dimension Set ID" :=ReceiptRec."Dimension Set ID";
+
+      IF GenJnLine.Amount<>0 THEN
+       GenJnLine.INSERT;
+
+      //Receipt Lines Entries
+      RcptLines.RESET;
+      RcptLines.SETRANGE(RcptLines."Receipt No.",ReceiptRec."No.");
+      IF RcptLines.FINDFIRST THEN BEGIN
+      REPEAT
+      RcptLines.VALIDATE(RcptLines.Amount);
+      LineNo:=LineNo+10000;
+      GenJnLine.INIT;
+      IF CMSetup.GET THEN
+      GenJnLine."Journal Template Name":=CMSetup."Receipt Template";
+      GenJnLine."Journal Batch Name":=CMSetup."Receipt Batch Name";
+      GenJnLine."Line No.":=LineNo;
+      GenJnLine."Account Type":=RcptLines."Account Type";
+      GenJnLine."Account No.":=RcptLines."Account No.";
+      GenJnLine.VALIDATE(GenJnLine."Account No.");
+      GenJnLine."Posting Date":=TODAY;
+      GenJnLine."Document No.":=ReceiptRec."No.";
+      GenJnLine."External Document No.":=ReceiptRec."Cheque No";
+      GenJnLine."Payment Method Code":=ReceiptRec."Pay Mode";
+      GenJnLine.Description:='Received from:'+ReceiptRec."Received From";
+      GenJnLine.Amount:=-RcptLines.Amount;
+      GenJnLine."Currency Code":=ReceiptRec."Currency Code";
+      GenJnLine.VALIDATE("Currency Code");
+      GenJnLine.VALIDATE(GenJnLine.Amount);
+      GenJnLine."Shortcut Dimension 1 Code":=ReceiptRec."Shortcut Dimension 1 Code";
+      GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 1 Code");
+      GenJnLine."Shortcut Dimension 2 Code":=ReceiptRec."Shortcut Dimension 2 Code";
+      GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 2 Code");
+      GenJnLine."Dimension Set ID" :=ReceiptRec."Dimension Set ID";
+      //GenJnLine."Shortcut Dimension 3 Code":=RcptLines."Shortcut Dimension 3 Code";
+      //GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 3 Code");
+
+      IF GenJnLine.Amount<>0 THEN
+       GenJnLine.INSERT;
+
+      UNTIL RcptLines.NEXT=0;
+      END;
+
+      //DIV
+      LineNo:=LineNo+10000;
+      GenJnLine.INIT;
+      IF CMSetup.GET THEN
+      GenJnLine."Journal Template Name":=CMSetup."Receipt Template";
+      GenJnLine."Journal Batch Name":=CMSetup."Receipt Batch Name";
+      GenJnLine."Line No.":=LineNo;
+      GenJnLine."Account Type":=GenJnLine."Account Type"::"G/L Account";
+      GenJnLine."Account No.":=ReceiptRec."Expense Account";
+      GenJnLine.VALIDATE(GenJnLine."Account No.");
+      // IF ReceiptRec.Date=0D THEN
+       // ERROR('You must specify the Receipt date');
+      GenJnLine."Posting Date":=TODAY;
+      GenJnLine."Document No.":=ReceiptRec."No.";
+      GenJnLine."External Document No.":=ReceiptRec."Cheque No";
+      GenJnLine."Payment Method Code":=ReceiptRec."Pay Mode";
+      GenJnLine.Description:='Received from:'+ReceiptRec."Received From";
+      GenJnLine.Amount:=-ReceiptRec.Amount;
+      GenJnLine."Currency Code":=ReceiptRec."Currency Code";
+      GenJnLine.VALIDATE("Currency Code");
+      GenJnLine.VALIDATE(GenJnLine.Amount);
+      GenJnLine."Shortcut Dimension 1 Code":=ReceiptRec."Shortcut Dimension 1 Code";
+      GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 1 Code");
+      GenJnLine."Shortcut Dimension 2 Code":=ReceiptRec."Shortcut Dimension 2 Code";
+      GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 2 Code");
+      GenJnLine."Dimension Set ID" :=ReceiptRec."Dimension Set ID";
+
+      IF GenJnLine.Amount<>0 THEN
+       GenJnLine.INSERT;
+
+      //Receipt Lines Entries
+      RcptLines.RESET;
+      RcptLines.SETRANGE(RcptLines."Receipt No.",ReceiptRec."No.");
+      IF RcptLines.FINDFIRST THEN BEGIN
+      REPEAT
+      RcptLines.VALIDATE(RcptLines.Amount);
+      LineNo:=LineNo+10000;
+      GenJnLine.INIT;
+      IF CMSetup.GET THEN
+      GenJnLine."Journal Template Name":=CMSetup."Receipt Template";
+      GenJnLine."Journal Batch Name":=CMSetup."Receipt Batch Name";
+      GenJnLine."Line No.":=LineNo;
+      GenJnLine."Account Type":=RcptLines."Account Type";
+      GenJnLine."Account No.":=RcptLines."Account No.";
+      GenJnLine.VALIDATE(GenJnLine."Account No.");
+      GenJnLine."Posting Date":=TODAY;
+      GenJnLine."Document No.":=ReceiptRec."No.";
+      GenJnLine."External Document No.":=ReceiptRec."Cheque No";
+      GenJnLine."Payment Method Code":=ReceiptRec."Pay Mode";
+      GenJnLine.Description:='Received from:'+ReceiptRec."Received From";
+      GenJnLine.Amount:=RcptLines.Amount;
+      GenJnLine."Currency Code":=ReceiptRec."Currency Code";
+      GenJnLine.VALIDATE("Currency Code");
+      GenJnLine.VALIDATE(GenJnLine.Amount);
+      GenJnLine."Shortcut Dimension 1 Code":=ReceiptRec."Shortcut Dimension 1 Code";
+      GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 1 Code");
+      GenJnLine."Shortcut Dimension 2 Code":=ReceiptRec."Shortcut Dimension 2 Code";
+      GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 2 Code");
+      GenJnLine."Dimension Set ID" :=ReceiptRec."Dimension Set ID";
+      //GenJnLine."Shortcut Dimension 3 Code":=RcptLines."Shortcut Dimension 3 Code";
+      //GenJnLine.VALIDATE(GenJnLine."Shortcut Dimension 3 Code");
+
+      IF GenJnLine.Amount<>0 THEN
+       GenJnLine.INSERT;
+
+      UNTIL RcptLines.NEXT=0;
+      END;
+
+      CODEUNIT.RUN(CODEUNIT::"Gen. Jnl.-Post",GenJnLine);
+      GLEntry.RESET;
+      GLEntry.SETRANGE(GLEntry."Document No.",ReceiptRec."No.");
+      GLEntry.SETRANGE(GLEntry.Reversed,FALSE);
+      IF GLEntry.FINDFIRST THEN BEGIN
+      ReceiptRec.Posted:=TRUE;
+      ReceiptRec."Posted By":=USERID;
+      ReceiptRec."Posted Date":=TODAY;
+      ReceiptRec."Posted Time":=TIME;
+      ReceiptRec."Posting Date":=TODAY;
+      ReceiptRec.MODIFY;
+
+      END;
+
+      //END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

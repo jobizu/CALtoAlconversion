@@ -1,0 +1,114 @@
+OBJECT Table 56062 ICT Issuance Voucher Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/20/24;
+    Time=10:51:15 AM;
+    Modified=Yes;
+    Version List=ICT;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code10        ;TableRelation="ICT Issuance Voucher".No.;
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Code                ;Code10        ;TableRelation=IF (Type=CONST(Movement)) "ICT Inventory".Code
+                                                                 ELSE IF (Type=CONST(Issuance),
+                                                                          Leasing/Issuing=CONST(Issuing)) "ICT Inventory".Code WHERE (Status=FILTER(<>Issued),
+                                                                                                                                      Leasing/Issuing=FILTER(Issuing))
+                                                                                                                                      ELSE IF (Type=CONST(Issuance),
+                                                                                                                                               Leasing/Issuing=CONST(Leasing)) "ICT Inventory".Code WHERE (Status=FILTER(<>Leased),
+                                                                                                                                                                                                           Status=FILTER(<>Issued),
+                                                                                                                                                                                                           Leasing/Issuing=FILTER(Leasing));
+                                                   OnValidate=BEGIN
+                                                                ICTInventory.RESET;
+                                                                ICTInventory.SETRANGE(Code,Code);
+                                                                IF ICTInventory.FINDSET THEN BEGIN
+                                                                  Description:=ICTInventory.Description;
+                                                                  "Serial No.":=ICTInventory."Serial No.";
+                                                                  "FA No":=ICTInventory."Sub Type No.";
+                                                                  "Current Assigned Employee":=ICTInventory."Current Assigned Employee";
+                                                                   "Dpt Current Assigned":=ICTInventory."Current Assigned Division/Unit";
+
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Description         ;Text250       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Serial No.          ;Code10        ;DataClassification=ToBeClassified }
+    { 5   ;   ;Duration of Use start date;Date    ;OnValidate=BEGIN
+                                                                //MESSAGE('Staing');
+                                                                ICTIssuanceEntries.RESET;
+                                                                ICTIssuanceEntries.SETRANGE(ICTIssuanceEntries.Code,Code);
+                                                                //ICTIssuanceEntries.SETFILTER("Duration of Use start date",'= %1..%2',ICTIssuanceEntries."Duration of Use start date",ICTIssuanceEntries."Duration of Use end date");
+                                                                IF ICTIssuanceEntries.FINDSET THEN BEGIN
+                                                                  IF ("Duration of Use start date" <= ICTIssuanceEntries."Duration of Use end date")AND("Duration of Use start date" >= ICTIssuanceEntries."Duration of Use start date") THEN BEGIN
+                                                                  ERROR('Error!! There exist a reservation for the item on this date');
+                                                                    END;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;Duration of Use end date;Date      ;OnValidate=BEGIN
+                                                                ICTIssuanceEntries.RESET;
+                                                                ICTIssuanceEntries.SETRANGE(ICTIssuanceEntries.Code,Code);
+                                                                //ICTIssuanceEntries.SETFILTER("Duration of Use end date",'= %1..%2',ICTIssuanceEntries."Duration of Use start date",ICTIssuanceEntries."Duration of Use end date");
+                                                                IF ICTIssuanceEntries.FINDSET THEN BEGIN
+                                                                   IF ("Duration of Use end date" <= ICTIssuanceEntries."Duration of Use end date")AND("Duration of Use end date" >= ICTIssuanceEntries."Duration of Use start date") THEN BEGIN
+                                                                  ERROR('Error!! There exist a reservation for the item on this date');
+                                                                    END;
+                                                                  END;
+                                                                //startday:=DT2DATE("Duration of Use start date");
+                                                                //endday:=DT2DATE("Duration of Use end date");
+                                                                //"Duration of Use":="Duration of Use end date"-"Duration of Use start date";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 7   ;No ;Duration of Use     ;DateFormula   ;DataClassification=ToBeClassified }
+    { 8   ;   ;FA No               ;Code10        ;TableRelation="Fixed Asset".No.;
+                                                   DataClassification=ToBeClassified }
+    { 9   ;   ;Reason For Movement ;Text250       ;DataClassification=ToBeClassified }
+    { 10  ;   ;Type                ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Issuance,Movement;
+                                                   OptionString=Issuance,Movement }
+    { 11  ;   ;Dpt Current Assigned;Code10        ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+                                                                Employee.SETRANGE("No.","Dpt Current Assigned");
+                                                                IF Employee.FINDSET THEN BEGIN
+                                                                  "Current Assigned Employee":=Employee."First Name"+' '+Employee."Last Name";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 12  ;   ;Current Assigned Employee;Code10   ;DataClassification=ToBeClassified }
+    { 13  ;   ;Comment             ;Text400       ;DataClassification=ToBeClassified }
+    { 14  ;   ;Leasing/Issuing     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Leasing, Issuing;
+                                                   OptionString=Leasing,Issuing }
+    { 15  ;   ;Select              ;Boolean       ;DataClassification=ToBeClassified }
+    { 16  ;   ;Posted              ;Boolean       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No.,Type,Code                           ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ICTInventory@1000 : Record 56060;
+      Employee@1001 : Record 5200;
+      ICTIssuanceEntries@1002 : Record 56064;
+      startday@1003 : Integer;
+      endday@1004 : Date;
+    ;
+
+    BEGIN
+    END.
+  }
+}
+

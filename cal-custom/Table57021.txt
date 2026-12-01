@@ -1,0 +1,124 @@
+OBJECT Table 57021 Budget Commitment
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/15/21;
+    Time=[ 7:57:56 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Entry No.           ;Integer       ;Editable=No }
+    { 2   ;   ;Account No.         ;Code10        ;TableRelation="G/L Account".No.;
+                                                   OnValidate=BEGIN
+                                                                GLAccount.RESET;
+                                                                GLAccount.SETRANGE("No.","Account No.");
+                                                                IF GLAccount.FINDFIRST THEN BEGIN
+                                                                  "Account Name":=GLAccount.Name;
+
+                                                                END
+                                                              END;
+
+                                                   Editable=No }
+    { 3   ;   ;Account Name        ;Text100       ;Editable=No }
+    { 4   ;   ;Budgeted Amount     ;Decimal       ;Editable=No }
+    { 5   ;   ;Commited Amount PRN ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line".Amount WHERE (Document Type=CONST(Purchase Requisition),
+                                                                                                 Vote Item=FIELD(Account No.),
+                                                                                                 Status=CONST(Released),
+                                                                                                 Ordered=CONST(No)));
+                                                   Editable=No }
+    { 6   ;   ;Commited Amount Imprest;Decimal    ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Imprest Lines".Amount WHERE (Account No.=FIELD(Account No.),
+                                                                                                 Status=CONST(Released),
+                                                                                                 Payment Type=FILTER(<>Imprest Surrender)));
+                                                   Editable=No }
+    { 7   ;   ;Commited Amount Orders;Decimal     ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line"."Line Amount" WHERE (Document Type=CONST(Order),
+                                                                                                        Vote Item=FIELD(Account No.),
+                                                                                                        Status=CONST(Released)));
+                                                   Editable=No }
+    { 8   ;   ;Budget Name         ;Code10        ;OnValidate=BEGIN
+                                                                CashManagementSetup.GET();
+                                                                IF "Budget Name"=CashManagementSetup."Current Budget" THEN
+                                                                  BEGIN
+                                                                    "Budget Start Date":=CashManagementSetup."Current Budget Start Date";
+                                                                  END;
+
+
+                                                                GLBudgetEntry.RESET;
+                                                                GLBudgetEntry.SETRANGE(GLBudgetEntry."Budget Name",Rec."Budget Name");
+                                                                GLBudgetEntry.SETRANGE(GLBudgetEntry."Date Filter",CashManagementSetup."Current Budget Start Date",CashManagementSetup."Current Budget End Date");
+                                                                GLBudgetEntry.CALCSUMS(Amount);
+                                                              END;
+
+                                                   Editable=No }
+    { 9   ;   ;Budget Start Date   ;Date          ;Editable=No }
+    { 10  ;   ;Actual Amount       ;Decimal        }
+    { 11  ;   ;Committed Invoices  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line"."Line Amount" WHERE (Document Type=CONST(Invoice),
+                                                                                                        Status=CONST(Released),
+                                                                                                        Vote Item=FIELD(Account No.))) }
+    { 12  ;   ;Committment Amount  ;Decimal       ;DataClassification=ToBeClassified }
+    { 13  ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Salary Voucher,Purchase Requisition,Purchase Order,Imprest Requisition,Staff Claim,Imprest Memo";
+                                                   OptionString=[ ,Salary Voucher,Purchase Requisition,Purchase Order,Imprest Requisition,Staff Claim,Imprest Memo] }
+    { 14  ;   ;Decommit            ;Boolean       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Entry No.,Account No.,Budget Name       ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GLSetupRetrieved@1000 : Boolean;
+      GLSetup@1003 : Record 98;
+      DimVal@1002 : Record 349;
+      DimMgt@1001 : Codeunit 408;
+      Text000@1004 : TextConst 'ENU=The dimension value %1 has not been set up for dimension %2.';
+      GLAccount@1005 : Record 15;
+      CashManagementSetup@1006 : Record 57004;
+      GLBudgetEntry@1007 : Record 96;
+      GLEntry@1008 : Record 17;
+
+    LOCAL PROCEDURE GetGLSetup@2();
+    BEGIN
+      IF NOT GLSetupRetrieved THEN BEGIN
+        GLSetup.GET;
+        GLSetupRetrieved := TRUE;
+      END;
+    END;
+
+    LOCAL PROCEDURE ValidateDimValue@5(DimCode@1000 : Code[20];VAR DimValueCode@1001 : Code[20]);
+    VAR
+      DimValue@1002 : Record 349;
+    BEGIN
+      IF DimValueCode = '' THEN
+        EXIT;
+
+      DimValue."Dimension Code" := DimCode;
+      DimValue.Code := DimValueCode;
+      DimValue.FIND('=><');
+      IF DimValueCode <> COPYSTR(DimValue.Code,1,STRLEN(DimValueCode)) THEN
+        ERROR(Text000,DimValueCode,DimCode);
+      DimValueCode := DimValue.Code;
+    END;
+
+    PROCEDURE UpdateDimSet@6(VAR TempDimSetEntry@1003 : TEMPORARY Record 480;DimCode@1000 : Code[20];DimValueCode@1001 : Code[20]);
+    BEGIN
+      // /
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

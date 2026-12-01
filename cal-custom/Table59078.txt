@@ -1,0 +1,83 @@
+OBJECT Table 59078 File Disposal Voucher
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/24/21;
+    Time=12:12:28 PM;
+    Modified=Yes;
+    Version List=File Movement;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF No = '' THEN BEGIN
+                 FileLocationsSetup.GET;
+                 FileLocationsSetup.TESTFIELD("File Disposal No. Series");
+                 NoSeriesManagement.InitSeries(FileLocationsSetup."File Disposal No. Series",xRec."No. Series",0D,No,"No. Series");
+               END;
+
+               "Document Date":=TODAY;
+               "Created By":=USERID;
+               "Created Date":=TODAY;
+               "Created Time":=TIME;
+             END;
+
+    CaptionML=ENU="File Disposal ";
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code30        ;OnValidate=BEGIN
+                                                                IF No <> xRec.No THEN BEGIN
+                                                                     FileLocationsSetup.GET;
+                                                                    NoSeriesManagement.TestManual(FileLocationsSetup."File Disposal No. Series");
+                                                                   "No. Series" := '';
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Disposal Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Preserve,Destroy";
+                                                   OptionString=[ ,Preserve,Destroy] }
+    { 3   ;   ;Source Type         ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Internal(Procuring Entity),Procurement Regulator,External 3rd Party;
+                                                   OptionString=,Internal(Procuring Entity),Procurement Regulator,External 3rd Party }
+    { 4   ;   ;Description         ;Text80        ;DataClassification=ToBeClassified }
+    { 5   ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified }
+    { 6   ;   ;External Document No;Code30        ;DataClassification=ToBeClassified }
+    { 7   ;   ;Approval Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released;
+                                                   Editable=No }
+    { 8   ;   ;Posted              ;Boolean       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 9   ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 10  ;   ;Created Date        ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 11  ;   ;Created Time        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 12  ;   ;No. Series          ;Code50        ;TableRelation="No. Series".Code;
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;Document Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Submitted,Posted;
+                                                   OptionString=Open,Submitted,Posted }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSeries@1002 : Record 308;
+      FileLocationsSetup@1001 : Record 59072;
+      NoSeriesManagement@1000 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

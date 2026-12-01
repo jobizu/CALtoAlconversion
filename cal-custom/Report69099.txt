@@ -1,0 +1,193 @@
+OBJECT Report 69099 Accrue Leave
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/24/16;
+    Time=[ 6:56:19 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  DATASET
+  {
+    { 1000000000;;DataItem;                  ;
+               DataItemTable=Table5200;
+               DataItemTableView=SORTING(No.)
+                                 ORDER(Ascending)
+                                 WHERE(Status=CONST(Active));
+               OnAfterGetRecord=BEGIN
+
+
+                                  PayrollPeriod.GET(StartDate);
+                                  StartDate2:=CALCDATE('CD+1M',PayrollPeriod."Starting Date");
+                                  //MESSAGE('%1',StartDate2);
+                                  EndDate:=CALCDATE('CD-1D',StartDate2);
+                                  //MESSAGE('%1',EndDate);
+
+                                  //IF Employee."Employment Date"<>0D THEN BEGIN
+
+                                  //YearsOfService:=(EndDate-Employee."Employment Date")/365;
+                                  //MESSAGE('%1',YearsOfService);
+                                  YR:=DATE2DMY(PayrollPeriod."Starting Date",3);
+                                  //if
+                                  HRSETUP.GET;
+                                  //Emp.RESET;
+                                  //Emp.SETRANGE(Emp.Status,Emp.Status::Active);
+                                  //Emp.SETRANGE(Emp.Rank,Emp.Rank::ADMIN);
+                                  //IF Emp.FIND('-') THEN BEGIN
+                                  //REPEAT
+                                  EmpLeave.INIT;
+                                  EmpLeave."Employee No":=Employee."No.";
+                                  EmpLeave.VALIDATE("Employee No");
+                                  EmpLeave."Leave Code":='ANNUAL';
+                                  EmpLeave."Posting  Date":=EndDate;
+                                  {
+                                  IF YearsOfService<10 THEN
+                                  EmpLeave."No. Of Days":=HRSETUP."HR E-mail Address"/12;
+                                  IF ((YearsOfService>=10) AND (YearsOfService<15)) THEN
+                                  EmpLeave."No. Of Days":=HRSETUP."Annual Leave Days 10Y To 14Y"/12;
+                                  IF YearsOfService>=15 THEN
+                                  }
+
+                                  EmpLeave."No. Of Days":=HRSETUP."Annual Leave Days"/12;
+
+
+
+                                  EmpLeave.Description:='Accrued leave '+PayrollPeriod.Name+' '+FORMAT(YR);
+                                  EmpLeave."Adjustment Type":=EmpLeave."Adjustment Type"::"Positive Adjustment";
+                                  EmpLeave.INSERT;
+                                  //UNTIL Emp.NEXT=0;
+                                  //END;
+
+
+                                  //END;
+                                END;
+
+               ReqFilterFields=No. }
+
+    { 1000000001;1;Column;No_Employee        ;
+               SourceExpr=Employee."No." }
+
+    { 1000000002;1;Column;FirstName_Employee ;
+               SourceExpr=Employee."First Name" }
+
+    { 1000000003;1;Column;MiddleName_Employee;
+               SourceExpr=Employee."Middle Name" }
+
+    { 1000000004;1;Column;LastName_Employee  ;
+               SourceExpr=Employee."Last Name" }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+      { 1000000002;0;Container;
+                  ContainerType=ContentArea }
+
+      { 1000000001;1;Group  ;
+                  CaptionML=ENU=Options }
+
+      { 1000000000;2;Field  ;
+                  Name=Month Start Date;
+                  CaptionML=ENU=Month Start Date;
+                  SourceExpr=StartDate;
+                  TableRelation="Payroll PeriodX"."Starting Date" }
+
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      LastFieldNo@1000000008 : Integer;
+      FooterPrinted@1000000007 : Boolean;
+      EndDate@1000000006 : Date;
+      StartDate2@1000000005 : Date;
+      Emp@1000000004 : Record 5200;
+      EmpLeave@1000000003 : Record 69129;
+      HRSETUP@1000000002 : Record 5218;
+      StartDate@1000000001 : Date;
+      PayrollPeriod@1000000000 : Record 69000;
+      YearsOfService@1000000009 : Decimal;
+      YR@1000000010 : Integer;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+    <?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="DataSource">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString />
+      </ConnectionProperties>
+      <rd:SecurityType>None</rd:SecurityType>
+    </DataSource>
+  </DataSources>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <Height>2in</Height>
+        <Style />
+      </Body>
+      <Width>6.5in</Width>
+      <Page>
+        <Style />
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <Code>Public Function BlankZero(ByVal Value As Decimal)
+    if Value = 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankPos(ByVal Value As Decimal)
+    if Value &gt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankZeroAndPos(ByVal Value As Decimal)
+    if Value &gt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNeg(ByVal Value As Decimal)
+    if Value &lt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNegAndZero(ByVal Value As Decimal)
+    if Value &lt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+</Code>
+  <Language>=User!Language</Language>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
+  <rd:ReportUnitType>Inch</rd:ReportUnitType>
+</Report>
+    END_OF_RDLDATA
+  }
+}
+

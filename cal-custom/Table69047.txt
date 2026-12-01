@@ -1,0 +1,595 @@
+OBJECT Table 69047 Employee Leave Plan
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/10/14;
+    Time=[ 6:41:39 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+
+
+               {IF "Application No" = '' THEN BEGIN
+                 HumanResSetup.GET;
+                 HumanResSetup.TESTFIELD("Leave Plan Nos");
+                 NoSeriesMgt.InitSeries(HumanResSetup."Leave Plan Nos",xRec."No. series",0D,"Application No","No. series");
+               END;}
+
+               "Application Date":=TODAY;
+               FindMaturityDate;
+               "Maturity Date":=MaturityDate;
+               "Fiscal Start Date":=FiscalStart;
+             END;
+
+    OnModify=BEGIN
+               //IF Post=TRUE THEN
+               // ERROR('You cannot Modify the Record');
+             END;
+
+    OnDelete=BEGIN
+
+                //IF Post=TRUE THEN
+               // ERROR('You cannot Delete the Record');
+             END;
+
+    OnRename=BEGIN
+                IF Post=TRUE THEN
+                ERROR('You cannot Rename the Record');
+             END;
+
+    LookupPageID=Page69168;
+    DrillDownPageID=Page69168;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee No         ;Code20        ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+                                                                  IF emp.GET("Employee No") THEN
+                                                                  BEGIN
+                                                                  "Employee Name":=FORMAT(emp.Title)+' '+emp."First Name"+' '+emp."Middle Name"+''+emp."Last Name";
+                                                                  "Date of Joining Company":=EmpRec."Date Of Join";
+                                                                  "Department Code":=emp."Global Dimension 1 Code";
+                                                                    LeaveTypes.RESET;
+                                                                    LeaveTypes.SETRANGE(LeaveTypes."Annual Leave",TRUE);
+                                                                    IF LeaveTypes.FIND('-') THEN
+                                                                    "Leave Code":=LeaveTypes.Code;
+
+                                                                  END;
+                                                              END;
+
+                                                   NotBlank=No }
+    { 2   ;   ;Application No      ;Code20        ;OnValidate=BEGIN
+                                                                "Application Date" := TODAY;
+                                                                IF UserSertup.GET(USERID) THEN
+                                                                BEGIN
+                                                                 //"Employee No":=UserSertup."Open Service Contract";
+                                                                 VALIDATE("Employee No");
+                                                                 "User ID":=USERID;
+                                                                 IF EmpRec.GET("Employee No") THEN
+                                                                 "Department Code":=EmpRec."Global Dimension 1 Code";
+                                                                END;
+                                                              END;
+
+                                                   NotBlank=No }
+    { 3   ;   ;Leave Code          ;Code20        ;TableRelation="Leave Types";
+                                                   OnValidate=BEGIN
+                                                                IF xRec.Status<>Status::Open THEN
+                                                                ERROR('You cannot change a document an approved document');
+
+
+                                                                emp.GET("Employee No");
+                                                                IF LeaveTypes.GET("Leave Code") THEN
+                                                                BEGIN
+                                                                IF LeaveTypes.Gender=LeaveTypes.Gender::Female THEN
+                                                                IF emp.Gender1=emp.Gender1::Male THEN
+                                                                ERROR('%1 can only be assigned to %2 employees',LeaveTypes.Description,LeaveTypes.Gender);
+
+                                                                IF LeaveTypes.Gender=LeaveTypes.Gender::Male THEN
+                                                                IF emp.Gender1=emp.Gender1::Female THEN
+                                                                ERROR('%1 can only be assigned to %2 employees',LeaveTypes.Description,LeaveTypes.Gender);
+                                                                "Leave Entitlment":=LeaveTypes.Days;
+
+                                                                 CALCFIELDS("Total Leave Days Taken","Recalled Days","Off Days");
+                                                                 "Leave balance":="Leave Entitlment"+"Recalled Days"+"Off Days"-"Total Leave Days Taken";
+                                                                 IF "Days Applied">"Leave balance" THEN
+                                                                 ERROR('The days applied for are more than your leave balance');
+
+
+                                                                END;
+
+
+                                                                IF EmpLeave.GET("Employee No","Leave Code","Maturity Date") THEN
+                                                                BEGIN
+                                                                IF "Leave Earned to Date"=0 THEN
+                                                                "Leave Entitlment":=EmpLeave.Entitlement+EmpLeave."Balance Brought Forward"
+                                                                ELSE
+                                                                "Leave Entitlment":="Leave Earned to Date";
+
+
+
+
+
+                                                                 CALCFIELDS("Total Leave Days Taken","Recalled Days","Off Days");
+                                                                 "Leave balance":="Leave Entitlment"+"Recalled Days"+"Off Days"-"Total Leave Days Taken";
+                                                                 IF "Days Applied">"Leave balance" THEN
+                                                                 ERROR('The days applied for are more than your leave balance');
+
+                                                                END;
+
+
+
+
+                                                                "Date of Joining Company":=emp."Date Of Join";
+                                                                "Annual Leave Entitlement Bal":="Leave balance"-"Days Applied";
+                                                              END;
+                                                               }
+    { 4   ;   ;Days Applied        ;Decimal       ;OnValidate=BEGIN
+                                                                IF xRec.Status<>Status::Open THEN
+                                                                ERROR('You cannot change a document an approved document');
+
+                                                                VALIDATE("Start Date");
+                                                                VALIDATE("Leave Code");
+
+
+
+                                                                {
+                                                                "Approved Days":="Days Applied";
+
+                                                                IF "Start Date" <> 0D THEN BEGIN;
+                                                                "Approved Start Date":="Start Date";
+
+                                                                IF "Days Applied" > 0 THEN BEGIN
+                                                                LeaveTypes.RESET;
+                                                                LeaveTypes.SETFILTER(LeaveTypes.Code,"Leave Code");
+                                                                CurDate:="Start Date";
+                                                                DayApp:="Days Applied";
+                                                                REPEAT
+                                                                DayApp := DayApp - 1;
+                                                                {
+                                                                IF LeaveTypes."Inclusive of Holidays" = FALSE THEN BEGIN
+                                                                GeneralOptions.FIND('-');
+                                                                BaseCalender.RESET;
+                                                                BaseCalender.SETFILTER(BaseCalender."Base Calendar Code",GeneralOptions."Base Calender");
+                                                                BaseCalender.SETRANGE(BaseCalender.Date,CurDate);
+                                                                IF BaseCalender.FIND('-') THEN BEGIN
+                                                                  IF BaseCalender.Nonworking = FALSE THEN BEGIN
+                                                                     CurDate := CALCDATE('1D',CurDate);
+                                                                  END
+                                                                  ELSE BEGIN
+                                                                     CurDate := CurDate;
+                                                                  END;
+
+
+                                                                END
+                                                                ELSE BEGIN
+                                                                  CurDate := CALCDATE('1D',CurDate);
+                                                                END;
+
+                                                                END;
+                                                                }
+                                                                 CurDate := CALCDATE('1D',CurDate);
+                                                                UNTIL DayApp = 0;
+
+                                                                END;
+
+                                                                "End Date":=CurDate;
+
+                                                                END;
+                                                                         }
+                                                              END;
+                                                               }
+    { 5   ;   ;Start Date          ;Date          ;OnValidate=BEGIN
+                                                                IF xRec.Status<>Status::Open THEN
+                                                                ERROR('You cannot change a document an approved document');
+
+                                                                  GeneralOptions.GET;
+                                                                 NoOfWorkingDays:=0;
+                                                                 IF "Days Applied"<>0 THEN
+                                                                 BEGIN
+                                                                 IF "Start Date"<>0D THEN
+                                                                 BEGIN
+                                                                  NextWorkingDate:="Start Date";
+
+                                                                 REPEAT
+                                                                 IF NOT CalendarMgmt.CheckDateStatus(GeneralOptions."Base Calendar Code",NextWorkingDate,Description) THEN
+                                                                 NoOfWorkingDays:=NoOfWorkingDays+1;
+
+                                                                 IF LeaveTypes.GET("Leave Code") THEN
+                                                                 BEGIN
+                                                                 IF LeaveTypes."Inclusive of Holidays" THEN
+                                                                 BEGIN
+                                                                 BaseCalendar.RESET;
+                                                                 BaseCalendar.SETRANGE(BaseCalendar."Base Calendar Code",GeneralOptions."Base Calendar Code");
+                                                                 BaseCalendar.SETRANGE(BaseCalendar.Date,NextWorkingDate);
+                                                                 BaseCalendar.SETRANGE(BaseCalendar.Nonworking,TRUE);
+                                                                 BaseCalendar.SETRANGE(BaseCalendar."Recurring System",BaseCalendar."Recurring System"::"Annual Recurring");
+                                                                  IF BaseCalendar.FIND('-') THEN BEGIN
+                                                                   NoOfWorkingDays:=NoOfWorkingDays+1;
+                                                                  // MESSAGE('Holiday =%1 Day of week %2',BaseCalendar.Date,BaseCalendar.Description);
+                                                                  END;
+
+                                                                 END;
+
+                                                                 IF LeaveTypes."Inclusive of Saturday" THEN
+                                                                 BEGIN
+                                                                 BaseCalender.RESET;
+                                                                 BaseCalender.SETRANGE(BaseCalender."Period Type",BaseCalender."Period Type"::Date);
+                                                                 BaseCalender.SETRANGE(BaseCalender."Period Start",NextWorkingDate);
+                                                                 BaseCalender.SETRANGE(BaseCalender."Period No.",6);
+
+                                                                 IF BaseCalender.FIND('-') THEN BEGIN
+                                                                   NoOfWorkingDays:=NoOfWorkingDays+1;
+                                                                   // MESSAGE('SATURDAY =%1 Day of week %2',BaseCalender."Period Start",BaseCalender."Period Name");
+                                                                  END;
+                                                                  END;
+
+
+                                                                 IF LeaveTypes."Inclusive of Sunday" THEN
+                                                                 BEGIN
+                                                                 BaseCalender.RESET;
+                                                                 BaseCalender.SETRANGE(BaseCalender."Period Type",BaseCalender."Period Type"::Date);
+                                                                 BaseCalender.SETRANGE(BaseCalender."Period Start",NextWorkingDate);
+                                                                 BaseCalender.SETRANGE(BaseCalender."Period No.",7);
+                                                                 IF  BaseCalender.FIND('-') THEN BEGIN
+                                                                   NoOfWorkingDays:=NoOfWorkingDays+1;
+                                                                 //  MESSAGE('Sunday =%1 Day of week %2',BaseCalender."Period Start",BaseCalender."Period Name");
+                                                                  END;
+                                                                  END;
+
+
+                                                                 IF LeaveTypes."Off/Holidays Days Leave" THEN
+                                                                 ;
+
+                                                                 END;
+
+                                                                 NextWorkingDate:=CALCDATE('1D',NextWorkingDate);
+                                                                 UNTIL  NoOfWorkingDays="Days Applied";
+                                                                 "End Date":=NextWorkingDate-1;
+                                                                 "Resumption Date":=NextWorkingDate;
+                                                                 END;
+                                                                 END;
+
+
+
+
+                                                                //New Joining Employees
+
+                                                                IF "Date of Joining Company">"Fiscal Start Date" THEN
+                                                                BEGIN
+
+                                                                IF "Date of Joining Company"<>0D THEN
+                                                                BEGIN
+                                                                NoofMonthsWorked:=0;
+                                                                Nextmonth:="Date of Joining Company";
+                                                                REPEAT
+
+                                                                Nextmonth:=CALCDATE('1M',Nextmonth);
+                                                                NoofMonthsWorked:=NoofMonthsWorked+1;
+                                                                UNTIL Nextmonth>="Start Date";
+                                                                NoofMonthsWorked:=NoofMonthsWorked-1;
+                                                                "No. of Months Worked":=NoofMonthsWorked;
+
+                                                                IF LeaveTypes.GET("Leave Code") THEN
+                                                                "Leave Earned to Date":=ROUND(((LeaveTypes.Days/12)*NoofMonthsWorked),1);
+                                                                "Leave Entitlment":="Leave Earned to Date";
+                                                                VALIDATE("Leave Code");
+                                                                END;
+                                                                END;
+                                                              END;
+                                                               }
+    { 6   ;   ;End Date            ;Date          ;OnValidate=BEGIN
+                                                                //"Approved To Date":="To Date";
+                                                                IF xRec.Status<>Status::Open THEN
+                                                                ERROR('You cannot change a document an approved document');
+
+                                                                VALIDATE("Start Date");
+                                                                VALIDATE("Leave Code");
+                                                              END;
+                                                               }
+    { 7   ;   ;Application Date    ;Date           }
+    { 8   ;   ;Approved Days       ;Decimal       ;OnValidate=BEGIN
+                                                                     days:="Approved Days" ;
+                                                              END;
+                                                               }
+    { 9   ;   ;Approved Start Date ;Date           }
+    { 10  ;   ;Verified By Manager ;Boolean       ;OnValidate=BEGIN
+                                                                "Verification Date":=TODAY;
+                                                              END;
+                                                               }
+    { 11  ;   ;Verification Date   ;Date           }
+    { 12  ;   ;Leave Status        ;Option        ;OnValidate=BEGIN
+
+                                                                IF ("Leave Status" = "Leave Status"::Approved) AND (xRec."Leave Status" <> "Leave Status"::Approved) THEN BEGIN;
+                                                                "Approval Date" := TODAY;
+                                                                "Employee Leaves".RESET;
+                                                                "Employee Leaves".SETRANGE("Employee Leaves"."Employee No","Employee No");
+                                                                "Employee Leaves".SETRANGE("Employee Leaves"."Leave Code","Leave Code");
+                                                                IF "Employee Leaves".FIND('-') THEN;
+                                                                "Employee Leaves"."No. Of Days":="Employee Leaves"."No. Of Days" - "Approved Days";
+                                                                "Leave balance":="Employee Leaves"."No. Of Days";
+                                                                //MESSAGE('%1 %2',"Employee Leaves".Balance,"Approved Days");
+                                                                 "Employee Leaves".VALIDATE("Employee Leaves"."No. Of Days");
+                                                                "Employee Leaves".MODIFY;
+                                                                {
+                                                                SETRANGE("Leave Allowance Payable",TRUE);
+                                                                IF FIND('-') THEN  BEGIN
+                                                                emp.SETRANGE(emp."No.","Employee No");
+                                                                IF emp.FIND('-') THEN
+                                                                BEGIN
+                                                                earn.SETRANGE(earn."Leave Allowance",TRUE);
+                                                                  IF earn.FIND('-') THEN
+                                                                    BEGIN
+                                                                    ecode:=earn.Code;
+                                                                    assmatrix.RESET;
+                                                                    assmatrix.SETRANGE(assmatrix."Employee No","Employee No");
+                                                                    assmatrix.SETRANGE(assmatrix.Closed,FALSE);
+                                                                      IF assmatrix.FIND('-') THEN
+                                                                        BEGIN
+                                                                        assmatrix."Employee No":="Employee No";
+                                                                        assmatrix.VALIDATE("Employee No");
+                                                                        assmatrix.Code:=ecode;
+                                                                        assmatrix.VALIDATE(Code);
+                                                                        assmatrix.INSERT;
+                                                                      END;
+                                                                   END;
+                                                                END;
+                                                                END;
+                                                                }
+                                                                END
+                                                                ELSE IF ("Leave Status" <> "Leave Status"::Approved) AND (xRec."Leave Status" = "Leave Status"::Approved) THEN BEGIN
+                                                                "Approval Date" := TODAY;
+                                                                "Employee Leaves".RESET;
+                                                                "Employee Leaves".SETRANGE("Employee Leaves"."Employee No","Employee No");
+                                                                "Employee Leaves".SETRANGE("Employee Leaves"."Leave Code","Leave Code");
+                                                                IF "Employee Leaves".FIND('-') THEN;
+                                                                "Employee Leaves"."No. Of Days":="Employee Leaves"."No. Of Days" + "Approved Days";
+                                                                 "Employee Leaves".VALIDATE("Employee Leaves"."No. Of Days");
+
+                                                                "Employee Leaves".MODIFY;
+                                                                {
+                                                                SETRANGE("Leave Allowance Payable",TRUE);
+                                                                IF FIND('-') THEN  BEGIN
+
+                                                                emp.SETRANGE(emp."No.","Employee No");
+                                                                IF emp.FIND('-') THEN
+                                                                BEGIN
+                                                                earn.SETRANGE(earn."Leave Allowance",TRUE);
+                                                                  IF earn.FIND('-') THEN
+                                                                    BEGIN
+                                                                    ecode:=earn.Code;
+                                                                    assmatrix.RESET;
+                                                                    assmatrix.SETRANGE(assmatrix."Employee No","Employee No");
+                                                                    assmatrix.SETRANGE(assmatrix.Closed,FALSE);
+                                                                      IF assmatrix.FIND('-') THEN
+                                                                        BEGIN
+                                                                        assmatrix."Employee No":="Employee No";
+                                                                        assmatrix.VALIDATE("Employee No");
+                                                                        assmatrix.Code:=ecode;
+                                                                        assmatrix.VALIDATE(Code);
+                                                                        assmatrix.INSERT;
+                                                                      END;
+                                                                   END;
+                                                                   }
+                                                                END;
+                                                                //END;
+
+
+
+
+
+                                                                //END;
+                                                              END;
+
+                                                   OptionCaptionML=ENU=Being Processed,Approved,Rejected,Canceled;
+                                                   OptionString=Being Processed,Approved,Rejected,Canceled }
+    { 13  ;   ;Approved End Date   ;Date           }
+    { 14  ;   ;Approval Date       ;Date           }
+    { 15  ;   ;Comments            ;Text250        }
+    { 16  ;   ;Taken               ;Boolean        }
+    { 17  ;   ;Acrued Days         ;Decimal        }
+    { 18  ;   ;Over used Days      ;Decimal        }
+    { 19  ;   ;Leave Allowance Payable;Option     ;OnValidate=BEGIN
+                                                                HumanResSetup.GET;
+                                                                IF "Leave Allowance Payable"="Leave Allowance Payable"::Yes THEN
+                                                                IF "Days Applied"<HumanResSetup."Qualification Days (Leave)" THEN
+                                                                ERROR('You can only be paid leave allowance if you take more or %1 Days',HumanResSetup."Qualification Days (Leave)" );
+                                                              END;
+
+                                                   OptionString=[ ,Yes,No] }
+    { 20  ;   ;Post                ;Boolean        }
+    { 21  ;   ;days                ;Decimal        }
+    { 23  ;   ;No. series          ;Code10         }
+    { 24  ;   ;Leave balance       ;Decimal        }
+    { 25  ;   ;Resumption Date     ;Date           }
+    { 26  ;   ;Employee Name       ;Text50         }
+    { 27  ;   ;Status              ;Option        ;OptionString=Open,Released,Pending Approval,Pending Prepayment;
+                                                   Editable=No }
+    { 28  ;   ;Leave Entitlment    ;Decimal        }
+    { 29  ;   ;Total Leave Days Taken;Decimal     ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Employee Leave Application"."Days Applied" WHERE (Status=CONST(Released),
+                                                                                                                      Employee No=FIELD(Employee No),
+                                                                                                                      Leave Code=FIELD(Leave Code),
+                                                                                                                      Maturity Date=FIELD(Maturity Date))) }
+    { 30  ;   ;Duties Taken Over By;Code20        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                IF xRec.Status<>Status::Open THEN
+                                                                ERROR('You cannot change a document an approved document');
+
+                                                                 IF emp.GET("Duties Taken Over By") THEN
+                                                                 Name:=emp."First Name"+''+emp."Middle Name"+''+emp."Last Name";
+                                                              END;
+                                                               }
+    { 31  ;   ;Name                ;Text50         }
+    { 32  ;   ;Mobile No           ;Code20         }
+    { 33  ;   ;Balance brought forward;Decimal     }
+    { 34  ;   ;Leave Earned to Date;Decimal        }
+    { 35  ;   ;Maturity Date       ;Date           }
+    { 36  ;   ;Date of Joining Company;Date        }
+    { 37  ;   ;Fiscal Start Date   ;Date           }
+    { 38  ;   ;No. of Months Worked;Decimal        }
+    { 39  ;   ;Annual Leave Entitlement Bal;Decimal }
+    { 40  ;   ;Recalled Days       ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Employee Off/Holidays"."No. of Off Days" WHERE (Employee No=FIELD(Employee No),
+                                                                                                                    Maturity Date=FIELD(Maturity Date))) }
+    { 41  ;   ;Off Days            ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Holidays_Off Days"."No. of Days" WHERE (Employee No.=FIELD(Employee No),
+                                                                                                            Leave Type=FIELD(Leave Code),
+                                                                                                            Maturity Date=FIELD(Maturity Date))) }
+    { 42  ;   ;Department Code     ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1)) }
+    { 43  ;   ;User ID             ;Code20         }
+    { 44  ;   ;Line No             ;Integer        }
+  }
+  KEYS
+  {
+    {    ;Employee No,Line No                     ;SumIndexFields=days;
+                                                   Clustered=Yes }
+    {    ;Employee No,Status,Leave Code,Maturity Date;
+                                                   SumIndexFields=Days Applied,Approved Days }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      "Employee Leaves"@1000000000 : Record 69129;
+      BaseCalender@1000000001 : Record 2000000007;
+      CurDate@1000000003 : Date;
+      LeaveTypes@1000000004 : Record 69130;
+      DayApp@1000000005 : Decimal;
+      Dayofweek@1000000002 : Integer;
+      i@1000000006 : Integer;
+      textholder@1000000007 : Text[30];
+      emp@1000000008 : Record 5200;
+      leaveapp@1000000009 : Record 69047;
+      GeneralOptions@1000000012 : Record 79;
+      NoOfDays@1000000011 : Integer;
+      BaseCalendar@1000000010 : Record 7601;
+      yearend@1000000018 : Date;
+      d@1000000017 : Date;
+      d2@1000000016 : Integer;
+      d3@1000000015 : Integer;
+      d4@1000000014 : Integer;
+      d1@1000000013 : Integer;
+      HumanResSetup@1000000019 : Record 5218;
+      NoSeriesMgt@1000000020 : Codeunit 396;
+      earn@1000000024 : Record 69005;
+      assmatrix@1000000022 : Record 69009;
+      ecode@1000000021 : Code[10];
+      ldated@1000000023 : Date;
+      UserSertup@1000000025 : Record 91;
+      CalendarMgmt@1000000026 : Codeunit 7600;
+      NextWorkingDate@1000000027 : Date;
+      Description@1000000028 : Text[30];
+      NoOfWorkingDays@1000000029 : Integer;
+      LeaveAllowancePaid@1000000030 : Boolean;
+      PayrollPeriod@1000000031 : Record 69000;
+      PayPeriodStart@1000000032 : Date;
+      EmpRec@1000000033 : Record 5200;
+      MaturityDate@1000000034 : Date;
+      EmpLeave@1000000035 : Record 69129;
+      NoofMonthsWorked@1000000036 : Integer;
+      FiscalStart@1000000037 : Date;
+      Nextmonth@1000000038 : Date;
+      DimVal@1000000039 : Record 349;
+
+    PROCEDURE CreateLeaveAllowance@1000000000(VAR LeaveApp@1000000000 : Record 69132);
+    VAR
+      HRSetup@1000000001 : Record 5218;
+      AccPeriod@1000000002 : Record 69000;
+      FiscalStart@1000000003 : Date;
+      FiscalEnd@1000000004 : Date;
+      ScaleBenefits@1000000005 : Record 69019;
+    BEGIN
+      IF LeaveApp."Leave Allowance Payable"=LeaveApp."Leave Allowance Payable"::Yes THEN
+      BEGIN
+      AccPeriod.RESET;
+      AccPeriod.SETRANGE(AccPeriod."Starting Date",0D,TODAY);
+      AccPeriod.SETRANGE(AccPeriod."New Fiscal Year",TRUE);
+      IF AccPeriod.FIND('+') THEN
+      FiscalStart:=AccPeriod."Starting Date";
+      //MESSAGE('%1',FiscalStart);
+
+      FiscalEnd:=CALCDATE('1Y',FiscalStart)-1;
+      //MESSAGE('%1',FiscalEnd);
+
+
+      assmatrix.RESET;
+      assmatrix.SETRANGE(assmatrix."Payroll Period",FiscalStart,FiscalEnd);
+      assmatrix.SETRANGE(assmatrix.Type,assmatrix.Type::Payment);
+      assmatrix.SETRANGE(assmatrix.Code,HRSetup."Leave Allowance Code");
+      IF assmatrix.FIND('-') THEN
+      BEGIN
+      LeaveAllowancePaid:=TRUE;
+      MESSAGE('Leave allowance paid on %1',assmatrix."Payroll Period");
+      END;
+
+
+      IF NOT LeaveAllowancePaid THEN
+      BEGIN
+
+
+
+      IF HRSetup.GET THEN
+      BEGIN
+      IF "Days Applied">=HRSetup."Qualification Days (Leave)" THEN
+      BEGIN
+        IF emp.GET("Employee No") THEN
+        BEGIN
+          ScaleBenefits.RESET;
+          ScaleBenefits.SETRANGE(ScaleBenefits."Salary Scale",emp."Salary Scale");
+          ScaleBenefits.SETRANGE(ScaleBenefits."Salary Pointer",emp.Present);
+          ScaleBenefits.SETRANGE(ScaleBenefits."ED Code",HRSetup."Leave Allowance Code");
+          IF ScaleBenefits.FIND('-') THEN
+          BEGIN
+             PayrollPeriod.RESET;
+             PayrollPeriod.SETRANGE(PayrollPeriod."Close Pay",FALSE);
+             IF PayrollPeriod.FIND('-') THEN
+             PayPeriodStart:=PayrollPeriod."Starting Date";
+
+            assmatrix.INIT;
+            assmatrix."Employee No":="Employee No";
+            assmatrix.Type:=assmatrix.Type::Payment;
+            assmatrix.Code:=HRSetup."Leave Allowance Code";
+            assmatrix.VALIDATE(assmatrix.Code);
+            assmatrix."Payroll Period":=PayPeriodStart;
+            assmatrix.Amount:=ScaleBenefits.Amount;
+
+            IF NOT assmatrix.GET(assmatrix."Employee No",assmatrix.Type,assmatrix.Code,assmatrix."Payroll Period") THEN
+             assmatrix.INSERT;
+        END;
+        END;
+
+      END;
+
+
+
+
+      END;
+      END;
+      END;
+    END;
+
+    PROCEDURE FindMaturityDate@1000000001();
+    VAR
+      AccPeriod@1000000000 : Record 69000;
+    BEGIN
+      AccPeriod.RESET;
+      AccPeriod.SETRANGE(AccPeriod."Starting Date",0D,TODAY);
+      AccPeriod.SETRANGE(AccPeriod."New Fiscal Year",TRUE);
+      IF AccPeriod.FIND('+') THEN
+      BEGIN
+      FiscalStart:=AccPeriod."Starting Date";
+      MaturityDate:=CALCDATE('1Y',AccPeriod."Starting Date")-1;
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

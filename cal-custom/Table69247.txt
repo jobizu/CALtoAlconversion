@@ -1,0 +1,74 @@
+OBJECT Table 69247 Medical Claim Header1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/12/19;
+    Time=[ 6:03:42 PM];
+    Modified=Yes;
+    Version List=HR;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Claim No" = '' THEN BEGIN
+                 HumanResSetup.GET;
+                 HumanResSetup.TESTFIELD(HumanResSetup."Medical Claim Nos");
+                 NoSeriesMgt.InitSeries(HumanResSetup."Medical Claim Nos",xRec."No. Series",0D,"Claim No","No. Series");
+               END;
+
+               "Claim Date":=TODAY;
+               //ERROR("Claim No");
+
+               GLSetup.RESET;
+               GLSetup.GET;
+               "Fiscal Year":=GLSetup."Current Budget";
+             END;
+
+    LookupPageID=Page51511484;
+    DrillDownPageID=Page51511484;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Claim No            ;Code20         }
+    { 2   ;   ;Claim Date          ;Date           }
+    { 3   ;   ;Service Provider    ;Code20        ;TableRelation=Vendor;
+                                                   OnValidate=BEGIN
+                                                                  IF VendorRec.GET("Service Provider") THEN
+                                                                  "Service Provider Name":=VendorRec.Name;
+                                                              END;
+                                                               }
+    { 4   ;   ;Service Provider Name;Text100       }
+    { 5   ;   ;No. Series          ;Code10         }
+    { 6   ;   ;Claimant            ;Option        ;OptionString=[ ,Service Provider,Employee] }
+    { 7   ;   ;Amount              ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Claim Line".Amount WHERE (Claim No=FIELD(Claim No)));
+                                                   Editable=No }
+    { 8   ;   ;Settled             ;Boolean        }
+    { 9   ;   ;Cheque No           ;Code20         }
+    { 10  ;   ;Status              ;Option        ;OptionString=Open,Released,Pending Approval,Pending Prepayment,Rejected }
+    { 11  ;   ;Transferred to Journal;Boolean      }
+    { 12  ;   ;No. of Approvals    ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Approval Entry" WHERE (Table ID=CONST(51511183),
+                                                                                             Document No.=FIELD(Claim No))) }
+    { 13  ;   ;Fiscal Year         ;Code50        ;TableRelation="G/L Budget Name".Name }
+  }
+  KEYS
+  {
+    {    ;Claim No                                ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      VendorRec@1000000000 : Record 23;
+      HumanResSetup@1000000001 : Record 5218;
+      NoSeriesMgt@1000000002 : Codeunit 396;
+      GLSetup@1000 : Record 98;
+
+    BEGIN
+    END.
+  }
+}
+

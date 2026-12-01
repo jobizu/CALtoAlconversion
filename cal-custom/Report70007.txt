@@ -1,0 +1,80 @@
+OBJECT Report 70007 Prequalification Category
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/15/19;
+    Time=[ 3:37:03 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    ProcessingOnly=Yes;
+    OnPreReport=BEGIN
+                  IF FiscalYear='' THEN
+                  ERROR(Text000);
+                END;
+
+  }
+  DATASET
+  {
+    { 1000000000;;DataItem;                  ;
+               DataItemTable=Table70003;
+               DataItemTableView=SORTING(Fiscal Year,Category);
+               OnAfterGetRecord=BEGIN
+
+                                  SupplierCategory.RESET;
+                                   IF SupplierCategory.FIND('-') THEN
+                                    REPEAT
+                                     ProcCategory.INIT;
+                                     ProcCategory."Fiscal Year":=FiscalYear;
+                                     ProcCategory.Category:=SupplierCategory."Category Code";
+                                     ProcCategory.VALIDATE(Category);
+                                      IF NOT ProcCategory.GET(ProcCategory."Fiscal Year",ProcCategory.Category) THEN
+                                      ProcCategory.INSERT;
+                                    UNTIL
+                                     SupplierCategory.NEXT=0;
+                                END;
+                                 }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+      { 1000000000;;Container;
+                  ContainerType=ContentArea }
+
+      { 1000000001;1;Group  ;
+                  Name=Specify Fiscal Year;
+                  GroupType=Group }
+
+      { 1000000002;2;Field  ;
+                  Name=Fiscal Year;
+                  SourceExpr=FiscalYear;
+                  TableRelation="G/L Budget Name" }
+
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      SupplierCategory@1000000000 : Record 70000;
+      ProcCategory@1000000001 : Record 70003;
+      Text000@1000000002 : TextConst 'ENU=Please specify the fiscal year';
+      FiscalYear@1000000003 : Code[20];
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+  }
+}
+

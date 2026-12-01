@@ -1,0 +1,1123 @@
+OBJECT Table 69009 Assignment Matrix-X
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/26/26;
+    Time=[ 4:57:54 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    DataCaptionFields=Employee No,Description;
+    OnInsert=BEGIN
+               // TESTFIELD(Closed,FALSE);
+             END;
+
+    OnModify=BEGIN
+               // TESTFIELD(Closed,FALSE);
+               //
+               // IF Paye THEN
+               // ERROR('You cannot manually edit or change P.A.Y.E');
+               // IF CFPay THEN
+               // ERROR('You cannot manually edit or change Carry Forward pay');
+               //
+               // IF BFPay THEN
+               // ERROR('You cannot manually edit or change Brought Forward pay');
+             END;
+
+    OnDelete=BEGIN
+               // TESTFIELD(Closed,FALSE);
+               //
+               // IF Paye THEN
+               // ERROR('You cannot manually delete P.A.Y.E');
+             END;
+
+    OnRename=BEGIN
+               TESTFIELD(Closed,FALSE);
+             END;
+
+    LookupPageID=Page69019;
+    DrillDownPageID=Page69019;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee No         ;Code30        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                 IF Empl.GET("Employee No") THEN
+
+                                                                   BEGIN
+                                                                      Empl.CALCFIELDS(Branch,Paypoint,"Staffing Group",Department);
+
+                                                                      "Posting Group Filter":=Empl."Posting Group";
+                                                                      "Profit Centre":=Empl."Global Dimension 2 Code";
+                                                                      Branch:=Empl.Branch;
+                                                                      "Department Code":=Empl.Department;
+                                                                      "Pay Point":=Empl.Paypoint;
+                                                                      "Staffing Group":=Empl."Staffing Group";
+                                                                      //"Salary Grade":=Empl."Salary Scheme Category";
+                                                                      //"Salary Pointer":=Empl.Present;
+                                                                      "Basic Pay":=Empl."Basic Pay";
+                                                                    IF Empl."Posting Group"='' THEN
+                                                                       ERROR('Assign  %1  %2 a posting group before assigning any earning or deduction',Empl."First Name",Empl."Last Name");
+                                                                       "Pay Mode":=Empl."Payroll Pay Mode";
+
+                                                                     // IF Empl.Status<>Empl.Status::Active THEN
+                                                                      // ERROR('Can only assign Earnings and deductions to Active Employees Please confirm if '+ //
+                                                                      // '%1 %2 is an Active Employee',Empl."First Name",Empl."Last Name");
+                                                                  END;
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 2   ;   ;Type                ;Option        ;OptionString=Payment,Deduction,Saving Scheme,Loan;
+                                                   NotBlank=No }
+    { 3   ;   ;Code                ;Code20        ;TableRelation=IF (Type=CONST(Payment)) EarningsX
+                                                                 ELSE IF (Type=CONST(Deduction)) DeductionsX
+                                                                 ELSE IF (Type=CONST(Loan)) "Loan Application"."Loan No" WHERE (Employee No=FIELD(Employee No));
+                                                   OnValidate=BEGIN
+
+                                                                  HRSetup.GET;
+                                                                 GetPayPeriod;
+                                                                 "Payroll Period":=PayStartDate;
+                                                                  "Pay Period":=PayPeriodText;
+
+                                                                //*********************Allowances Calculation rules etc***************
+                                                                   IF Type=Type::Payment THEN BEGIN
+                                                                     IF Payments.GET(Code) THEN
+                                                                       BEGIN
+                                                                        // check if blocked
+                                                                        IF Payments.Block=TRUE THEN
+                                                                         ERROR(' Earning Blocked');
+                                                                         "Time Sheet":=Payments."Time Sheet";
+                                                                         Description:=Payments.Description;
+                                                                         IF Payments."Earning Type"=Payments."Earning Type"::"Tax Relief" THEN
+                                                                         "Tax Relief":=TRUE;
+
+                                                                         "Non-Cash Benefit":=Payments."Non-Cash Benefit";
+                                                                         Quarters:=Payments.Quarters;
+                                                                         //Paydeduct:=Payments."End Date";
+                                                                         Taxable:=Payments.Taxable;
+                                                                        "Tax Deductible":=Payments."Reduces Tax";
+                                                                         IF Payments."Pay Type"=Payments."Pay Type"::Recurring THEN
+                                                                        "Next Period Entry":=TRUE;
+
+                                                                        IF Payments."Fluctuation Type"=Payments."Fluctuation Type"::"Non-Fluctuating" THEN
+                                                                        "Non-Fluctuating":=TRUE;
+                                                                        "Basic Salary Code":=Payments."Basic Salary Code";
+                                                                        "Basic Pay Arrears":=Payments."Basic Pay Arrears";
+                                                                        "Negative Earning":=Payments."Negative Earning";
+                                                                         IF Payments."Earning Type"=Payments."Earning Type"::"Normal Earning" THEN
+                                                                          "Normal Earnings":=TRUE
+                                                                         ELSE
+                                                                          "Normal Earnings":=FALSE;
+
+                                                                          IF Payments."Calculation Method"=Payments."Calculation Method"::"Flat amount" THEN
+                                                                         Amount:=Payments."Flat Amount";
+
+                                                                         IF Payments."Calculation Method"=Payments."Calculation Method"::"% of Basic pay" THEN BEGIN
+                                                                         IF Empl.GET("Employee No") THEN BEGIN
+                                                                         Empl.SETRANGE(Empl."Pay Period Filter","Payroll Period");
+                                                                         Empl.CALCFIELDS(Basic,Empl."Basic Arrears");
+                                                                         //Amount:=Payments.Percentage/100* (Empl.Basic-Empl."Basic Arrears");
+
+                                                                         Amount:=(Payments.Percentage/100* (Empl.Basic-Empl."Basic Arrears"))-Payments."Deduct From Pension";
+                                                                         "Employer Amount":=(Payments."Percentage Employer"/100* (Empl.Basic-Empl."Basic Arrears"))-Payments."Deduct From Pension";
+                                                                          IF Payments."Maximum Limit" < Amount THEN
+                                                                            BEGIN
+                                                                              Amount:=Payments."Maximum Limit";
+                                                                            END;
+
+                                                                         Amount:=PayrollRounding(Amount);//round
+
+                                                                          IF Payments."Negative Earning"=TRUE THEN
+                                                                          Amount:=Amount*-1;
+
+                                                                          {//added 08/08/19 for excess pension
+                                                                          IF Payments."Calculate Excess Pension" = TRUE THEN
+                                                                          BEGIN
+                                                                            AssignMatrix.INIT;
+                                                                            AssignMatrix.Code := HRSetup."Excess Pension Code";
+                                                                            AssignMatrix.VALIDATE( AssignMatrix.Code);
+                                                                            AssignMatrix."Employee No" := Empl."No.";
+                                                                            AssignMatrix.VALIDATE( AssignMatrix."Employee No");
+                                                                            AssignMatrix.Amount := (((Payments.Percentage/100* (Empl.Basic-Empl."Basic Arrears"))-Payments."Deduct From Pension")+
+                                                                            ((Payments."Percentage Employer"/100* (Empl.Basic-Empl."Basic Arrears"))-Payments."Deduct From Pension")) - HRSetup."Pension Limit Amount";
+                                                                            //MESSAGE('%1 pensin%2',AssignMatrix.Amount,HRSetup."Pension Limit Amount");
+                                                                            IF  (AssignMatrix.Amount + HRSetup."Pension Limit Amount") > HRSetup."Pension Limit Amount" THEN
+                                                                            BEGIN
+
+                                                                              AssignMatrix.INSERT(TRUE);
+                                                                            END;
+                                                                          END; }
+
+                                                                         END;
+                                                                         END;
+
+                                                                         IF Payments."Calculation Method"=Payments."Calculation Method"::"% of Basic after tax" THEN BEGIN
+                                                                         IF Empl.GET("Employee No") THEN BEGIN
+                                                                         HRSetup.GET;
+                                                                         IF HRSetup."Company overtime hours"<>0 THEN
+                                                                         Amount:=("No. of Units"* Empl."Hourly Rate" *Payments."Overtime Factor");//HRSetup."Company overtime hours";
+                                                                         Amount:=PayrollRounding(Amount);//round
+                                                                         END;
+                                                                         END;
+
+                                                                         IF Payments."Calculation Method"=Payments."Calculation Method"::"Based on Hourly Rate" THEN BEGIN
+                                                                           IF Empl.GET("Employee No") THEN BEGIN
+                                                                            Amount:="No. of Units"* Empl."Daily Rate";//*Payments."Overtime Factor";
+                                                                            IF Payments."Overtime Factor"<>0 THEN
+                                                                            Amount:="No. of Units"* Empl."Daily Rate"*Payments."Overtime Factor";
+
+                                                                            Amount:=PayrollRounding(Amount);//round
+                                                                           END;
+                                                                   END;
+
+                                                                //kugun
+                                                                //insurance relief
+
+                                                                   IF Payments."Calculation Method"=Payments."Calculation Method"::"% of Insurance Amount" THEN BEGIN
+                                                                   IF Empl.GET("Employee No") THEN
+                                                                   BEGIN
+                                                                   Empl.SETRANGE(Empl."Pay Period Filter","Payroll Period");
+                                                                   Empl.CALCFIELDS(Empl.Insurance);
+                                                                   //MESSAGE('%1',Empl.Insurance);
+
+                                                                   Amount:=ABS((Payments.Percentage/100)* (Empl.Insurance));
+
+                                                                    IF Payments."Maximum Limit"< Amount THEN
+                                                                    Amount:=Payments."Maximum Limit";
+
+                                                                  // MESSAGE('%1',Amount);
+                                                                   Amount:=PayrollRounding(Amount);//round
+                                                                  // MESSAGE('%1',Amount);
+                                                                   END;
+                                                                   END;
+
+
+                                                                //end
+
+
+                                                                   IF Payments."Calculation Method"=Payments."Calculation Method"::"% of Gross pay" THEN BEGIN
+                                                                   IF Empl.GET("Employee No") THEN
+                                                                   BEGIN
+                                                                   Empl.SETRANGE(Empl."Pay Period Filter","Payroll Period");
+                                                                   Empl.CALCFIELDS(Basic,Empl."Total Allowances1");
+                                                                   Amount:=((Payments.Percentage/100)* (Empl.Basic+Empl."Total Allowances1"));
+                                                                   Amount:=PayrollRounding(Amount);//round
+                                                                   END;
+                                                                   END;
+                                                                   IF Payments."Calculation Method"=Payments."Calculation Method"::"% of Taxable income" THEN
+                                                                     BEGIN
+                                                                       IF Empl.GET("Employee No") THEN
+                                                                     BEGIN
+                                                                       Empl.SETRANGE("Pay Period Filter",PayStartDate);
+                                                                       Empl.CALCFIELDS(Empl."Taxable Allowance");
+                                                                       Amount:=((Payments.Percentage/100)* (Empl."Basic Pay"+Empl."Taxable Allowance"));
+                                                                       Amount:=PayrollRounding(Amount);//round
+                                                                     //IF "Value of Quarters">Amount THEN
+                                                                     // Amount:="Value of Quarters";
+                                                                     END;
+                                                                     END;
+                                                                       IF Payments."Reduces Tax" THEN BEGIN
+                                                                         //Amount:=-Amount;
+                                                                         Amount:=PayrollRounding(Amount);//round
+                                                                       END;
+
+                                                                   END;
+                                                                   END;
+
+                                                                   //*********Deductions****************************************
+                                                                   IF Type=Type::Deduction THEN BEGIN
+                                                                     IF Deductions.GET(Code) THEN
+                                                                   BEGIN
+                                                                      IF Deductions.Block=TRUE THEN
+                                                                       ERROR('Deduction Blocked');
+                                                                      Description:=Deductions.Description;
+                                                                      "G/L Account":=Deductions."G/L Account";
+                                                                      "Tax Deductible":=Deductions."Tax deductible";
+                                                                       Retirement:=Deductions."Pension Scheme";
+                                                                      Shares:=Deductions.Shares;
+                                                                      Paye:=Deductions."PAYE Code";
+                                                                      "Insurance Code":=Deductions."Insurance Code";
+                                                                      "Main Deduction Code":=Deductions."Main Deduction Code";
+                                                                      "Company Advance":=Deductions."Company Advance";
+                                                                      "Advance Interest":=Deductions."Advance Interest";
+
+
+
+
+
+
+                                                                   IF Deductions.Type=Deductions.Type::Recurring THEN
+                                                                   "Next Period Entry":=TRUE;
+                                                                   IF Deductions."Calculation Method"=Deductions."Calculation Method"::"Flat Amount" THEN
+                                                                    BEGIN
+                                                                      IF Deductions."Flat Amount"<>0 THEN
+                                                                      Amount:=Deductions."Flat Amount";
+                                                                      IF Deductions."Flat Amount Employer"<>0 THEN
+                                                                      "Employer Amount":=Deductions."Flat Amount Employer";
+                                                                    END;
+                                                                   IF Deductions."Calculation Method"=Deductions."Calculation Method"::"% of Basic Pay" THEN BEGIN
+                                                                   IF Empl.GET("Employee No") THEN BEGIN
+                                                                   Empl.SETRANGE(Empl."Pay Period Filter","Payroll Period");
+                                                                   Empl.CALCFIELDS(Empl.Basic,"Retirement Contribution","SSF Employer to Date");
+                                                                     Amount:=Deductions.Percentage/100 *Empl.Basic;
+                                                                     Amount:=PayrollRounding(Amount);//round
+                                                                      "Employer Amount":=Deductions."Percentage Employer"/100*Empl.Basic;
+                                                                     "Employer Amount":=PayrollRounding("Employer Amount");//round
+                                                                     "Gratuity Amount":=PayrollRounding("Gratuity Amount");
+
+                                                                    //added 08/08/19 for excess pension
+                                                                          IF Deductions."Calculate Excess Pension" = TRUE THEN
+                                                                          BEGIN
+                                                                            AssignMatrix.INIT;
+                                                                            AssignMatrix.Code := HRSetup."Excess Pension Code";
+                                                                            AssignMatrix.VALIDATE( AssignMatrix.Code);
+                                                                            AssignMatrix."Employee No" := Empl."No.";
+                                                                            AssignMatrix.VALIDATE( AssignMatrix."Employee No");
+                                                                //CCC
+                                                                    AssignMatrix2.RESET;
+                                                                   AssignMatrix2.SETRANGE(AssignMatrix2.Type,AssignMatrix2.Type::Deduction);
+                                                                  AssignMatrix2.SETRANGE(AssignMatrix2."Employee No",Empl."No.");
+                                                                  AssignMatrix2.SETRANGE(AssignMatrix2."Payroll Period",PayStartDate);
+                                                                  AssignMatrix2.SETRANGE(AssignMatrix2.Code,'D87','D88');
+                                                                IF AssignMatrix2.FINDSET THEN BEGIN
+                                                                REPEAT
+                                                                 NSSFAmount:= NSSFAmount + ABS(AssignMatrix2.Amount)+ AssignMatrix2."Employer Amount" ;
+                                                                UNTIL AssignMatrix2.NEXT=0;
+                                                                END;
+                                                                            AssignMatrix.Amount := (((Deductions.Percentage/100* (Empl.Basic-Empl."Basic Arrears"))-Deductions."Deduct From Pension")+ NSSFAmount +
+                                                                            ((Deductions."Percentage Employer"/100* (Empl.Basic-Empl."Basic Arrears"))-Deductions."Deduct From Pension")) - HRSetup."Pension Limit Amount";
+                                                                            //CC
+                                                                            NSSFAmount:=0;
+
+                                                                      //    MESSAGE(' NSSFAmount %1',NSSFAmount);
+                                                                            IF  (AssignMatrix.Amount + HRSetup."Pension Limit Amount" +NSSFAmount ) > HRSetup."Pension Limit Amount" THEN
+                                                                            BEGIN
+                                                                              IF NOT AssignMatrix.INSERT(TRUE) THEN
+                                                                                AssignMatrix.MODIFY;
+                                                                            END;
+                                                                          END;
+
+                                                                     //pension amount may exceed the maximum limit but the additional amount is tax
+                                                                     //MESSAGE('%1',Empl.Basic);
+                                                                     {
+                                                                     IF Deductions."Maximum Amount"<> 0 THEN BEGIN
+                                                                     IF ABS(Amount) > Deductions."Maximum Amount" THEN
+                                                                      Amount:=Deductions."Maximum Amount";
+                                                                      "Employer Amount":=Deductions."Percentage Employer"/100*Empl.Basic;
+                                                                      //Employer amount should not have maximum pension deduction
+                                                                      {
+                                                                        IF "Employer Amount">Deductions."Maximum Amount" THEN
+                                                                   "Employer Amount":=Deductions."Maximum Amount";
+                                                                      }
+                                                                      }
+                                                                      //end of Employer pension
+                                                                   "Employer Amount":=PayrollRounding("Employer Amount");//round
+                                                                   // Added by Lob
+
+                                                                   END;
+                                                                   END;
+                                                                   //End of addition
+
+                                                                // Addition +++Muraya+++++% of Gross
+                                                                    IF Deductions."Calculation Method"=Deductions."Calculation Method"::"% of Gross Pay" THEN BEGIN
+                                                                      IF Empl.GET("Employee No") THEN
+                                                                        BEGIN
+                                                                         Empl.SETRANGE(Empl."Pay Period Filter",PayStartDate);
+                                                                         Empl.CALCFIELDS(Basic,Empl."Total Allowance(AHL)");
+                                                                         Amount:=((Deductions.Percentage/100)* Empl."Total Allowance(AHL)");
+                                                                          Amount:=PayrollRounding(Amount);//round
+                                                                          "Employer Amount":=Deductions."Percentage Employer"/100*(Empl."Total Allowance(AHL)");
+                                                                          "Employer Amount":=PayrollRounding("Employer Amount");//round
+                                                                         END;
+                                                                     END;
+                                                                   //END Muraya
+                                                                   // Addition of Gross
+                                                                    IF Deductions."Calculation Method"=Deductions."Calculation Method"::"% of Gross Pay" THEN BEGIN
+                                                                    IF Deductions.Code = 'D86' THEN BEGIN
+                                                                      IF Empl.GET("Employee No") THEN
+                                                                        BEGIN
+                                                                         Empl.SETRANGE(Empl."Pay Period Filter",PayStartDate);
+                                                                         Empl.CALCFIELDS(Basic,Empl."Total Allowance(SHIF)");
+                                                                         Amount:=((Deductions.Percentage/100)* Empl."Total Allowance(SHIF)");
+                                                                          Amount:=PayrollRounding(Amount);//round
+                                                                          "Employer Amount":=Deductions."Percentage Employer"/100*(Empl."Total Allowance(SHIF)");
+                                                                          "Employer Amount":=PayrollRounding("Employer Amount");//round
+                                                                         END;
+                                                                         END;
+                                                                     END;
+                                                                   //END
+
+
+
+                                                                   IF Deductions.CoinageRounding=TRUE THEN
+                                                                     BEGIN
+                                                                  //     HRSetup.GET();
+                                                                  //     Maxlimit:=HRSetup."Pension Limit Amount";
+                                                                       Retirement:=Deductions.CoinageRounding;
+                                                                       IF Deductions."Calculation Method"=Deductions."Calculation Method"::"% of Basic Pay" THEN
+                                                                        "Employer Amount":=Deductions.Percentage/100*Empl."Basic Pay"
+                                                                       ELSE
+                                                                        "Employer Amount":=Deductions."Flat Amount";
+                                                                        "Employer Amount":=PayrollRounding("Employer Amount");//round
+                                                                     END;
+
+                                                                 //end of uganda requirement addition
+
+                                                                 //  IF "Employer Amount" > Deductions."Maximum Amount" THEN
+                                                                 //     "Employer Amount":=Deductions."Maximum Amount";
+                                                                   Amount:=PayrollRounding(Amount);//round
+                                                                   "Employer Amount":=PayrollRounding("Employer Amount");//round
+                                                                   END;
+
+                                                                   //added for Uganda requirements
+                                                                   // added by Lob vega
+                                                                   IF Deductions."Calculation Method"=Deductions."Calculation Method"::"Based on Table" THEN BEGIN
+                                                                   IF Empl.GET("Employee No") THEN
+                                                                   BEGIN
+                                                                   Empl.CALCFIELDS(Empl."Total Allowances1");
+                                                                   Amount:=((Deductions.Percentage/100)* (Empl."Basic Pay"+Empl."Total Allowances1"));
+                                                                   "Employer Amount":=((Deductions.Percentage/100)*(Empl."Basic Pay"+Empl."Total Allowances1"));
+                                                                    Amount:=PayrollRounding(Amount);
+                                                                   "Employer Amount":=PayrollRounding("Employer Amount");
+                                                                   END;
+                                                                   END;
+                                                                     // added by Lob Larry
+                                                                   {IF Deductions."Calculation Method"=Deductions."Calculation Method"::"% of Basic Pay" THEN BEGIN
+                                                                     IF Empl.GET("Employee No") THEN BEGIN
+                                                                       Empl.CALCFIELDS(Empl."Total Allowances1",Empl.Basic);
+                                                                       Amount:=((Deductions.Percentage/100)* Empl.Basic);
+                                                                       "Employer Amount":=((Deductions.Percentage/100)*Empl.Basic);
+                                                                        Amount:=PayrollRounding(Amount);
+                                                                       "Employer Amount":=PayrollRounding("Employer Amount");
+                                                                     END;
+                                                                   END;}
+                                                                   //added for BM requirements
+                                                                   IF Deductions."Calculation Method"=Deductions."Calculation Method"::"% of Basic Pay+Hse Allowance" THEN BEGIN
+                                                                   IF Empl.GET("Employee No") THEN
+                                                                   BEGIN
+                                                                   //SalarySteps.GET(Empl."Salary Steps",SalarySteps.Level::"Level 1",Empl."Salary Scheme Category");
+                                                                   //Amount:=((Deductions.Percentage/100)* (Empl."Basic Pay"+SalarySteps."House allowance"));
+                                                                   //"Employer Amount":=((Deductions.Percentage/100)*(Empl."Working Days Per Year"+SalarySteps."House allowance"));
+                                                                    Amount:=PayrollRounding(Amount);
+                                                                   "Employer Amount":=PayrollRounding("Employer Amount");
+                                                                   END;
+                                                                   END;
+                                                                   //
+
+                                                                ///remove nega
+                                                                   IF Type=Type::Deduction THEN
+                                                                      Amount:=-Amount;
+
+                                                                   //*******New Addition*******************
+                                                                  IF Deductions."Calculation Method"=Deductions."Calculation Method"::"Based on Table" THEN BEGIN
+                                                                   GetPayPeriod;
+                                                                   Empl.RESET;
+                                                                   Empl.SETRANGE(Empl."No.","Employee No");
+                                                                   Empl.SETRANGE(Empl."Pay Period Filter",PayStartDate);
+                                                                   Empl.CALCFIELDS(Empl."Total Allowances1",Empl.Basic,"Non-Fluctuating Allowance",Empl."Taxable Allowance");
+                                                                   // used gross pay new requirement for NHIF changed by Linus
+                                                                   //GetBracket(Deductions."Deduction Table",Empl."Total Allowances1");
+
+                                                                   //adjusted by kugun to use taxable allawance
+                                                                   IF HRSetup."NHIF Code"=Deductions.Code THEN
+                                                                   GetBracket(Deductions."Deduction Table",Empl."Total Allowances1");
+
+                                                                   //NSSF Tier I
+                                                                   IF HRSetup."NSSF Tier I Code"= Deductions.Code THEN
+                                                                   GetBracketNSSF1(Deductions."Deduction Table",Empl."Taxable Allowance");
+
+                                                                   //NSSF Tier II
+                                                                   IF HRSetup."NSSF Tier II Code"=Deductions.Code THEN
+                                                                   GetBracketNSSF2(Deductions."Deduction Table",Empl."Taxable Allowance");
+
+                                                                  // END;
+
+                                                                   Amount:=-TableAmount;
+
+                                                                //nssf emp
+                                                                   IF Deductions."Pension Scheme" THEN
+                                                                   "Employer Amount":=TableAmount
+                                                                   ELSE
+                                                                   "Employer Amount":=0;
+
+                                                                   END;
+
+
+                                                                  //*******Upto here
+
+                                                                   //END;
+                                                                   END;
+                                                                   {
+                                                                 //*********Special Deductions.....Loans,Staff welfare,Union Dues etc....Keep track*****
+                                                                  IF (Type=Type::Deduction) THEN BEGIN
+                                                                   IF Deductions.GET(Code) THEN
+                                                                   BEGIN
+                                                                   IF Deductions.Loan=TRUE THEN BEGIN
+                                                                   IF Loan.GET(Rec.Code,Rec."Employee No") THEN BEGIN
+                                                                        Description:=Deductions.Description;
+                                                                        "G/L Account":=Deductions."G/L Account";
+                                                                       "Tax Deductible":=Deductions."Tax deductible";
+                                                                       "Effective Start Date":=Loan."Repayment Begin Date";
+                                                                       "Effective End Date":=Loan."Repayment End Date";
+                                                                        {****New addition to take care of compound interest***}
+                                                                        Loan.CALCFIELDS(Loan."Cumm. Period Repayments1");
+                                                                        ReducedBal:=Loan."Loan Amount"-Loan."Cumm. Period Repayments1";
+                                                                        InterestAmt:=Loan."Interest Rate"/(100);
+                                                                        InterestAmt:=-ReducedBal*InterestAmt;
+                                                                        Amount:=-Loan."Period Repayments"+InterestAmt;
+                                                                        "Interest Amount":=InterestAmt;
+                                                                        "Period Repayment":=Loan."Period Repayments";
+                                                                        {****ENDS HERE*****}
+                                                                        "Initial Amount":=Loan."Loan Amount";
+                                                                        "Outstanding Amount":=Loan."Loan Amount"+Loan."Amount Paid"+Rec.Amount;
+                                                                        "Loan Repay":=TRUE;
+                                                                        InterestDiff:=((Loan."External Interest Rate"-Loan."Interest Rate")/(12*100));
+                                                                     //**LOW INTEREST RATE CALCULATION
+                                                                        IF Deductions."Loan Type"=Deductions."Loan Type"::"Low Interest Benefit" THEN
+                                                                        BEGIN
+                                                                        Benefits.RESET;
+                                                                        //Benefits.SETRANGE(Benefits."Low Interest Benefit",TRUE);
+                                                                        IF Benefits.FIND('-') THEN
+                                                                                   CreateLIBenefit("Employee No",Benefits."Tax Band",ReducedBal)
+                                                                         ELSE
+                                                                         ERROR('Low Interest Rate Benefit has not been defined in the Earnings Setup please');
+                                                                      END;
+
+                                                                      END
+                                                                    ELSE
+                                                                    ERROR('EMPLOYEE %1  HAS NOT TAKEN THIS TYPE OF LOAN -Loan Code-- %2',"Employee No",Deductions.Code );
+
+
+                                                                   END;
+
+                                                                   VALIDATE(Amount);
+                                                                   END;
+
+                                                                   END;
+                                                                  }
+
+                                                                  // Added for Loan deductions
+
+                                                                  IF (Type=Type::Loan) THEN BEGIN
+                                                                     LoanApp.RESET;
+                                                                     LoanApp.SETRANGE(LoanApp."Loan No",Code);
+                                                                     LoanApp.SETRANGE(LoanApp."Employee No","Employee No");
+                                                                     IF LoanApp.FIND('-') THEN BEGIN
+                                                                      IF LoanProductType.GET(LoanApp."Loan Product Type") THEN
+                                                                       Description:=LoanProductType.Description;
+                                                                        Amount:=-LoanApp.Repayment;
+                                                                        VALIDATE(Amount);
+                                                                     END;
+
+                                                                  END;
+
+
+
+
+
+
+
+
+
+
+
+                                                                //**********END**************************************************************************
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 5   ;   ;Effective Start Date;Date           }
+    { 6   ;   ;Effective End Date  ;Date           }
+    { 7   ;   ;Payroll Period      ;Date          ;TableRelation="Payroll PeriodX"."Starting Date";
+                                                   OnValidate=BEGIN
+
+                                                                IF PayPeriod.GET("Payroll Period") THEN
+                                                                "Pay Period":=PayPeriod.Name;
+                                                              END;
+
+                                                   ValidateTableRelation=Yes;
+                                                   TestTableRelation=Yes;
+                                                   NotBlank=No }
+    { 8   ;   ;Amount              ;Decimal       ;OnValidate=BEGIN
+
+                                                                IF (Type=Type::Payment) THEN
+                                                                IF Payments.GET(Code) THEN
+                                                                IF Payments."Reduces Tax" THEN
+                                                                BEGIN
+                                                                //Amount:=-Amount;
+                                                                END;
+                                                                //Amount:=-Amount;
+                                                                IF "Negative Earning"=TRUE THEN BEGIN
+                                                                 IF Amount>0 THEN
+
+                                                                   ERROR('Earning must not be positive');
+
+                                                                END ELSE BEGIN
+                                                                IF (Type=Type::Payment) THEN
+                                                                 IF Amount<0 THEN
+                                                                 ERROR('Earning must not be negative');
+
+                                                                END;
+
+                                                                IF (Type=Type::Deduction) THEN BEGIN
+                                                                //IF Empl.GET("Employee No") THEN
+                                                                //BEGIN
+                                                                //IF Empl."Pays tax?"=TRUE THEN
+
+                                                                IF Deductions.GET(Code) THEN BEGIN
+
+                                                                IF Deductions."Both Signs"=FALSE THEN BEGIN
+                                                                IF Amount>0 THEN
+                                                                Amount:=-Amount;
+
+
+                                                                //update closing Balance;
+
+                                                                IF Deductions."Balance Type"=Deductions."Balance Type"::Decreasing THEN
+                                                                "Closing Balance":="Opening Balance"+Amount;
+                                                                IF Deductions."Balance Type"=Deductions."Balance Type"::Increasing THEN
+                                                                "Closing Balance":="Opening Balance"-Amount;
+                                                                //END;
+
+                                                                //end update closing balance
+
+                                                                END;
+                                                                END;
+
+                                                                END;
+                                                                //END;
+                                                                 //TESTFIELD(Closed,FALSE);
+                                                                //Added
+                                                                IF "Loan Repay"=TRUE THEN
+                                                                BEGIN
+                                                                 IF Loan.GET(Rec.Code,Rec."Employee No") THEN BEGIN
+                                                                  Loan.CALCFIELDS(Loan."Cumm. Period Repayments");
+                                                                  "Period Repayment":=ABS(Amount)+"Interest Amount";
+                                                                  "Initial Amount":=Loan."Loan Amount";
+                                                                 // MESSAGE('amount %1  Cul repayment %2',Amount,Loan."Cumm. Period Repayments1");
+                                                                  "Outstanding Amount":=Loan."Loan Amount"-Loan."Cumm. Period Repayments";
+                                                                 END;
+                                                                END;
+                                                                 Amount:=PayrollRounding(Amount);
+                                                                IF "Manual Entry" THEN
+                                                                BEGIN
+                                                                IF Empl.GET("Employee No") THEN
+                                                                BEGIN
+                                                                Empl.SETRANGE(Empl."Pay Period Filter","Payroll Period");
+                                                                Empl.CALCFIELDS(Empl."Total Allowances1",Empl."Total Deductions");
+                                                                {
+                                                                IF ((Empl."Total Allowances"+Empl."Total Deductions")+Amount)<0 THEN
+                                                                ERROR('Assigning this deduction for Employee %1 will result in a negative pay, Total allowances=%2 Total deductions=%3'
+                                                                ,"Employee No",Empl."Total Allowances",Empl."Total Deductions");
+                                                                 }
+                                                                END;
+                                                                END;
+
+                                                                IF NOT "Manual Entry" THEN
+                                                                BEGIN
+                                                                IF Empl.GET("Employee No") THEN
+                                                                BEGIN
+                                                                Empl.SETRANGE(Empl."Pay Period Filter","Payroll Period");
+                                                                Empl.CALCFIELDS(Empl."Total Allowances1",Empl."Total Deductions");
+
+                                                                {IF ((Empl."Total Allowances1"+Empl."Total Deductions"))<0 THEN
+                                                                MESSAGE('Assigning this deduction for Employee %1 will result in a negative pay, Total allowances=%2 Total deductions=%3'
+                                                                ,"Employee No",Empl."Total Allowances1",Empl."Total Deductions");
+                                                                }
+                                                                END;
+                                                                END;
+                                                                //Validate Amounts
+                                                                IF Code = 'E0001' THEN BEGIN
+                                                                  AssignMatrix.RESET;
+                                                                  AssignMatrix.SETRANGE(AssignMatrix."Employee No","Employee No");
+                                                                  AssignMatrix.SETRANGE(AssignMatrix."Payroll Period","Payroll Period");
+                                                                  IF AssignMatrix.FIND('-') THEN BEGIN
+                                                                    REPEAT
+                                                                      AssignMatrix1.RESET;
+                                                                      AssignMatrix1.SETRANGE(AssignMatrix1.Code,AssignMatrix.Code);
+                                                                      AssignMatrix1.SETRANGE(AssignMatrix1."Employee No",AssignMatrix."Employee No");
+                                                                      AssignMatrix1.SETRANGE(AssignMatrix1."Payroll Period",AssignMatrix."Payroll Period");
+                                                                      IF AssignMatrix1.FINDFIRST THEN BEGIN
+
+                                                                      END;
+                                                                    UNTIL AssignMatrix.NEXT=0;
+                                                                  END;
+                                                                END;
+                                                              END;
+
+                                                   DecimalPlaces=0:4 }
+    { 9   ;   ;Description         ;Text80        ;OnValidate=BEGIN
+                                                                 //TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 10  ;   ;Taxable             ;Boolean       ;OnValidate=BEGIN
+                                                                 TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 11  ;   ;Tax Deductible      ;Boolean       ;OnValidate=BEGIN
+                                                                 TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 12  ;   ;Frequency           ;Option        ;OptionString=Recurring,Non-recurring }
+    { 13  ;   ;Pay Period          ;Text30         }
+    { 14  ;   ;G/L Account         ;Code20        ;TableRelation="G/L Account" }
+    { 15  ;   ;Basic Pay           ;Decimal        }
+    { 16  ;   ;Employer Amount     ;Decimal       ;OnValidate=BEGIN
+                                                                 //TESTFIELD(Closed,FALSE);
+                                                              END;
+
+                                                   DecimalPlaces=2:2 }
+    { 17  ;   ;Department Code     ;Code20        ;TableRelation="Dimension Value".Code WHERE (Dimension Code=CONST(DEPARTMENT)) }
+    { 18  ;   ;Next Period Entry   ;Boolean        }
+    { 19  ;   ;Posting Group Filter;Code20        ;TableRelation="Employee Posting GroupX";
+                                                   OnValidate=BEGIN
+
+                                                                 IF EmpPostingGrp.GET("Posting Group Filter") THEN BEGIN
+                                                                "Payroll Grouping":=EmpPostingGrp."Payroll Group";
+                                                                 END;
+                                                                TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 20  ;   ;Initial Amount      ;Decimal        }
+    { 21  ;   ;Outstanding Amount  ;Decimal        }
+    { 22  ;   ;Loan Repay          ;Boolean       ;OnValidate=BEGIN
+                                                                 TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 23  ;   ;Closed              ;Boolean       ;Editable=Yes }
+    { 24  ;   ;Salary Grade        ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee."Salary Scale" WHERE (No.=FIELD(Employee No))) }
+    { 25  ;   ;Tax Relief          ;Boolean        }
+    { 26  ;   ;Interest Amount     ;Decimal       ;OnValidate=BEGIN
+                                                                 TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 27  ;   ;Period Repayment    ;Decimal       ;OnValidate=BEGIN
+                                                                 TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 28  ;   ;Non-Cash Benefit    ;Boolean       ;OnValidate=BEGIN
+                                                                TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 29  ;   ;Quarters            ;Boolean        }
+    { 30  ;   ;No. of Units        ;Decimal       ;OnValidate=BEGIN
+                                                                   HRSetup.GET;
+                                                                   IF Type=Type::Payment THEN BEGIN
+                                                                   IF Payments.GET(Code) THEN
+                                                                   BEGIN
+                                                                   IF Payments."Calculation Method"=Payments."Calculation Method"::"% of Basic after tax" THEN BEGIN
+                                                                   IF Empl.GET("Employee No") THEN
+                                                                   IF HRSetup."Company overtime hours"<>0 THEN
+                                                                   Amount:=(Empl."Hourly Rate" *"No. of Units"* Payments."Overtime Factor");///HRSetup."Company overtime hours"
+                                                                   END;
+
+                                                                   IF Payments."Calculation Method"=Payments."Calculation Method"::"Based on Hourly Rate" THEN BEGIN
+                                                                   IF Empl.GET("Employee No") THEN
+                                                                   Amount:="No. of Units"* Empl."Daily Rate";
+                                                                   IF Payments."Overtime Factor"<>0 THEN
+                                                                   Amount:="No. of Units"* Empl."Daily Rate" *Payments."Overtime Factor"
+
+                                                                   END;
+
+                                                                   IF Payments."Calculation Method"=Payments."Calculation Method"::"Flat amount" THEN BEGIN
+                                                                   IF Empl.GET("Employee No") THEN
+                                                                   Amount:="No. of Units"*Payments."Total Amount";
+                                                                   END;
+
+
+                                                                 END;
+                                                                 END;
+
+                                                                //*****Deductions
+                                                                   IF Type=Type::Deduction THEN BEGIN
+                                                                   IF Deductions.GET(Code) THEN
+                                                                   BEGIN
+                                                                   IF Deductions."Calculation Method"=Deductions."Calculation Method"::"Based on Hourly Rate" THEN BEGIN
+                                                                   IF Empl.GET("Employee No") THEN
+                                                                   Amount:=-"No. of Units"* Empl."Hourly Rate"
+                                                                   END;
+
+                                                                   IF Deductions."Calculation Method"=Deductions."Calculation Method"::"Based on Daily Rate " THEN BEGIN
+                                                                   IF Empl.GET("Employee No") THEN
+                                                                   Amount:=-"No. of Units"* Empl."Daily Rate"
+                                                                   END;
+
+                                                                   IF Deductions."Calculation Method"=Deductions."Calculation Method"::"Flat Amount" THEN BEGIN
+                                                                   IF Empl.GET("Employee No") THEN
+                                                                   Amount:=-"No. of Units"*Deductions."Flat Amount";
+                                                                   END;
+
+                                                                 END;
+                                                                 END;
+                                                                 TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 31  ;   ;Section             ;Code20         }
+    { 33  ;   ;Retirement          ;Boolean       ;OnValidate=BEGIN
+                                                                 TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 34  ;   ;CFPay               ;Boolean       ;OnValidate=BEGIN
+                                                                 TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 35  ;   ;BFPay               ;Boolean       ;OnValidate=BEGIN
+                                                                 TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 36  ;   ;Opening Balance     ;Decimal       ;OnValidate=BEGIN
+
+                                                                IF (Type=Type::Deduction) THEN
+                                                                //IF "Opening Balance">0 THEN
+                                                                //"Opening Balance":=-"Opening Balance";
+
+                                                                IF Deductions."Balance Type"=Deductions."Balance Type"::Decreasing THEN BEGIN
+
+                                                                "Closing Balance":="Opening Balance"+Amount;
+                                                                 //AssignMatrix.MODIFY;
+                                                                END;
+                                                                IF Deductions."Balance Type"=Deductions."Balance Type"::Increasing THEN BEGIN
+                                                                "Closing Balance":="Opening Balance"-Amount;
+                                                                {
+                                                                 AssignMatrix."Opening Balance":=ABS(AssignMatrix."Opening Balance")+amt;
+                                                                 AssignMatrix."Closing Balance":=amt-AssignMatrix.Amount;
+                                                                 AssignMatrix.MODIFY;
+                                                                 }
+                                                                END;
+
+                                                                TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 37  ;   ;DebitAcct           ;Code20         }
+    { 38  ;   ;CreditAcct          ;Code20         }
+    { 39  ;   ;Shares              ;Boolean        }
+    { 40  ;   ;Show on Report      ;Boolean        }
+    { 41  ;   ;Earning/Deduction Type;Option      ;OptionString=Recurring,Non-recurring }
+    { 42  ;   ;Time Sheet          ;Boolean        }
+    { 43  ;   ;Basic Salary Code   ;Boolean        }
+    { 44  ;   ;Payroll Group       ;Code20        ;TableRelation="Employee Posting GroupX".Code }
+    { 45  ;   ;Paye                ;Boolean        }
+    { 46  ;   ;Taxable amount      ;Decimal        }
+    { 47  ;   ;Less Pension Contribution;Decimal   }
+    { 48  ;   ;Monthly Personal Relief;Decimal     }
+    { 49  ;   ;Normal Earnings     ;Boolean       ;Editable=No }
+    { 50  ;   ;Monthly Self Contribution;Decimal   }
+    { 51  ;   ;Monthly Self Cummulative;Decimal    }
+    { 52  ;   ;Company Monthly Contribution;Decimal }
+    { 53  ;   ;Company Cummulative ;Decimal        }
+    { 54  ;   ;Main Deduction Code ;Code20         }
+    { 55  ;   ;Opening Balance Company;Decimal     }
+    { 56  ;   ;Insurance Code      ;Boolean        }
+    { 57  ;   ;Reference No        ;Code50         }
+    { 58  ;   ;Manual Entry        ;Boolean        }
+    { 59  ;   ;Salary Pointer      ;Code20         }
+    { 60  ;   ;Employee Voluntary  ;Decimal       ;OnValidate=BEGIN
+                                                                Amount:=-(ABS(Amount)+"Employee Voluntary");
+                                                              END;
+                                                               }
+    { 61  ;   ;Employer Voluntary  ;Decimal        }
+    { 62  ;   ;Loan Product Type   ;Code20        ;TableRelation="Loan Product Type".Code }
+    { 63  ;   ;June Paye           ;Decimal        }
+    { 64  ;   ;June Taxable Amount ;Decimal        }
+    { 65  ;   ;June Paye Diff      ;Decimal        }
+    { 66  ;   ;Gratuity PAYE       ;Decimal       ;OnValidate=BEGIN
+                                                                IF Paye= TRUE THEN
+                                                                MODIFY;
+                                                              END;
+                                                               }
+    { 67  ;   ;Basic Pay Arrears   ;Boolean        }
+    { 68  ;   ;Negative Earning    ;Boolean        }
+    { 69  ;   ;No. Of Hours        ;Decimal       ;OnValidate=BEGIN
+                                                                {Emp.GET("Employee No");
+
+                                                                Emp.TESTFIELD(Emp."Posting Group");
+
+                                                                EmpPostingGrp.GET(Emp."Posting Group");
+
+                                                                HRSetup.GET;
+                                                                HRSetup.TESTFIELD(HRSetup."Overtime @1.5 Code");
+                                                                HRSetup.TESTFIELD(HRSetup."Overtime @2.0 Code");
+                                                                //HRSetup.TESTFIELD(HRSetup."Absence Code");
+
+                                                                if Code=HRSetup."Overtime @1.5 Code" then begin
+                                                                HRSetup.TESTFIELD(HRSetup."Basic Salary Code");
+                                                                IF AssignMatrix.GET(."Employee No","Assignment Matrix-X".Type::Payment,HRSetup."Basic Salary Code",
+                                                                "Assignment Matrix-X"."Payroll Period") THEN BEGIN
+
+                                                                //AssignMatrix2.INIT;
+                                                                VALIDATE("Assignment Matrix-X"."Employee No");
+                                                                Type:="Assignment Matrix-X".Type::Payment;
+                                                                //"Assignment Matrix-X".Code:=HRSetup."Overtime @1.5 Code";
+                                                                //"Assignment Matrix-X".VALIDATE(Code);
+
+                                                                //"Assignment Matrix-X".Amount:=ROUND(("Assignment Matrix-X"."No. Of Hours"/225*AssignMatrix.Amount*1.5),1);
+                                                                Amount:=ROUND(("Assignment Matrix-X"."No. Of Hours"/EmpPostingGrp."Overtime Base Hrs"
+                                                                *AssignMatrix.Amount*1.5),1);
+                                                                "Assignment Matrix-X".VALIDATE(Amount);
+                                                                "Assignment Matrix-X".INSERT;
+
+                                                                END;
+
+                                                                end;
+                                                                }
+                                                              END;
+                                                               }
+    { 70  ;   ;Profit Centre       ;Code20        ;TableRelation="Dimension Value".Code WHERE (Dimension Code=CONST(PROFITCTR)) }
+    { 71  ;   ;Branch              ;Code20        ;TableRelation="Dimension Value".Code WHERE (Dimension Code=CONST(BRANCH)) }
+    { 72  ;   ;Pay Point           ;Code20        ;TableRelation="Dimension Value".Code WHERE (Dimension Code=CONST(PAYPOINT)) }
+    { 73  ;   ;Staffing Group      ;Code20        ;TableRelation="Dimension Value".Code WHERE (Dimension Code=CONST(STAFFINGGRP)) }
+    { 74  ;   ;Days Worked/Lost    ;Decimal        }
+    { 75  ;   ;Closing Balance     ;Decimal        }
+    { 76  ;   ;Closing Balance Company;Decimal     }
+    { 77  ;   ;Company Advance     ;Boolean        }
+    { 78  ;   ;Advance Interest    ;Decimal       ;MinValue=0;
+                                                   MaxValue=100 }
+    { 79  ;   ;Payroll Grouping    ;Option        ;FieldClass=Normal;
+                                                   OptionCaptionML=ENU=" ,Guards,Admin,Management";
+                                                   OptionString=[ ,Guards,Admin,Management];
+                                                   Editable=No }
+    { 80  ;   ;Rank                ;Option        ;OptionCaptionML=ENU=ADMIN;
+                                                   OptionString=ADMIN }
+    { 81  ;   ;First Name          ;Text30        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee."First Name" WHERE (No.=FIELD(Employee No)));
+                                                   CaptionML=ENU=First Name }
+    { 82  ;   ;Middle Name         ;Text30        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee."Middle Name" WHERE (No.=FIELD(Employee No)));
+                                                   CaptionML=ENU=Middle Name }
+    { 83  ;   ;Last Name           ;Text30        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee."Last Name" WHERE (No.=FIELD(Employee No)));
+                                                   CaptionML=ENU=Last Name }
+    { 84  ;   ;KRA Classification  ;Option        ;OptionCaptionML=ENU=" ,Basic,HouseAllowance,TransportAllowance,Leave,OT,DirectorsFees,LumpSum,Others,NonCashBenefit,MPR,InsuranceRelief";
+                                                   OptionString=[ ,Basic,HouseAllowance,TransportAllowance,Leave,OT,DirectorsFees,LumpSum,Others,NonCashBenefit,MPR,InsuranceRelief] }
+    { 85  ;   ;Non-Fluctuating     ;Boolean       ;Editable=No }
+    { 86  ;   ;Loan No             ;Code20         }
+    { 87  ;   ;Interest            ;Boolean        }
+    { 88  ;   ;Pay Mode            ;Code20        ;TableRelation="Payroll Pay Mode" }
+    { 89  ;   ;Gratuity Amount     ;Decimal        }
+    { 50000;  ;Hours 1.5           ;Integer        }
+    { 50001;  ;Hours 2.0           ;Integer        }
+    { 50002;  ;Leave Days          ;Integer        }
+    { 50003;  ;Employee Name       ;Text100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee.Initials WHERE (No.=FIELD(Employee No))) }
+    { 50004;  ;interest2           ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Assignment Matrix-X".Amount WHERE (Payroll Period=FIELD(Payroll Period),
+                                                                                                          Employee No=FIELD(Employee No),
+                                                                                                          Loan No=FIELD(Loan No),
+                                                                                                          Type=FILTER(Deduction),
+                                                                                                          Interest=FILTER(Yes))) }
+    { 50005;  ;MainLoanCode        ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Loan Product Type"."Deduction Code" WHERE (Interest Deduction Code=FIELD(Code))) }
+    { 50006;  ;Lostdays            ;Integer        }
+    { 50007;  ;Status              ;Option        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee.Status WHERE (No.=FIELD(Employee No)));
+                                                   OptionString=Active,Inactive, Terminated }
+    { 50008;  ;OP Deduction        ;Boolean       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(DeductionsX."OP Deduction" WHERE (Code=FIELD(Code))) }
+    { 65000;  ;Job No              ;Code10        ;TableRelation=Job.No.;
+                                                   DataClassification=ToBeClassified }
+    { 65001;  ;Job Task No         ;Code10        ;TableRelation="Job Task"."Job Task No." WHERE (Job No.=FIELD(Job No));
+                                                   DataClassification=ToBeClassified }
+    { 65002;  ;Honoraria           ;Boolean       ;DataClassification=ToBeClassified }
+    { 65003;  ;Total Amount        ;Decimal       ;DataClassification=ToBeClassified }
+    { 65004;  ;SACCO               ;Boolean       ;DataClassification=ToBeClassified }
+    { 65005;  ;Exclude Housing Levy;Boolean       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Employee No,Type,Code,Payroll Period,Reference No;
+                                                   SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount,Closing Balance;
+                                                   Clustered=Yes }
+    {    ;Employee No,Taxable,Tax Deductible,Retirement,Non-Cash Benefit,Tax Relief,Non-Fluctuating;
+                                                   SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Type,Code,Posting Group Filter          ;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Non-Cash Benefit                        ;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Quarters                                ;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Non-Cash Benefit,Taxable                ;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Type,Retirement                         ;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Department Code,Payroll Period,Code     ;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Employee No,Shares                      ;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Closed,Code,Type,Employee No            ;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Show on Report                          ;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Employee No,Code,Payroll Period,Next Period Entry;
+                                                   SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Opening Balance                          }
+    {    ;Department Code,Payroll Period,Type,Code;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Basic Salary Code,Basic Pay Arrears     ;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount }
+    {    ;Paye                                    ;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount,Taxable amount }
+    {    ;Employee No,Payroll Period,Type,Non-Cash Benefit,Normal Earnings;
+                                                   SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount,Taxable amount }
+    {    ;Posting Group Filter                    ;SumIndexFields=Employer Amount,Interest Amount,Period Repayment,No. of Units,Opening Balance,Amount,Taxable amount }
+    {    ;Payroll Period,Type,Code,Payroll Grouping,Department Code,Branch,Profit Centre,Rank,Posting Group Filter;
+                                                   SumIndexFields=Amount }
+    {    ;Type,Employee No,Payroll Period,Insurance Code;
+                                                   SumIndexFields=Amount }
+    {    ;Description                             ;SumIndexFields=Amount }
+    {    ;KRA Classification                      ;SumIndexFields=Amount }
+    {    ;Tax Relief,Employee No,KRA Classification,Amount,Non-Cash Benefit;
+                                                   SumIndexFields=Amount }
+    {    ;Payroll Period                          ;SumIndexFields=Amount }
+    {    ;Employee No,Payroll Period              ;SumIndexFields=Closing Balance }
+    {    ;Interest,Type,Employee No,Loan Product Type;
+                                                   SumIndexFields=Amount }
+    {    ;Department Code,Posting Group Filter,Payroll Period,Type;
+                                                   SumIndexFields=Employer Amount }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Payments@1102750000 : Record 69005;
+      Deductions@1102750001 : Record 69006;
+      Paydeduct@1102750002 : Decimal;
+      Empl@1102750003 : Record 5200;
+      PayPeriod@1102750004 : Record 69000;
+      Loan@1102750005 : Record 69002;
+      PayStartDate@1102750006 : Date;
+      PayPeriodText@1102750007 : Text[30];
+      TableAmount@1102750008 : Decimal;
+      Basic@1102750009 : Decimal;
+      ReducedBal@1102750010 : Decimal;
+      InterestAmt@1102750011 : Decimal;
+      HRSetup@1102750012 : Record 5218;
+      Maxlimit@1102750013 : Decimal;
+      Benefits@1102750014 : Record 69004;
+      InterestDiff@1102750015 : Decimal;
+      SalarySteps@1160440000 : Record 69009;
+      LoanProductType@1000000000 : Record 69010;
+      LoanApp@1000000001 : Record 69011;
+      "reference no"@1000000002 : Record 69009;
+      Emp@1000000004 : Record 5200;
+      EmpPostingGrp@1000000003 : Record 69007;
+      AssignMatrix@1000000005 : Record 69009;
+      AssignMatrix1@1000 : Record 69009;
+      AssignMatrix2@1001 : Record 69009;
+      NSSFAmount@1002 : Decimal;
+
+    PROCEDURE GetPayPeriod@1();
+    BEGIN
+      PayPeriod.SETRANGE(PayPeriod.Closed,FALSE);
+      IF PayPeriod.FIND('-') THEN
+      PayStartDate:=PayPeriod."Starting Date";
+      PayPeriodText:=PayPeriod.Name;
+    END;
+
+    PROCEDURE GetBracket@2(VAR TableCode@1102750000 : Code[10];VAR BasicPay@1102750001 : Decimal);
+    VAR
+      BracketTable@1102750002 : Record 69004;
+    BEGIN
+      BracketTable.SETRANGE(BracketTable."Table Code",TableCode);
+      IF BracketTable.FIND('-') THEN
+       BEGIN
+        REPEAT
+         IF ((BasicPay>=BracketTable."Lower Limit") AND (BasicPay<=BracketTable."Upper Limit")) THEN
+          TableAmount:=BracketTable.Amount;
+        UNTIL BracketTable.NEXT=0;
+       END;
+      //ELSE
+      //MESSAGE('The Brackets have not been defined');
+    END;
+
+    PROCEDURE CreateLIBenefit@3(VAR Employee@1102750000 : Code[10];VAR BenefitCode@1102750001 : Code[10];VAR ReducedBalance@1102750002 : Decimal);
+    VAR
+      PaymentDeduction@1102750003 : Record 69009;
+      Payrollmonths@1102750004 : Record 69000;
+      allowances@1102750005 : Record 69005;
+    BEGIN
+      PaymentDeduction.INIT;
+      PaymentDeduction."Employee No":=Employee;
+      PaymentDeduction.Code:=BenefitCode;
+      PaymentDeduction.Type:=PaymentDeduction.Type::Payment;
+      PaymentDeduction."Payroll Period":=PayStartDate;
+      PaymentDeduction.Amount:=ReducedBalance*InterestDiff;
+      PaymentDeduction."Non-Cash Benefit":=TRUE;
+      PaymentDeduction.Taxable:=TRUE;
+      //PaymentDeduction."Next Period Entry":=TRUE;
+      IF allowances.GET(BenefitCode) THEN
+      PaymentDeduction.Description:=allowances.Description;
+      PaymentDeduction.INSERT;
+    END;
+
+    PROCEDURE PayrollRounding@4(VAR Amount@1102750000 : Decimal) PayrollRounding : Decimal;
+    VAR
+      HRsetup@1102750001 : Record 5218;
+    BEGIN
+
+         HRsetup.GET;
+          IF HRsetup."Payroll Rounding Precision"=0 THEN
+             ERROR('You must specify the rounding precision under HR setup');
+
+        IF HRsetup."Payroll Rounding Type"=HRsetup."Payroll Rounding Type"::Nearest THEN
+          PayrollRounding:=ROUND(Amount,HRsetup."Payroll Rounding Precision",'=');
+
+        IF HRsetup."Payroll Rounding Type"=HRsetup."Payroll Rounding Type"::Up THEN
+          PayrollRounding:=ROUND(Amount,HRsetup."Payroll Rounding Precision",'>');
+
+        IF HRsetup."Payroll Rounding Type"=HRsetup."Payroll Rounding Type"::Down THEN
+          PayrollRounding:=ROUND(Amount,HRsetup."Payroll Rounding Precision",'<');
+    END;
+
+    PROCEDURE FullName@1000000000() : Text[100];
+    BEGIN
+      CALCFIELDS("First Name","Middle Name","Last Name");
+      IF "Middle Name" = '' THEN
+        EXIT("First Name" + ' ' + "Last Name")
+      ELSE
+        EXIT("First Name" + ' ' + "Middle Name" + ' ' + "Last Name");
+    END;
+
+    PROCEDURE GetBracketNSSF1@1000000001(VAR TableCode@1102750000 : Code[10];VAR BasicPay@1102750001 : Decimal);
+    VAR
+      BracketTable@1102750002 : Record 69004;
+    BEGIN
+      BracketTable.SETRANGE(BracketTable."Table Code",TableCode);
+      IF BracketTable.FIND('-') THEN
+       BEGIN
+        REPEAT
+         //IF ((BasicPay>=BracketTable."Lower Limit") AND (BasicPay<=BracketTable."Upper Limit")) THEN
+          //TableAmount:=BasicPay*BracketTable.Percentage/100;
+         IF (BasicPay>=BracketTable."Upper Limit") THEN
+          TableAmount:=BracketTable."Upper Limit"*BracketTable.Percentage/100
+         ELSE
+          TableAmount:=BasicPay*BracketTable.Percentage/100;
+
+        UNTIL BracketTable.NEXT=0;
+       END;
+
+      //MESSAGE('%1',TableAmount);
+
+      //ELSE
+      //MESSAGE('The Brackets have not been defined');
+    END;
+
+    PROCEDURE GetBracketNSSF2@1000000002(VAR TableCode@1102750000 : Code[10];VAR BasicPay@1102750001 : Decimal);
+    VAR
+      BracketTable@1102750002 : Record 69004;
+    BEGIN
+
+
+      BracketTable.SETRANGE(BracketTable."Table Code",TableCode);
+      IF BracketTable.FIND('-') THEN
+       BEGIN
+        REPEAT
+         IF ((BasicPay>=BracketTable."Lower Limit") AND (BasicPay<BracketTable."Upper Limit")) THEN
+          TableAmount:=(BasicPay-BracketTable."Lower Limit"+1)*BracketTable.Percentage/100;
+         IF (BasicPay>=BracketTable."Upper Limit") THEN
+          TableAmount:=(BracketTable."Upper Limit"-BracketTable."Lower Limit"+1)*BracketTable.Percentage/100;
+
+        UNTIL BracketTable.NEXT=0;
+       END;
+
+
+      //ELSE
+      //MESSAGE('The Brackets have not been defined');
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

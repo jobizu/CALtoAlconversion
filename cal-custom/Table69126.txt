@@ -1,0 +1,260 @@
+OBJECT Table 69126 Overtime Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/05/17;
+    Time=11:56:12 AM;
+    Modified=Yes;
+    Version List=Overtime;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+               IF "Application Code"= '' THEN BEGIN
+                 hrsetup.GET();
+                 hrsetup.TESTFIELD(hrsetup."Overtime Req Nos.");
+                 NoSeriesMgt.InitSeries(hrsetup."Overtime Req Nos.",xRec."No. series",0D,"Application Code","No. series");
+               END;
+
+
+
+               {IF usersetup.GET(USERID) THEN BEGIN
+                 IF NOT usersetup."Assigned to Employee" THEN
+                    ERROR('Your USERID should be linked to an employee account contact your system administrator');
+
+               {Employee.GET(Employee."No.");
+               Employee.CALCFIELDS(Employee.Picture);
+               Picture:=Employee.Picture;
+                "User ID":=USERID;
+               END ELSE BEGIN
+                ERROR('User id'+' '+'['+USERID+']'+' has not been assigned to any employee. Please consult the HR officer for assistance')
+               END; }}
+
+
+                   employee.RESET;
+                   employee.SETRANGE(employee."User ID",USERID);
+                     IF employee.FIND('-') THEN BEGIN
+                      "EMp No.":=employee."No."
+                     END ELSE BEGIN
+                ERROR('User id'+' '+'['+USERID+']'+' has not been assigned to any employee. Please consult the HR officer for assistance')
+                   END;
+
+               "Application Date":=TODAY;
+
+               VALIDATE("EMp No.");
+               {employee.RESET;
+               employee.SETRANGE(employee."No.","EMp No.");
+               IF employee.FIND('-') THEN BEGIN
+               Name:=employee."First Name"+' '+employee."Middle Name"+' '+employee."Last Name";
+               MODIFY
+               END}
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;EMp No.             ;Code10        ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+
+                                                                IF "Application Code" <> xRec."Application Code" THEN BEGIN
+                                                                  hrsetup.GET;
+                                                                  NoSeriesMgt.TestManual(hrsetup."Overtime Req Nos.");
+                                                                  "No. series" := '';
+                                                                END;
+
+
+                                                                IF "EMp No."='' THEN Name:='';
+
+                                                                employee.RESET;
+                                                                IF employee.GET("EMp No.") THEN BEGIN
+                                                                Name:=employee."First Name"+' '+employee."Middle Name"+' '+employee."Last Name";
+                                                                "Responsibility Center":=employee."Job Title";
+                                                                "Dim Code 1":=employee."Global Dimension 1 Code";
+                                                                "Dim Code 2":=employee."Global Dimension 2 Code";
+                                                                //MODIFY
+                                                                END
+
+                                                                {employee.SETRANGE(employee."No.",OT."EMp No.");
+                                                                IF employee.FIND('-') THEN BEGIN
+                                                                OT.Name:=employee."First Name"+' '+employee."Middle Name"+' '+employee."Last Name";
+                                                                OT.MODIFY
+                                                                END}
+                                                              END;
+                                                               }
+    { 2   ;   ;Name                ;Text50         }
+    { 3   ;   ;Convert to pay      ;Boolean        }
+    { 4   ;   ;Convert to Leave    ;Boolean        }
+    { 5   ;   ;Application Code    ;Code10         }
+    { 6   ;   ;Status              ;Option        ;OptionString=Open,Pending,Approved,Rejected }
+    { 7   ;   ;No. series          ;Code10         }
+    { 8   ;   ;Weekend Hours       ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Overtime lines".Hours WHERE (Application Code=FIELD(Application Code),
+                                                                                                 Overtime Type=FILTER(Holiday|Weekend))) }
+    { 9   ;   ;Application Date    ;Date           }
+    { 10  ;   ;Responsibility Center;Code10        }
+    { 11  ;   ;Dim Code 1          ;Code10         }
+    { 12  ;   ;Dim Code 2          ;Code10         }
+    { 13  ;   ;Weekday Hours       ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Overtime lines".Hours WHERE (Application Code=FIELD(Application Code),
+                                                                                                 Overtime Type=FILTER(Extra Hours))) }
+    { 14  ;   ;Total Hours         ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Overtime lines".Hours WHERE (Application Code=FIELD(Application Code))) }
+    { 15  ;   ;Converted           ;Boolean        }
+  }
+  KEYS
+  {
+    {    ;Application Code                        ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      employee@1000000000 : Record 5200;
+      hrsetup@1000000001 : Record 5218;
+      NoSeriesMgt@1000000002 : Codeunit 396;
+      OT@1000000003 : Record 69126;
+      usersetup@1000000004 : Record 91;
+      HrLeavePeriods@1000000005 : Record 69214;
+      LeaveGjline@1000000006 : Record 69212;
+      "LineNo."@1000000007 : Integer;
+      "Days Applied"@1000000008 : Decimal;
+      "Hours Earned"@1000000009 : Decimal;
+      "Amount Earned"@1000000010 : Decimal;
+      EmpTrans@1000000011 : Record 69009;
+
+    PROCEDURE "Convert Overtime"@1000000000();
+    BEGIN
+      //GET OPEN LEAVE PERIOD
+      HrLeavePeriods.RESET;
+      HrLeavePeriods.SETRANGE(HrLeavePeriods.Closed,FALSE);
+      HrLeavePeriods.FIND('-');
+
+
+      //HRJournalBatch.RESET;
+      hrsetup.GET;
+      //HRJournalBatch.GET(HRSetup."Default Leave Posting Template",HRSetup."Default Leave Posting Batch");
+
+      {OT.RESET;
+      OT.SETRANGE(OT."Application Code","Application Code");
+      IF OT.FIND('-') THEN BEGIN
+      OT.CALCFIELDS(OT."Total Hours");
+      MESSAGE('test, %1,%2',"Application Code",OT."Total Hours");
+      "Hours Earned":=OT."Total Hours"*hrsetup."Leave Hours per Hour";
+      IF "Hours Earned">0 THEN
+      "Days Applied":="Hours Earned"/8;
+      END; }
+
+      MESSAGE('"Days Applied","Hours Earned",%1,%2,%3',"Days Applied","Hours Earned","Total Hours");
+
+      LeaveGjline.RESET;
+      LeaveGjline.SETRANGE(LeaveGjline."Journal Template Name",'LEAVE');
+      LeaveGjline.SETRANGE(LeaveGjline."Journal Batch Name",'LEAVE');
+      IF LeaveGjline.FIND ('-')=FALSE THEN
+      BEGIN
+       LeaveGjline.INIT;
+       LeaveGjline."Journal Template Name":='LEAVE';
+       LeaveGjline."Journal Batch Name":='LEAVE';
+       LeaveGjline.INSERT;
+      END;
+
+      LeaveGjline.SETRANGE(LeaveGjline."Journal Batch Name",'SALARIES');
+      IF LeaveGjline.FIND('-') THEN
+      LeaveGjline.DELETEALL;
+
+      //POPULATE JOURNAL LINES
+      {LeaveGjline.RESET;
+      LeaveGjline.SETRANGE(LeaveGjline."Journal Template Name",HRSetup."Default Leave Posting Template");
+      LeaveGjline.SETRANGE(LeaveGjline."Journal Batch Name",HRSetup."Default Leave Posting Batch");
+      IF LeaveGjline.FIND('-') THEN
+      HRSetup.DELETEALL
+      //LeaveGjline."Line No." := 1000
+      ELSE}
+
+      LeaveGjline."Line No." := 1000;
+
+      "LineNo.":= LeaveGjline."Line No.";
+
+
+      LeaveGjline.INIT;
+      LeaveGjline."Journal Template Name":=hrsetup."Default Leave Posting Template";
+      LeaveGjline."Journal Batch Name":=hrsetup."Default Leave Posting Batch";
+      LeaveGjline."Line No.":="LineNo."+1000;
+      LeaveGjline."Leave Period":=FORMAT(HrLeavePeriods.Code);
+      LeaveGjline."Document No.":="Application Code";
+      LeaveGjline."Staff No.":="EMp No.";
+      LeaveGjline.VALIDATE(LeaveGjline."Staff No.");
+      LeaveGjline."Posting Date":=TODAY;
+      LeaveGjline."Leave Entry Type":=LeaveGjline."Leave Entry Type"::Positive;
+      LeaveGjline."Leave Approval Date":=TODAY;
+      LeaveGjline.Description:='Leave Days from Overtime';//HRJournalBatch."Posting Description";
+      LeaveGjline."Leave Type":='ANNUAL';//"Leave Type";
+      LeaveGjline."Leave Period Start Date":=HrLeavePeriods.Starts;
+      LeaveGjline."Leave Period End Date":=HrLeavePeriods.Ends;
+      LeaveGjline."No. of Days":="Days Applied";
+      //GET NO. OF DAYS FROM APPROVAL COMMENTS
+      {ApprovalComments.RESET;
+      ApprovalComments.SETRANGE(ApprovalComments."Document No.","Application Code");
+      ApprovalComments.SETRANGE(ApprovalComments."User ID",Supervisor);
+      IF ApprovalComments.FIND('-') THEN
+      LeaveGjline."No. of Days":=ApprovalComments."Approved Days";}
+
+
+      LeaveGjline.INSERT(TRUE);
+      MESSAGE('Lines copied to HR Journal');
+
+
+      //Post Journal
+
+      {LeaveGjline.RESET;
+      LeaveGjline.SETRANGE("Journal Template Name",'LEAVE');
+      LeaveGjline.SETRANGE("Journal Batch Name",'DEFAULT');
+      IF LeaveGjline.FIND('-') THEN BEGIN
+      CODEUNIT.RUN(CODEUNIT::"HR Leave Jnl.-Post",LeaveGjline);
+      END;}
+    END;
+
+    PROCEDURE "Convert Payroll"@1000000001();
+    BEGIN
+      hrsetup.RESET;
+      hrsetup.GET();
+
+
+      OT.RESET;
+      OT.SETRANGE(OT."Application Code","Application Code");
+      IF OT.FIND('-') THEN BEGIN
+      OT.CALCFIELDS(OT."Total Hours");
+      MESSAGE('test, %1,%2',"Application Code",OT."Total Hours");
+      "Amount Earned":=OT."Total Hours"*hrsetup."Amount Per Hour";
+      //IF "Hours Earned">0 THEN
+      //"Days Applied":="Hours Earned"/8;
+      END;
+
+      IF "Amount Earned"<>0 THEN BEGIN
+      EmpTrans.RESET;
+      EmpTrans.SETRANGE(EmpTrans."Employee No","EMp No.");
+
+      IF EmpTrans.FIND('-') THEN BEGIN
+      EmpTrans.INIT;
+      EmpTrans."Employee No":="EMp No.";
+      {EmpTrans."Transaction Code":=
+      EmpTrans."Period Month":=
+      EmpTrans."Period Year":=
+      EmpTrans."Transaction Name":=}
+      EmpTrans.Amount:="Amount Earned";
+
+      EmpTrans.INSERT;
+
+
+      END
+
+      END
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

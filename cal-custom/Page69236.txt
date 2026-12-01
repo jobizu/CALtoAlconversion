@@ -1,0 +1,417 @@
+OBJECT Page 69236 Employee Requisition Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/13/24;
+    Time=12:56:19 PM;
+    Modified=Yes;
+    Version List=Jobs Management V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    InsertAllowed=Yes;
+    DeleteAllowed=No;
+    SourceTable=Table69227;
+    PageType=Card;
+    PromotedActionCategoriesML=ENU=New,Process,Report,Functions,Job;
+    OnInit=BEGIN
+             TypeofContractRequiredEditable := TRUE;
+             AnyAdditionalInformationEditab := TRUE;
+             "Required PositionsEditable" := TRUE;
+             "Requisition TypeEditable" := TRUE;
+             "Closing DateEditable" := TRUE;
+             PriorityEditable := TRUE;
+             ReasonforRequestOtherEditable := TRUE;
+             "Reason For RequestEditable" := TRUE;
+             "Responsibility CenterEditable" := TRUE;
+             "Job IDEditable" := TRUE;
+             "Requisition DateEditable" := TRUE;
+             "Requisition No.Editable" := TRUE;
+           END;
+
+    OnAfterGetRecord=BEGIN
+                       UpdateControls;
+
+                       HRLookupValues.SETRANGE(HRLookupValues.Code,"Type of Contract Required");
+                       IF HRLookupValues.FIND('-') THEN
+                       ContractDesc:=HRLookupValues.Description;
+
+                       {
+                       Positions.RESET;
+                       Positions.SETRANGE("Job ID","Job ID");
+                       IF Positions.FINDSET() THEN
+                         "Job Description":=Positions."Job Description";
+                       //CALCFIELDS("Job Description");
+                       //"Job Description".CREATEINSTREAM(ObjInstr);
+                       Obj.READ(ObjInstr);
+                       Obstxt:=FORMAT(Obj);
+                       }
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1102755016;1 ;ActionGroup;
+                      CaptionML=ENU=Fu&nctions }
+      { 1102755014;2 ;Action    ;
+                      CaptionML=ENU=Advertise;
+                      Promoted=Yes;
+                      Image=Salutation;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 IF Status<>Status::Approved THEN ERROR('The job position should first be approved');
+
+                                 {HREmp.RESET;
+                                 HREmp.SETRANGE(HREmp."No.");
+                                 REPEAT
+                                 HREmp.TESTFIELD(HREmp."Company E-Mail");
+                                 SMTP.CreateMessage('Job Advertisement','info@leventis.com',HREmp."Company E-Mail",
+                                 'Leventis Job Vacancy','A vacancy with the job description' +"Job Description"+'is open for applications',TRUE);
+                                 SMTP.Send();
+                                 UNTIL HREmp.NEXT=0;}
+
+                                 TESTFIELD("Requisition Type","Requisition Type"::Internal);
+
+                                 HREmp.SETRANGE(HREmp.Status,HREmp.Status::Active);
+                                 IF HREmp.FIND('-') THEN
+
+                                 //GET E-MAIL PARAMETERS FOR JOB APPLICATIONS
+                                 HREmailParameters.RESET;
+                                 HREmailParameters.SETRANGE(HREmailParameters."Associate With",HREmailParameters."Associate With"::"Vacancy Advertisements");
+                                 IF HREmailParameters.FIND('-') THEN
+                                 BEGIN
+                                      REPEAT
+                                      HREmp.TESTFIELD(HREmp."Company E-Mail");
+                                      SMTP.CreateMessage(HREmailParameters."Sender Name",HREmailParameters."Sender Address",HREmp."Company E-Mail",
+                                      HREmailParameters.Subject,'Dear'+' '+ HREmp."First Name" +' '+
+                                      HREmailParameters.Body+' '+"Job Title" +' '+ HREmailParameters."Body 2"+' '+ FORMAT("Closing Date")+'. '+
+                                      HREmailParameters."Body 3",TRUE);
+                                      SMTP.Send();
+                                      UNTIL HREmp.NEXT=0;
+
+                                 MESSAGE('All Employees have been notified about this vacancy');
+                                 END;
+                               END;
+                                }
+      { 1102755006;2 ;Action    ;
+                      CaptionML=ENU=Mark as Closed/Open;
+                      Promoted=Yes;
+                      Image=ReopenCancelled;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 IF Closed THEN
+                                 BEGIN
+                                   IF NOT CONFIRM('Are you sure you want to Re-Open this Document',FALSE) THEN EXIT;
+                                   Closed:=FALSE;
+                                   MODIFY;
+                                   MESSAGE('Employee Requisition %1 has been Re-Opened',"Requisition No.");
+
+                                 END ELSE
+                                 BEGIN
+                                   IF NOT CONFIRM('Are you sure you want to close this Document',FALSE) THEN EXIT;
+                                   Closed:=TRUE;
+                                   MODIFY;
+                                   MESSAGE('Employee Requisition %1 has been marked as Closed',"Requisition No.");
+                                 END;
+                               END;
+                                }
+      { 1102755004;2 ;Action    ;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=PrintReport;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 HREmpReq.RESET;
+                                 HREmpReq.SETRANGE(HREmpReq."Requisition No.","Requisition No.");
+                                 IF HREmpReq.FIND('-') THEN
+                                 REPORT.RUN(55489,TRUE,TRUE,HREmpReq);
+                               END;
+                                }
+      { 1       ;2   ;Action    ;
+                      CaptionML=ENU=&Send Mail to HR to add vacant position;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      PromotedIsBig=No;
+                      Image=Email;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                     objEmp.RESET;
+                                     objEmp.SETRANGE(objEmp."Global Dimension 2 Code","Global Dimension 2 Code");
+                                     objEmp.SETRANGE(objEmp.HR,TRUE);
+                                     IF objEmp.FIND('-') THEN
+                                     BEGIN
+                                       IF objEmp."Company E-Mail"='' THEN ERROR('THe HR doesnt have an email Account');
+                                       //**********************send mail**********************************
+
+                                       MESSAGE('EMail Sent');
+                                     END ELSE
+                                     BEGIN
+                                      MESSAGE('There is no employee marked as HR in that department');
+                                     END;
+                               END;
+                                }
+      { 1102755002;2 ;Action    ;
+                      CaptionML=ENU=Re-Open;
+                      Promoted=Yes;
+                      Visible=false;
+                      Image=ReOpen;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                           Status:=Status::New;
+                                           MODIFY;
+                               END;
+                                }
+      { 1000000003;1 ;ActionGroup;
+                      CaptionML=[ENU=Request Approval;
+                                 ESM=Aprobaci¢n solic.;
+                                 FRC=Approbation de demande;
+                                 ENC=Request Approval] }
+      { 1000000002;2 ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=[ENU=Send A&pproval Request;
+                                 ESM=Enviar solicitud a&probaci¢n;
+                                 FRC=Envoyer demande d'a&pprobation;
+                                 ENC=Send A&pproval Request];
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 //IF ApprovalsMgmt.CheckSalesApprovalsWorkflowEnabled(Rec) THEN
+                                   //ApprovalsMgmt.OnSendSalesDocForApproval(Rec);
+                                   IF CONFIRM('Send Document for Approval?',TRUE)=FALSE THEN EXIT;
+                                 Status:=Status::Approved;
+                                 MESSAGE('Approved!');
+                               END;
+                                }
+      { 1000000001;2 ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=[ENU=Cancel Approval Re&quest;
+                                 ESM=&Cancelar solicitud aprobaci¢n;
+                                 FRC=Annuler demande d'appro&bation;
+                                 ENC=Cancel Approval Re&quest];
+                      Promoted=Yes;
+                      Enabled=OpenApprovalEntriesExist;
+                      Image=Cancel;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 //ApprovalsMgmt.OnCancelSalesApprovalRequest(Rec);
+                                 IF CONFIRM('Cancel Document?',TRUE)=FALSE THEN EXIT;
+                                 Status:=Status::New;
+                                 MESSAGE('Cancelled!');
+                               END;
+                                }
+      { 1102755030;1 ;ActionGroup;
+                      CaptionML=ENU=Job }
+      { 1102755031;2 ;Action    ;
+                      CaptionML=ENU=Requirements;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Image=JobListSetup;
+                      PromotedCategory=Category5 }
+      { 1102755032;2 ;Action    ;
+                      CaptionML=ENU=Responsibilities;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Image=JobResponsibility;
+                      PromotedCategory=Category5 }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1102755000;1;Group  ;
+                CaptionML=ENU=General }
+
+    { 1102755001;2;Field  ;
+                SourceExpr="Requisition No.";
+                Importance=Promoted;
+                Editable=False }
+
+    { 1102755003;2;Field  ;
+                SourceExpr="Requisition Date";
+                Importance=Promoted;
+                Editable=false }
+
+    { 1102755005;2;Field  ;
+                SourceExpr=Requestor;
+                Importance=Promoted }
+
+    { 1102755050;2;Field  ;
+                CaptionML=ENU=Center;
+                SourceExpr="Responsibility Center";
+                Importance=Promoted }
+
+    { 1102755007;2;Field  ;
+                SourceExpr="Job ID";
+                TableRelation="Company Jobs"."Job ID";
+                Importance=Promoted;
+                Editable="Job IDEditable" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Job Description" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Job Title";
+                Editable=FALSE }
+
+    { 1102755041;2;Field  ;
+                SourceExpr="Job Grade";
+                Enabled=false }
+
+    { 1102755011;2;Field  ;
+                SourceExpr="Reason For Request";
+                Editable="Reason For RequestEditable" }
+
+    { 1102755009;2;Field  ;
+                SourceExpr="Type of Contract Required" }
+
+    { 1102755013;2;Field  ;
+                SourceExpr=Priority;
+                Editable=PriorityEditable }
+
+    { 1102755015;2;Field  ;
+                SourceExpr="Vacant Positions";
+                Importance=Promoted }
+
+    { 1102755017;2;Field  ;
+                SourceExpr="Required Positions";
+                Importance=Promoted;
+                Editable="Required PositionsEditable" }
+
+    { 1102755019;2;Field  ;
+                SourceExpr="Closing Date";
+                Importance=Promoted;
+                Editable="Closing DateEditable" }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Global Dimension 2 Code" }
+
+    { 1102755035;2;Field  ;
+                CaptionML=ENU=Advertisement Type;
+                SourceExpr="Requisition Type";
+                Importance=Promoted }
+
+    { 1102755034;2;Field  ;
+                SourceExpr=Closed }
+
+    { 1102755021;2;Field  ;
+                SourceExpr=Status;
+                Importance=Promoted;
+                Style=StrongAccent;
+                StyleExpr=TRUE }
+
+    { 1905666001;1;Group  ;
+                CaptionML=ENU=Additional Information }
+
+    { 1102755023;2;Field  ;
+                SourceExpr="Any Additional Information";
+                Editable=AnyAdditionalInformationEditab }
+
+    { 1102755025;2;Field  ;
+                SourceExpr="Reason for Request(Other)";
+                Editable=ReasonforRequestOtherEditable }
+
+    { 1102755018;;Container;
+                ContainerType=FactBoxArea }
+
+    { 1102755020;1;Part   ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+  }
+  CODE
+  {
+    VAR
+      DocumentType@1102755001 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Payment Voucher,Petty Cash,Imprest,Requisition,ImprestSurrender,Interbank,Receipt,Staff Claim,Staff Advance,AdvanceSurrender,Bank Slip,Grant,Grant Surrender,Employee Requisition,Leave Application,Training Requisition,Transport Requisition,JV,Grant Task,Concept Note,Proposal,Job Approval,Disciplinary Approvals,GRN,Clearence,Donation,Transfer,PayChange,Budget,GL';
+      ApprovalEntries@1102755000 : Page 658;
+      ApprovalsMgmt@1000000002 : Codeunit 1535;
+      OpenApprovalEntriesExistForCurrUser@1000000001 : Boolean;
+      OpenApprovalEntriesExist@1000000000 : Boolean;
+      HREmpReq@1102755006 : Record 69227;
+      SMTP@1102755003 : Codeunit 400;
+      HRSetup@1102755004 : Record 5218;
+      CTEXTURL@1102755007 : Text[30];
+      HREmp@1102755008 : Record 5200;
+      HREmailParameters@1102755005 : Record 69213;
+      ContractDesc@1102755009 : Text[30];
+      HRLookupValues@1102755010 : Record 69229;
+      "Requisition No.Editable"@19017990 : Boolean INDATASET;
+      "Requisition DateEditable"@19016415 : Boolean INDATASET;
+      "Job IDEditable"@19026165 : Boolean INDATASET;
+      "Responsibility CenterEditable"@19002769 : Boolean INDATASET;
+      "Reason For RequestEditable"@19076893 : Boolean INDATASET;
+      ReasonforRequestOtherEditable@19047578 : Boolean INDATASET;
+      PriorityEditable@19032936 : Boolean INDATASET;
+      "Closing DateEditable"@19004462 : Boolean INDATASET;
+      "Requisition TypeEditable"@19005089 : Boolean INDATASET;
+      "Required PositionsEditable"@19065160 : Boolean INDATASET;
+      AnyAdditionalInformationEditab@19064463 : Boolean INDATASET;
+      TypeofContractRequiredEditable@19054034 : Boolean INDATASET;
+      DimValue@1000 : Record 349;
+      objEmp@1001 : Record 5200;
+      Obj@1010 : BigText;
+      ObjInstr@1009 : InStream;
+      ObjOutStr@1008 : OutStream;
+      Obstxt@1007 : Text;
+      Rectxt@1006 : Text;
+      Obj1@1005 : BigText;
+      ObjInstr1@1004 : InStream;
+      ObjOutStr1@1003 : OutStream;
+      Obstxt1@1002 : Text;
+      Positions@1011 : Record 69105;
+
+    PROCEDURE TESTFIELDS@1102755000();
+    BEGIN
+      TESTFIELD("Job ID");
+      TESTFIELD("Closing Date");
+      TESTFIELD("Type of Contract Required");
+      TESTFIELD("Requisition Type");
+      TESTFIELD("Required Positions");
+      IF "Reason For Request"="Reason For Request"::Other THEN
+      TESTFIELD("Reason for Request(Other)");
+    END;
+
+    PROCEDURE UpdateControls@1102755001();
+    BEGIN
+
+      IF Status=Status::New THEN BEGIN
+      "Requisition No.Editable" :=TRUE;
+      "Requisition DateEditable" :=TRUE;
+      "Job IDEditable" :=TRUE;
+      "Responsibility CenterEditable" :=TRUE;
+      "Reason For RequestEditable" :=TRUE;
+      ReasonforRequestOtherEditable :=TRUE;
+      PriorityEditable :=TRUE;
+      "Closing DateEditable" :=TRUE;
+      "Requisition TypeEditable" :=TRUE;
+      "Required PositionsEditable" :=TRUE;
+      "Required PositionsEditable" :=TRUE;
+      AnyAdditionalInformationEditab :=TRUE;
+      TypeofContractRequiredEditable :=TRUE;
+      END ELSE BEGIN
+      "Requisition No.Editable" :=FALSE;
+      "Requisition DateEditable" :=FALSE;
+      "Job IDEditable" :=FALSE;
+      "Responsibility CenterEditable" :=FALSE;
+      "Reason For RequestEditable" :=FALSE;
+      ReasonforRequestOtherEditable :=FALSE;
+      PriorityEditable :=FALSE;
+      "Closing DateEditable" :=FALSE;
+      "Requisition TypeEditable" :=FALSE;
+      "Required PositionsEditable" :=FALSE;
+      "Required PositionsEditable" :=FALSE;
+      AnyAdditionalInformationEditab :=FALSE;
+
+      TypeofContractRequiredEditable :=FALSE;
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

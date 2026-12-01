@@ -1,0 +1,149 @@
+OBJECT Page 70068 Award Quotation Evaluation
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/17/19;
+    Time=12:14:35 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    SourceTable=Table70039;
+    SourceTableView=WHERE(created=CONST(Yes),
+                          Financial Amount=FILTER(>0));
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 13      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 14      ;1   ;Action    ;
+                      Name=Awarded Quotations;
+                      CaptionML=ENU=Move to Awarded Quotations;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Pause;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 rec6.RESET;
+                                 rec6.SETFILTER(rec6.No,"Ref No.");
+                                 IF rec6.FINDSET THEN BEGIN
+                                    IF rec6."Pending LPO?"=TRUE THEN BEGIN
+                                       ERROR('This quotation has already been awarded. Please find it in Awarded Quotations !!');
+                                    END;
+                                 END;
+
+
+                                 rec5.RESET;
+                                 rec5.SETFILTER(rec5."Requisition No","Ref No.");
+                                 rec5.SETFILTER(rec5.Description,'<>%1','');
+                                 IF rec5.FINDSET THEN REPEAT
+                                    Rec.SETRANGE("Item Description",rec5.Description);
+                                    //Rec.SETFILTER("Financial Amount",'<>%1',0);
+                                    Rec.SETFILTER("Ref No.",rec5."Requisition No");
+                                    Rec.SETFILTER("Quotation Awarded?",'%1',TRUE);
+                                    IF Rec.FINDSET THEN REPEAT
+                                       IF "Financial Amount"=0 THEN BEGIN
+                                           ERROR('Some Line(s) do not have Amount Field!!!');
+                                       END;
+                                    UNTIL Rec.NEXT=0;
+                                 UNTIL rec5.NEXT=0;
+
+                                 rec6.RESET;
+                                 rec6.SETFILTER(rec6.No,"Ref No.");
+                                 IF rec6.FINDSET THEN BEGIN
+                                    rec6."Pending LPO?":=TRUE;
+                                    rec6.MODIFY;
+                                 END;
+                                 MESSAGE('Moved to Quotations Awarded Quotations...');
+                                 CurrPage.CLOSE;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Ref No.";
+                Editable=FALSE }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Name;
+                Editable=FALSE }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Passes Technical?";
+                Editable=FALSE }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Item Description";
+                Editable=FALSE }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Financial Amount";
+                Editable=FALSE }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Linked vendor" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Quotation Awarded?";
+                OnValidate=VAR
+                             countno@1000 : Integer;
+                             rec61@1001 : Record 70039;
+                             Workplanrec@1002 : Record 70008;
+                             perec@1003 : Record 70008;
+                             procrec@1004 : Record 70008;
+                           BEGIN
+                             IF "Quotation Awarded?"=TRUE THEN BEGIN
+                                 rec5.RESET;
+                                 rec5.SETFILTER(rec5."Requisition No","Ref No.");
+                                 rec5.SETFILTER(rec5.Description,'<>%1','');
+                                 IF rec5.FINDSET THEN      REPEAT
+                                                    countno:=1;
+                                                    rec61.RESET;
+                                                    rec61.SETRANGE(rec61."Item Description","Item Description");
+                                                    rec61.SETRANGE(rec61."Ref No.","Ref No.");
+                                                    rec61.SETRANGE(rec61."Quotation Awarded?",TRUE);
+                                                    IF rec61.FINDSET THEN REPEAT
+                                                       countno+=1;
+                                                    UNTIL rec61.NEXT=0;
+                                                   // message('%1',countno);
+
+                                                    IF countno>1 THEN BEGIN
+                                                       ERROR('Item: %1 has been Awarded More than Once!!!',rec5.Description);
+                                                    END;
+                                                    IF "Item Description"=rec5.Description THEN BEGIN
+                                                           IF "Linked vendor"='' THEN BEGIN
+                                                              ERROR('Please Input a Linked Vendor');
+                                                           END;
+                                                           IF "Financial Amount">rec5.Amount THEN BEGIN
+                                                              ERROR('The Quoted Amount is more than the Requisition Figure of %1!!!',rec5.Amount,rec5.Description);
+                                                           END;
+                                                    END;
+                                                 UNTIL rec5.NEXT=0;
+                             END;
+                           END;
+                            }
+
+  }
+  CODE
+  {
+    VAR
+      rec5@1000 : Record 70014;
+      rec6@1001 : Record 70002;
+
+    BEGIN
+    END.
+  }
+}
+

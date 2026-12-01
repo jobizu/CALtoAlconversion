@@ -1,0 +1,258 @@
+OBJECT Page 70040 Low Value Procurement
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/17/19;
+    Time=[ 6:48:53 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70002;
+    SourceTableView=WHERE(Process Type=CONST(Low Value));
+    PageType=Card;
+    OnNewRecord=BEGIN
+                      "Process Type":="Process Type"::"Low Value";
+                END;
+
+    OnInsertRecord=BEGIN
+                         "Process Type":="Process Type"::"Low Value";
+                   END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000022;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000021;1 ;ActionGroup;
+                      CaptionML=ENU=Request for EOI }
+      { 1000000019;2 ;Action    ;
+                      CaptionML=ENU=Mandatory Requirements;
+                      RunObject=Page 70022;
+                      RunPageLink=Tender No=FIELD(No);
+                      Promoted=Yes;
+                      PromotedCategory=Process }
+      { 1000000023;2 ;Action    ;
+                      CaptionML=ENU=Technical Specifications;
+                      RunObject=Page 70024;
+                      RunPageLink=Requisition No=FIELD(No);
+                      Promoted=Yes;
+                      PromotedCategory=Process }
+      { 1000000018;2 ;Action    ;
+                      CaptionML=ENU=Bidders;
+                      RunObject=Page 70028;
+                      RunPageLink=Ref No.=FIELD(No);
+                      Promoted=Yes;
+                      PromotedCategory=Process }
+      { 1000000017;2 ;Action    ;
+                      CaptionML=ENU=Opening Summary;
+                      RunObject=Page 70029;
+                      RunPageLink=Ref No.=FIELD(No) }
+      { 1000000015;2 ;Action    ;
+                      Name=<Page Supplier Selection>;
+                      CaptionML=ENU=Bidders Supplier Selection;
+                      RunObject=Page 70030;
+                      RunPageView=SORTING(Reference No.,Supplier No);
+                      RunPageLink=Reference No.=FIELD(No);
+                      Promoted=Yes;
+                      PromotedCategory=Process }
+      { 1000000014;2 ;Action    ;
+                      Name=Page Supplier Selection;
+                      CaptionML=ENU=Select Prequalified Suppliers;
+                      RunObject=Page 70027;
+                      RunPageView=SORTING(Reference No.,Supplier Name);
+                      RunPageLink=Reference No.=FIELD(No),
+                                  Supplier Category=FIELD(Supplier Category) }
+      { 1000000013;2 ;Action    ;
+                      CaptionML=ENU=Send Approval Request;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 ApprovalMgt@1000000000 : Codeunit 1535;
+                               BEGIN
+                                 //ApprovalMgt.SendProcApprovalRequest(Rec);
+                               END;
+                                }
+      { 1000000012;1 ;ActionGroup;
+                      CaptionML=ENU=Reports }
+      { 1000000010;2 ;Action    ;
+                      CaptionML=ENU=Request for Quotations;
+                      OnAction=BEGIN
+                                 //SupplierSelect.RESET;
+                                 //SupplierSelect.SETRANGE(SupplierSelect."Reference No.",No);
+                                 //IF SupplierSelect.FIND('-') THEN BEGIN
+                                 //REPEAT
+                                 //REPORT.RUN(51511272,TRUE,TRUE,Rec);
+                                 //UNTIL SupplierSelect.NEXT=0;
+                                 //END;
+
+                                 SupplierSelect.RESET;
+                                 SupplierSelect.SETFILTER("Reference No.",No);
+                                 REPORT.RUN(70002,TRUE,TRUE,SupplierSelect);
+                                 SupplierSelect.RESET;
+                               END;
+                                }
+      { 1000000008;2 ;Action    ;
+                      CaptionML=ENU=Print;
+                      RunObject=Report 51511025;
+                      Visible=FALSE;
+                      Image=Print;
+                      OnAction=BEGIN
+
+                                 //SupplierSelect.RESET;
+                                 //SupplierSelect.SETRANGE(SupplierSelect."Reference No.",No);
+                                 //IF SupplierSelect.FIND('-') THEN BEGIN
+                                 //REPEAT
+                                 REPORT.RUN(70004,TRUE,TRUE,Rec);
+                                 //UNTIL SupplierSelect.NEXT=0;
+                                 //END;
+                                 //SupplierSelect.RESET;
+                               END;
+                                }
+      { 1000000002;2 ;Action    ;
+                      CaptionML=ENU=Cost Comparison Sheet;
+                      OnAction=BEGIN
+                                 TenderBids.RESET;
+                                 TenderBids.SETFILTER(TenderBids."Requisition No",No);
+                                 REPORT.RUN(70003,TRUE,TRUE,TenderBids);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                CaptionML=ENU=General }
+
+    { 1000000001;2;Field  ;
+                SourceExpr=No }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Title }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Requisition No" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Procurement Plan No" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Creation Date" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="User ID" }
+
+    { 1000000020;2;Field  ;
+                SourceExpr="Supplier Category" }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Process Type" }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Document No" }
+
+    { 1000000016;1;Part   ;
+                SubPageLink=Requisition No=FIELD(No);
+                PagePartID=Page70031 }
+
+  }
+  CODE
+  {
+    VAR
+      FileDirectory@1000000009 : Text[100];
+      FileName@1000000008 : Text[100];
+      ReportID@1000000007 : Integer;
+      Object@1000000006 : Record 2000000001;
+      Window@1000000004 : Dialog;
+      RunOnceFile@1000000003 : Text[1000];
+      TimeOut@1000000002 : Integer;
+      Customer@1000000001 : Record 18;
+      Customer2@1000000000 : Record 18;
+      SupplierSelect@1000000010 : Record 70015;
+      SupplierSelect2@1000000011 : Record 70015;
+      Mail@1000000012 : Codeunit 397;
+      MailSent@1000000013 : Boolean;
+      PrequalifiedSupRec@1000000014 : Record 70001;
+      Subject@1000000015 : Text[250];
+      Body@1000000016 : Text[250];
+      CCName@1000000017 : Text[30];
+      CompInfo@1000000005 : Record 79;
+      TenderBids@1000000018 : Record 70022;
+
+    PROCEDURE PrintToBullZip@1000000000();
+    BEGIN
+      SupplierSelect.SETRANGE(SupplierSelect."Reference No.",No);
+
+      ReportID :=70002;
+      FileDirectory := 'C:\Users\Jake\Desktop';
+
+      REPORT.SAVEASPDF(ReportID, FileDirectory,Rec);
+      //REPORT.SAVEASPDF(FileDirectory);
+
+      {
+          CREATE(BullZipPDF);
+
+
+      //ReportID := REPORT::"Customer - List";
+      ReportID :=50050;
+      FileDirectory := 'C:\ERC\';
+
+      Window.OPEN('processing Supplier ######################1##');
+
+      Object.GET(Object.Type::Report,'',ReportID);
+
+      IF SupplierSelect.FINDSET THEN REPEAT
+        Window.UPDATE(1,SupplierSelect."Supplier Name");
+        FileName := SupplierSelect."Supplier Name" + '.pdf';
+        BullZipPDF.Init;
+        BullZipPDF.LoadSettings;
+        RunOnceFile := BullZipPDF.GetSettingsFileName(TRUE);
+        BullZipPDF.SetValue('Output',FileDirectory+FileName);
+        BullZipPDF.SetValue('Showsettings', 'never');
+        BullZipPDF.SetValue('ShowPDF', 'no');
+        BullZipPDF.SetValue('ShowProgress', 'no');
+        BullZipPDF.SetValue('ShowProgressFinished', 'no');
+        BullZipPDF.SetValue('SuppressErrors', 'yes');
+        BullZipPDF.SetValue('ConfirmOverwrite', 'no');
+        BullZipPDF.WriteSettings(TRUE);
+        SupplierSelect2 := SupplierSelect;
+        SupplierSelect2.SETRECFILTER;
+        REPORT.RUNMODAL(ReportID,FALSE,FALSE,SupplierSelect2);
+
+        TimeOut := 0;
+        WHILE EXISTS(RunOnceFile) AND (TimeOut < 10) DO BEGIN
+            SLEEP(1000);
+            TimeOut := TimeOut + 1;
+        END;
+
+
+
+      Subject:='REQUEST FOR QUOTATION '+SupplierSelect."Reference No.";
+      Body:='Please find attached Quotation';
+      CCName:='chelimo@erc.go.ke';
+      //E-mail the files
+      PrequalifiedSupRec.RESET;
+      PrequalifiedSupRec.SETRANGE(PrequalifiedSupRec.Name,SupplierSelect."Supplier Name");
+      IF  PrequalifiedSupRec.FIND('-') THEN
+
+      MailSent := Mail.NewMessage(PrequalifiedSupRec."E-mail",CCName,Subject,Body,FileDirectory+FileName,TRUE);
+      {IF MailSent THEN
+      MESSAGE('Message sent')
+      ELSE
+      MailSent := Mail.Send();}
+
+      UNTIL SupplierSelect.NEXT = 0;
+
+      Window.CLOSE;
+       }
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

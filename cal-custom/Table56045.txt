@@ -1,0 +1,84 @@
+OBJECT Table 56045 Visitors Pass
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/06/18;
+    Time=[ 5:26:49 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               UserSetup.GET(USERID);
+               UserSetup.TESTFIELD(Receiptionist,TRUE);
+               IF No = '' THEN
+               BEGIN
+                 NoSetup.GET;
+                 NoSetup.TESTFIELD(NoSetup."Visitor Pass Nos");
+                 NoSeriesMgt.InitSeries(NoSetup."Visitor Pass Nos",xRec."No. Series",0D,No,"No. Series");
+               END;
+
+               "Document Date" := TODAY;
+             END;
+
+    OnModify=BEGIN
+               "Last Modified By User ID":=USERID;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20        ;Editable=No }
+    { 2   ;   ;Document Date       ;Date          ;Editable=No }
+    { 3   ;   ;Created By          ;Code100        }
+    { 4   ;   ;Date Created        ;Date           }
+    { 5   ;   ;Time Created        ;Time           }
+    { 6   ;   ;Date of visit       ;Date           }
+    { 7   ;   ;Time of visit       ;Time           }
+    { 8   ;   ;Visitor Name        ;Text250        }
+    { 9   ;   ;ID No               ;Code50         }
+    { 10  ;   ;Mobile No.          ;Code50         }
+    { 11  ;   ;From                ;Text250        }
+    { 12  ;   ;Officer to see No   ;Code20        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                IF Empl.GET("Officer to see No") THEN
+                                                                BEGIN
+                                                                    "Officer to see Name" := Empl."First Name" +' '+ Empl."Middle Name" +' '+ Empl."Last Name";
+                                                                     "Officers User ID":=Empl."User ID";
+                                                                END;
+                                                              END;
+                                                               }
+    { 13  ;   ;Officer to see Name ;Text250        }
+    { 14  ;   ;Reason              ;Text250        }
+    { 15  ;   ;No. Series          ;Code20         }
+    { 16  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Released,Pending Approval;
+                                                   OptionString=Open,Released,Pending Approval }
+    { 17  ;   ;Customer From       ;Text100        }
+    { 18  ;   ;Officers Comment    ;Text100        }
+    { 19  ;   ;Last Modified By User ID;Code50    ;TableRelation=User."User Name";
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=Last Modified By User ID }
+    { 20  ;   ;Officers User ID    ;Code20         }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Empl@1000 : Record 5200;
+      NoSetup@1002 : Record 56019;
+      NoSeriesMgt@1001 : Codeunit 396;
+      UserMgt@1003 : Codeunit 418;
+      UserSetup@1004 : Record 91;
+
+    BEGIN
+    END.
+  }
+}
+

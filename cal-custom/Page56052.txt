@@ -1,0 +1,199 @@
+OBJECT Page 56052 Authentication Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/12/17;
+    Time=[ 9:58:17 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table56047;
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 31      ;0   ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 30      ;1   ;ActionGroup;
+                      CaptionML=ENU=Function }
+      { 29      ;2   ;ActionGroup;
+                      Name=Approvals;
+                      CaptionML=ENU=- }
+      { 28      ;2   ;Action    ;
+                      Name=Send Approval Request;
+                      CaptionML=ENU=Send Approval Request;
+                      Promoted=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 Text001@1102755000 : TextConst 'ENU=This request is already pending approval';
+                               BEGIN
+                               END;
+                                }
+      { 27      ;2   ;Action    ;
+                      Name=Approval Request Entries;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      Image=Approval;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 ApprovalEntries@1102755000 : Page 658;
+                               BEGIN
+                               END;
+                                }
+      { 26      ;2   ;Action    ;
+                      Name=Approved Request Entries;
+                      RunObject=Page 658;
+                      RunPageLink=Document No.=FIELD(No.);
+                      Promoted=Yes;
+                      Image=approval;
+                      PromotedCategory=Category4 }
+      { 25      ;2   ;Action    ;
+                      Name=Cancel Approval Request;
+                      CaptionML=ENU=Cancel Approval Request;
+                      Promoted=Yes;
+                      Image=Cancel;
+                      PromotedCategory=Category4 }
+      { 24      ;2   ;Separator ;
+                      CaptionML=ENU="       -" }
+      { 23      ;2   ;Action    ;
+                      Name=SUMBIT;
+                      CaptionML=ENU=SUBMIT;
+                      Promoted=Yes;
+                      Visible=TRUE;
+                      Image=Customer;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 SalesOrder.RESET;
+                                 SalesOrder.SETRANGE("Bill-to Customer No.","Applicant No.");
+                                 SalesOrder.SETRANGE("External Document No.","No.");
+                                 IF SalesOrder.FIND('-') THEN BEGIN
+                                   ERROR('The Sales Order has already been created.');
+
+                                 END ELSE BEGIN
+
+                                 SalesOrder.INIT;
+                                 SalesOrder."Document Type":=SalesOrder."Document Type"::Order;
+                                 SalesOrder."No.":='';
+                                 SalesOrder.VALIDATE(SalesOrder."Sell-to Customer No.","Applicant No.");
+                                 SalesOrder."Document Date":=Date;
+                                 SalesOrder."Order Date":=Date;
+                                 SalesOrder."Posting Date":=Date;
+                                 SalesOrder."External Document No.":="No.";
+                                 SalesOrder.Type:=SalesOrder.Type::"Authentication Device";
+                                 SalesOrder.INSERT(TRUE);
+
+                                 SalesLine.INIT;
+                                 SalesLine."Document Type":=SalesLine."Document Type"::Order;
+                                 SalesLine."Document No.":=SalesOrder."No.";
+                                 SalesLine.Type:=SalesLine.Type::Item;
+                                 SalesLine.VALIDATE(SalesLine."No.","Authentication Item");
+                                 SalesLine.VALIDATE(SalesLine.Quantity,"Minimum Quantity");
+                                 SalesLine.VALIDATE(SalesLine."Unit Price","Unit Price");
+                                 SalesLine.INSERT(TRUE);
+
+                                 Created:=TRUE;
+                                 MODIFY;
+                                 END;
+                               END;
+                                }
+      { 22      ;2   ;Action    ;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      RunObject=Page 540;
+                      RunPageLink=No.=FIELD(No.);
+                      Image=Dimensions }
+      { 21      ;1   ;ActionGroup;
+                      CaptionML=ENU=Print;
+                      Image=Print }
+      { 20      ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(58001,TRUE,TRUE,Rec)
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="No.";
+                Editable=FALSE }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Applicant No." }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Applicant Name" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Copyright Works" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Copyright Title" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr=Date }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Authentication Item" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Authentication Description" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Unit Price" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Quantity Requested" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Amount Due" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Minimum Quantity" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Date Created" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Time Created" }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Created By" }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Captured by" }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr=Created }
+
+  }
+  CODE
+  {
+    VAR
+      SalesOrder@1000 : Record 36;
+      SalesLine@1001 : Record 37;
+      Cust@1002 : Record 18;
+
+    BEGIN
+    END.
+  }
+}
+

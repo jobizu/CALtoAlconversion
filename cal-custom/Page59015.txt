@@ -1,0 +1,373 @@
+OBJECT Page 59015 Daily Work Ticket Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/05/26;
+    Time=11:13:31 AM;
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table59008;
+    OnInit=BEGIN
+             updatecontrols
+           END;
+
+    OnOpenPage=BEGIN
+                 updatecontrols
+               END;
+
+    OnClosePage=BEGIN
+                  updatecontrols
+                END;
+
+    OnAfterGetRecord=BEGIN
+                       updatecontrols
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 19      ;    ;ActionContainer;
+                      Name=Actions;
+                      ActionContainerType=ActionItems }
+      { 18      ;1   ;Action    ;
+                      Name=Load transport Requests;
+                      Promoted=Yes;
+                      OnAction=BEGIN
+
+                                   IF TicketLines.FINDLAST THEN
+                                      EntryN:=TicketLines.EntryNo;
+                                   DeleteExisting:=FALSE;
+                                     IF NOT CONFIRM(Text0006,FALSE) THEN
+                                         DeleteExisting:=FALSE
+                                        ELSE
+                                        DeleteExisting:=TRUE;
+                                     TransportReq.RESET;
+                                     TransportReq.SETRANGE(TransportReq.Status,TransportReq.Status::Approved);
+                                     TransportReq.SETRANGE(TransportReq."Date of Trip","Date of Request");
+                                     TransportReq.SETRANGE("Driver Allocated","Driver Allocated");
+                                     TransportReq.SETRANGE("Loaded to WorkTicket",FALSE);
+                                     IF TransportReq.FIND('-') THEN BEGIN
+                                        REPEAT
+                                         //Check whether entry exists
+                                         TicketLines.RESET;
+                                         TicketLines.SETRANGE(TicketLines."Transport Requisition No",TransportReq."Transport Requisition No");
+                                         IF TicketLines.FIND('-') THEN BEGIN
+                                             IF TicketLines."Daily Work Ticket"<>"Daily Work Ticket" THEN
+                                                ERROR(Text0005,TicketLines."Transport Requisition No","Date of Request",TicketLines."Daily Work Ticket")
+                                             ELSE
+                                             BEGIN
+                                             IF DeleteExisting THEN
+                                                   TicketLines.DELETE;
+
+                                             END;
+                                         END;
+                                         //End Checking whether entry exists
+                                            EntryN+=1 ;
+
+                                         //Enter the Workticket lines
+                                         TicketLines2.INIT;
+                                         TicketLines2."Daily Work Ticket":="Daily Work Ticket";
+                                         TicketLines2.EntryNo:=EntryN;
+                                         TicketLines2."Transport Requisition No":=TransportReq."Transport Requisition No";
+                                         TicketLines2.Commencement:=TransportReq.Commencement;
+                                         TicketLines2.Destination:=TransportReq.Destination;
+                                         TicketLines2."Vehicle Allocated":=TransportReq."Vehicle Allocated";
+                                         TicketLines2."Driver Allocated":=TransportReq."Driver Allocated";
+                                         TicketLines2."Date of Request":=TransportReq."Date of Request";
+                                         TicketLines2."Opening Odometer Reading":=TransportReq."Opening Odometer Reading";
+                                         TicketLines2."Time out":=TransportReq."Time out";
+                                         TicketLines2."Time In":=TransportReq."Time In";
+                                         TicketLines2."Authorized By":=TransportReq."Authorized  By";
+                                         TicketLines2.Position:=TransportReq.Position;
+                                         TicketLines2."Driver Name":=TransportReq."Driver Name";
+                                         //Only insert if doesn't exist
+                                         TicketLines.RESET;
+                                         TicketLines.SETRANGE(TicketLines."Transport Requisition No",TransportReq."Transport Requisition No");
+                                         IF NOT TicketLines.FIND('-') THEN
+                                                 TicketLines2.INSERT(TRUE);
+                                         TransportReq."Loaded to WorkTicket":=TRUE;
+                                         TransportReq."Work Ticket No":="Daily Work Ticket";
+                                         TransportReq.MODIFY;
+                                        UNTIL TransportReq.NEXT=0;
+                                     END;
+                               END;
+                                }
+      { 17      ;1   ;Action    ;
+                      Name=Send Approval Request;
+                      Promoted=Yes;
+                      OnAction=BEGIN
+                                 //ApprovalMgt.SendDailyWorkticketApprovalRequest(Rec);
+                                 {IF ApprovalsMgmt.CheckDailyWorkTicketApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendDailyWorkTicketForApproval(Rec);}
+                                 Status:=Status::Approved;
+                                 MODIFY;
+
+                                 MESSAGE('Document has been automatically Approved');
+                               END;
+                                }
+      { 16      ;1   ;Action    ;
+                      Name=Cancel Approval Request;
+                      Promoted=Yes;
+                      OnAction=BEGIN
+                                 //ApprovalMgt.CancelDailyWorkticketRequest(Rec,TRUE,TRUE);
+                                 //ApprovalsMgmt.OnCancelDailyWorkTicketApprovalRequest(Rec)
+                                 IF (Status=Status::"Pending Approval") THEN BEGIN
+                                 Status:=Status::Cancelled;
+                                 MODIFY;
+                                 MESSAGE('Document approval request has been cancelled');
+                                 END ELSE
+                                 ERROR('Status must be pending approval');
+                               END;
+                                }
+      { 15      ;1   ;Action    ;
+                      Name=[Close Work Ticket ];
+                      Promoted=Yes;
+                      OnAction=BEGIN
+
+                                 IF NOT CONFIRM(Text0002, FALSE) THEN
+                                    ERROR(Text0003);
+
+                                      TicketLines.RESET;
+                                     TicketLines.SETRANGE(TicketLines."Daily Work Ticket","Daily Work Ticket");
+                                     IF TicketLines.FIND('-') THEN BEGIN
+                                       REPEAT
+                                        //TicketLines.TESTFIELD("Opening Odometer Reading");
+                                        //TicketLines.TESTFIELD("Closing Odometer Reading");
+                                        IF TransportReq.GET(TicketLines."Transport Requisition No") THEN BEGIN
+                                        //changed status from closed to Approved by Morris.
+                                          TransportReq.Status:=TransportReq.Status::Closed;
+                                          TransportReq."Time out":=TicketLines."Time out";
+                                          TransportReq."Time In":=TicketLines."Time In";
+                                          TransportReq."Opening Odometer Reading":=TicketLines."Opening Odometer Reading";
+                                          TransportReq."Closing Odometer Reading":=TicketLines."Closing Odometer Reading";
+                                          TransportReq."Work Ticket No":=TicketLines."Daily Work Ticket";
+                                          TransportReq.MODIFY;
+                                        END;
+                                       UNTIL TicketLines.NEXT=0;
+                                       //UPDATE The Vehicle Details
+                                       //TESTFIELD("Closing Odometer");
+                                       WshpFA.RESET;
+                                       WshpFA.SETRANGE(WshpFA."Registration No.","Vehicle Allocated");
+                                       IF WshpFA.FIND('-') THEN BEGIN
+                                           WshpFA."Current Reading":="Closing Odometer";
+                                           WshpFA.MODIFY;
+                                       END;
+                                       Status:=Status::Closed;
+                                       "Date Closed":=TODAY;
+                                       "Closed by":=USERID;
+                                       MODIFY;
+                                     END;
+
+                                 MESSAGE(Text0004);
+                               END;
+                                }
+      { 14      ;1   ;Action    ;
+                      Name=Print Work Ticket;
+                      Promoted=Yes;
+                      OnAction=BEGIN
+                                 RESET;
+                                 SETRANGE("Daily Work Ticket","Daily Work Ticket");
+                                 REPORT.RUN(65016,TRUE,TRUE);
+                                 RESET;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 13  ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 12  ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Daily Work Ticket";
+                Editable=FALSE }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Date of Request";
+                Editable=DateofRequestEditable }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="Driver Allocated" }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr="Driver Name";
+                Editable=False }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr=Comments;
+                Editable=CommentsEditable }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr=Department;
+                Editable=DepartmentEditable }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Closed by";
+                Editable=FALSE }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Date Closed";
+                Editable=DateClosedEditable }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Created By";
+                Editable=FALSE }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Date Created";
+                Editable=FALSE }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Time Created";
+                Editable=FALSE }
+
+    { 1   ;1   ;Part      ;
+                Name=Daily Work Ticket Lines;
+                SubPageLink=Daily Work Ticket=FIELD(Daily Work Ticket);
+                PagePartID=Page59016;
+                Editable=lines;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      FltUserSetup@1023 : Record 91;
+      TicketLines@1022 : Record 59009;
+      TransportReq@1021 : Record 59003;
+      TicketLines2@1020 : Record 59009;
+      DeleteExisting@1019 : Boolean;
+      UserSetup@1018 : Record 91;
+      EntryN@1017 : Integer;
+      WshpFA@1016 : Record 59017;
+      ApprovalsMgmt@1015 : Codeunit 1535;
+      VehicleAllocatedEditable@1014 : Boolean;
+      DriverAllocatedEditable@1013 : Boolean;
+      DateofRequestEditable@1012 : Boolean;
+      CommentsEditable@1011 : Boolean;
+      DepartmentEditable@1010 : Boolean;
+      "DriverNameEditable
+    "@1009 : Boolean;
+      ClosedbyEditable@1008 : Boolean;
+      DateClosedEditable@1007 : Boolean;
+      OpeningOdometerEditable@1006 : Boolean;
+      ClosingOdometerEditable@1005 : Boolean;
+      "DateCreatedEditable
+    "@1004 : Boolean;
+      TimeCreatedEditable@1003 : Boolean;
+      "TotalKm'sCoveredEditable
+    "@1002 : Boolean;
+      lines@1001 : Boolean;
+      createdbyEditable@1000 : Boolean;
+      Text0001@1029 : TextConst 'ENU=You have no been setup as a Fleet Management User Contact your Systems Administrator';
+      Text0002@1028 : TextConst 'ENU=Are you sure you want to close work ticket?';
+      Text0003@1027 : TextConst 'ENU=Process Aborted';
+      Text0004@1026 : TextConst 'ENU=Process Completed';
+      Text0005@1025 : TextConst 'ENU=Transport Request No %1  which falls on the specified date %2 appears to be in another WorkTicket %3';
+      Text0006@1024 : TextConst 'ENU=Do you want to DELETE all Exisitng Ticket Lines';
+
+    PROCEDURE updatecontrols@1000000000();
+    BEGIN
+      IF Status=Status::Open THEN BEGIN
+        VehicleAllocatedEditable:=TRUE;
+        DriverAllocatedEditable:=TRUE;
+        CommentsEditable:=TRUE;
+        DateClosedEditable:=TRUE;
+        DateofRequestEditable:=TRUE;
+        DepartmentEditable:=TRUE;
+        "DriverNameEditable
+    ":=FALSE;
+        ClosedbyEditable:=FALSE;
+        OpeningOdometerEditable:=TRUE;
+        ClosingOdometerEditable:=FALSE;
+        "DateCreatedEditable
+    ":=TRUE;
+        TimeCreatedEditable:=TRUE;
+        lines:=TRUE;
+      END;
+        IF Status=Status::"Pending Approval" THEN BEGIN
+        VehicleAllocatedEditable:=FALSE;
+        DriverAllocatedEditable:=FALSE;
+        CommentsEditable:=FALSE;
+        DateClosedEditable:=FALSE;
+        DateofRequestEditable:=FALSE;
+        DepartmentEditable:=FALSE;
+        "DriverNameEditable
+    ":=FALSE;
+        ClosedbyEditable:=FALSE;
+        OpeningOdometerEditable:=FALSE;
+        ClosingOdometerEditable:=FALSE;
+        "DateCreatedEditable
+    ":=FALSE;
+        TimeCreatedEditable:=FALSE;
+         lines:=FALSE;
+
+             END;
+          IF Status=Status::Approved THEN BEGIN
+        VehicleAllocatedEditable:=FALSE;
+        DriverAllocatedEditable:=FALSE;
+        CommentsEditable:=FALSE;
+        DateClosedEditable:=FALSE;
+        DateofRequestEditable:=FALSE;
+        DepartmentEditable:=FALSE;
+        "DriverNameEditable
+    ":=FALSE;
+        ClosedbyEditable:=TRUE;
+        OpeningOdometerEditable:=FALSE;
+        ClosingOdometerEditable:=TRUE;
+        "DateCreatedEditable
+    ":=FALSE;
+        TimeCreatedEditable:=FALSE;
+        lines:=TRUE;
+        END;
+       IF Status=Status::Rejected THEN BEGIN
+        VehicleAllocatedEditable:=FALSE;
+        DriverAllocatedEditable:=FALSE;
+        CommentsEditable:=FALSE;
+        DateClosedEditable:=FALSE;
+        DateofRequestEditable:=FALSE;
+        DepartmentEditable:=FALSE;
+        "DriverNameEditable
+    ":=FALSE;
+        ClosedbyEditable:=FALSE;
+        OpeningOdometerEditable:=TRUE;
+        ClosingOdometerEditable:=FALSE;
+        "DateCreatedEditable
+    ":=FALSE;
+        TimeCreatedEditable:=FALSE;
+         lines:=FALSE;
+          END;
+       IF Status=Status::Closed THEN BEGIN
+        VehicleAllocatedEditable:=FALSE;
+        DriverAllocatedEditable:=FALSE;
+        CommentsEditable:=FALSE;
+        DateClosedEditable:=FALSE;
+        DateofRequestEditable:=FALSE;
+        DepartmentEditable:=FALSE;
+        "DriverNameEditable
+    ":=FALSE;
+        ClosedbyEditable:=FALSE;
+        OpeningOdometerEditable:=TRUE;
+        ClosingOdometerEditable:=FALSE;
+        "DateCreatedEditable
+    ":=FALSE;
+        TimeCreatedEditable:=FALSE;
+         lines:=FALSE;
+             END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,391 @@
+OBJECT Page 75092 Vendor Reinstatement card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/07/20;
+    Time=12:17:29 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table70116;
+    PageType=Card;
+    OnNewRecord=BEGIN
+                  "Document Type":="Document Type"::Reinstatement;
+                  "Document Date":=TODAY;
+                END;
+
+    OnAfterGetCurrRecord=BEGIN
+                           SetControlAppearance;
+                           CurrPage.IncomingDocAttachFactBox.PAGE.LoadDataFromRecord(Rec);
+                           CurrPage.ApprovalFactBox.PAGE.UpdateApprovalEntriesFromSourceRecord(RECORDID);
+                           ShowWorkflowStatus := CurrPage.WorkflowStatus.PAGE.SetFilterOnWorkflowRecord(RECORDID);
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 38      ;0   ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 37      ;1   ;ActionGroup;
+                      CaptionML=ENU=IFP;
+                      Image=Order }
+      { 36      ;2   ;Action    ;
+                      Name=Dimensions;
+                      AccessByPermission=TableData 348=R;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      ToolTipML=ENU=View or edit dimensions, such as area, project, or department, that you can assign to sales and purchase documents to distribute costs and analyze transaction history.;
+                      ApplicationArea=#Dimensions;
+                      Promoted=Yes;
+                      Enabled="Document No" <> '';
+                      PromotedIsBig=Yes;
+                      Image=Dimensions;
+                      PromotedCategory=Category8;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 35      ;2   ;Action    ;
+                      Name=Approvals;
+                      AccessByPermission=TableData 454=R;
+                      CaptionML=ENU=Approvals;
+                      ToolTipML=ENU=View a list of the records that are waiting to be approved. For example, you can see who requested the record to be approved, when it was sent, and when it is due to be approved.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Image=Approvals;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 WorkflowsEntriesBuffer@1001 : Record 832;
+                               BEGIN
+                                 ApprovalsMgmt.OpenApprovalEntriesPage(RECORDID);
+                               END;
+                                }
+      { 34      ;2   ;Action    ;
+                      CaptionML=ENU=Co&mments;
+                      ToolTipML=ENU=View or add comments for the record.;
+                      ApplicationArea=#Comments;
+                      RunObject=Page 66;
+                      RunPageLink=No.=FIELD(Document No);
+                      Promoted=Yes;
+                      Image=ViewComments;
+                      PromotedCategory=Category8 }
+      { 33      ;2   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1001 : Page 1173;
+                                 RecRef@1000 : RecordRef;
+                               BEGIN
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;
+                               END;
+                                }
+      { 32      ;2   ;Action    ;
+                      Name=Navigate;
+                      RunObject=Page 75094;
+                      RunPageLink=Source Voucher No.=FIELD(Document No);
+                      Promoted=Yes;
+                      Image=Navigate;
+                      PromotedCategory=Process }
+      { 31      ;0   ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 30      ;1   ;ActionGroup;
+                      CaptionML=ENU=Approval }
+      { 29      ;2   ;Action    ;
+                      Name=Approve;
+                      CaptionML=ENU=Approve;
+                      ToolTipML=ENU=Approve the requested changes.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      PromotedIsBig=Yes;
+                      Image=Approve;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 28      ;2   ;Action    ;
+                      Name=Reject;
+                      CaptionML=ENU=Reject;
+                      ToolTipML=ENU=Reject the requested changes.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      PromotedIsBig=Yes;
+                      Image=Reject;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 27      ;2   ;Action    ;
+                      Name=Delegate;
+                      CaptionML=ENU=Delegate;
+                      ToolTipML=ENU=Delegate the requested changes to the substitute approver.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      Image=Delegate;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 26      ;2   ;Action    ;
+                      Name=Comment;
+                      CaptionML=ENU=Comments;
+                      ToolTipML=ENU=View or add comments for the record.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      Image=ViewComments;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.GetApprovalComment(Rec);
+                               END;
+                                }
+      { 25      ;1   ;ActionGroup;
+                      CaptionML=ENU=Release;
+                      Image=ReleaseDoc }
+      { 24      ;2   ;Action    ;
+                      Name=Release;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      ToolTipML=ENU=Release the document to the next stage of processing. When a document is released, it will be included in all availability calculations from the expected receipt date of the items. You must reopen the document before you can make changes to it.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=ReleaseDoc;
+                      PromotedCategory=Category5;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 50003;
+                               BEGIN
+                                 ReleasePurchDoc.ReleaseVendDebarment(Rec);
+                               END;
+                                }
+      { 23      ;2   ;Action    ;
+                      Name=Reopen;
+                      CaptionML=ENU=Re&open;
+                      ToolTipML=ENU=Reopen the document to change it after it has been approved. Approved documents have the Released status and must be opened before they can be changed;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Enabled="Approval Status" <> "Approval Status"::Open;
+                      Image=ReOpen;
+                      PromotedCategory=Category5;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1001 : Codeunit 50003;
+                               BEGIN
+                                 ReleasePurchDoc.ReopenVendDebarment(Rec);
+                               END;
+                                }
+      { 22      ;1   ;ActionGroup;
+                      CaptionML=ENU=F&unctions;
+                      Image=Action }
+      { 21      ;2   ;Action    ;
+                      Name=Post;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Post;
+                      ToolTipML=ENU=Copy document lines and header information from another purchase document to this document. You can copy a posted purchase invoice into a new purchase invoice to quickly create a similar document.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Enabled=[("Approval Status"="Approval Status"::Released) ];
+                      Image=PostDocument;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+
+                                 Procurement.PostVendReinstatement(Rec);
+                               END;
+                                }
+      { 20      ;1   ;ActionGroup;
+                      CaptionML=ENU=Request Approval }
+      { 19      ;2   ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=ENU=Send A&pproval Request;
+                      ToolTipML=ENU=Request approval of the document.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist AND CanRequestApprovalForFlow;
+                      PromotedIsBig=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 IF ApprovalsMgmt.IsVendDebarmentApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnCancelVendDebarmentApprovalRequest(Rec);
+
+                               END;
+                                }
+      { 12      ;2   ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      ToolTipML=ENU=Cancel the approval request.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      Enabled=CanCancelApprovalForRecord OR CanCancelApprovalForFlow;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                                 WorkflowWebhookMgt@1000 : Codeunit 1543;
+                               BEGIN
+                                 ApprovalsMgmt.OnCancelVendDebarmentApprovalRequest(Rec);
+                                 WorkflowWebhookMgt.FindAndCancel(RECORDID);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Source Type" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Document Date" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="External Document No" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Approval Status" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr=Posted }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Created By" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Created Date" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Created Time" }
+
+    { 18  ;1   ;Part      ;
+                SubPageLink=Document No=FIELD(Document No),
+                            Document Type=FIELD(Document Type);
+                PagePartID=Page75191;
+                PartType=Page }
+
+    { 13  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 42  ;1   ;Part      ;
+                Name=Attached Documents;
+                CaptionML=ENU=Attachments;
+                ApplicationArea=#All;
+                SubPageLink=Table ID=CONST(70116),
+                            No.=FIELD(Document No);
+                PagePartID=Page1174;
+                PartType=Page }
+
+    { 41  ;1   ;Part      ;
+                Name=ApprovalFactBox;
+                ApplicationArea=#Suite;
+                PagePartID=Page9092;
+                Visible=TRUE;
+                PartType=Page }
+
+    { 40  ;1   ;Part      ;
+                Name=IncomingDocAttachFactBox;
+                ApplicationArea=#Suite;
+                PagePartID=Page193;
+                Visible=TRUE;
+                PartType=Page;
+                ShowFilter=No }
+
+    { 39  ;1   ;Part      ;
+                Name=WorkflowStatus;
+                ApplicationArea=#Suite;
+                PagePartID=Page1528;
+                Visible=ShowWorkflowStatus;
+                Enabled=TRUE;
+                Editable=TRUE;
+                PartType=Page;
+                ShowFilter=No }
+
+    { 14  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 15  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 16  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 17  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      ApprovalsMgmt@1009 : Codeunit 1535;
+      OpenApprovalEntriesExistCurrUser@1008 : Boolean;
+      OpenApprovalEntriesExist@1007 : Boolean;
+      OpenApprovalEntriesExistForCurrUser@1006 : Boolean;
+      CanCancelApprovalForRecord@1005 : Boolean;
+      CanRequestApprovalForFlow@1004 : Boolean;
+      CanCancelApprovalForFlow@1003 : Boolean;
+      ShowWorkflowStatus@1002 : Boolean;
+      Procurement@1001 : Codeunit 70000;
+      Posted@1000 : Boolean;
+
+    LOCAL PROCEDURE SetControlAppearance@5();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+      WorkflowWebhookMgt@1000 : Codeunit 1543;
+    BEGIN
+
+
+
+      OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+      CanCancelApprovalForRecord := ApprovalsMgmt.CanCancelApprovalForRecord(RECORDID);
+
+      WorkflowWebhookMgt.GetCanRequestAndCanCancel(RECORDID,CanRequestApprovalForFlow,CanCancelApprovalForFlow);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

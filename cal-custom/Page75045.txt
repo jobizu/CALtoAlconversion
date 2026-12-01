@@ -1,0 +1,672 @@
+OBJECT Page 75045 IFP Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/11/23;
+    Time=11:09:40 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70084;
+    PageType=Card;
+    OnNewRecord=BEGIN
+                  //"Document Type":="Document Type"::"Invitation For Prequalification";
+                  //"Document Type":="Document Type"::"Invitation For Registration";
+                  "Document Date":=TODAY;
+                END;
+
+    OnAfterGetCurrRecord=BEGIN
+                           SetControlAppearance;
+                           CurrPage.IncomingDocAttachFactBox.PAGE.LoadDataFromRecord(Rec);
+                           CurrPage.ApprovalFactBox.PAGE.UpdateApprovalEntriesFromSourceRecord(RECORDID);
+                           ShowWorkflowStatus := CurrPage.WorkflowStatus.PAGE.SetFilterOnWorkflowRecord(RECORDID);
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 88      ;0   ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 81      ;1   ;ActionGroup;
+                      CaptionML=ENU=IFP;
+                      Image=Order }
+      { 80      ;2   ;Action    ;
+                      Name=Dimensions;
+                      AccessByPermission=TableData 348=R;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      ToolTipML=ENU=View or edit dimensions, such as area, project, or department, that you can assign to sales and purchase documents to distribute costs and analyze transaction history.;
+                      ApplicationArea=#Dimensions;
+                      Promoted=Yes;
+                      Enabled="Code" <> '';
+                      PromotedIsBig=Yes;
+                      Image=Dimensions;
+                      PromotedCategory=Category8;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 79      ;2   ;Action    ;
+                      Name=Approvals;
+                      AccessByPermission=TableData 454=R;
+                      CaptionML=ENU=Approvals;
+                      ToolTipML=ENU=View a list of the records that are waiting to be approved. For example, you can see who requested the record to be approved, when it was sent, and when it is due to be approved.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Image=Approvals;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 WorkflowsEntriesBuffer@1001 : Record 832;
+                               BEGIN
+                                 ApprovalsMgmt.OpenApprovalEntriesPage(RECORDID);
+                               END;
+                                }
+      { 78      ;2   ;Action    ;
+                      CaptionML=ENU=Co&mments;
+                      ToolTipML=ENU=View or add comments for the record.;
+                      ApplicationArea=#Comments;
+                      RunObject=Page 66;
+                      RunPageLink=Document Type=FIELD(Document Type),
+                                  No.=FIELD(No. of Submission),
+                                  Document Line No.=CONST(0);
+                      Promoted=Yes;
+                      Image=ViewComments;
+                      PromotedCategory=Category8 }
+      { 91      ;2   ;Action    ;
+                      Name=DocAttach2;
+                      CaptionML=ENU=Attach Addendum Documents;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      Promoted=Yes;
+                      Visible=True;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=New;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1000 : Page 1173;
+                                 RecRef@1001 : RecordRef;
+                               BEGIN
+
+                                 DMSManagement.UploadFilesPrequalificationDocs(Code,'IFP',RECORDID);
+                               END;
+                                }
+      { 90      ;2   ;Action    ;
+                      Name=DocAttach1;
+                      CaptionML=ENU=Attach Tender Documents;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      Promoted=Yes;
+                      Visible=True;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=New;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1000 : Page 1173;
+                                 RecRef@1001 : RecordRef;
+                               BEGIN
+
+                                 DMSManagement.UploadFilesPrequalificationDocs(Code,'IFP',RECORDID);
+                               END;
+                                }
+      { 76      ;0   ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 75      ;1   ;ActionGroup;
+                      CaptionML=ENU=Approval }
+      { 74      ;2   ;Action    ;
+                      Name=Approve;
+                      CaptionML=ENU=Approve;
+                      ToolTipML=ENU=Approve the requested changes.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      PromotedIsBig=Yes;
+                      Image=Approve;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 73      ;2   ;Action    ;
+                      Name=Reject;
+                      CaptionML=ENU=Reject;
+                      ToolTipML=ENU=Reject the requested changes.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      PromotedIsBig=Yes;
+                      Image=Reject;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 72      ;2   ;Action    ;
+                      Name=Delegate;
+                      CaptionML=ENU=Delegate;
+                      ToolTipML=ENU=Delegate the requested changes to the substitute approver.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      Image=Delegate;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 71      ;2   ;Action    ;
+                      Name=Comment;
+                      CaptionML=ENU=Comments;
+                      ToolTipML=ENU=View or add comments for the record.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      Image=ViewComments;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.GetApprovalComment(Rec);
+                               END;
+                                }
+      { 70      ;1   ;ActionGroup;
+                      CaptionML=ENU=Release;
+                      Image=ReleaseDoc }
+      { 69      ;2   ;Action    ;
+                      Name=Release;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      ToolTipML=ENU=Release the document to the next stage of processing. When a document is released, it will be included in all availability calculations from the expected receipt date of the items. You must reopen the document before you can make changes to it.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Enabled=Status = Status::open;
+                      PromotedIsBig=Yes;
+                      Image=ReleaseDoc;
+                      PromotedCategory=Category5;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 50003;
+                               BEGIN
+                                 ReleasePurchDoc.ReleaseIFP(Rec);
+                               END;
+                                }
+      { 68      ;2   ;Action    ;
+                      Name=Reopen;
+                      CaptionML=ENU=Re&open;
+                      ToolTipML=ENU=Reopen the document to change it after it has been approved. Approved documents have the Released status and must be opened before they can be changed;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Enabled=Status <> Status::Open;
+                      Image=ReOpen;
+                      PromotedCategory=Category5;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1001 : Codeunit 50003;
+                               BEGIN
+                                 ReleasePurchDoc.ReopenIFP(Rec);
+                               END;
+                                }
+      { 67      ;1   ;ActionGroup;
+                      CaptionML=ENU=F&unctions;
+                      Image=Action }
+      { 66      ;2   ;Action    ;
+                      Name=CopyDocument;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Copy Document;
+                      ToolTipML=ENU=Copy document lines and header information from another purchase document to this document. You can copy a posted purchase invoice into a new purchase invoice to quickly create a similar document.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Enabled="code" <> '';
+                      Image=CopyDocument;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 {CopyPurchDoc.SetPurchHeader(Rec);
+                                 CopyPurchDoc.RUNMODAL;
+                                 CLEAR(CopyPurchDoc);
+                                 IF GET("Document Type","No.") THEN;}
+                               END;
+                                }
+      { 65      ;2   ;Action    ;
+                      Name=Suggest Procurement Categories;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Suggest Procurement Categories;
+                      ToolTipML=ENU=Copy document lines and header information from another purchase document to this document. You can copy a posted purchase invoice into a new purchase invoice to quickly create a similar document.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Enabled="Code" <> '';
+                      Image=SuggestCapacity;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 {CopyPurchDoc.SetPurchHeader(Rec);
+                                 CopyPurchDoc.RUNMODAL;
+                                 CLEAR(CopyPurchDoc);
+                                 IF GET("Document Type","No.") THEN;}
+                                 Procurement.SuggestProcurementCategories(Rec);
+                               END;
+                                }
+      { 64      ;2   ;Action    ;
+                      Name=Suggest Required Documents;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Suggest Required Documents;
+                      ToolTipML=ENU=Copy document lines and header information from another purchase document to this document. You can copy a posted purchase invoice into a new purchase invoice to quickly create a similar document.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Enabled="Code" <> '';
+                      Image=CopyDocument;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 {CopyPurchDoc.SetPurchHeader(Rec);
+                                 CopyPurchDoc.RUNMODAL;
+                                 CLEAR(CopyPurchDoc);
+                                 IF GET("Document Type","No.") THEN;}
+                                 Procurement.SuggestRequiredDoc(Rec);
+                               END;
+                                }
+      { 63      ;2   ;Action    ;
+                      Name=Publish;
+                      Promoted=Yes;
+                      Visible=TRUE;
+                      Enabled=TRUE;
+                      Image=PrintCover;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                 Procurement.PublishIFP(Rec);
+                               END;
+                                }
+      { 62      ;2   ;Action    ;
+                      Name=Activate Evaluations;
+                      Promoted=Yes;
+                      Visible=status = status::Released;
+                      Enabled=Published = TRUE;
+                      Image=ActivateDiscounts;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                 Procurement.ActivateEvaluationsIFP(Rec);
+                               END;
+                                }
+      { 61      ;2   ;Action    ;
+                      Name=Close IFP;
+                      CaptionML=ENU=Close IFP;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=status = status::Released;
+                      Enabled="code" <> '';
+                      Image=Close;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                 Procurement.CloseIFP(Rec);
+                               END;
+                                }
+      { 60      ;2   ;Action    ;
+                      Name=Cancel IFP;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=status = status::Released;
+                      Image=CancelAllLines;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                 Procurement.CancelIFP(Rec);
+                               END;
+                                }
+      { 59      ;2   ;Action    ;
+                      Name=IFP Response;
+                      CaptionML=ENU=IFP Response;
+                      RunObject=Page 75171;
+                      RunPageLink=RFI Document No.=FIELD(Code);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=ReturnRelated;
+                      PromotedCategory=Category4 }
+      { 58      ;2   ;Action    ;
+                      Name=IFP Evaluations }
+      { 57      ;2   ;Action    ;
+                      Name=Filed Documents;
+                      RunObject=Page 75050;
+                      RunPageLink=Document No=FIELD(Code);
+                      Promoted=Yes;
+                      Image=Filed;
+                      PromotedCategory=Category4 }
+      { 56      ;1   ;ActionGroup;
+                      CaptionML=ENU=Request Approval }
+      { 55      ;2   ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=ENU=Send A&pproval Request;
+                      ToolTipML=ENU=Request approval of the document.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist AND CanRequestApprovalForFlow;
+                      PromotedIsBig=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 IF ApprovalsMgmt.CheckIFPApprovalPossible(Rec) THEN
+                                   ApprovalsMgmt.OnSendIFPForApproval(Rec);
+
+                               END;
+                                }
+      { 51      ;2   ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      ToolTipML=ENU=Cancel the approval request.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      Enabled=CanCancelApprovalForRecord OR CanCancelApprovalForFlow;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                                 WorkflowWebhookMgt@1000 : Codeunit 1543;
+                               BEGIN
+                                 ApprovalsMgmt.OnCancelIFPApprovalRequest(Rec);
+                                 WorkflowWebhookMgt.FindAndCancel(RECORDID);
+                               END;
+                                }
+      { 49      ;2   ;Action    ;
+                      Name=Activity Schedules;
+                      RunObject=Page 75048;
+                      RunPageLink=Document No=FIELD(Code);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=ElectronicRegister;
+                      PromotedCategory=Category8 }
+      { 48      ;2   ;Action    ;
+                      Name=RFI Responsibility Centers;
+                      RunObject=Page 75170;
+                      RunPageLink=Document No=FIELD(Code);
+                      Promoted=Yes;
+                      Image=Segment;
+                      PromotedCategory=Category8 }
+      { 40      ;2   ;Action    ;
+                      Name=Preference & Reservation;
+                      RunObject=Page 75047;
+                      RunPageLink=Document No=FIELD(Code);
+                      Promoted=Yes;
+                      Image=Reserve;
+                      PromotedCategory=Category8 }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                CaptionML=ENU=IFP Notice No.;
+                SourceExpr=Code;
+                Editable=FALSE }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Document Date";
+                Editable=false }
+
+    { 4   ;2   ;Field     ;
+                ToolTipML=ENU=This is used for categorization of the prequalifications since the different supplier clusters may have different sets of unique requirements. NB: We separate Contractors because of the dedicated Contractors Portal used during Project execution;
+                SourceExpr=Description }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Tender Summary";
+                MultiLine=Yes }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Primary Target Vendor Cluster" }
+
+    { 8   ;2   ;Field     ;
+                CaptionML=ENU=Tender Document Number;
+                SourceExpr="External Document No" }
+
+    { 9   ;2   ;Field     ;
+                CaptionML=ENU=Registration Period Existence Start Date;
+                SourceExpr="Period Start Date" }
+
+    { 10  ;2   ;Field     ;
+                CaptionML=ENU=Registration Period Existence End Date;
+                SourceExpr="Period End Date";
+                Visible=true }
+
+    { 31  ;2   ;Field     ;
+                CaptionML=ENU=Procurement Document Template;
+                SourceExpr="Procurement Document Template";
+                Visible=false }
+
+    { 52  ;2   ;Field     ;
+                SourceExpr=Region;
+                Visible=false }
+
+    { 53  ;2   ;Field     ;
+                SourceExpr="RFI Scoring Template";
+                Visible=false }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr=Published;
+                Editable=false }
+
+    { 29  ;2   ;Field     ;
+                SourceExpr="No. of Submission" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr=Status;
+                Visible=TRUE;
+                Editable=TRUE }
+
+    { 33  ;2   ;Field     ;
+                SourceExpr="Created by";
+                Editable=FALSE }
+
+    { 54  ;2   ;Field     ;
+                SourceExpr="Created Date/Time";
+                Editable=FALSE }
+
+    { 89  ;2   ;Field     ;
+                SourceExpr="Date/Time Published";
+                Editable=false }
+
+    { 47  ;1   ;Part      ;
+                SubPageLink=Document No=FIELD(Code);
+                PagePartID=Page75046;
+                PartType=Page }
+
+    { 12  ;1   ;Group     ;
+                CaptionML=ENU=Submission Details;
+                GroupType=Group }
+
+    { 13  ;2   ;Group     ;
+                CaptionML=ENU=Critical Submission Date;
+                GroupType=Group }
+
+    { 14  ;3   ;Field     ;
+                SourceExpr="Submission Start Date" }
+
+    { 15  ;3   ;Field     ;
+                SourceExpr="Submission Start Time" }
+
+    { 16  ;3   ;Field     ;
+                SourceExpr="Submission End Date" }
+
+    { 17  ;3   ;Field     ;
+                SourceExpr="Submission End Time" }
+
+    { 18  ;2   ;Group     ;
+                CaptionML=ENU=Submission Address Details;
+                GroupType=Group }
+
+    { 19  ;3   ;Field     ;
+                CaptionML=ENU=Procuring Entity Name;
+                SourceExpr=Name }
+
+    { 20  ;3   ;Field     ;
+                SourceExpr=Address }
+
+    { 21  ;3   ;Field     ;
+                SourceExpr="Address 2" }
+
+    { 22  ;3   ;Field     ;
+                SourceExpr="Post Code" }
+
+    { 24  ;3   ;Field     ;
+                SourceExpr=City }
+
+    { 25  ;3   ;Field     ;
+                SourceExpr="Country/Region Code" }
+
+    { 26  ;3   ;Field     ;
+                SourceExpr="Phone No." }
+
+    { 27  ;3   ;Field     ;
+                SourceExpr="E-Mail" }
+
+    { 28  ;3   ;Field     ;
+                SourceExpr="Tender Box Location Code" }
+
+    { 30  ;1   ;Group     ;
+                CaptionML=ENU=Prequalification Charges;
+                Visible=false;
+                Enabled=false;
+                GroupType=Group }
+
+    { 32  ;2   ;Field     ;
+                SourceExpr="Prequalification Charge Code" }
+
+    { 34  ;2   ;Field     ;
+                SourceExpr="Charge Amount (LCY)" }
+
+    { 35  ;2   ;Field     ;
+                SourceExpr="Charge Bank Code" }
+
+    { 36  ;2   ;Field     ;
+                SourceExpr="Bank Name" }
+
+    { 37  ;2   ;Field     ;
+                SourceExpr="Account Holder Name" }
+
+    { 38  ;2   ;Field     ;
+                SourceExpr="Charge Bank Branch";
+                Visible=false;
+                Enabled=false;
+                Editable=false }
+
+    { 39  ;2   ;Field     ;
+                SourceExpr="Charge Bank A/C No" }
+
+    { 50  ;1   ;Part      ;
+                SubPageLink=Document No=FIELD(Code);
+                PagePartID=Page75049;
+                PartType=Page }
+
+    { 41  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 87  ;1   ;Part      ;
+                Name=Attached Documents;
+                CaptionML=ENU=Attachments;
+                ApplicationArea=#All;
+                SubPageLink=Table ID=CONST(70084),
+                            No.=FIELD(Code);
+                PagePartID=Page1174;
+                PartType=Page }
+
+    { 86  ;1   ;Part      ;
+                Name=ApprovalFactBox;
+                ApplicationArea=#Suite;
+                PagePartID=Page9092;
+                Visible=TRUE;
+                PartType=Page }
+
+    { 85  ;1   ;Part      ;
+                Name=IncomingDocAttachFactBox;
+                ApplicationArea=#Suite;
+                PagePartID=Page193;
+                Visible=TRUE;
+                PartType=Page;
+                ShowFilter=No }
+
+    { 84  ;1   ;Part      ;
+                Name=WorkflowStatus;
+                ApplicationArea=#Suite;
+                PagePartID=Page1528;
+                Visible=ShowWorkflowStatus;
+                Enabled=TRUE;
+                Editable=TRUE;
+                PartType=Page;
+                ShowFilter=No }
+
+    { 83  ;1   ;Part      ;
+                ApplicationArea=#RecordLinks;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 82  ;1   ;Part      ;
+                ApplicationArea=#Notes;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 42  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 43  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 44  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 45  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 46  ;1   ;Part      ;
+                PartType=Chart;
+                ChartPartID=Q5402-01 }
+
+  }
+  CODE
+  {
+    VAR
+      OpenApprovalEntriesExistCurrUser@1001 : Boolean;
+      OpenApprovalEntriesExist@1000 : Boolean;
+      OpenApprovalEntriesExistForCurrUser@1002 : Boolean;
+      CanCancelApprovalForRecord@1003 : Boolean;
+      CanRequestApprovalForFlow@1005 : Boolean;
+      CanCancelApprovalForFlow@1004 : Boolean;
+      Procurement@1006 : Codeunit 70000;
+      ShowWorkflowStatus@1007 : Boolean;
+      ApprovalsMgmt@1008 : Codeunit 1535;
+      DMSManagement@1009 : Codeunit 50009;
+
+    LOCAL PROCEDURE SetControlAppearance@5();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+      WorkflowWebhookMgt@1000 : Codeunit 1543;
+    BEGIN
+
+
+
+      OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+      CanCancelApprovalForRecord := ApprovalsMgmt.CanCancelApprovalForRecord(RECORDID);
+
+      WorkflowWebhookMgt.GetCanRequestAndCanCancel(RECORDID,CanRequestApprovalForFlow,CanCancelApprovalForFlow);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

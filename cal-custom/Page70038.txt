@@ -1,0 +1,523 @@
+OBJECT Page 70038 Direct RFQ
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/25/19;
+    Time=[ 9:58:28 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table70002;
+    SourceTableView=WHERE(Process Type=CONST(Direct));
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 IF "Generate Multiple LPO" THEN
+                 GenerateLPO:=FALSE
+                 ELSE
+                 GenerateLPO:=TRUE;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       IF "Generate Multiple LPO" THEN
+                       GenerateLPO:=FALSE
+                       ELSE
+                       GenerateLPO:=TRUE;
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Process Type":="Process Type"::Direct;
+                   "Direct?":=TRUE;
+                END;
+
+    OnInsertRecord=BEGIN
+                     "Process Type":="Process Type"::Direct;
+                   END;
+
+    OnModifyRecord=BEGIN
+                     IF "Generate Multiple LPO" THEN
+                     GenerateLPO:=FALSE
+                     ELSE
+                     GenerateLPO:=TRUE;
+                   END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000022;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000021;1 ;ActionGroup;
+                      CaptionML=ENU=Request for EOI }
+      { 1000000019;2 ;Action    ;
+                      CaptionML=ENU=Mandatory Requirements;
+                      RunObject=Page 70022;
+                      RunPageLink=Tender No=FIELD(No);
+                      PromotedCategory=Process }
+      { 1000000023;2 ;Action    ;
+                      CaptionML=ENU=Technical Specifications;
+                      RunObject=Page 70024;
+                      RunPageLink=Requisition No=FIELD(No);
+                      PromotedCategory=Process }
+      { 1000000018;2 ;Action    ;
+                      CaptionML=ENU=Bidders;
+                      RunObject=Page 70028;
+                      RunPageLink=Ref No.=FIELD(No);
+                      PromotedCategory=Process }
+      { 1000000017;2 ;Action    ;
+                      CaptionML=ENU=Opening Summary;
+                      RunObject=Page 70029;
+                      RunPageLink=Ref No.=FIELD(No) }
+      { 1000000015;2 ;Action    ;
+                      Name=<Page Supplier Selection>;
+                      CaptionML=ENU=Bidders Supplier Selection;
+                      RunObject=Page 70030;
+                      RunPageView=SORTING(Reference No.,Supplier No);
+                      RunPageLink=Reference No.=FIELD(No);
+                      PromotedCategory=Process }
+      { 5       ;2   ;Action    ;
+                      Name=Attach Memo;
+                      CaptionML=ENU=Attach Justification Memo;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 filename@1000 : Text;
+                                 filecu@1001 : Codeunit 419;
+                                 setuprec@1002 : Record 312;
+                               BEGIN
+                                   setuprec.RESET;
+                                   setuprec.GET;
+                                   filename:=filecu.OpenFileDialog('Attach Justification Memo','Select Memo Name','');
+                                   IF filename <>'' THEN BEGIN
+                                      filecu.CopyClientFile(filename,setuprec."Direct Documents Path"+filecu.GetFileName(filename),TRUE);
+                                      "Justification Memo":= setuprec."Direct Documents Path"+filecu.GetFileName(filename);
+                                      MESSAGE('Memo Attached Successfully!');
+                                   END;
+                               END;
+                                }
+      { 6       ;2   ;Action    ;
+                      Name=View Memo;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Document;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                  IF "Justification Memo"<>'' THEN BEGIN
+                                      HYPERLINK("Justification Memo");
+                                  END;
+                               END;
+                                }
+      { 1000000013;2 ;Action    ;
+                      CaptionML=ENU=Send Approval Request;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 IF ApprovalMgt.CheckProcApprovalPossible(Rec) THEN
+                                   ApprovalMgt.OnSendProcDocForApproval(Rec);
+                               END;
+                                }
+      { 2       ;2   ;Action    ;
+                      CaptionML=ENU=Cancel Approval Request;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Cancel;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 WorkflowWebhookMgt@1000 : Codeunit 1543;
+                               BEGIN
+                                 ApprovalMgt.OnCancelProcDocApprovalRequest(Rec);
+                                 WorkflowWebhookMgt.FindAndCancel(RECORDID);
+                               END;
+                                }
+      { 7       ;2   ;Action    ;
+                      Name=Approvals;
+                      AccessByPermission=TableData 454=R;
+                      CaptionML=ENU=Approvals;
+                      ToolTipML=ENU=View a list of the records that are waiting to be approved. For example, you can see who requested the record to be approved, when it was sent, and when it is due to be approved.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Image=Approvals;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 WorkflowsEntriesBuffer@1001 : Record 832;
+                               BEGIN
+                                 Doctype:=Doctype::Procurement;
+                                 WorkflowsEntriesBuffer.RunWorkflowEntriesPage(RECORDID,DATABASE::"Procurement Request",Doctype,No);
+                               END;
+                                }
+      { 3       ;2   ;Action    ;
+                      CaptionML=ENU=Generate Purchase Order;
+                      Promoted=Yes;
+                      Enabled=GenerateLPO;
+                      PromotedIsBig=Yes;
+                      Image=CreateBinContent;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 Purchline@1002 : Record 39;
+                                 Budgetrec@1001 : Record 70014;
+                                 setuprec99@1000 : Record 98;
+                                 Purchline23@1003 : Record 70014;
+                               BEGIN
+                                 ValidateLines;
+                                 IF "Direct?"=TRUE THEN BEGIN
+                                    IF "Justification Memo"='' THEN BEGIN
+                                        ERROR('You must Attach a Justification Memo in Direct Procurement Method!');
+                                    END;
+                                 END;
+                                 //==========================================================================
+                                 Purchline23.RESET;
+                                 Purchline23.SETFILTER(Purchline23."Requisition No",No);
+                                 IF Purchline23.FINDSET THEN REPEAT
+                                          //ERROR('%1',Purchline23."Unit Price");
+                                           //Purchline23.TESTFIELD(Purchline23.Activity);
+                                          IF Purchline23.Type=Purchline23.Type::Item THEN BEGIN
+                                             setuprec99.RESET; //ERROR('*%1',Purchline23."Unit Price");
+                                             setuprec99.GET;
+                                             Budgetrec.RESET;
+                                             Budgetrec.SETFILTER(Budgetrec."Procurement Plan",'%1',Purchline23."Procurement Plan");
+                                             Budgetrec.SETFILTER(Budgetrec."Procurement Plan Item",'%1',Purchline23."Procurement Plan Item");
+                                             IF Budgetrec.FINDSET THEN BEGIN
+                                               // ERROR('**%1  %2',Purchline23."Unit Price",Budgetrec."Unit Price");
+                                                IF Budgetrec."Unit Price"<Purchline23."Unit Price" THEN BEGIN
+                                                   MESSAGE('You have Quoted a Higher Cost Per Item As Compared to the Budget.\Current Budget Figure %1\Your Figure: %2',Budgetrec."Unit Price",Purchline23."Unit Price");
+                                                   EXIT;
+                                                END;
+                                             END;
+                                          END;
+                                 UNTIL Purchline23.NEXT=0;
+                                 //=========================================================================
+
+                                 TESTFIELD(Title);
+                                 TESTFIELD("Vendor No");
+                                 TESTFIELD("Requisition No");
+                                 TESTFIELD("Supplier Category");
+
+                                 IF NOT "Generate Multiple LPO" THEN
+                                   PurchReq.RESET;
+                                 PurchReq.SETRANGE("No.","Requisition No");
+                                 IF PurchReq.FINDSET THEN
+                                 //IF PurchReq.GET("Requisition No")  THEN
+                                 //IF PurchReq.Status = PurchReq.Status::Released THEN BEGIN
+                                 CALCFIELDS("Procurement Amount");
+                                 PurchReq.CALCFIELDS(Amount);
+
+                                 IF "Procurement Amount" > PurchReq.Amount THEN
+                                 ERROR('The Procurement Amount %1 cannot be more than the Purchase Request Approved Amount %2',"Procurement Amount",PurchReq.Amount);
+
+                                   IF CONFIRM('Are you sure you want to generate Purchase Order for the selected Vendor No '+"Vendor No"+ '?',TRUE) THEN BEGIN
+                                   IF USERID = PurchReq."Assigned User ID" THEN
+                                    PurchReq.CreatePurchaseOrderProcMethod(Rec)
+                                   ELSE ERROR( 'User %1 has not been assigned permission to generate Purchase Order for this requisition',USERID);
+                                   END ELSE EXIT;
+
+                                 //END
+
+                                 //ELSE ERROR(Text000);
+
+                                 CurrPage.CLOSE;
+                               END;
+                                }
+      { 1000000012;1 ;ActionGroup;
+                      CaptionML=ENU=Reports }
+      { 1000000010;2 ;Action    ;
+                      CaptionML=ENU=Request for Quotations;
+                      OnAction=BEGIN
+                                 //SupplierSelect.RESET;
+                                 //SupplierSelect.SETRANGE(SupplierSelect."Reference No.",No);
+                                 //IF SupplierSelect.FIND('-') THEN BEGIN
+                                 //REPEAT
+                                 //REPORT.RUN(51511272,TRUE,TRUE,Rec);
+                                 //UNTIL SupplierSelect.NEXT=0;
+                                 //END;
+
+                                 SupplierSelect.RESET;
+                                 SupplierSelect.SETFILTER("Reference No.",No);
+                                 REPORT.RUN(51511025,TRUE,TRUE,SupplierSelect);
+                                 SupplierSelect.RESET;
+                               END;
+                                }
+      { 1000000008;2 ;Action    ;
+                      CaptionML=ENU=Print;
+                      RunObject=Report 51511025;
+                      Visible=FALSE;
+                      Image=Print;
+                      OnAction=BEGIN
+
+                                 //SupplierSelect.RESET;
+                                 //SupplierSelect.SETRANGE(SupplierSelect."Reference No.",No);
+                                 //IF SupplierSelect.FIND('-') THEN BEGIN
+                                 //REPEAT
+                                 REPORT.RUN(51511272,TRUE,TRUE,Rec);
+                                 //UNTIL SupplierSelect.NEXT=0;
+                                 //END;
+                                 //SupplierSelect.RESET;
+                               END;
+                                }
+      { 1000000002;2 ;Action    ;
+                      CaptionML=ENU=Cost Comparison Sheet;
+                      OnAction=BEGIN
+                                 TenderBids.RESET;
+                                 TenderBids.SETFILTER(TenderBids."Requisition No",No);
+                                 REPORT.RUN(51511393,TRUE,TRUE,TenderBids);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                CaptionML=ENU=General }
+
+    { 1000000001;2;Field  ;
+                SourceExpr=No }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Title }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Requisition No";
+                TableRelation="Requisition Header1" WHERE (Process Type=FILTER(Direct)) }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Procurement Plan No" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Procurement Plan Item" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Creation Date" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="User ID" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr=Status }
+
+    { 1000000020;2;Field  ;
+                SourceExpr="Supplier Category" }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Process Type";
+                Editable=FALSE }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Document No";
+                Visible=FALSE }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Vendor No";
+                OnValidate=BEGIN
+                               IF CONFIRM('Are u sure u want to buy from this supplier',TRUE) THEN BEGIN
+                                 PurchReq.RESET;
+                                 PurchReq.SETRANGE("No.","Requisition No");
+                                IF PurchReq.FINDSET THEN BEGIN
+                                    //PurchReq.GET("Requisition No") THEN
+                                   IF USERID = PurchReq."Assigned User ID" THEN BEGIN
+                                    PurchReq."Supplier Code":="Vendor No";
+                                    PurchReq.MODIFY;
+                                   END ELSE ERROR( 'User %1 has not been assigned permission to generate Purchase Order for this requisition',USERID);
+                             END;
+                             END;// ELSE ERROR('No Supplier has won this tender');
+                           END;
+                            }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Generate Multiple LPO" }
+
+    { 1000000016;1;Part   ;
+                SubPageLink=Requisition No=FIELD(No);
+                PagePartID=Page70031 }
+
+  }
+  CODE
+  {
+    VAR
+      FileDirectory@1000000009 : Text[100];
+      FileName@1000000008 : Text[100];
+      ReportID@1000000007 : Integer;
+      Object@1000000006 : Record 2000000001;
+      Window@1000000004 : Dialog;
+      RunOnceFile@1000000003 : Text[1000];
+      TimeOut@1000000002 : Integer;
+      Customer@1000000001 : Record 18;
+      Customer2@1000000000 : Record 18;
+      SupplierSelect@1000000010 : Record 70015;
+      SupplierSelect2@1000000011 : Record 70015;
+      Mail@1000000012 : Codeunit 397;
+      MailSent@1000000013 : Boolean;
+      PrequalifiedSupRec@1000000014 : Record 70001;
+      Subject@1000000015 : Text[250];
+      Body@1000000016 : Text[250];
+      CCName@1000000017 : Text[30];
+      CompInfo@1000000005 : Record 79;
+      TenderBids@1000000018 : Record 70022;
+      ApprovalMgt@1000 : Codeunit 1535;
+      PurchReq@1001 : Record 38;
+      Text000@1003 : TextConst 'ENU=The Status has to be Released';
+      Text001@1002 : TextConst 'ENU=A Purchase Order has already been created for this Requisition';
+      GenerateLPO@1004 : Boolean;
+      Doctype@1005 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Imprest Memo,staff Claims,Payment Voucher,Petty Cash,Imprest,Surrender,Payroll,Store Requisition,Purchase Requisition,Leave Application,Bank Transfer,Transport Requisition,Sclaims,Salary Voucher,Grant Funding Application,Procurement';
+
+    PROCEDURE PrintToBullZip@1000000000();
+    BEGIN
+      SupplierSelect.SETRANGE(SupplierSelect."Reference No.",No);
+
+      ReportID :=51511025;
+      FileDirectory := 'C:\Users\Jake\Desktop';
+
+      REPORT.SAVEASPDF(ReportID, FileDirectory,Rec);
+      //REPORT.SAVEASPDF(FileDirectory);
+
+      {
+          CREATE(BullZipPDF);
+
+
+      //ReportID := REPORT::"Customer - List";
+      ReportID :=50050;
+      FileDirectory := 'C:\ERC\';
+
+      Window.OPEN('processing Supplier ######################1##');
+
+      Object.GET(Object.Type::Report,'',ReportID);
+
+      IF SupplierSelect.FINDSET THEN REPEAT
+        Window.UPDATE(1,SupplierSelect."Supplier Name");
+        FileName := SupplierSelect."Supplier Name" + '.pdf';
+        BullZipPDF.Init;
+        BullZipPDF.LoadSettings;
+        RunOnceFile := BullZipPDF.GetSettingsFileName(TRUE);
+        BullZipPDF.SetValue('Output',FileDirectory+FileName);
+        BullZipPDF.SetValue('Showsettings', 'never');
+        BullZipPDF.SetValue('ShowPDF', 'no');
+        BullZipPDF.SetValue('ShowProgress', 'no');
+        BullZipPDF.SetValue('ShowProgressFinished', 'no');
+        BullZipPDF.SetValue('SuppressErrors', 'yes');
+        BullZipPDF.SetValue('ConfirmOverwrite', 'no');
+        BullZipPDF.WriteSettings(TRUE);
+        SupplierSelect2 := SupplierSelect;
+        SupplierSelect2.SETRECFILTER;
+        REPORT.RUNMODAL(ReportID,FALSE,FALSE,SupplierSelect2);
+
+        TimeOut := 0;
+        WHILE EXISTS(RunOnceFile) AND (TimeOut < 10) DO BEGIN
+            SLEEP(1000);
+            TimeOut := TimeOut + 1;
+        END;
+
+
+
+      Subject:='REQUEST FOR QUOTATION '+SupplierSelect."Reference No.";
+      Body:='Please find attached Quotation';
+      CCName:='chelimo@erc.go.ke';
+      //E-mail the files
+      PrequalifiedSupRec.RESET;
+      PrequalifiedSupRec.SETRANGE(PrequalifiedSupRec.Name,SupplierSelect."Supplier Name");
+      IF  PrequalifiedSupRec.FIND('-') THEN
+
+      MailSent := Mail.NewMessage(PrequalifiedSupRec."E-mail",CCName,Subject,Body,FileDirectory+FileName,TRUE);
+      {IF MailSent THEN
+      MESSAGE('Message sent')
+      ELSE
+      MailSent := Mail.Send();}
+
+      UNTIL SupplierSelect.NEXT = 0;
+
+      Window.CLOSE;
+       }
+    END;
+
+    PROCEDURE ValidateLines@2();
+    VAR
+      Purchline@1000 : Record 39;
+      Workplanrec@1003 : Record 70008;
+      procrec@1002 : Record 70008;
+      peadminrec@1001 : Record 70008;
+      K@1004 : Integer;
+    BEGIN
+                                             //=======To Validate G/L Accounts or Items Or Fixed Assets on Lines before sending for Approvals============
+                            K:=0;
+                            Purchline.RESET;
+                            Purchline.SETFILTER(Purchline."Requisition No",No);
+                            IF Purchline.FINDSET THEN REPEAT
+                                                K+=1;
+                                                 {IF Purchline."Activity Type"=Purchline."Activity Type"::WorkPlan THEN BEGIN
+                                                    Workplanrec.RESET;
+                                                    Workplanrec.SETFILTER(Workplanrec.Code,Purchline.Activity);
+                                                    Workplanrec.SETFILTER(Workplanrec."Work Plan Code",Purchline."Current Budget");
+                                                   // type:=type::"G/L Account";
+                                                    Workplanrec.FINDSET;
+                                                    IF Purchline.No<>Workplanrec."G/L Account" THEN BEGIN
+                                                       //error('1. %1\2 %2',Purchline."No.",Workplanrec."G/L Account");
+                                                       ERROR('Purchase Line No: '+FORMAT(K) +'\There is a Mismatch in your G/L Accounts Code as Compared to Budget Setup.\Please Click Update Activity Code or Consult Finance!!!');
+                                                    END;
+                                                END;
+                                                IF Purchline."Activity Type"=Purchline."Activity Type"::"Admin & PE" THEN BEGIN
+                                                    peadminrec.RESET;
+                                                    peadminrec.SETFILTER(peadminrec.Code,Purchline."Current Budget");
+                                                    peadminrec.SETFILTER(peadminrec."PE Activity Code",Purchline.Activity);
+                                                    IF peadminrec.FINDSET THEN BEGIN
+                                                        //type:=type::"G/L Account";
+                                                        IF Purchline.No<>peadminrec."G/L Account" THEN BEGIN
+                                                             ERROR('Purchase Line No: '+FORMAT(K) +'\There is a Mismatch in your G/L Accounts Code as Compared to Budget Setup.\Please Click Update Activity Code or Consult Finance!!!');
+
+                                                        END;
+                                                    END;
+                                                END;}
+
+                                                IF Purchline."Activity Type"=Purchline."Activity Type"::"Proc Plan" THEN BEGIN
+                                                    procrec.RESET;
+                                                    procrec.SETFILTER(procrec."Plan Year",Purchline."Current Budget"); //error(Purchline."Current Budget");
+                                                    procrec.SETFILTER(procrec."Plan Item No",Purchline.Activity);
+                                                    IF procrec.FINDSET THEN BEGIN
+                                                          IF procrec.Type=procrec.Type::"G/L Account" THEN BEGIN
+                                                            IF Purchline.Type<>Purchline.Type::"G/L Account" THEN BEGIN
+                                                                ERROR('Purchase Line No: '+FORMAT(K) +'\There is a Mismatch in your Type Field as Compared to Budget Setup.\Please Click Update Activity Code or Consult Finance!!!');
+
+                                                            END;
+                                                            IF Purchline."No."<>procrec."No." THEN BEGIN
+                                                                ERROR('Purchase Line No: '+FORMAT(K) +'\There is a Mismatch in your No. Field Code as Compared to Budget Setup.\Please Click Update Activity Code or Consult Finance!!!');
+
+                                                            END;
+                                                          END;
+                                                          IF procrec.Type=procrec.Type::Item THEN BEGIN
+                                                            IF Purchline.Type<>Purchline.Type::Item THEN BEGIN
+                                                                ERROR('Purchase Line No: '+FORMAT(K) +'\There is a Mismatch in your Type Field as Compared to Budget Setup.\Please Click Update Activity Code or Consult Finance!!!');
+
+                                                            END;
+                                                            IF Purchline."No."<>procrec."No." THEN BEGIN
+                                                                ERROR('Purchase Line No: '+FORMAT(K) +'\There is a Mismatch in your No. Field Code as Compared to Budget Setup.\Please Click Update Activity Code or Consult Finance!!!');
+
+                                                            END;
+
+                                                          END;
+                                                          IF procrec.Type=procrec.Type::"Fixed Asset" THEN BEGIN
+                                                            IF Purchline.Type<>Purchline.Type::"Fixed Asset" THEN BEGIN
+                                                                ERROR('Purchase Line No: '+FORMAT(K) +'\There is a Mismatch in your Type Field as Compared to Budget Setup.\Please Click Update Activity Code or Consult Finance!!!');
+
+                                                            END;
+                                                            IF Purchline."No."<>procrec."No." THEN BEGIN
+                                                                ERROR('Purchase Line No: '+FORMAT(K) +'\There is a Mismatch in your No. Field Code as Compared to Budget Setup.\Please Click Update Activity Code or Consult Finance!!!');
+
+                                                            END;
+
+                                                          END;
+
+
+                                                    END;
+                                                END;
+                                 UNTIL Purchline.NEXT=0;
+                                             //==========================================================================================================
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

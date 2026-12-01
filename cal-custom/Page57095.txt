@@ -1,0 +1,143 @@
+OBJECT Page 57095 Direct Income Voucher List
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/22/22;
+    Time=11:24:06 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Editable=Yes;
+    DeleteAllowed=No;
+    SourceTable=Table56007;
+    SourceTableView=WHERE(Posted=CONST(No),
+                          Direct Income Voucher=CONST(Yes));
+    PageType=List;
+    UsageCategory=Lists;
+    CardPageID=Direct Voucher Header;
+    ActionList=ACTIONS
+    {
+      { 2       ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 3       ;1   ;Action    ;
+                      Name=Post Batch;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=PostBatch;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //Receipts Batch Posting ....Kisavi
+                                 IF CONFIRM(Txt009, TRUE) THEN BEGIN
+                                   ReceiptsHeader3.RESET;
+                                   ReceiptsHeader3.SETRANGE(Select,TRUE);
+                                   ReceiptsHeader3.SETRANGE(Posted, FALSE);
+                                   IF ReceiptsHeader3.FINDSET THEN BEGIN
+                                     REPEAT
+                                       Window.OPEN('Posting.....');
+                                       PaymentPost.PostBatchDiv(ReceiptsHeader3);
+                                       SLEEP(1000);
+                                       Window.CLOSE;
+                                       UNTIL ReceiptsHeader3.NEXT=0;
+                                       MESSAGE('Posted Successfully');
+                                       END ELSE BEGIN
+                                         ERROR(Txt010);
+                                         END;
+                                         END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr=Select }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No." }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Pay Mode" }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Cheque No" }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Cheque Date" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr=Amount }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Amount(LCY)" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Bank Code" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Received From" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="On Behalf Of" }
+
+    { 1000000012;2;Field  ;
+                SourceExpr=Cashier }
+
+    { 1000000013;2;Field  ;
+                SourceExpr=Posted }
+
+    { 1000000014;2;Field  ;
+                SourceExpr="Posted Date" }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="Posted Time" }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Posted By" }
+
+    { 1000000017;2;Field  ;
+                SourceExpr="No. Series" }
+
+    { 1000000018;2;Field  ;
+                SourceExpr="Currency Code" }
+
+    { 1000000019;2;Field  ;
+                SourceExpr="Global Dimension 1 Code" }
+
+    { 1000000020;2;Field  ;
+                SourceExpr="Global Dimension 2 Code" }
+
+    { 1000000021;2;Field  ;
+                SourceExpr=Status }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Payment Reference" }
+
+  }
+  CODE
+  {
+    VAR
+      PaymentPost@1001 : Codeunit 57000;
+      usersetup@1000 : Record 91;
+      ReceiptsHeader3@1002 : Record 56007;
+      Txt009@1003 : TextConst 'ENU=Are you sure you want to post the selected receipts?';
+      Txt010@1004 : TextConst 'ENU=You have not selected any receipt, Kindly select atleast one.';
+      Window@1008 : Dialog;
+      Windowisopen@1007 : Boolean;
+
+    BEGIN
+    END.
+  }
+}
+

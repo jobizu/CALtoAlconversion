@@ -1,0 +1,138 @@
+OBJECT Page 59123 File Disposal Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/24/21;
+    Time=12:37:40 PM;
+    Modified=Yes;
+    Version List=File Movement;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table59078;
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 corec:=FALSE;
+                 IF "Document Status"<>"Document Status"::Open THEN BEGIN
+                   corec:=TRUE;
+                   END;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       corec:=FALSE;
+                       IF "Document Status"<>"Document Status"::Open THEN BEGIN
+                         corec:=TRUE;
+                         END;
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 17      ;    ;ActionContainer;
+                      ActionContainerType=NewDocumentItems }
+      { 16      ;1   ;Action    ;
+                      Name=Approvals;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      Image=Approvals;
+                      PromotedCategory=Category4 }
+      { 15      ;1   ;Action    ;
+                      Name=Submit;
+                      CaptionML=ENU=Submit Request;
+                      Promoted=Yes;
+                      Visible=True;
+                      Image=SendTo;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 TESTFIELD("Document Status","Document Status"::Open);
+                                 "Document Status":="Document Status"::Submitted;
+                                 MODIFY(TRUE);
+                                 MESSAGE('Document %1 has been submitted Successfully',No);
+                               END;
+                                }
+      { 4       ;1   ;Action    ;
+                      Name=Process Disposal;
+                      CaptionML=ENU=Process Disposal;
+                      Promoted=Yes;
+                      Visible=corec;
+                      PromotedIsBig=Yes;
+                      Image=ExecuteBatch;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 TESTFIELD("Document Status","Document Status"::Submitted);
+                                 FileDisposalLines.RESET;
+                                 FileDisposalLines.SETRANGE("Document No",No);
+                                 IF FileDisposalLines.FIND('-') THEN BEGIN
+                                   REPEAT
+                                     RegistryFileCreation.RESET;
+                                     RegistryFileCreation.SETRANGE("File No",FileDisposalLines."File System No");
+                                     IF RegistryFileCreation.FIND('-') THEN BEGIN
+                                        RegistryFileCreation.Disposed:=TRUE;
+                                        RegistryFileCreation."Disposed By":=USERID;
+                                        RegistryFileCreation."Disposed Date":=TODAY;
+                                        RegistryFileCreation."Disposed Time":=TIME;
+                                        RegistryFileCreation.MODIFY;
+                                     END;
+                                   UNTIL FileDisposalLines.NEXT=0;
+                                 END;
+
+                                 Posted:=TRUE;
+                                 "Document Status":="Document Status"::Posted;
+                                 MODIFY(TRUE);
+                                 MESSAGE('Disposal for Document No %1, Processed Successfully',No);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=No;
+                Editable=False }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Document Date" }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Document Status";
+                Editable=false }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr=Posted }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Created By" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Created Date" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Created Time" }
+
+    { 14  ;1   ;Part      ;
+                SubPageLink=Document No=FIELD(No);
+                PagePartID=Page59124;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      FileDisposalLines@1000 : Record 59079;
+      RegistryFileCreation@1001 : Record 59075;
+      corec@1002 : Boolean;
+
+    BEGIN
+    END.
+  }
+}
+

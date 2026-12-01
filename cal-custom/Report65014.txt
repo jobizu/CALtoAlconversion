@@ -1,0 +1,144 @@
+OBJECT Report 65014 Process Project Honoraria
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/30/19;
+    Time=12:00:22 PM;
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+  }
+  DATASET
+  {
+    { 1   ;    ;DataItem;                    ;
+               DataItemTable=Table69000;
+               DataItemTableView=WHERE(Closed=CONST(No));
+               OnAfterGetRecord=BEGIN
+                                  Effort.RESET;
+                                  Effort.SETRANGE(Blocked,FALSE);
+                                  Effort.SETFILTER("Monthly Earned Amount(LCY)",'<>%1',0);
+                                  IF Effort.FIND('-') THEN BEGIN
+                                    REPEAT
+                                      IF (("Payroll PeriodX"."Starting Date">=Effort."Starting Pay Period") AND
+                                          ("Payroll PeriodX"."Starting Date"<=Effort."Ending Pay Period")) THEN BEGIN
+                                            Effort.CALCFIELDS("Employee No");
+                                            AssigntMatrix.INIT;
+                                            AssigntMatrix."Employee No":=Effort."Employee No";
+                                            AssigntMatrix.Type:=AssigntMatrix.Type::Payment;
+                                            AssigntMatrix.Code:=Effort."Payroll Earning Code";
+                                            AssigntMatrix."Effective Start Date":=Effort."Starting Pay Period";
+                                            AssigntMatrix."Effective End Date":=Effort."Ending Pay Period";
+                                            AssigntMatrix."Payroll Period":="Payroll PeriodX"."Starting Date";
+                                            AssigntMatrix.Amount:=Effort."Monthly Earned Amount(LCY)";
+                                            AssigntMatrix.Description:=Effort."Earning Description";
+                                            AssigntMatrix.Taxable:=TRUE;
+                                            AssigntMatrix."Job No":=Effort."Project No";
+                                            AssigntMatrix."Job Task No":=Effort."Task No";
+                                            AssigntMatrix.INSERT(TRUE);
+
+                                     END;
+                                    UNTIL Effort.NEXT=0;
+                                  END;
+                                END;
+
+               OnPostDataItem=BEGIN
+                                MESSAGE('Project Honoraria processed successfully');
+                              END;
+
+               ReqFilterFields=Starting Date }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      Effort@1000 : Record 65033;
+      AssigntMatrix@1001 : Record 69009;
+      PayrollPeriod@1002 : Date;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+    <?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="DataSource">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString />
+      </ConnectionProperties>
+      <rd:SecurityType>None</rd:SecurityType>
+    </DataSource>
+  </DataSources>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <Height>2in</Height>
+        <Style />
+      </Body>
+      <Width>6.5in</Width>
+      <Page>
+        <Style />
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <Code>Public Function BlankZero(ByVal Value As Decimal)
+    if Value = 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankPos(ByVal Value As Decimal)
+    if Value &gt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankZeroAndPos(ByVal Value As Decimal)
+    if Value &gt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNeg(ByVal Value As Decimal)
+    if Value &lt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNegAndZero(ByVal Value As Decimal)
+    if Value &lt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+</Code>
+  <Language>=User!Language</Language>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
+  <rd:ReportUnitType>Inch</rd:ReportUnitType>
+  <rd:ReportID>0eeb6585-38ae-40f1-885b-8d50088d51b4</rd:ReportID>
+</Report>
+    END_OF_RDLDATA
+  }
+}
+

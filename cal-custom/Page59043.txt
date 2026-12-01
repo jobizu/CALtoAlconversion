@@ -1,0 +1,238 @@
+OBJECT Page 59043 Fixed Asset Transfer
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/27/15;
+    Time=[ 4:40:34 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+    Permissions=;
+    DeleteAllowed=No;
+    SourceTable=Table39004377;
+    PageType=Card;
+    OnAfterGetCurrRecord=BEGIN
+                             UpdateControls();
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000015;  ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000014;1 ;ActionGroup }
+      { 1000000016;2 ;Action    ;
+                      Name=Post;
+                      CaptionML=ENU=Post;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+
+
+                                 FALines.RESET;
+                                 FALines.SETRANGE(FALines."No.","No.");
+                                 IF FALines.FINDFIRST THEN BEGIN
+                                 IF FAHeader.GET(FALines."FA No") THEN BEGIN
+                                 FACode:=FAHeader."No.";
+                                 END;
+
+                                 REPEAT
+                                 IF "Transfer Type"="Transfer Type"::InterDepartmental THEN BEGIN
+                                 FAHeader."Responsibility Center":=Transcode;
+                                 FAHeader.MODIFY
+                                 END;
+
+                                 IF "Transfer Type"="Transfer Type"::InterBranch THEN BEGIN
+                                 FAHeader."FA Location Code":=Transcode;
+                                 //FAHeader."Location Code":=Transcode;
+                                 FAHeader.MODIFY
+                                 END;
+                                 UNTIL FALines.NEXT=0;
+                                 END;
+                                 Transferred:=TRUE;
+                                 Posted:=TRUE;
+                                 "Time Posted":=TIME;
+                                 "Posted By":=USERID;
+                                 MODIFY;
+                                 MESSAGE('This Asset has been successful transferred to  %1',Transcode);
+                               END;
+                                }
+      { 1000000017;2 ;Separator  }
+      { 1000000018;2 ;Action    ;
+                      Name=Send Approval Request;
+                      CaptionML=ENU=Send Approval Request;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 ApprovalMgt@1000000000 : Codeunit 439;
+                               BEGIN
+
+                                     ApprovalMgt.SendFATRANSFERRequest(Rec);
+                               END;
+                                }
+      { 1000000019;2 ;Action    ;
+                      Name=Cancel Approval Request;
+                      CaptionML=ENU=Cancel Approval Request;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Cancel;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 ApprovalMgt@1000000000 : Codeunit 439;
+                               BEGIN
+
+                                 IF ApprovalMgt.CancelFATransferApprovalRequest(Rec,TRUE,TRUE) THEN;
+                               END;
+                                }
+      { 1000000020;2 ;Separator  }
+      { 1000000021;2 ;Action    ;
+                      Name=Print;
+                      OnAction=BEGIN
+                                     //6uwjw
+                               END;
+                                }
+      { 1000000022;2 ;Separator  }
+      { 1000000023;2 ;Action    ;
+                      Name=Cancel Document;
+                      CaptionML=ENU=Cancel Document;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Cancel;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 Text000@1000000001 : TextConst 'ENU=Are you sure you want to Cancel the Fixed Asset Transfer?';
+                                 Text001@1000000000 : TextConst 'ENU=You have selected not to Cancel this Document';
+                               BEGIN
+                                 IF (Status=Status::Approved)  OR (Status=Status::Pending) THEN BEGIN
+                                 IF CONFIRM(Text000,TRUE) THEN  BEGIN
+                                  //Post Committment Reversals
+                                 Doc_Type:=Doc_Type::"FA Transfer";
+                                 Status:=Status::"Pending Approval";
+                                 MODIFY;
+                                 END ELSE
+                                   ERROR(Text001);
+
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No.";
+                Editable=FALSE }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date;
+                Editable=FALSE }
+
+    { 1000000004;2;Field  ;
+                SourceExpr=Reason;
+                Editable=ReasonEditable }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="User ID";
+                Editable=FALSE }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Transfer Type";
+                Editable="Transfer TypeEditable" }
+
+    { 1000000012;2;Field  ;
+                CaptionML=ENU=Transfer To;
+                SourceExpr=Transcode;
+                Editable=TranscodeEditable }
+
+    { 1000000024;2;Field  ;
+                SourceExpr=Description;
+                Editable=FALSE }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Document No";
+                Editable=DocumentNoEditable }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Time Posted";
+                Editable=FALSE }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Posted By";
+                Editable=FALSE }
+
+    { 1000000009;2;Field  ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 1000000025;2;Field  ;
+                SourceExpr=Transferred }
+
+    { 1000000013;2;Field  ;
+                SourceExpr=Posted;
+                Editable=FALSE }
+
+    { 1000000010;1;Part   ;
+                SubPageLink=No.=FIELD(No.);
+                PagePartID=Page39004079;
+                Editable=FTransferLineEditable;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      FALines@1000000000 : Record 39004378;
+      FAHeader@1000000001 : Record 5600;
+      FACode@1000000002 : Code[50];
+      ReasonEditable@1000000003 : Boolean;
+      "Transfer TypeEditable"@1000000004 : Boolean;
+      TranscodeEditable@1000000005 : Boolean;
+      DocumentNoEditable@1000000006 : Boolean;
+      FTransferLineEditable@1000000007 : Boolean;
+      Doc_Type@1000000008 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,JV,Member Closure,Account Opening,Batches,Payment Voucher,Petty Cash,Requisition,Loan,Interbank,Imprest,Checkoff,FOSA Account Opening,StandingOrder,HRJob,HRLeave,HRTransport Request,HRTraining,HREmp Requsition,MicroTrans,Account Reactivation,Overdraft ,BLA,Benevolent Fund,Staff Claim,FA Transfer';
+
+    PROCEDURE UpdateControls@1000000000();
+    BEGIN
+
+           IF Status=Status::Approved THEN BEGIN
+           ReasonEditable:=FALSE;
+           "Transfer TypeEditable":=FALSE;
+           TranscodeEditable:=FALSE;
+           DocumentNoEditable:=FALSE;
+           FTransferLineEditable:=FALSE;
+           END;
+
+           IF Status=Status::Pending THEN BEGIN
+            ReasonEditable :=TRUE;
+           "Transfer TypeEditable":=TRUE;
+           TranscodeEditable:=TRUE;
+           DocumentNoEditable:=TRUE;
+           FTransferLineEditable:=TRUE;
+           END;
+
+           IF Status=Status::Cancelled THEN BEGIN
+           ReasonEditable:=FALSE;
+           "Transfer TypeEditable":=FALSE;
+           TranscodeEditable:=FALSE;
+           DocumentNoEditable:=FALSE;
+           FTransferLineEditable:=FALSE;
+           END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

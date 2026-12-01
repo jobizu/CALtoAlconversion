@@ -1,0 +1,148 @@
+OBJECT Codeunit 57003 Payments
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/19/21;
+    Time=[ 2:50:07 PM];
+    Modified=Yes;
+    Version List=NAVW19.00,NAVNA9.00;
+  }
+  PROPERTIES
+  {
+    TableNo=57000;
+    OnRun=VAR
+            SalesLine@1000 : Record 37;
+            TempVATAmountLine0@1001 : TEMPORARY Record 290;
+            TempVATAmountLine1@1002 : TEMPORARY Record 290;
+            PrepaymentMgt@1006 : Codeunit 441;
+            NotOnlyDropShipment@1003 : Boolean;
+            PostingDate@1004 : Date;
+            PrintPostedDocuments@1005 : Boolean;
+          BEGIN
+            IF Status = Status::Released THEN
+              EXIT;
+
+            OnBeforeReleasePayments(Rec);
+            //OnCheckImpMemoReleaseRestrictions;
+
+            Status := Status::Released;
+
+
+
+            MODIFY(TRUE);
+
+            VALIDATE(Status);//Added by Morris to Push Committments
+            OnAfterReleasePayments(Rec);
+          END;
+
+  }
+  CODE
+  {
+    VAR
+      Text001@1001 : TextConst 'ENU=There is nothing to release for Payment %1.;ESM=No hay nada que lanzar para el documento de tipo %1 con el n£mero %2.;FRC=Il n''y a rien … lib‚rer pour le document de type %1 portant le num‚ro %2.;ENC=There is nothing to release for the document of type %1 with the number %2.';
+      SalesSetup@1002 : Record 311;
+      InvtSetup@1000 : Record 313;
+      WhseSalesRelease@1004 : Codeunit 5771;
+      Text002@1005 : TextConst 'ENU=This document can only be released when the approval process is complete.;ESM=Este documento s¢lo se puede lanzar una vez completado el proceso de aprobaci¢n.;FRC=Ce document ne peut ˆtre lanc‚ qu''… la fin du processus d''approbation.;ENC=This document can only be released when the approval process is complete.';
+      Text003@1003 : TextConst 'ENU=The approval process must be canceled or completed to reopen this document.;ESM=El proceso de aprobaci¢n se debe cancelar o completar para volver a abrir este documento.;FRC=On doit annuler ou terminer le processus d''approbation avant de rouvrir ce document.;ENC=The approval process must be cancelled or completed to reopen this document.';
+      Text004@1007 : TextConst 'ENU=There are unposted prepayment amounts on the document of type %1 with the number %2.;ESM=Hay importes anticipo sin registrar en el documento de tipo %1 con el n£mero %2.;FRC=Il existe des montants paiement anticip‚ non valid‚s sur le document de type %1 portant le num‚ro %2.;ENC=There are unposted prepayment amounts on the document of type %1 with the number %2.';
+      Text005@1006 : TextConst 'ENU=There are unpaid prepayment invoices that are related to the document of type %1 with the number %2.;ESM=Hay facturas anticipo sin pagar relacionadas con el documento de tipo %1 con el n£mero %2.;FRC=Il existe des factures de paiement anticip‚ impay‚es li‚es au document de type %1 portant le num‚ro %2.;ENC=There are unpaid prepayment invoices that are related to the document of type %1 with the number %2.';
+
+    PROCEDURE Reopen@1(VAR Payments@1000 : Record 57000);
+    BEGIN
+      OnBeforeReopenPayments(Payments);
+
+      WITH Payments DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+        Status := Status::Open;
+
+        MODIFY(TRUE);
+
+      END;
+
+      OnAfterReopenPayments(Payments);
+    END;
+
+    PROCEDURE PerformManualRelease@2(VAR Payments@1002 : Record 57000);
+    VAR
+      PrepaymentMgt@1001 : Codeunit 441;
+      ApprovalsMgmt@1000 : Codeunit 1535;
+    BEGIN
+      WITH Payments DO BEGIN
+
+
+      IF ApprovalsMgmt.IsPaymentsApprovalsWorkflowEnabled(Payments) AND (Payments.Status = Payments.Status::Open) THEN
+        ERROR(Text002);
+
+      CODEUNIT.RUN(CODEUNIT::Payments,Payments);
+      END;
+    END;
+
+    PROCEDURE PerformManualReopen@3(VAR Payments@1002 : Record 57000);
+    BEGIN
+      IF Payments.Status = Payments.Status::"Pending Approval" THEN
+        ERROR(Text003);
+
+      Reopen(Payments);
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnBeforeReleasePayments@7(VAR Payments@1000 : Record 57000);
+    BEGIN
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnAfterReleasePayments@4(VAR Payments@1000 : Record 57000);
+    BEGIN
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnBeforeReopenPayments@8(VAR Payments@1000 : Record 57000);
+    BEGIN
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnAfterReopenPayments@9(VAR Payments@1000 : Record 57000);
+    BEGIN
+    END;
+
+    PROCEDURE PerformSalaryRelease@1000000001(VAR Salary@1002 : Record 69030);
+    VAR
+      PrepaymentMgt@1001 : Codeunit 441;
+      ApprovalsMgmt@1000 : Codeunit 1535;
+    BEGIN
+      WITH Salary DO BEGIN
+
+
+      IF Status = Status::Released THEN
+        EXIT;
+
+      //OnBeforeReleasePayments(Rec);
+      //OnCheckImpMemoReleaseRestrictions;
+
+      Status := Status::Released;
+
+
+
+      MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE PerformSalaryReopen@1000000000(VAR Salary@1002 : Record 69030);
+    BEGIN
+      WITH Salary DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+        Status := Status::Open;
+
+        MODIFY(TRUE);
+
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,640 @@
+OBJECT Page 50057 Approved Store Requisition
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/17/20;
+    Time=[ 3:12:58 PM];
+    Modified=Yes;
+    Version List=NAVW17.00;
+  }
+  PROPERTIES
+  {
+    Editable=Yes;
+    CaptionML=ENU=Approved Store Requisition;
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    SourceTable=Table38;
+    SourceTableView=WHERE(Document Type=FILTER(Store Requisition),
+                          Status=CONST(Released),
+                          Replenishment=CONST(No),
+                          Fully Issued=CONST(No),
+                          Requisition Type=FILTER(<>Stock Return));
+    PageType=Document;
+    RefreshOnActivate=Yes;
+    ShowFilter=No;
+    OnOpenPage=BEGIN
+                 IF UserMgt.GetPurchasesFilter <> '' THEN BEGIN
+                   FILTERGROUP(2);
+                   SETRANGE("Responsibility Center",UserMgt.GetPurchasesFilter);
+                   FILTERGROUP(0);
+                 END;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       JobQueueVisible := "Job Queue Status" = "Job Queue Status"::"Scheduled for Posting";
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Responsibility Center" := UserMgt.GetPurchasesFilter;
+                END;
+
+    OnDeleteRecord=BEGIN
+                     CurrPage.SAVERECORD;
+                     EXIT(ConfirmDeletion);
+                   END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 61      ;1   ;ActionGroup;
+                      CaptionML=ENU=O&rder;
+                      Image=Order }
+      { 220     ;2   ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+                                 {ApprovalEntries.Setfilters(DATABASE::"Purchase Header","Document Type","No.");
+                                 ApprovalEntries.Setfilters(DATABASE::"Purchase Header",13,"No.");
+                                 ApprovalEntries.RUN;}
+
+                                 ApprovalEntries.Setfilters(DATABASE::"Purchase Header","Document Type","No.");
+                                 ApprovalEntries.Setfilters(DATABASE::"Purchase Header",13,"No.");
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+      { 1000000017;2 ;Action    ;
+                      CaptionML=ENU=Posted Entries;
+                      RunObject=Page 5802;
+                      RunPageLink=Document No.=FIELD(No.);
+                      Image=ViewPostedOrder }
+      { 65      ;2   ;Action    ;
+                      CaptionML=ENU=Co&mments;
+                      RunObject=Page 66;
+                      RunPageLink=Document Type=FIELD(Document Type),
+                                  No.=FIELD(No.),
+                                  Document Line No.=CONST(0);
+                      Image=ViewComments }
+      { 1000000018;2 ;Action    ;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 1000000014;1 ;ActionGroup;
+                      CaptionML=ENU=P&osting;
+                      Image=Post }
+      { 1000000000;2 ;Action    ;
+                      Name=Post;
+                      ShortCutKey=F9;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=P&ost;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=PostOrder;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //Post(CODEUNIT::"Purch.-Post (Yes/No)");
+
+
+                                 IF CONFIRM('Are you sure you would like to issue this requisition?',FALSE)=TRUE THEN BEGIN
+
+                                 IF "Requisition Type"="Requisition Type"::"Stock Replenishment"  THEN
+                                 ERROR('YOU CANNOT ISSUE A STOCK REPLENISHMENT IR.PLEASE CHECK!!');
+
+
+
+                                 IF "Requisition Type"="Requisition Type"::Project  THEN BEGIN
+                                 //TESTFIELD("Taken By");
+                                 TESTFIELD("Posting Date");
+                                 //if
+
+
+                                 JobJnlLine.RESET;
+                                 JobJnlLine.SETRANGE(JobJnlLine."Journal Template Name",'JOB');
+                                 JobJnlLine.SETRANGE(JobJnlLine."Journal Batch Name",'SREQ');
+                                 JobJnlLine.DELETEALL(TRUE);
+
+                                 JobJnlLine.RESET;
+                                 JobJnlLine.SETRANGE(JobJnlLine."Journal Template Name",'JOB');
+                                 JobJnlLine.SETRANGE(JobJnlLine."Journal Batch Name",'SREQ');
+                                 IF JobJnlLine.FINDLAST THEN
+                                 Linenumber:=ItemGnl."Line No."
+                                 ELSE
+                                 Linenumber:=10000;
+
+                                 RequisitionLine.RESET;
+
+                                 RequisitionLine.SETRANGE(RequisitionLine."Document No.","No.");
+                                 RequisitionLine.SETRANGE(RequisitionLine."Document Type","Document Type");
+                                 RequisitionLine.SETRANGE(RequisitionLine.Type,RequisitionLine.Type::Item);
+
+                                 RequisitionLine.SETRANGE(RequisitionLine.Select,TRUE);
+                                 //RequisitionLine.SETRANGE(RequisitionLine."HOD Action",RequisitionLine."HOD Action"::Approved);
+                                 //RequisitionLine.GET(RequisitionLine."Journal Batch Name");
+                                 IF RequisitionLine.FIND('-') THEN BEGIN
+                                 REPEAT
+                                 //MESSAGE('RERE');
+                                 //MESSAGE("Requisition No.");
+
+                                 IF RequisitionLine."Quantity To  Issue"=0 THEN
+                                 ERROR('YOU CANNOT ISSUE ZERO QUANTITIES.PLEASE CHECK!!');
+
+
+                                 JobJnlLine.INIT;
+
+                                 JobJnlLine."Journal Template Name":='JOB';
+                                 JobJnlLine."Journal Batch Name":='SREQ';
+                                 JobJnlLine."Line No.":=Linenumber;
+                                 //ItemGnl."Quantity Requested":=RequisitionLine.Quantity;
+                                 //ItemGnl."Posting Date":=020107D;
+                                 //ItemGnl."Posting Date":=RequisitionLine."Order Date";
+                                 JobJnlLine."Posting Date":="Posting Date";
+                                 JobJnlLine.VALIDATE(JobJnlLine."Posting Date");
+                                 JobJnlLine."Document No.":="No.";
+                                 JobJnlLine.VALIDATE("Document No.");
+                                 JobJnlLine."Job No.":=RequisitionLine."Job No.";
+                                 JobJnlLine.VALIDATE(JobJnlLine."Job No.");
+                                 JobJnlLine."Job Task No.":=RequisitionLine."Job Task No.";
+                                 JobJnlLine.VALIDATE(JobJnlLine."Job Task No.");
+                                 JobJnlLine.Type:=JobJnlLine.Type::Item;
+                                 JobJnlLine.VALIDATE(JobJnlLine.Type);
+                                 JobJnlLine."No.":=RequisitionLine."No.";
+                                 JobJnlLine.VALIDATE(JobJnlLine."No.");
+                                 JobJnlLine.Description:=RequisitionLine.Description;
+
+                                 JobJnlLine."Location Code":=RequisitionLine."Location Code";
+                                 JobJnlLine.VALIDATE(JobJnlLine."Location Code");
+                                 JobJnlLine.Quantity:=RequisitionLine."Quantity To  Issue";
+                                 JobJnlLine.VALIDATE(JobJnlLine.Quantity);
+                                 JobJnlLine."Unit of Measure Code":=RequisitionLine."Unit of Measure Code";
+
+                                 JobJnlLine.VALIDATE(JobJnlLine."Unit of Measure Code");
+                                 JobJnlLine."Unit Cost":=RequisitionLine."Direct Unit Cost";
+                                 JobJnlLine."Total Cost":=RequisitionLine."Line Amount";
+                                 //MESSAGE('%1',RequisitionLine."Dimension Set ID");
+                                 //JobJnlLine."Dimension Set ID":=RequisitionLine."Dimension Set ID";
+                                 //JobJnlLine.VALIDATE(JobJnlLine."Dimension Set ID");
+                                 JobJnlLine.INSERT(TRUE);
+
+                                 JobJnlLine."Dimension Set ID":="Dimension Set ID";
+                                 JobJnlLine.VALIDATE(JobJnlLine."Dimension Set ID");
+                                 JobJnlLine.MODIFY(TRUE);
+                                 Linenumber:=Linenumber+10000;
+                                 UNTIL RequisitionLine.NEXT=0;
+
+
+                                 //post journal.
+                                 JobJnlLine.RESET;
+                                 JobJnlLine.SETRANGE(JobJnlLine."Journal Template Name",'JOB');
+                                 JobJnlLine.SETRANGE(JobJnlLine."Journal Batch Name",'SREQ');
+                                 //ItemGnl.SETRANGE(ItemGnl."Document No.","Requisition No.");
+                                 CODEUNIT.RUN(CODEUNIT::"Job Jnl.-Post",JobJnlLine);
+
+
+
+                                 //END ELSE BEGIN
+                                 //ERROR('YOU HAVE NOT SELECTED ANY LINE.PLEASE CHECK!!');
+                                 END;
+
+
+                                   END ELSE BEGIN
+
+                                 //TESTFIELD("Taken By");
+                                 TESTFIELD("Posting Date");
+                                 //if
+                                 ItemGnl.RESET;
+                                 ItemGnl.SETRANGE(ItemGnl."Journal Template Name",'ITEM');
+                                 ItemGnl.SETRANGE(ItemGnl."Journal Batch Name",'REQ');
+                                 ItemGnl.DELETEALL(TRUE);
+
+
+                                 ItemGnl.RESET;
+                                 ItemGnl.SETRANGE(ItemGnl."Journal Template Name",'ITEM');
+                                 ItemGnl.SETRANGE(ItemGnl."Journal Batch Name",'REQ');
+                                 IF ItemGnl.FINDLAST THEN
+                                 Linenumber:=ItemGnl."Line No."
+                                 ELSE
+                                 Linenumber:=10000;
+                                 //MESSAGE('%1',Linenumber);
+
+                                 RequisitionLine.RESET;
+
+                                 RequisitionLine.SETRANGE(RequisitionLine."Document No.","No.");
+                                 RequisitionLine.SETRANGE(RequisitionLine."Document Type","Document Type");
+                                 RequisitionLine.SETRANGE(RequisitionLine.Type,RequisitionLine.Type::Item);
+
+                                 RequisitionLine.SETRANGE(RequisitionLine.Select,TRUE);
+                                 //RequisitionLine.SETRANGE(RequisitionLine."HOD Action",RequisitionLine."HOD Action"::Approved);
+                                 //RequisitionLine.GET(RequisitionLine."Journal Batch Name");
+                                 IF RequisitionLine.FIND('-') THEN BEGIN
+                                 REPEAT
+                                 //MESSAGE('RERE');
+                                 //MESSAGE("No.");
+
+                                 IF RequisitionLine."Quantity To  Issue"=0 THEN
+                                 ERROR('YOU CANNOT ISSUE ZERO QUANTITIES.PLEASE CHECK!!');
+
+                                 ItemGnl.INIT;
+
+                                 ItemGnl."Journal Template Name":='ITEM';
+                                 ItemGnl."Journal Batch Name":='REQ';
+                                 ItemGnl."Document No.":="No.";
+                                 //ItemGnl."Quantity Requested":=RequisitionLine.Quantity;
+                                 //ItemGnl."Posting Date":=020107D;
+                                 //ItemGnl."Posting Date":=RequisitionLine."Order Date";
+                                 ItemGnl."Posting Date":="Posting Date";
+                                 ItemGnl."Entry Type":=ItemGnl."Entry Type"::"Negative Adjmt.";
+                                 ItemGnl."Item No.":=RequisitionLine."No.";
+                                 ItemGnl.VALIDATE("Item No.");
+                                 ItemGnl.Description:='Items issued to:'+"Request-By Name";
+                                 ItemGnl."Job No.":=RequisitionLine."Job No.";
+                                 ItemGnl."Location Code":=RequisitionLine."Location Code";
+                                 ItemGnl.VALIDATE(ItemGnl."Job No.");
+                                 ItemGnl."Job Task No.":=RequisitionLine."Job Task No.";
+                                 ItemGnl.VALIDATE(ItemGnl."Job Task No.");
+
+                                 ItemGnl.Quantity:=RequisitionLine."Quantity To  Issue";
+                                 ItemGnl.VALIDATE(Quantity);
+                                 ItemGnl."Unit of Measure Code":=RequisitionLine."Unit of Measure Code";
+                                 ItemGnl.VALIDATE("Unit of Measure Code");
+
+                                 //ItemGnl."ISBN No.":="Taken By";
+                                   //Ushindi.....
+                                     ItemGnl."Gen. Bus. Posting Group":=RequisitionLine."Gen. Bus. Posting Group";
+                                     ItemGnl."External Document No.":= RequisitionLine."IR Line Reference";
+                                   //Ushindi
+
+                                 ItemGnl."Line No.":=Linenumber;
+                                 //MESSAGE('%1',RequisitionLine."Dimension Set ID");
+                                 //ItemGnl.CopyDim(RequisitionLine."Dimension Set ID");
+                                 ItemGnl."Dimension Set ID":="Dimension Set ID";
+                                 //ItemGnl."Dimension Set ID":= DimMgt.GetDimensionSetID(RequisitionLine."Dimension Set ID");
+
+                                 ItemGnl.VALIDATE(ItemGnl."Dimension Set ID");
+
+                                 ItemGnl.INSERT(TRUE);
+
+
+                                 Linenumber:=Linenumber+10000;
+                                 UNTIL RequisitionLine.NEXT=0;
+
+
+
+
+
+
+                                 //post journal.
+                                 ItemGnl.RESET;
+                                 ItemGnl.SETRANGE(ItemGnl."Journal Template Name",'ITEM');
+                                 ItemGnl.SETRANGE(ItemGnl."Journal Batch Name",'REQ');
+                                 //ItemGnl.SETRANGE(ItemGnl."Document No.","Requisition No.");
+                                 CODEUNIT.RUN(CODEUNIT::"Item Jnl.-Post",ItemGnl);
+
+
+
+                                 END ELSE BEGIN
+                                 //ERROR('YOU HAVE NOT SELECTED ANY LINE.PLEASE CHECK!!');
+                                 END;
+
+                                 END;
+
+                                 {
+                                 FIND('=');
+
+                                 "Store keeper":=USERID;
+                                 "Issue Date":=TODAY;
+
+                                 "Issued?":=TRUE;
+                                 MODIFY;
+
+                                 RequisitionLine.RESET;
+                                 RequisitionLine.SETRANGE(RequisitionLine."Requistion No.","Requisition No.");
+                                 IF RequisitionLine.FIND('-') THEN BEGIN
+                                 REPEAT
+                                 RequisitionLine.Issued:=TRUE;
+                                 RequisitionLine.MODIFY;
+                                 UNTIL RequisitionLine.NEXT=0;
+                                 END;
+                                 }
+
+
+
+
+
+                                 {
+
+                                 ItemGnl.RESET;
+                                 ItemGnl.SETRANGE(ItemGnl."Journal Template Name",'ITEM');
+                                 ItemGnl.SETRANGE(ItemGnl."Journal Batch Name",'REQ');
+                                 //ItemGnl.SETRANGE(ItemGnl."Document No.","Requisition No.");
+                                 IF ItemGnl.FIND('-') THEN
+                                 EXIT;
+
+                                 }
+
+
+
+                                 "Taken By":='';
+                                 MODIFY;
+                                 RequisitionLine.RESET;
+                                 RequisitionLine.SETRANGE(RequisitionLine."Document No.","No.");
+                                 RequisitionLine.SETRANGE(RequisitionLine."Document Type","Document Type");
+                                 RequisitionLine.SETRANGE(RequisitionLine.Select,TRUE);
+                                 IF RequisitionLine.FIND('-') THEN BEGIN
+                                 REPEAT
+                                 RequisitionLine."Last Issued By":=USERID;
+                                 RequisitionLine."Last Issue date":=TODAY;
+                                 RequisitionLine."Last Issue Time":=TIME;
+                                 RequisitionLine."Quantity  issued":=RequisitionLine."Quantity  issued"+RequisitionLine."Quantity To  Issue";
+                                 RequisitionLine."Quantity To  Issue":=0;
+                                 RequisitionLine.Select:=FALSE;
+                                 IF  RequisitionLine."Quantity  issued"=RequisitionLine."Qty. Requested" THEN BEGIN
+                                 RequisitionLine."Fully Issued":=TRUE;
+                                 END;
+                                 RequisitionLine.MODIFY;
+                                 UNTIL RequisitionLine.NEXT=0;
+
+                                 END;
+
+
+                                 RequisitionLine.RESET;
+                                 RequisitionLine.SETRANGE(RequisitionLine."Document No.","No.");
+                                 RequisitionLine.SETRANGE(RequisitionLine."Document Type","Document Type");
+                                 RequisitionLine.SETRANGE(RequisitionLine."Fully Issued",FALSE);
+                                 //**Comment
+                                 //IF RequisitionLine.COUNT>0 THEN BEGIN
+                                 //**Comment
+                                  //"Fully Issued":=TRUE;
+                                  //MODIFY;
+                                  //**Comment
+                                 //END ELSE BEGIN
+                                 "Fully Issued":=TRUE;
+                                  MODIFY;
+
+                                 //END;
+
+
+                                 END;
+
+                                 {
+
+                                 Req.RESET;
+                                 Req.SETRANGE(Req."Requisition No.","Requisition No.");
+
+                                 REPORT.RUN(51061,TRUE,TRUE,Req);
+                                 END;
+
+                                 }
+                               END;
+                                }
+      { 611     ;2   ;Separator  }
+      { 19      ;1   ;ActionGroup;
+                      CaptionML=ENU=Print;
+                      Image=Print }
+      { 82      ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+                                 PaymentH.RESET;
+                                 PaymentH.SETRANGE("No.","No.");
+                                 REPORT.RUN(70009,TRUE,TRUE,PaymentH);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                CaptionML=ENU=General }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr="No.";
+                Editable=false }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="Requester ID";
+                Editable=false }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Request-By No.";
+                Editable=false }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Request-By Name" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Location Code";
+                Visible=FALSE }
+
+    { 15  ;2   ;Field     ;
+                CaptionML=ENU=Request Date;
+                SourceExpr="Order Date";
+                Visible=FALSE }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr=Description;
+                Visible=FALSE }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Requisition Type";
+                Editable=FALSE }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Currency Code";
+                Visible=FALSE }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr=Status;
+                Visible=true;
+                Editable=false }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 1 Code";
+                Editable=FALSE;
+                OnValidate=BEGIN
+                             ShortcutDimension1CodeOnAfterV;
+                           END;
+                            }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Department Name" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 2 Code";
+                OnValidate=BEGIN
+                             ShortcutDimension2CodeOnAfterV;
+                           END;
+                            }
+
+    { 7   ;2   ;Field     ;
+                CaptionML=ENU=Program Name;
+                SourceExpr="Project Name";
+                Visible=FALSE }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 3 Code" }
+
+    { 5   ;2   ;Field     ;
+                CaptionML=ENU=Section Name;
+                SourceExpr="Unit  Name";
+                Visible=FALSE }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Requisition Amount";
+                Visible=FALSE;
+                Style=Favorable;
+                StyleExpr=TRUE }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="No. of Archived Versions";
+                Importance=Additional;
+                Visible=FALSE }
+
+    { 60  ;1   ;Part      ;
+                Name=PurchLines;
+                SubPageLink=Document No.=FIELD(No.);
+                PagePartID=Page50058 }
+
+    { 1900000007;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1903326807;1;Part   ;
+                SubPageLink=No.=FIELD(No.);
+                PagePartID=Page9090;
+                ProviderID=60;
+                Visible=FALSE;
+                PartType=Page }
+
+    { 1906354007;1;Part   ;
+                SubPageLink=Table ID=CONST(38),
+                            Document Type=FIELD(Document Type),
+                            Document No.=FIELD(No.);
+                PagePartID=Page9092;
+                Visible=FALSE;
+                PartType=Page }
+
+    { 3   ;1   ;Part      ;
+                SubPageLink=Document Type=FIELD(Document Type),
+                            No.=FIELD(No.),
+                            Line No.=FIELD(Line No.);
+                PagePartID=Page9100;
+                ProviderID=60;
+                PartType=Page }
+
+    { 1900383207;1;Part   ;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 1905767507;1;Part   ;
+                Visible=TRUE;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      ChangeExchangeRate@1001 : Page 511;
+      CopyPurchDoc@1002 : Report 492;
+      MoveNegPurchLines@1006 : Report 6698;
+      ReportPrint@1003 : Codeunit 228;
+      DocPrint@1004 : Codeunit 229;
+      UserMgt@1005 : Codeunit 5700;
+      ArchiveManagement@1007 : Codeunit 5063;
+      JobQueueVisible@1000 : Boolean INDATASET;
+      PurchSetupRec@1000000010 : Record 312;
+      ItemJnlTemplate@1000000009 : Record 82;
+      ItemJnlBatch@1000000008 : Record 233;
+      ItemJnlLine@1000000007 : Record 83;
+      StoreReqHeader@1000000006 : Record 38;
+      StoreReqLine@1000000005 : Record 39;
+      ItemGnl@1000000004 : Record 83;
+      RequisitionLine@1000000003 : Record 39;
+      Linenumber@1000000002 : Integer;
+      Req@1000000001 : Record 38;
+      Dim@1000000011 : Record 480;
+      DimMgt@1000000000 : Codeunit 408;
+      JobJnlBatch@1000000012 : Record 209;
+      JobJnlLine@1000000013 : Record 210;
+      AvailableBudget@1000000014 : Decimal;
+      PaymentH@1008 : Record 38;
+
+    LOCAL PROCEDURE Post@4(PostingCodeunitID@1000 : Integer);
+    BEGIN
+      SendToPosting(PostingCodeunitID);
+      IF "Job Queue Status" = "Job Queue Status"::"Scheduled for Posting" THEN
+        CurrPage.CLOSE;
+      CurrPage.UPDATE(FALSE);
+    END;
+
+    LOCAL PROCEDURE ApproveCalcInvDisc@1();
+    BEGIN
+      CurrPage.PurchLines.PAGE.ApproveCalcInvDisc;
+    END;
+
+    LOCAL PROCEDURE BuyfromVendorNoOnAfterValidate@19032492();
+    BEGIN
+      IF GETFILTER("Buy-from Vendor No.") = xRec."Buy-from Vendor No." THEN
+        IF "Buy-from Vendor No." <> xRec."Buy-from Vendor No." THEN
+          SETRANGE("Buy-from Vendor No.");
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE PurchaserCodeOnAfterValidate@19046120();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE PaytoVendorNoOnAfterValidate@19048314();
+    BEGIN
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE ShortcutDimension1CodeOnAfterV@19029405();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE ShortcutDimension2CodeOnAfterV@19008725();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE PricesIncludingVATOnAfterValid@19009096();
+    BEGIN
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE CurrencyCodeOnAfterValidate@19068298();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE Prepayment37OnAfterValidate@19040510();
+    BEGIN
+      CurrPage.UPDATE;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,412 @@
+OBJECT Page 57146 Petty Cash Requisitons
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/17/23;
+    Time=11:27:28 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table57000;
+    SourceTableView=WHERE(Payment Type=CONST(Petty Cash),
+                          Posted=CONST(No));
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 //pcash.RESET;
+                 //pcash.SETFILTER(pcash."Customer Posting Group",'PCASH');
+
+                 SetControlAppearance;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       SetControlAppearance;
+                     END;
+
+    OnNewRecord=BEGIN
+                  Date := TODAY;
+                  //Live := TRUE;
+
+                  "Payment Type":="Payment Type"::"Petty Cash";
+                  "Account Type":="Account Type"::Employee;
+                  //"Transaction Type" := "Transaction Type"::"Staff Travel Advances";
+                  "Document Type" := "Document Type"::"Petty Cash";
+
+                  IF USersetup.GET(USERID) THEN
+                  BEGIN
+                    "Account No." := USersetup."Employee No.";
+                    "Account Name" := USersetup."Employee Name";
+                    Payee := "Account Name";
+                  END;
+
+                  IF Employees.GET("Account No.") THEN
+                  BEGIN
+                    "Shortcut Dimension 1 Code" := Employees."Global Dimension 1 Code";
+                    "Shortcut Dimension 2 Code" := Employees."Global Dimension 2 Code";
+                  END;
+                END;
+
+    OnInsertRecord=BEGIN
+                     //Live := TRUE;
+                   END;
+
+    OnAfterGetCurrRecord=BEGIN
+                           SetControlAppearance
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000022;  ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000051;1 ;ActionGroup;
+                      CaptionML=[ENU=Payment Voucher;
+                                 ESM=&Pedido;
+                                 FRC=C&ommande;
+                                 ENC=O&rder];
+                      Image=Order }
+      { 1000000050;2 ;Action    ;
+                      CaptionML=[ENU=Co&mments;
+                                 ESM=C&omentarios;
+                                 FRC=Co&mmentaires;
+                                 ENC=Co&mments];
+                      RunObject=Page 124;
+                      RunPageLink=Table Name=CONST(56000),
+                                  No.=FIELD(No.);
+                      Image=ViewComments }
+      { 1000000049;2 ;Action    ;
+                      Name=Dimensions;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=[ENU=Dimensions;
+                                 ESM=Dimensiones;
+                                 FRC=Dimensions;
+                                 ENC=Dimensions];
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 1000000048;2 ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      PromotedCategory=New;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+                                 ///Showing Approvals 16.10.2019 Hunaina
+                                 ApprovalEntries.Setfilters(DATABASE::Payments,"Document Type","No.");
+                                 ApprovalEntries.Setfilters(DATABASE::Payments,7,"No.");
+                                 ApprovalEntries.RUN;
+                                 ///End 16.10.2019 Hunaina
+
+                                 {
+                                 ApprovalEntries.Setfilters(DATABASE::Payments,7,"No.");
+                                 ApprovalEntries.RUN;
+                                 }
+
+                                  //ApprovalsMgmt.OpenApprovalEntriesPage(RECORDID);
+                               END;
+                                }
+      { 1000000047;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000046;1 ;ActionGroup;
+                      CaptionML=[ENU=F&unctions;
+                                 ESM=Acci&ones;
+                                 FRC=F&onctions;
+                                 ENC=F&unctions];
+                      Image=Action }
+      { 1000000052;2 ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=[ENU=Send A&pproval Request;
+                                 ESM=Enviar solicitud a&probaci¢n;
+                                 FRC=Envoyer demande d'a&pprobation;
+                                 ENC=Send A&pproval Request];
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 TESTFIELD(Status,Status::Open);//status must be open.
+                                 //TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                   IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendPaymentsForApproval(Rec);
+                               END;
+                                }
+      { 1000000042;2 ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=[ENU=Cancel Approval Re&quest;
+                                 ESM=&Cancelar solicitud aprobaci¢n;
+                                 FRC=Annuler demande d'appro&bation;
+                                 ENC=Cancel Approval Re&quest];
+                      Promoted=Yes;
+                      Enabled=OpenApprovalEntriesExist;
+                      Image=Cancel;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 TESTFIELD(Status,Status::"Pending Approval");//status must be open.
+                                 TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                 ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
+                               END;
+                                }
+      { 1000000043;2 ;Separator  }
+      { 1000000041;1 ;ActionGroup;
+                      CaptionML=ENU=Print;
+                      Image=Print }
+      { 1000000040;2 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(57003,TRUE,TRUE,Rec)
+                               END;
+                                }
+      { 1000000039;1 ;ActionGroup;
+                      CaptionML=ENU=Release;
+                      Image=ReleaseDoc }
+      { 1000000038;2 ;Action    ;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      Image=ReleaseDoc;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 57003;
+                               BEGIN
+                                 ReleasePurchDoc.PerformManualRelease(Rec)
+                               END;
+                                }
+      { 1000000037;2 ;Action    ;
+                      CaptionML=ENU=Re&open;
+                      Image=ReOpen;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1001 : Codeunit 57003;
+                               BEGIN
+                                 ReleasePurchDoc.PerformManualReopen(Rec);
+                                   //ReleasePurchDoc.ReopenPV(Rec);
+                               END;
+                                }
+      { 1000000036;2 ;Separator  }
+      { 1000000035;1 ;ActionGroup;
+                      CaptionML=ENU=P&osting;
+                      Image=Post }
+      { 1000000034;2 ;Action    ;
+                      Name=Post;
+                      ShortCutKey=F9;
+                      CaptionML=ENU=P&ost;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      PromotedIsBig=Yes;
+                      Image=PostOrder;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //Post(CODEUNIT::"Sales-Post (Yes/No)");
+
+                                 //PVPost."Post Payment Voucher"(Rec);
+                                 PaymentsPost.PostPettyCash(Rec);
+                               END;
+                                }
+      { 10      ;1   ;ActionGroup;
+                      CaptionML=ENU=Approval }
+      { 7       ;2   ;Action    ;
+                      Name=Approve;
+                      CaptionML=ENU=Approve;
+                      ToolTipML=ENU=Approve the requested changes.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      PromotedIsBig=Yes;
+                      Image=Approve;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 8       ;2   ;Action    ;
+                      Name=Reject;
+                      CaptionML=ENU=Reject;
+                      ToolTipML=ENU=Reject the requested changes.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      PromotedIsBig=Yes;
+                      Image=Reject;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 5       ;2   ;Action    ;
+                      Name=Delegate;
+                      CaptionML=ENU=Delegate;
+                      ToolTipML=ENU=Delegate the requested changes to the substitute approver.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      Image=Delegate;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 6       ;2   ;Action    ;
+                      Name=Comment;
+                      CaptionML=ENU=Comments;
+                      ToolTipML=ENU=View or add comments for the record.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=NOT OpenApprovalEntriesExist;
+                      Image=ViewComments;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.GetApprovalComment(Rec);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No." }
+
+    { 1000000031;2;Field  ;
+                CaptionML=ENU=Job No.;
+                SourceExpr=Project;
+                Visible=FALSE;
+                Enabled=TRUE;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000032;2;Field  ;
+                SourceExpr="Project Description";
+                Visible=FALSE;
+                Enabled=FALSE;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000056;2;Field  ;
+                SourceExpr="Job Task No.";
+                Visible=FALSE;
+                Enabled=TRUE;
+                OnValidate=BEGIN
+                             TESTFIELD("Job Task No.");
+                           END;
+                            }
+
+    { 1000000054;2;Field  ;
+                SourceExpr="Job Task Name";
+                Visible=FALSE }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr=Payee }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Account Type" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Account No." }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Account Name" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Shortcut Dimension 1 Code";
+                Visible=TRUE;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000044;2;Field  ;
+                SourceExpr="Department Name" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Shortcut Dimension 2 Code";
+                Visible=false;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Currency Code";
+                Visible=false;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000017;2;Field  ;
+                SourceExpr="Total Amount" }
+
+    { 1000000015;2;Field  ;
+                SourceExpr=Status;
+                Editable=False }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Archive Document" }
+
+    { 1000000021;1;Part   ;
+                SubPageLink=No=FIELD(No.);
+                PagePartID=Page57147;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page;
+                UpdatePropagation=Both }
+
+    { 1000000018;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000019;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000020;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      ApprovalsMgmt@1000000000 : Codeunit 1535;
+      OpenApprovalEntriesExist@1000000001 : Boolean;
+      PaymentsPost@1000000002 : Codeunit 57000;
+      Customers@1000000003 : Record 18;
+      Text006@1000000004 : TextConst 'ENU=The customer No. %1 has not surrendered previous petty cash Amounting to Kshs. %2!';
+      pcash@1000000005 : Record 18;
+      Text007@1000000006 : TextConst 'ENU=The selected customer no. %1  is not a valid a petty cash customer!';
+      USersetup@1000 : Record 91;
+      Employees@1001 : Record 5200;
+      OpenApprovalEntriesExistForCurrUser@1002 : Boolean;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+      OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

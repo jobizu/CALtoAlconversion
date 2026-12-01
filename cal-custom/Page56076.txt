@@ -1,0 +1,278 @@
+OBJECT Page 56076 ICT Helpdesk Request
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/14/23;
+    Time=11:46:00 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table56050;
+    SourceTableView=WHERE(Status=FILTER(<>' '));
+    PageType=Card;
+    OnNewRecord=BEGIN
+                  Status := Status::Open;
+                END;
+
+    OnInsertRecord=BEGIN
+                     VALIDATE("Job No.");
+                   END;
+
+    ActionList=ACTIONS
+    {
+      { 29      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 28      ;1   ;Action    ;
+                      Name=Send Request;
+                      Promoted=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 TESTFIELD("HelpDesk Category");
+                                 TESTFIELD("Description of the issue");
+                                 IF CONFIRM('Are you sure you want to send ICT helpdesk issue?') =TRUE THEN
+                                 BEGIN
+                                  "Request Date":=TODAY;
+                                  "Request Time":=TIME;
+                                   Status:=Status::Assigned;
+                                   MODIFY;
+
+                                   Employee.RESET;
+                                   Employee.SETRANGE("No.","Assigned To EmpNo");
+                                   IF Employee.FIND('-')THEN
+                                   BEGIN
+                                     Employee.TESTFIELD("Company E-Mail");
+                                     Email2:=Employee."Company E-Mail";
+
+
+                                   CInfo.GET;
+
+
+                                   SetUp.GET();
+
+                                   Email:=SetUp."ICT Email";
+                                   Body:='<br>Kindly login to the ERP System and attend to the ICT Issue '+"Description of the issue"+' from '+"Requesting Officer Name"+'.'+'</br>';
+                                   Body:='<br>'+Body+' '+ 'Best Regards,'+'</br>';
+                                   Body:= Body+' '+'ERP AUTOMATIC MAILS';
+                                   SMTP.CreateMessage(COMPANYNAME,'draveljuma@dynasoft.co.ke','draveljuma@dynasoft.co.ke','ICT Heldesk Notification',Body,TRUE);
+                                   MESSAGE(Email);
+                                   SMTP.AddCC(Email);
+                                   SMTP.Send();
+                                   MESSAGE('ICT Issue notification sent successfully.');
+                                    END;
+
+                                   Employee.RESET;
+                                   Employee.SETRANGE(Employee."User ID","Requesting Officer");
+                                   IF Employee.FIND('-')THEN
+                                   BEGIN
+                                   //MESSAGE("Assigned To");
+                                     Email:=Employee."E-Mail";
+                                     "Requesting Officer Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
+                                   END;
+                                   Email2:=CInfo."Administrator Email";
+                                   Body:='<br>Your issue has been received by ICT department Issue No. '+"Job No."+' Issue description  '+"Description of the issue"+ ' from '+"Requesting Officer Name"+'.'+'</br>';
+                                   Body:='<br>'+Body+' '+ 'Best Regards,'+'</br>';
+                                   Body:= Body+' '+'ERP AUTOMATIC MAILS';
+                                   SMTP.CreateMessage(COMPANYNAME,'draveljuma@dynasoft.co.ke','draveljuma@dynasoft.co.ke','ICT Heldesk Notification',Body,TRUE);
+                                   MESSAGE(Email);
+                                   SMTP.Send();
+                                   MESSAGE('ICT Issue notification sent successfully.');
+                                  END;
+
+                                  CurrPage.CLOSE;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 27  ;    ;Container ;
+                CaptionML=ENU=ICT Service Request;
+                ContainerType=ContentArea }
+
+    { 26  ;1   ;Group     ;
+                Name=Part 1: User Information.;
+                Editable=TRUE;
+                GroupType=Group }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="Job No.";
+                Editable=FALSE }
+
+    { 34  ;2   ;Field     ;
+                SourceExpr="Region Name";
+                Visible=FALSE }
+
+    { 31  ;2   ;Field     ;
+                CaptionML=ENU=Region Name;
+                SourceExpr="Global Dimension 1 Code";
+                Editable=FALSE }
+
+    { 32  ;2   ;Field     ;
+                CaptionML=ENU=Constituency Name;
+                SourceExpr="Global Dimension 2 Code";
+                Visible=false;
+                Editable=FALSE }
+
+    { 33  ;2   ;Field     ;
+                CaptionML=ENU=Department Name;
+                SourceExpr="Shortcut Dimension 1 Code";
+                Editable=FALSE }
+
+    { 24  ;2   ;Field     ;
+                SourceExpr="Department Name";
+                Visible=FALSE }
+
+    { 45  ;2   ;Field     ;
+                SourceExpr="Employee No";
+                Editable=false }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr="Requesting Officer";
+                Editable=FALSE }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="Requesting Officer Name";
+                Editable=FALSE }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr=Phone;
+                Editable=FALSE }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr=Email;
+                Editable=FALSE }
+
+    { 19  ;2   ;Field     ;
+                CaptionML=ENU=Extension No;
+                SourceExpr=EXT;
+                Visible=false;
+                Editable=FALSE }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr="ICT Issue Category";
+                Visible=FALSE }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Request Date";
+                Editable=FALSE }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Request Time";
+                Editable=FALSE }
+
+    { 38  ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 16  ;1   ;Group     ;
+                Name=Part 2:1 Hardware Issues;
+                Visible=FALSE;
+                GroupType=Group }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Computer not Starting up" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Keyboard, Mouse Failure" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Printer Failure" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="UPS Failure" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="LCD /Monitor Failure" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Storage Device Failure" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Hardware Installation" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Others, specify HW" }
+
+    { 7   ;1   ;Group     ;
+                Name=Part 2:2 Software Issues;
+                Visible=FALSE;
+                GroupType=Group }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Computer Running /Loading Slow" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Network Access Problems" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Antivirus Inefficiency" }
+
+    { 3   ;2   ;Field     ;
+                CaptionML=ENU=Applications Software (MS Word, MS Excel, MS Access, MS PowerPoint etc);
+                SourceExpr=Applications }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Software Installation" }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Others, specify SW" }
+
+    { 36  ;1   ;Group     ;
+                Name=Please describe the issue here:;
+                GroupType=Group }
+
+    { 39  ;2   ;Field     ;
+                SourceExpr="HelpDesk Category" }
+
+    { 35  ;2   ;Field     ;
+                SourceExpr="Shared Inventory" }
+
+    { 43  ;2   ;Field     ;
+                CaptionML=ENU=Asset Involved;
+                SourceExpr="ICT Inventory";
+                Visible=True }
+
+    { 44  ;2   ;Field     ;
+                SourceExpr="ICT Inventory Name";
+                Visible=false;
+                Editable=false }
+
+    { 37  ;2   ;Field     ;
+                SourceExpr="Description of the issue";
+                MultiLine=Yes;
+                ShowMandatory=true }
+
+    { 40  ;2   ;Field     ;
+                SourceExpr="Assigned To";
+                Editable=FALSE }
+
+    { 41  ;2   ;Field     ;
+                SourceExpr="Assigned Date";
+                Editable=FALSE }
+
+    { 42  ;2   ;Field     ;
+                SourceExpr="Expected Resolution";
+                Editable=FALSE }
+
+  }
+  CODE
+  {
+    VAR
+      Employee@1000 : Record 5200;
+      Body@1001 : Text[250];
+      SMTP@1002 : Codeunit 400;
+      Email2@1003 : Text[250];
+      CInfo@1004 : Record 79;
+      Category@1005 : Record 56055;
+      Mapping@1006 : Record 56054;
+      UserSetup@1007 : Record 91;
+      SetUp@1008 : Record 56056;
+
+    BEGIN
+    END.
+  }
+}
+

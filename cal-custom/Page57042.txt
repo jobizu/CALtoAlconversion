@@ -1,0 +1,1083 @@
+OBJECT Page 57042 Imprest Memo-p
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/15/26;
+    Time=[ 2:28:37 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Editable=Yes;
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    SourceTable=Table57008;
+    SourceTableView=WHERE(Status=CONST(Released),
+                          Posted=CONST(No));
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 Show:=((Status=Status::Released));
+                 SetControlAppearance;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       Show:=((Status=Status::Released));
+                       SetControlAppearance;
+                       CALCFIELDS("Terms of Reference",Objective);
+                       "Terms of Reference".CREATEINSTREAM(Instr);
+                       TOR.READ(Instr);
+                       TORText:=FORMAT(TOR);
+
+
+                       Objective.CREATEINSTREAM(ObjInstr);
+                       Obj.READ(ObjInstr);
+                       ObjText:=FORMAT(Obj);
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Document Type":="Document Type"::"Imprest Memo";
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000024;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000026;1 ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=[ENU=Send A&pproval Request;
+                                 ESM=Enviar solicitud a&probaci¢n;
+                                 FRC=Envoyer demande d'a&pprobation;
+                                 ENC=Send A&pproval Request];
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 //Daudi
+                                 //check if the requester is part of the team
+                                 ProjectTeam.RESET;
+                                 ProjectTeam.SETRANGE(ProjectTeam."No.",Requestor);
+                                 IF ProjectTeam.FINDFIRST= FALSE THEN
+                                   ERROR(Text001);
+
+                                 IF ApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendImpMemoForApproval(Rec);
+                               END;
+                                }
+      { 1000000025;1 ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=[ENU=Cancel Approval Re&quest;
+                                 ESM=&Cancelar solicitud aprobaci¢n;
+                                 FRC=Annuler demande d'appro&bation;
+                                 ENC=Cancel Approval Re&quest];
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Enabled=OpenApprovalEntriesExist;
+                      Image=Cancel;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 ApprovalsMgmt.OnCancelImpMemoApprovalRequest(Rec);
+                               END;
+                                }
+      { 1000000028;1 ;Action    ;
+                      Name=Post;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Enabled=Show;
+                      PromotedIsBig=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 PaymentPost.PostImprestMemo(Rec);
+                               END;
+                                }
+      { 1000000032;1 ;Action    ;
+                      Name=Print;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Report;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+                                 //Ushindi changes
+                                 IF Status<>Status::Released THEN
+                                 ERROR(Text002);
+                                 IF Status=Status::Released THEN BEGIN
+                                  SETRANGE("No.","No.");
+                                  REPORT.RUN(57001,TRUE,TRUE,Rec);
+                                  RESET;
+                                  END;
+                               END;
+                                }
+      { 45      ;1   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attach Scope of Work;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category5;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1000 : Page 1173;
+                                 RecRef@1001 : RecordRef;
+                               BEGIN
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;
+                               END;
+                                }
+      { 47      ;1   ;Action    ;
+                      Name=Create Voucher;
+                      CaptionML=ENU=Create Voucher;
+                      Promoted=Yes;
+                      Image=CreateForm;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 Usersetup.GET(USERID);
+                                 Usersetup.TESTFIELD(Usersetup."Process Claims",Usersetup."Process Claims"=TRUE);
+                                 CashMgt.GET();
+                                 IF CONFIRM(Text004,FALSE,"No.") THEN
+                                 BEGIN
+                                     Memoheaders.RESET;
+                                     Memoheaders.SETRANGE(Memoheaders."No.","No.");
+                                     IF Memoheaders.FIND('-') THEN
+                                       BEGIN
+                                           Noseries := CashMgt."Imprest Voucher Nos";
+                                           LineNo:=1000;
+                                           Imprestheaders.INIT;
+                                           Imprestheaders."No.":=NoSeriesMgt.GetNextNo(Noseries,Imprestheaders.Date,TRUE);
+                                           Imprestheaders.Date:=TODAY;
+                                           Imprestheaders."Created By":=USERID;
+                                           Imprestheaders."Payment Type":= Imprestheaders."Payment Type"::"Warrant Voucher";
+                                           Imprestheaders."Document Type" := Imprestheaders."Document Type"::"Warrant Voucher";
+                                           Imprestheaders."Travel Date":=Imprestheaders."Travel Date";
+                                           Imprestheaders."Imprest Memo No" := "No.";
+                                           Imprestheaders."Payment Narration":=Subject;
+                                           Imprestheaders.Status:=Imprestheaders.Status::Open;
+                                           Imprestheaders."Directorate Code":="Directorate Code";
+                                           Imprestheaders."Department Code":="Department Code";
+                                 //          Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 1 Code","Global Dimension 1 Code");
+                                 //          Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 2 Code","Global Dimension 2 Code");
+                                 //          Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 3 Code","Shortcut Dimension 3 Code");
+                                 //          Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 4 Code","Shortcut Dimension 4 Code");
+                                           Imprestheaders."Shortcut Dimension 1 Code":=Memoheaders."Global Dimension 1 Code";
+                                           Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 1 Code");
+                                           Imprestheaders."Shortcut Dimension 2 Code":=Memoheaders."Global Dimension 2 Code";
+                                           Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 2 Code");
+                                           Imprestheaders."Shortcut Dimension 3 Code":=Memoheaders."Shortcut Dimension 3 Code";
+                                           Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 3 Code");
+                                           Imprestheaders."Shortcut Dimension 4 Code":=Memoheaders."Shortcut Dimension 4 Code";
+                                           Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 4 Code");
+
+                                 //JOBS
+                                           Imprestheaders.Job:=Memoheaders.Job;
+                                           Imprestheaders."Job Task No":=Memoheaders."Job  Task";
+                                           Imprestheaders."Job Task No.":=Memoheaders."Job  Task";
+                                           Imprestheaders."Job Task Name":=Memoheaders."Job Task Name";
+                                           //Imprestheaders.VALIDATE("Job Task No");
+                                           Imprestheaders.INSERT;
+                                                   SafariMembers.RESET;
+                                                   SafariMembers.SETRANGE("Imprest Memo No.",Memoheaders."No.");
+                                                   SafariMembers.SETRANGE(SafariMembers.Type,SafariMembers.Type::Person);
+                                                   IF SafariMembers.FINDSET THEN BEGIN
+                                                     REPEAT//Start of Imprest lines
+                                                       Imprestlines.INIT;
+                                                       Imprestlines."Line No":=LineNo+Imprestlines."Line No";
+                                                       Imprestlines.No := Imprestheaders."No.";
+                                                       Imprestlines."Account Type":=Imprestlines."Account Type"::Employee;
+                                                       Imprestlines."Account No.":=SafariMembers."No.";
+
+                                                       Imprestlines.Purpose:=Memoheaders.Subject;
+                                                       Imprestlines."Imprest Subsistence":=SafariMembers.Entitlement;
+                                                       IF SafariMembers."Transport Costs"<> 0 THEN
+                                                          Imprestlines."Imprest Transport":=SafariMembers."Transport Costs";
+                                                       IF SafariMembers."Project Lead" = TRUE THEN
+                                                         BEGIN
+                                                           FuelAmount:=0.0;
+                                                           ProjectTeam.RESET;
+                                                           ProjectTeam.SETRANGE(ProjectTeam."Imprest Memo No.","No.");
+                                                           ProjectTeam.SETRANGE(ProjectTeam.Type,ProjectTeam.Type::Machine);
+                                                           //fuel
+                                                           IF ProjectTeam.FINDSET THEN
+                                                           BEGIN
+                                                             REPEAT
+                                                               FuelAmount+=ProjectTeam."Expected Maintenance Cost";
+                                                             UNTIL ProjectTeam.NEXT=0;
+                                                             Imprestlines."Imprest Fuel":=FuelAmount;
+                                                           END;
+                                                           //Casuals
+                                                           Casual.RESET;
+                                                           Casual.SETRANGE("Imprest Memo No.","No.");
+                                                           IF Casual.FINDSET THEN
+                                                             BEGIN
+                                                               REPEAT
+                                                                 CasualsAmount+=Casual.Amount;
+                                                               UNTIL Casual.NEXT=0;
+                                                               Imprestlines."Imprest Casuals":=CasualsAmount;
+                                                             END;
+                                                           //Other Costs
+                                                           {Othercost.RESET;
+                                                           Othercost.SETRANGE(Othercost."Imprest Memo No.","No.");
+                                                           Costs:=0.0;
+                                                           IF Othercost.FINDSET THEN
+                                                             BEGIN
+                                                               REPEAT
+                                                                 Costs:=Costs+Othercost."Line Amount";
+                                                               UNTIL Othercost.NEXT=0;
+                                                             Imprestlines."Imprest Other Costs":=Costs;
+                                                           END;}
+
+                                                           END;
+                                                           Othercost.RESET;
+                                                           Othercost.SETRANGE("Employee No.",SafariMembers."No.");
+                                                           Othercost.SETRANGE(Othercost."Imprest Memo No.","No.");
+                                                           Costs:=0.0;
+                                                           IF Othercost.FINDSET THEN
+                                                             BEGIN
+                                                               REPEAT
+
+                                                                 Costs:=Costs+Othercost."Line Amount";
+                                                               UNTIL Othercost.NEXT=0;
+                                                             //Imprestlines."Imprest Other Costs":=Costs;
+                                                           END;
+
+
+
+
+                                                      Imprestlines.VALIDATE("Account No.");
+                                                      Imprestlines.INSERT;
+                                                      UNTIL SafariMembers.NEXT=0;
+                                                      END;
+                                             Othercost.RESET;
+                                             Othercost.SETRANGE(Othercost."Imprest Memo No.",Rec."No.");
+                                             IF Othercost.FIND('-') THEN BEGIN
+                                               REPEAT
+                                               IF Othercost."Employee No."<> '' THEN BEGIN
+                                                 Imprestlines.INIT;
+                                                 Imprestlines."Line No":=LineNo+Imprestlines."Line No";
+                                                 Imprestlines.No := Imprestheaders."No.";
+
+                                                // Imprestlines."Account Type":= Imprestlines."Account Type"::"G/L Account";
+                                                Imprestlines."Account Type":=Imprestlines."Account Type"::Employee;
+                                                // Othercost.CALCFIELDS("No.");
+                                                 Imprestlines."Account No.":=Othercost."Employee No.";
+                                                 Imprestlines.VALIDATE("Account No.");
+                                                 Imprestlines."Account Name" := Othercost."Required For";
+
+                                                 Imprestlines."Imprest Other Costs"  := Othercost."Line Amount";
+                                                 Imprestlines.Amount := Othercost."Line Amount";
+                                                 Imprestlines.INSERT;
+                                                 END;
+                                               UNTIL Othercost.NEXT=0;
+                                             END;
+                                             Memoheaders."Imprest Created":=TRUE;
+                                             Memoheaders."Date converted" := TODAY;
+                                             Memoheaders."Time converted" := TIME;
+                                             Memoheaders."Converted By" := USERID;
+                                             Memoheaders.Posted:=TRUE;
+                                             Imprestheaders.VALIDATE("Imprest Memo No");
+                                             Memoheaders.MODIFY;
+                                             MESSAGE('The Warrant Voucher has been created,kindly fill in the details and post it');
+
+                                           END;
+                                           PAGE.RUN(57049,Imprestheaders);
+                                           END;
+
+                                            //Commit Budget
+                                           {ProcurementProcessing.FnCommitImprestMemoProjectMembers(Rec);
+                                           ProcurementProcessing.FnCommitImprestMemoOtherCosts(Rec);}
+                               END;
+                                }
+      { 34      ;1   ;Action    ;
+                      Name=Create Imprest;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Image=CreateForm;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //add pv from claims
+                                 //added on 27/04/2017
+                                 Usersetup.GET(USERID);
+                                 Usersetup.TESTFIELD(Usersetup."Process Claims",Usersetup."Process Claims"=TRUE);
+                                 IF CONFIRM(Text004,FALSE,"No.") THEN
+                                 BEGIN
+                                     Memoheaders.RESET;
+                                     Memoheaders.SETRANGE(Memoheaders."No.","No.");
+                                     IF Memoheaders.FIND('-') THEN
+                                     BEGIN
+
+                                       SafariMembers.RESET;
+                                       SafariMembers.SETRANGE("Imprest Memo No.",Memoheaders."No.");
+                                       SafariMembers.SETRANGE(SafariMembers.Type,SafariMembers.Type::Person);
+                                       IF SafariMembers.FIND('-') THEN
+                                       //BEGIN
+                                       //IF SafariMembers.Type = SafariMembers.Type::Person THEN
+                                       BEGIN
+                                         REPEAT
+                                           //get the no. series
+                                           CashMgt.RESET;
+                                           IF CashMgt.FIND('-') THEN
+                                           BEGIN
+                                               Noseries := CashMgt."Imprest Nos";
+                                               Email2 := CashMgt."Imprest Email";
+                                           END;
+
+                                           LineNo:=1000;
+                                           Imprestheaders.INIT;
+                                           Imprestheaders."No.":=NoSeriesMgt.GetNextNo(Noseries,Imprestheaders.Date,TRUE);
+                                           Imprestheaders.Date:=TODAY;
+                                           Imprestheaders."Account Type" := Imprestheaders."Account Type"::Employee;
+                                           Imprestheaders."Account No." := SafariMembers."No.";
+                                           Imprestheaders."Account Name" := SafariMembers.Name;
+                                           Imprestheaders."Payment Type":= Imprestheaders."Payment Type"::Imprest;
+                                           Imprestheaders.Payee := SafariMembers.Name;
+                                           Imprestheaders."Imprest Bank Name":=SafariMembers."Bank Name";
+                                           Imprestheaders."Bank Code":=SafariMembers."Bank Branch";
+                                           Imprestheaders."Imprest Bank Branch Name":=SafariMembers."Bank Branch Name";
+                                           Imprestheaders."Imprest Bank Account Number":=SafariMembers."Bank Account Number";
+                                           Imprestheaders.Job:= Memoheaders.Job;
+                                           Imprestheaders.Status:= Imprestheaders.Status::Released;
+                                           Imprestheaders."Job Task No":= Memoheaders."Job  Task";
+                                           Imprestheaders."Job Task No.":=Memoheaders."Job  Task";
+                                           Imprestheaders."Currency Code":=SafariMembers."Currency Code";
+                                           Imprestheaders."Job Name":=Memoheaders."Job Name";
+                                           Imprestheaders."Job Task Name":=Memoheaders."Job Task Name";
+                                           //Imprestheaders."Reference No.":="No.";
+
+                                           Email1:='';
+                                           //add the userid of the safari members
+                                           {Usersetup.RESET;
+                                           Usersetup.SETRANGE("Resource No",Imprestheaders."Account No.");
+                                           IF Usersetup.FIND('-') THEN
+                                           BEGIN
+                                           //  Usersetup.CALCFIELDS("E-Mail");
+                                             //MESSAGE('%1',Usersetup."E-Mail");
+                                             Imprestheaders."Created By":=Usersetup."User ID";
+                                             Email1 := Usersetup."E-Mail";
+                                           END;}
+                                           EMp.RESET;
+                                           EMp.SETRANGE("No.",Imprestheaders."Account No.");
+                                           IF EMp.FINDSET THEN BEGIN
+                                             Imprestheaders."Created By":=USERID;
+                                             Email1 := EMp."Company E-Mail";
+                                             END;
+
+
+                                           Imprestheaders."Travel Date" := Memoheaders."Start Date";
+                                           Imprestheaders."Payment Narration":=Memoheaders.Subject;
+                                           Imprestheaders.VALIDATE(Imprestheaders."Travel Date");
+                                           Imprestheaders."Document Type" := Imprestheaders."Document Type"::Imprest;
+                                           Imprestheaders."Imprest Memo No" := Memoheaders."No.";
+                                           Imprestheaders."On behalf of":=SafariMembers.Name;
+                                           Imprestheaders."Shortcut Dimension 1 Code":=Memoheaders."Shortcut Dimension 1 Code";
+                                           Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 1 Code");
+                                           Imprestheaders."Shortcut Dimension 2 Code":=Memoheaders."Shortcut Dimension 2 Code";
+                                           Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 2 Code");
+
+                                          // Imprestheaders."Shortcut Dimension 1 Code":=Memoheaders."Global Dimension 1 Code"; commented by Morris
+                                           //Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 1 Code");
+                                          // Imprestheaders."Shortcut Dimension 2 Code":=Memoheaders."Global Dimension 2 Code"; commented by Morris
+                                           //Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 2 Code");
+                                           Imprestheaders."Shortcut Dimension 3 Code":=Memoheaders."Shortcut Dimension 3 Code";
+                                           //Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 3 Code");
+                                           Imprestheaders."Shortcut Dimension 4 Code":=Memoheaders."Shortcut Dimension 4 Code";
+                                           Imprestheaders."Dimension Set ID":=Memoheaders."Dimension Set ID";
+                                           //Imprestheaders.VALIDATE(Imprestheaders."Shortcut Dimension 4 Code");
+                                           Imprestheaders.INSERT;
+
+
+                                       //Start of Imprest lines
+                                           Imprestlines.INIT;
+                                           Imprestlines."Line No":=LineNo;
+                                           Imprestlines.No := Imprestheaders."No.";
+                                           Imprestlines."Account Type":=Imprestlines."Account Type"::"G/L Account";
+                                           SafariMembers.CALCFIELDS("G/L Account");
+                                           Imprestlines."Account No.":= SafariMembers."G/L Account";
+                                           Imprestlines.VALIDATE(Imprestlines."Account No.");
+                                           Imprestlines.Purpose := SafariMembers."Work Type";
+                                           Imprestlines."Daily Rate":=SafariMembers."Direct Unit Cost";
+                                           Imprestlines."No. of Days":=SafariMembers."Time Period";
+                                           Imprestlines.Amount:=SafariMembers.Entitlement;
+                                           Imprestlines."Currency Code":=SafariMembers."Currency Code";
+                                           Imprestlines.INSERT;
+                                           LineNo := LineNo+10;
+                                           IF SafariMembers."Transport Costs"<> 0 THEN
+                                             BEGIN
+                                               Imprestlines.INIT;
+                                               Imprestlines."Line No":=LineNo;
+                                               Imprestlines.No := Imprestheaders."No.";
+                                               Imprestlines."Account Type":=Imprestlines."Account Type"::"G/L Account";
+                                               SafariMembers.CALCFIELDS("G/L Account");
+                                               Imprestlines."Account No.":= SafariMembers."G/L Account";
+                                               Imprestlines.VALIDATE(Imprestlines."Account No.");
+                                               Imprestlines.Purpose := 'Transport Allowance';
+                                               Imprestlines."Daily Rate":=SafariMembers."Direct Unit Cost";
+                                               Imprestlines."No. of Days":=SafariMembers."Time Period";
+                                               Imprestlines.Amount:=SafariMembers."Transport Costs";
+                                               Imprestlines."Currency Code":=SafariMembers."Currency Code";
+                                               Imprestlines."Global Dimension 1 Code":=Memoheaders."Shortcut Dimension 1 Code";
+                                               Imprestlines.VALIDATE(Imprestlines."Global Dimension 1 Code");
+                                               Imprestlines."Global Dimension 2 Code":=Memoheaders."Shortcut Dimension 2 Code";
+                                               Imprestlines.VALIDATE(Imprestlines."Global Dimension 2 Code");
+
+
+                                               Imprestlines.INSERT;
+                                               LineNo := LineNo+10;
+                                               END;
+
+                                           IF SafariMembers."Project Lead" = TRUE THEN
+                                           BEGIN
+                                             ProjectTeam.RESET;
+                                             ProjectTeam.SETRANGE(ProjectTeam."Imprest Memo No.","No.");
+                                             ProjectTeam.SETRANGE(ProjectTeam.Type,ProjectTeam.Type::Machine);
+                                             IF ProjectTeam.FIND('-') THEN
+                                             //IF ProjectTeam.Type = ProjectTeam.Type::Machine THEN
+                                             BEGIN
+                                               REPEAT
+                                                 Imprestlines.INIT;
+                                                 Imprestlines."Line No":=LineNo;
+                                                 Imprestlines.No := Imprestheaders."No.";
+                                                 Imprestlines."Account Type":=Imprestlines."Account Type"::"G/L Account";
+                                                 SafariMembers.CALCFIELDS("G/L Account");
+                                                 Imprestlines."Account No.":= SafariMembers."G/L Account";
+                                                 Imprestlines.VALIDATE(Imprestlines."Account No.");
+                                                 Imprestlines.Purpose := ProjectTeam."Work Type";
+                                                 Imprestlines."Daily Rate":=SafariMembers."Direct Unit Cost";
+                                                 Imprestlines."No. of Days":=SafariMembers."Time Period";
+                                                 Imprestlines.Amount:=ProjectTeam."Expected Maintenance Cost";
+                                                 Imprestlines."Global Dimension 1 Code":=Memoheaders."Shortcut Dimension 1 Code";
+                                                 Imprestlines.VALIDATE(Imprestlines."Global Dimension 1 Code");
+                                                 Imprestlines."Global Dimension 2 Code":=Memoheaders."Shortcut Dimension 2 Code";
+                                                 Imprestlines.VALIDATE(Imprestlines."Global Dimension 2 Code");
+                                                 Imprestlines."Currency Code":=SafariMembers."Currency Code";
+
+                                                 Imprestlines.INSERT;
+                                                 LineNo := LineNo+10;
+
+                                             UNTIL ProjectTeam.NEXT=0;
+                                             END;
+
+
+                                           Othercost.RESET;
+                                           Othercost.SETRANGE(Othercost."Imprest Memo No.","No.");
+                                           IF Othercost.FIND('-') THEN
+                                           BEGIN
+                                             REPEAT
+                                               Imprestlines.INIT;
+                                               Imprestlines."Line No":=LineNo;
+                                               Imprestlines.No := Imprestheaders."No.";
+
+                                               Imprestlines."Account Type":=Imprestlines."Account Type"::"G/L Account";
+                                               Othercost.CALCFIELDS("No.");
+                                               Imprestlines."Account No.":= Othercost."No.";
+                                               Imprestlines.VALIDATE(Imprestlines."Account No.");
+                                               Imprestlines.Purpose := Othercost."Required For";
+                                               Imprestlines."Daily Rate":=SafariMembers."Direct Unit Cost";
+                                               Imprestlines."No. of Days":=SafariMembers."Time Period";
+                                               Imprestlines.Amount:=Othercost."Line Amount";
+                                               Imprestlines."Global Dimension 1 Code":=Memoheaders."Shortcut Dimension 1 Code";
+                                               Imprestlines.VALIDATE(Imprestlines."Global Dimension 1 Code");
+                                               Imprestlines."Global Dimension 2 Code":=Memoheaders."Shortcut Dimension 2 Code";
+                                               Imprestlines.VALIDATE(Imprestlines."Global Dimension 2 Code");
+                                               Imprestlines."Currency Code":=SafariMembers."Currency Code";
+                                               Imprestlines.INSERT;
+                                               LineNo := LineNo+10;
+
+                                             UNTIL Othercost.NEXT=0;
+                                           END;
+
+
+                                           Casual.RESET;
+                                           Casual.SETRANGE(Casual."Imprest Memo No.","No.");
+                                           IF Casual.FIND('-') THEN
+                                           BEGIN
+                                             REPEAT
+                                               Imprestlines.INIT;
+                                               Imprestlines."Line No":=LineNo;
+                                               Imprestlines.No := Imprestheaders."No.";
+
+                                               Imprestlines."Account Type":=Imprestlines."Account Type"::"G/L Account";
+                                               Imprestlines."Account No.":= Casual."G/L Account";
+                                               Imprestlines.VALIDATE(Imprestlines."Account No.");
+                                               Imprestlines.Purpose := Casual.Activity;
+                                               Imprestlines."Daily Rate":=Casual.Rate;
+                                               Imprestlines."No. of Days":=Casual."No. of Days";
+                                               Imprestlines.Amount:=Casual.Amount;
+                                               Imprestlines."Global Dimension 1 Code":=Memoheaders."Shortcut Dimension 1 Code";
+                                               Imprestlines.VALIDATE(Imprestlines."Global Dimension 1 Code");
+                                               Imprestlines."Global Dimension 2 Code":=Memoheaders."Shortcut Dimension 2 Code";
+                                               Imprestlines.VALIDATE(Imprestlines."Global Dimension 2 Code");
+                                               Imprestlines."Currency Code":=SafariMembers."Currency Code";
+                                               Imprestlines.INSERT;
+                                               LineNo := LineNo+10;
+
+                                             UNTIL Casual.NEXT=0;
+                                           END;
+                                           END;
+
+                                  Imprestheaders.VALIDATE(Imprestheaders.Status);
+                                 //commented on 01/07/19
+                                 {
+                                           //Function Create Transport Request..
+                                             IF (From<>'') AND (Destination<>'') THEN BEGIN
+                                             TransSetup.GET;
+                                             TravelNo:=NoSeriesMgt.GetNextNo(TransSetup."Transport Req No",TODAY,TRUE);
+                                             TransportReq.INIT;
+                                             TransportReq."Transport Requisition No":=TravelNo;
+                                             TransportReq.Commencement:=From;
+                                             TransportReq.Destination:=Destination;
+                                             TransportReq."Requested By":="User ID";
+                                             TransportReq.Department:="Responsibility Center";
+                                             TransportReq."Date of Request":=Date;
+                                             TransportReq."Date of Trip":="Start Date";
+                                             TransportReq."Time Requested":=TIME;
+                                             TransportReq."Time out":="Time Out";
+                                             TransportReq."Journey Route":="Journey Route";
+                                             TransportReq."Purpose of Trip":=Subject;
+                                             TransportReq.INSERT(TRUE);
+
+                                             SafariMembers.RESET;
+                                             SafariMembers.SETRANGE("Imprest Memo No.",Memoheaders."No.");
+                                             SafariMembers.SETRANGE(SafariMembers.Type,SafariMembers.Type::Person);
+                                             IF SafariMembers.FIND('-') THEN BEGIN
+                                               REPEAT
+                                                TravelStaff.INIT;
+                                                TravelStaff."Req No":=TravelNo;
+                                                TravelStaff."Employee No":=SafariMembers."No.";
+                                                TravelStaff."Employee Name":=SafariMembers.Name;
+                                                TravelStaff.Position:=SafariMembers."Job Title";
+                                                TravelStaff.INSERT(TRUE);
+                                               UNTIL SafariMembers.NEXT=0;
+                                             END;
+                                             END;
+
+                                            }
+
+
+
+                                           //End Create Transport Request
+
+
+                                           //send email to participants
+                                           {IF EMp.GET(EMp."No.") THEN
+                                           Email1:=EMp."Company E-Mail";
+                                           Email2:='D365@nacosti.go.ke';
+                                           IF Email1<>'' THEN BEGIN
+                                           CashMgt.GET;
+                                           IF CashMgt."Send Email Notification" = TRUE THEN
+                                           BEGIN
+                                             Body:='Your imprest application no. '+ Imprestheaders."No." + ' has been created from memo no. '+"No."+
+                                             ' Kindly login to Microsoft Dynamics NAV to confirm and send it for approval.';
+
+                                             SMTP.CreateMessage('NACOSTI',Email2,
+                                             Email1,'Imprest '+'No: '+Imprestheaders."No.",
+                                             'Dear '+Imprestheaders.Payee+',<BR><BR>'+
+                                             'Your imprest application no. '+ Imprestheaders."No." + 'of amount '+FORMAT(SafariMembers.Entitlement)+''' has been created from memo no. '+"No."+
+                                             ' and has been fowarded to finance for processing.<BR><BR>',TRUE);
+
+                                             SMTP.AppendBody('<BR><BR>Kind Regards,'+'<BR><BR>Finance Department.<BR>'+'<BR>');
+                                             SMTP.Send();
+
+                                           END;
+                                           END;}
+
+                                         UNTIL SafariMembers.NEXT = 0;
+                                       END;
+
+
+
+
+                                       Memoheaders."Imprest Created":=TRUE;
+                                       Memoheaders."Date converted" := TODAY;
+                                       Memoheaders."Time converted" := TIME;
+                                       Memoheaders."Converted By" := USERID;
+                                       Memoheaders.Posted:=TRUE;
+                                       Memoheaders.MODIFY;
+
+                                       END;
+                                      MESSAGE('Imprest (s) for the imprest memo No. %1 has been processed, Kindly send for approval',"No.");
+                                 END ELSE
+                                 ERROR('The payment for claim No. %1 has already been processed.',Memoheaders."No.");
+                                 //END;
+                               END;
+                                }
+      { 1000000047;1 ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      PromotedCategory=New;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+
+                                 // ApprovalEntries.Setfilters(DATABASE::"Imprest Memo",6,"No.");
+                                 // ApprovalEntries.RUN;
+
+                                 ApprovalEntries.Setfilters(DATABASE::"Imprest Memo",5,"No.");
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+      { 1000000049;  ;ActionContainer;
+                      CaptionML=ENU=Document Modifications;
+                      ActionContainerType=RelatedInformation }
+      { 1000000051;1 ;Action    ;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      Image=ReleaseDoc;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 415;
+                               BEGIN
+                                 Releasememo.PerformManualRelease(Rec);
+                               END;
+                                }
+      { 1000000050;1 ;Action    ;
+                      CaptionML=ENU=Re&open;
+                      Promoted=Yes;
+                      Image=ReOpen;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1001 : Codeunit 415;
+                               BEGIN
+                                 //added on 20/04/2016
+                                 IF NOT CONFIRM('Are you sure you want to Re-Open this Document?', TRUE) THEN BEGIN
+                                   ERROR('Document not Re-Opened');
+                                   END;
+                                 Usersetup.GET(USERID);
+                                 Usersetup.TESTFIELD(Usersetup."Reopen Document",Usersetup."Reopen Document"=TRUE);
+                                 TESTFIELD("Reason to Reopen");
+                                   ReopenMemo.PerformManualReopen(Rec);
+                                 MESSAGE('Re-Opened Successfully');
+                                 //added on 20/04/2016
+                                 //increase frequency of reopening to be only once
+                                 IF "Frequency of Reopen" > 0 THEN
+                                 BEGIN
+                                   ERROR('The memo already reopened you can only reopen once');
+                                 END ELSE
+                                 BEGIN
+                                   "Frequency of Reopen" := 1;
+                                   "Reopened by" := USERID;
+                                   "Reopened Date" := CURRENTDATETIME;
+                                   MODIFY;
+                                 END;
+                               END;
+                                }
+      { 44      ;1   ;Action    ;
+                      CaptionML=[ENU=Co&mments;
+                                 ESM=C&omentarios;
+                                 FRC=Co&mmentaires;
+                                 ENC=Co&mments];
+                      RunObject=Page 124;
+                      RunPageLink=Table Name=CONST(56000),
+                                  No.=FIELD(No.);
+                      Image=ViewComments }
+      { 53      ;1   ;Action    ;
+                      Name=Dimensions;
+                      AccessByPermission=TableData 348=R;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      ToolTipML=ENU=View or edit dimensions, such as area, project, or department, that you can assign to sales and purchase documents to distribute costs and analyze transaction history.;
+                      ApplicationArea=#Dimensions;
+                      Promoted=Yes;
+                      Enabled="No." <> '';
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Imprest Request Memo;
+                Editable=True;
+                GroupType=Group }
+
+    { 33  ;2   ;Field     ;
+                SourceExpr="No." }
+
+    { 32  ;2   ;Field     ;
+                SourceExpr=Date;
+                Editable=false }
+
+    { 31  ;2   ;Field     ;
+                SourceExpr=Project;
+                Importance=Promoted;
+                Visible=FALSE;
+                Editable=NOT OpenApprovalEntriesExist;
+                ShowMandatory=TRUE }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr="Project Description";
+                Visible=FALSE;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 29  ;2   ;Field     ;
+                SourceExpr=Subject }
+
+    { 28  ;2   ;Field     ;
+                Name=Objective;
+                SourceExpr=ObjText;
+                Importance=Standard;
+                Editable=NOT OpenApprovalEntriesExist;
+                MultiLine=Yes;
+                OnValidate=BEGIN
+                             CALCFIELDS(Objective);
+                             Objective.CREATEINSTREAM(ObjInstr);
+                             Obj.READ(ObjInstr);
+
+                             IF ObjText<>FORMAT(Obj) THEN
+                             BEGIN
+                              CLEAR(Objective);
+                              CLEAR(Obj);
+                              Obj.ADDTEXT(ObjText);
+                              Objective.CREATEOUTSTREAM(ObjOutStr);
+                              Obj.WRITE(ObjOutStr);
+                              //MODIFY;
+                             END;
+                           END;
+
+                ShowMandatory=TRUE }
+
+    { 27  ;2   ;Field     ;
+                Name=Terms of Reference;
+                SourceExpr=TORText;
+                Importance=Standard;
+                Visible=FALSE;
+                Editable=NOT OpenApprovalEntriesExist;
+                MultiLine=Yes;
+                OnValidate=BEGIN
+
+                             CALCFIELDS("Terms of Reference");
+                             "Terms of Reference".CREATEINSTREAM(Instr);
+                             TOR.READ(Instr);
+
+                             IF TORText<>FORMAT(TOR) THEN
+                             BEGIN
+                              CLEAR("Terms of Reference");
+                              CLEAR(TOR);
+                              TOR.ADDTEXT(TORText);
+                              "Terms of Reference".CREATEOUTSTREAM(OutStr);
+                              TOR.WRITE(OutStr);
+                              //MODIFY;
+                             END;
+                           END;
+
+                ShowMandatory=TRUE }
+
+    { 26  ;2   ;Field     ;
+                CaptionML=ENU=Raised By;
+                SourceExpr="User ID";
+                Editable=false }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr=Requestor;
+                Editable=false }
+
+    { 24  ;2   ;Field     ;
+                SourceExpr="Requestor Name" }
+
+    { 23  ;2   ;Field     ;
+                CaptionML=ENU=Destination Code:;
+                SourceExpr="Shortcut Dimension 5 Code";
+                Visible=false }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="Destination Name";
+                Visible=false;
+                Editable=FALSE }
+
+    { 21  ;2   ;Field     ;
+                CaptionML=ENU=Destination Narations;
+                SourceExpr="Imprest Naration" }
+
+    { 46  ;2   ;Field     ;
+                SourceExpr="No. of days" }
+
+    { 50  ;2   ;Field     ;
+                CaptionML=ENU=Travel date;
+                SourceExpr="Start Date" }
+
+    { 48  ;2   ;Field     ;
+                SourceExpr="Return Date";
+                Editable=TRUE }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="Total Subsistence Allowance" }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr="Total Fuel Costs" }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Total Maintenance Costs" }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Total Casuals Cost" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Total Other Costs" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=False }
+
+    { 43  ;2   ;Field     ;
+                SourceExpr=Job;
+                Editable=false }
+
+    { 42  ;2   ;Field     ;
+                SourceExpr="Job Name";
+                Editable=FALSE }
+
+    { 41  ;2   ;Field     ;
+                SourceExpr="Job  Task";
+                Editable=false }
+
+    { 40  ;2   ;Field     ;
+                SourceExpr="Job Task Name";
+                Editable=FALSE }
+
+    { 35  ;2   ;Field     ;
+                SourceExpr="Job Task Budget";
+                Editable=false }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Job Task Remaining Amount";
+                Editable=false }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Global Dimension 1 Code";
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 49  ;2   ;Field     ;
+                SourceExpr="Directorate Code" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Department Name" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Global Dimension 2 Code";
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 52  ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 3 Code" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Project Name" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 4 Code";
+                Visible=FALSE;
+                Editable=true }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Division Name" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Project Budget";
+                Visible=FALSE }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Actual Project Costs";
+                Visible=FALSE }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="PO Commitments";
+                Visible=FALSE }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Store Requisition Commitments";
+                Visible=FALSE }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Imprest Application Commitment";
+                Visible=FALSE }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Total Budget Commitments";
+                Visible=FALSE }
+
+    { 1000000053;1;Group  ;
+                CaptionML=ENU=Reasons;
+                GroupType=Group }
+
+    { 1000000052;2;Field  ;
+                SourceExpr="Reason to Reopen";
+                MultiLine=Yes }
+
+    { 51  ;2   ;Field     ;
+                SourceExpr="Reopened by";
+                Editable=False }
+
+    { 39  ;1   ;Group     ;
+                Name=Travel Details;
+                GroupType=Group }
+
+    { 38  ;2   ;Field     ;
+                SourceExpr=From }
+
+    { 37  ;2   ;Field     ;
+                SourceExpr=Destination }
+
+    { 36  ;2   ;Field     ;
+                SourceExpr="Time Out" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Journey Route" }
+
+    { 1000000020;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.),
+                            Type=CONST(Person);
+                PagePartID=Page57034;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page }
+
+    { 1000000029;1;Part   ;
+                Name=Fuel/Maintenance;
+                SubPageLink=Imprest Memo No.=FIELD(No.),
+                            Type=CONST(Machine);
+                PagePartID=Page57052;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page }
+
+    { 1000000021;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57035;
+                Visible=FALSE;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page }
+
+    { 1000000022;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57036;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page }
+
+    { 1000000023;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57037;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page }
+
+    { 1000000016;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000017;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000018;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000019;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      OpenApprovalEntriesExist@1000000000 : Boolean;
+      ApprovalsMgmt@1000000001 : Codeunit 1535;
+      PaymentPost@1000000002 : Codeunit 57000;
+      Show@1000000003 : Boolean INDATASET;
+      TOR@1000000004 : BigText;
+      Instr@1000000005 : InStream;
+      OutStr@1000000006 : OutStream;
+      TORText@1000000007 : Text;
+      Obj@1000000011 : BigText;
+      ObjInstr@1000000010 : InStream;
+      ObjOutStr@1000000009 : OutStream;
+      ObjText@1000000008 : Text;
+      ProjectTeam@1000000012 : Record 57009;
+      Text001@1000000013 : TextConst 'ENU=The Requestor Must Be Part Of the Project  Team on The Memo';
+      Text002@1000000014 : TextConst 'ENU=The Imprest Memo must be fully approved before printing';
+      ReopenMemo@1000000015 : Codeunit 57002;
+      memo@1000000016 : Record 57008;
+      Releasememo@1000000017 : Codeunit 57002;
+      Usersetup@1000000018 : Record 91;
+      Imprestlines@1007 : Record 57022;
+      Imprestheaders@1006 : Record 57000;
+      Memolines@1005 : Record 57006;
+      Memoheaders@1004 : Record 57008;
+      NoSeriesMgt@1003 : Codeunit 396;
+      CashMgt@1002 : Record 57004;
+      Noseries@1001 : Code[20];
+      Text004@1000 : TextConst 'ENU=Are you sure you want to create imprest for memo No. %1 and notify the team members?';
+      SafariMembers@1008 : Record 57009;
+      Othercost@1009 : Record 57012;
+      LineNo@1010 : Integer;
+      Text005@1011 : TextConst 'ENU=Are you sure you want to create imprest for memo No. %1 and notify the team members?';
+      SMTP@1015 : Codeunit 400;
+      Body@1014 : Text[1024];
+      Email1@1013 : Text[250];
+      Email2@1012 : Text[250];
+      CompInfo@1016 : Record 79;
+      Text006@1017 : TextConst 'ENU=your imprest No %1 of Amount %2 has been created,and is being processed';
+      ImprestMessage@1018 : Text[80];
+      TransportReq@1019 : Record 59003;
+      TransSetup@1020 : Record 59006;
+      TravelStaff@1021 : Record 59012;
+      TravelNo@1022 : Code[50];
+      EMp@1023 : Record 5200;
+      Casual@1024 : Record 57011;
+      WorkType@1025 : Record 200;
+      ImprestOther@1026 : Decimal;
+      Costs@1027 : Decimal;
+      CasualsAmount@1028 : Decimal;
+      FuelAmount@1029 : Decimal;
+      ProcurementProcessing@1030 : Codeunit 70000;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    PROCEDURE FnSendimprestEmail@1000000003(EmpNo@1000000001 : Code[50];ImprestAmount@1001 : Decimal);
+    VAR
+      SMTPMail@1000000005 : Codeunit 400;
+      SMTPSetup@1000000004 : Record 409;
+      FileName@1000000003 : Text[100];
+      Attachment@1000000002 : Text[250];
+      CompanyInfo@1000000006 : Record 79;
+      Email@1000000010 : Text[50];
+      EmpRec@1000 : Record 5200;
+    BEGIN
+       SMTPSetup.GET();
+
+       EmpRec.RESET;
+       EmpRec.SETRANGE(EmpRec."No.",EmpNo);
+          IF EmpRec.FIND('-') THEN
+            BEGIN
+
+                IF EmpRec."E-Mail"<>'' THEN
+                  BEGIN
+                      ImprestMessage:=Text006;
+                      Email:=EmpRec."E-Mail";
+
+                      SMTPMail.CreateMessage(SMTPSetup."Email Sender Name",SMTPSetup."Email Sender Address",Email,'Imprest Application','',TRUE);
+                      SMTPMail.AppendBody(STRSUBSTNO(ImprestMessage,"No.",ImprestAmount,USERID));
+                      SMTPMail.AppendBody(SMTPSetup."Email Sender Name");
+                      SMTPMail.AppendBody('<br><br>');
+                      SMTPMail.AddAttachment(FileName,Attachment);
+                      SMTPMail.Send;
+                END;
+                 END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

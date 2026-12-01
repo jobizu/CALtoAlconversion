@@ -1,0 +1,73 @@
+OBJECT Codeunit 57005 Payment Voucher Notification
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/22/16;
+    Time=[ 8:50:59 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnRun=BEGIN
+            SendNotification();
+          END;
+
+  }
+  CODE
+  {
+    VAR
+      Text000@1000000001 : TextConst 'ENU=Dear %1, <br/><br/>Kindly note that your payment of a gross amount of KES %2, Retention amount of KES %3, VAT amount of KES %4, Withheld VAT of KES %5, Withholding tax of KES %6  totalling to a net of <b>KES %7</b> has been processed';
+
+    LOCAL PROCEDURE SendNotification@1000000001();
+    VAR
+      PVRec@1000000000 : Record 57000;
+      PVLines@1000000001 : Record 57006;
+      SMTP@1000000002 : Codeunit 400;
+      VendorRec@1000000003 : Record 23;
+      CompInfo@1000000004 : Record 79;
+      MsgSent@1000000005 : Boolean;
+    BEGIN
+      CompInfo.GET;
+      CompInfo.TESTFIELD("E-Mail");
+      PVRec.RESET;
+      PVRec.SETRANGE("No.",'PV_15-16:0055');
+      PVRec.SETRANGE("Payment Type",PVRec."Payment Type"::"Payment Voucher");
+      PVRec.SETRANGE(Status,PVRec.Status::Released);
+      PVRec.SETRANGE("Notification Sent",FALSE);
+      PVRec.SETRANGE(Posted,TRUE);
+       IF PVRec.FIND('-') THEN
+          REPEAT
+            MsgSent:=FALSE;
+            PVLines.RESET;
+            PVLines.SETRANGE(No,PVRec."No.");
+            PVLines.SETRANGE("Account Type",PVLines."Account Type"::Vendor);
+             IF PVLines.FINDFIRST THEN
+               BEGIN
+                PVRec.CALCFIELDS("Total Amount","Total Net Amount","Total VAT Amount","Total Witholding Tax Amount",
+                                 "VAT Wthheld six %","Total Retention Amount");
+                IF VendorRec.GET(PVLines."Account No") THEN;
+                 IF VendorRec."E-Mail"<>'' THEN
+                   BEGIN
+                    //SMTP.AddRecipients(VendorRec."E-Mail");
+                    SMTP.CreateMessage(COMPANYNAME,CompInfo."E-Mail",VendorRec."E-Mail",PVRec."Payment Narration",
+                    STRSUBSTNO(Text000,PVRec.Payee,PVRec."Total Amount",PVRec."Total Retention Amount",PVRec."Total VAT Amount",
+                              PVRec."VAT Wthheld six %",PVRec."Total Witholding Tax Amount",PVRec."Total Net Amount"),TRUE);
+                    SMTP.Send;
+                    MsgSent:=TRUE;
+                   END;
+               END;
+               IF MsgSent THEN
+                 BEGIN
+                   PVRec."Notification Sent":=TRUE;
+                   PVRec."DateTime Sent":=CREATEDATETIME(TODAY,TIME);
+                   PVRec.MODIFY;
+                 END;
+          UNTIL PVRec.NEXT=0;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

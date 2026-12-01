@@ -1,0 +1,122 @@
+OBJECT Table 65023 Grant Admin Tasks
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/29/19;
+    Time=[ 9:46:23 AM];
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Source Document Type"="Source Document Type"::"Grant Application" THEN BEGIN
+               IF "No." = '' THEN BEGIN
+                 GrantsSetup.GET;
+                 GrantsSetup.TESTFIELD("Grant Admin Nos");
+                 NoSeriesMgt.InitSeries(GrantsSetup."Grant Admin Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+               END;
+
+               IF "Source Document Type"="Source Document Type"::Project THEN BEGIN
+               IF "No." = '' THEN BEGIN
+                 GrantsSetup.GET;
+                 GrantsSetup.TESTFIELD("Project Admin Nos");
+                 NoSeriesMgt.InitSeries(GrantsSetup."Project Admin Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code30        ;OnValidate=BEGIN
+                                                                IF "Source Document Type"="Source Document Type"::"Grant Application" THEN BEGIN
+                                                                IF "No." <> xRec."No." THEN BEGIN
+                                                                  GrantsSetup.GET;
+                                                                  NoSeriesMgt.TestManual( GrantsSetup."Grant Admin Nos");
+                                                                  "No. Series" := '';
+                                                                END;
+                                                                END;
+
+                                                                IF "Source Document Type"="Source Document Type"::Project THEN BEGIN
+                                                                IF "No." <> xRec."No." THEN BEGIN
+                                                                  GrantsSetup.GET;
+                                                                  NoSeriesMgt.TestManual( GrantsSetup."Project Admin Nos");
+                                                                  "No. Series" := '';
+                                                                END;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Source Document Type;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Grant Application,Project;
+                                                   OptionString=Grant Application,Project }
+    { 3   ;   ;Sourec Document No. ;Code100       ;TableRelation=IF (Source Document Type=CONST(Grant Application)) "Grant Funding Application"
+                                                                 ELSE IF (Source Document Type=CONST(Project)) Job;
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Grant Admin Team Code;Code50       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Team Name           ;Code50        ;DataClassification=ToBeClassified }
+    { 6   ;   ;Researcher No       ;Code50        ;TableRelation=Resource;
+                                                   DataClassification=ToBeClassified }
+    { 7   ;No ;Researcher Name     ;Code50        ;DataClassification=ToBeClassified }
+    { 8   ;   ;Research Center     ;Code50        ;TableRelation="Research Center";
+                                                   DataClassification=ToBeClassified }
+    { 9   ;   ;Contact No.         ;Code50        ;DataClassification=ToBeClassified }
+    { 10  ;   ;Task Type           ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Internal Task,Phone Call,Meeting,Other;
+                                                   OptionString=Internal Task,Phone Call,Meeting,Other }
+    { 11  ;   ;Date                ;Date          ;DataClassification=ToBeClassified }
+    { 12  ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,InProgress,Completed;
+                                                   OptionString=Open,InProgress,Completed }
+    { 13  ;   ;Priority            ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Low,Medium,High;
+                                                   OptionString=Low,Medium,High }
+    { 14  ;   ;Research Program    ;Code100       ;TableRelation="Research Program";
+                                                   DataClassification=ToBeClassified }
+    { 15  ;   ;Contact Name        ;Code50        ;DataClassification=ToBeClassified }
+    { 16  ;   ;Description         ;Text100       ;DataClassification=ToBeClassified }
+    { 17  ;   ;Closed              ;Boolean       ;DataClassification=ToBeClassified }
+    { 18  ;   ;Date Closed         ;Date          ;DataClassification=ToBeClassified }
+    { 19  ;   ;No. Series          ;Code30        ;DataClassification=ToBeClassified }
+    { 20  ;   ;Comment             ;Code30        ;DataClassification=ToBeClassified }
+    { 21  ;   ;Research Center Description;Text100;DataClassification=ToBeClassified }
+    { 22  ;   ;Program Description ;Text100       ;DataClassification=ToBeClassified }
+    { 23  ;   ;Contact Company No  ;Code100       ;DataClassification=ToBeClassified }
+    { 24  ;   ;Contact Company Name;Code100       ;DataClassification=ToBeClassified }
+    { 25  ;   ;Recurring           ;Boolean       ;DataClassification=ToBeClassified }
+    { 26  ;   ;Recurring Date Interval;Date       ;DataClassification=ToBeClassified }
+    { 27  ;   ;Calc. Due Date From ;Date          ;DataClassification=ToBeClassified }
+    { 28  ;   ;Application Title   ;Text30        ;DataClassification=ToBeClassified }
+    { 29  ;   ;Start Time          ;Time          ;DataClassification=ToBeClassified }
+    { 30  ;   ;Duration            ;DateFormula   ;DataClassification=ToBeClassified }
+    { 31  ;   ;Last Date Modified  ;Date          ;DataClassification=ToBeClassified }
+    { 32  ;   ;Last Time Modified  ;Time          ;DataClassification=ToBeClassified }
+    { 33  ;   ;All Day Event       ;Boolean       ;DataClassification=ToBeClassified }
+    { 34  ;   ;Location            ;Code50        ;DataClassification=ToBeClassified }
+    { 35  ;   ;Unit Cost (LCY)     ;Decimal       ;DataClassification=ToBeClassified }
+    { 36  ;   ;Completed By        ;Code100       ;DataClassification=ToBeClassified }
+    { 37  ;   ;Ending Date         ;Date          ;DataClassification=ToBeClassified }
+    { 38  ;   ;Reminder Due Date Formular;DateFormula;
+                                                   DataClassification=ToBeClassified }
+    { 39  ;   ;Reminder Due Date   ;Date          ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No.,Sourec Document No.,Researcher No   ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GrantsSetup@1001 : Record 65010;
+      NoSeriesMgt@1000 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

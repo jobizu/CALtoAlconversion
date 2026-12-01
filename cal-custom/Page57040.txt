@@ -1,0 +1,192 @@
+OBJECT Page 57040 Posted Imprest Memos
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/09/19;
+    Time=[ 6:14:33 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Editable=No;
+    DeleteAllowed=No;
+    SourceTable=Table57008;
+    SourceTableView=WHERE(Status=FILTER(Released),
+                          Posted=CONST(Yes));
+    PageType=List;
+    CardPageID=Posted Imprest Memo;
+    OnOpenPage=BEGIN
+                 {
+                 CALCFIELDS("Terms of Reference");
+                 "Terms of Reference".CREATEINSTREAM(Instr);
+                 TOR.READ(Instr);
+                 TOR.GETSUBTEXT(TermsText,1) ;
+                 }
+                 IF UserSetup.GET(USERID) THEN BEGIN
+                 IF UserSetup."Accounts User"=FALSE THEN
+                 SETRANGE("User ID",USERID);
+                 END
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       {
+                       CALCFIELDS("Terms of Reference");
+                       "Terms of Reference".CREATEINSTREAM(Instr);
+                       TOR.READ(Instr);
+                       TOR.GETSUBTEXT(TermsText,1) ;
+                       }
+                       IF UserSetup.GET(USERID) THEN BEGIN
+                       IF UserSetup."Accounts User"=FALSE THEN
+                       SETRANGE("User ID",USERID);
+                       END
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000015;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000018;1 ;Action    ;
+                      Name=Print;
+                      OnAction=BEGIN
+                                 //Ushindi changes
+
+                                  SETRANGE("No.","No.");
+                                  REPORT.RUN(57001,TRUE,TRUE,Rec);
+                                  RESET;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="No." }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr=Date }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr=Job }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Job Name" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Job  Task" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Job Task Name" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Job Task Budget" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Job Task Remaining Amount" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr=Subject }
+
+    { 11  ;2   ;Field     ;
+                Name=Objective;
+                SourceExpr=ObjText;
+                MultiLine=Yes;
+                OnValidate=BEGIN
+                             CALCFIELDS(Objective);
+                             Objective.CREATEINSTREAM(ObjInstr);
+                             Obj.READ(ObjInstr);
+
+                             IF ObjText<>FORMAT(TOR) THEN
+                             BEGIN
+                              CLEAR(Objective);
+                              CLEAR(Obj);
+                              Obj.ADDTEXT(ObjText);
+                              Objective.CREATEOUTSTREAM(ObjOutStr);
+                              Obj.WRITE(ObjOutStr);
+                             END;
+                           END;
+                            }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr=Requestor }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Requestor Name" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Total Subsistence Allowance" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Total Fuel Costs" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Total Maintenance Costs" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Total Casuals Cost" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Total Other Costs" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Global Dimension 1 Code" }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Global Dimension 2 Code" }
+
+    { 1000000011;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000012;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000013;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000014;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      TOR@1000000001 : BigText;
+      TermsText@1000000003 : Text;
+      ApprovalsMgmt@1000000004 : Codeunit 1535;
+      SalesRec@1000000005 : Record 36;
+      OpenApprovalEntriesExist@1000000006 : Boolean;
+      UserSetup@1000000007 : Record 91;
+      ObjText@1000 : Text;
+      Instr@1007 : InStream;
+      OutStr@1006 : OutStream;
+      TORText@1005 : Text;
+      ObjInstr@1003 : InStream;
+      ObjOutStr@1002 : OutStream;
+      Obj@1001 : BigText;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

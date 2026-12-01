@@ -1,0 +1,177 @@
+OBJECT Table 56002 Imprest Lines1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/28/15;
+    Time=[ 8:30:50 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20        ;TableRelation=Payments1 }
+    { 2   ;   ;Line No             ;Integer       ;AutoIncrement=Yes }
+    { 3   ;   ;Account Type        ;Option        ;OptionCaptionML=ENU=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner }
+    { 4   ;   ;Account No.         ;Code20        ;OnValidate=BEGIN
+                                                                VALIDATE(Amount);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+
+                                                              CASE "Account Type" OF
+                                                               "Account Type"::"G/L Account":
+                                                                BEGIN
+                                                                 IF PAGE.RUNMODAL(18,GLAccount)=ACTION::LookupOK THEN BEGIN
+                                                                    GLAccount.TESTFIELD(GLAccount."Direct Posting",TRUE);
+                                                                   "Account No.":=GLAccount."No.";
+                                                                   "Account Name":=GLAccount.Name;
+                                                                 END;
+                                                                END;
+                                                               "Account Type"::Customer:
+                                                                BEGIN
+                                                                 IF PAGE.RUNMODAL(22,Customer)=ACTION::LookupOK THEN BEGIN
+                                                                   "Account No.":=Customer."No.";
+                                                                   "Account Name":=Customer.Name;
+                                                                 END;
+                                                                END;
+                                                                "Account Type"::Vendor:
+                                                                BEGIN
+                                                                 IF PAGE.RUNMODAL(27,Vendor)=ACTION::LookupOK THEN BEGIN
+                                                                  "Account No.":=Vendor."No.";
+                                                                  "Account Name":=Vendor.Name;
+                                                                 END;
+                                                                END;
+                                                                "Account Type"::"Bank Account":
+                                                                BEGIN
+                                                                 IF PAGE.RUNMODAL(371,Bank)=ACTION::LookupOK THEN BEGIN
+                                                                   "Account No.":=Bank."No.";
+                                                                   "Account Name":=Bank.Name;
+                                                                 END;
+                                                                END;
+                                                                "Account Type"::"Fixed Asset":
+                                                                BEGIN
+                                                                 IF PAGE.RUNMODAL(5601,FixedAsset)=ACTION::LookupOK THEN BEGIN
+                                                                   "Account No.":=FixedAsset."No.";
+                                                                   "Account Name":=FixedAsset.Description;
+                                                                 END;
+                                                                END;
+                                                               END;
+                                                            END;
+                                                             }
+    { 5   ;   ;Account Name        ;Text100        }
+    { 6   ;   ;Description         ;Text200        }
+    { 7   ;   ;Amount              ;Decimal       ;OnValidate=VAR
+                                                                GLAccount@1000000004 : Record 15;
+                                                                GenLedSetup@1000000003 : Record 56006;
+                                                                BudgetAmount@1000000002 : Decimal;
+                                                                Expenses@1000000001 : Decimal;
+                                                                BudgetAvailable@1000000000 : Decimal;
+                                                                Committments@1000000007 : Record 56009;
+                                                                CommittedAmount@1000000006 : Decimal;
+                                                                CommitmentEntries@1000000005 : Record 56009;
+                                                                ImprestHeader@1000000008 : Record 56000;
+                                                                TotalCommittedAmount@1000000009 : Decimal;
+                                                              BEGIN
+
+
+                                                                       //Confirm the Amount to be issued does not exceed the budget and amount Committed
+                                                                        //Get Budget for the G/L
+                                                                        GenLedSetup.GET;
+                                                                        GLAccount.SETFILTER(GLAccount."Budget Filter",GenLedSetup."Current Budget");
+                                                                        GLAccount.SETRANGE(GLAccount."No.","Account No.");
+                                                                       //Get budget amount avaliable
+                                                                       GLAccount.SETRANGE(GLAccount."Date Filter",GenLedSetup."Current Budget Start Date",GenLedSetup."Current Budget End Date");
+                                                                        IF GLAccount.FIND('-') THEN BEGIN
+                                                                         GLAccount.CALCFIELDS(GLAccount."Budgeted Amount",GLAccount."Net Change");
+                                                                         BudgetAmount:=GLAccount."Budgeted Amount";
+                                                                         Expenses:=GLAccount."Net Change";
+                                                                         BudgetAvailable:=GLAccount."Budgeted Amount"-GLAccount."Net Change";
+                                                                        END;
+                                                                     //Get committed Amount
+                                                                     CommittedAmount:=0;
+                                                                     CommitmentEntries.RESET;
+                                                                     CommitmentEntries.SETCURRENTKEY(CommitmentEntries.Account);
+                                                                     CommitmentEntries.SETRANGE(CommitmentEntries.Account,"Account No.");
+
+                                                                      ImprestHeader.RESET;
+                                                                      ImprestHeader.SETRANGE(ImprestHeader."No.",No);
+                                                                      IF ImprestHeader.FIND('-')THEN BEGIN
+                                                                       IF ImprestHeader.Date=0D THEN
+                                                                        ERROR('Please insert the imprest date');
+                                                                        CommitmentEntries.SETRANGE(CommitmentEntries."Commitment Date",GenLedSetup."Current Budget Start Date",
+                                                                                                  ImprestHeader.Date);
+                                                                        CommitmentEntries.CALCSUMS(CommitmentEntries."Committed Amount");
+                                                                        CommittedAmount:=CommitmentEntries."Committed Amount";
+
+                                                                        {IF LineBudget(No,"Account No.","Line No")THEN
+                                                                           MESSAGE('Line No %1 has been included in the Budget',"Line No")
+                                                                        ELSE}
+                                                                        IF Rec."Account Type" = "Account Type"::"G/L Account" THEN
+                                                                          IF CommittedAmount + Amount>BudgetAvailable THEN
+                                                                             ERROR('You have Exceeded Budget for G/L Account No %1 By %2 Budget Available %3 CommittedAmount %4'
+                                                                            ,"Account No.",
+                                                                             ABS(BudgetAvailable - (CommittedAmount+Amount)),BudgetAvailable,CommittedAmount);
+
+                                                                      END;
+                                                              END;
+                                                               }
+    { 8   ;   ;Applies- to Doc. No.;Code20         }
+    { 9   ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionClass='1,1,1' }
+    { 10  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionClass='1,1,2' }
+    { 11  ;   ;Actual Spent        ;Decimal       ;OnValidate=BEGIN
+                                                                //"Remaining Amount":=Amount-"Actual Spent";
+                                                              END;
+                                                               }
+    { 12  ;   ;Remaining Amount    ;Decimal        }
+    { 13  ;   ;Committed           ;Boolean        }
+    { 14  ;   ;Transaction Type    ;Code20        ;TableRelation="Transaction Type";
+                                                   OnValidate=BEGIN
+                                                                {
+                                                                IF TransType.GET("Transaction Type") THEN BEGIN
+                                                                   "Account Type":=TransType."Account Type";
+                                                                   "Account No.":=TransType."Account No.";
+                                                                   "Account Name":=TransType."Transaction Name";
+                                                                   END;
+                                                                VALIDATE(Amount);
+
+                                                                }
+                                                              END;
+                                                               }
+    { 15  ;   ;Currency Code       ;Code20        ;TableRelation=Currency }
+    { 16  ;   ;Currency Factor     ;Decimal        }
+    { 17  ;   ;Amount LCY          ;Decimal        }
+    { 18  ;   ;Expense Type        ;Option        ;OptionCaptionML=ENU=Accountable Expenses,Non-Accountable Expenses;
+                                                   OptionString=Accountable Expenses,Non-Accountable Expenses }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GLAccount@1009 : Record 15;
+      Customer@1008 : Record 18;
+      Vendor@1007 : Record 23;
+      Bank@1006 : Record 270;
+      FixedAsset@1005 : Record 5600;
+      CustLedger@1004 : Record 21;
+      CustLedger1@1003 : Record 21;
+      Amt@1002 : Decimal;
+      ImprestHeader@1001 : Record 56000;
+      TransType@1000 : Record 56010;
+
+    BEGIN
+    END.
+  }
+}
+

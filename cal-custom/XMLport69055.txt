@@ -1,0 +1,178 @@
+OBJECT XMLport 69055 Ded Import
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/18/15;
+    Time=[ 3:03:40 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Direction=Import;
+    DefaultFieldsValidation=No;
+    Format=Variable Text;
+  }
+  ELEMENTS
+  {
+    { [{FDD2DC6F-BA01-42E1-ACDE-61647F6A2CF4}];  ;Root                ;Element ;Text     }
+
+    { [{EA6C9920-CFE7-4971-A192-985543C2542C}];1 ;AssignMat           ;Element ;Table   ;
+                                                  SourceTable=Table69009;
+                                                  SourceTableView=WHERE(Field2=CONST(1));
+                                                  AutoSave=No;
+                                                  AutoUpdate=No;
+                                                  AutoReplace=No;
+                                                  Import::OnBeforeInsertRecord=BEGIN
+                                                                                 "Assignment Matrix-X".Type:="Assignment Matrix-X".Type::Deduction;
+                                                                                 //MESSAGE('%1',"Assignment Matrix-X"."Employee No");
+                                                                                 //MESSAGE('%1',"Assignment Matrix-X"."Payroll Period");
+                                                                                 //"Assignment Matrix-X".VALIDATE(Code);
+                                                                                 // MESSAGE('%1',"Assignment Matrix-X".Code);
+                                                                                 //"Assignment Matrix-X".Amount:=amt;
+
+
+                                                                                 "Assignment Matrix-X".VALIDATE(Amount);
+                                                                                 // MESSAGE('%1',amt);
+                                                                                 //"Assignment Matrix-X".VALIDATE(Amount);
+                                                                               END;
+
+                                                  Import::OnAfterInsertRecord=BEGIN
+
+                                                                                Emp.GET("Assignment Matrix-X"."Employee No");
+                                                                                IF Emp.Status=Emp.Status::Terminated THEN
+                                                                                currXMLport.SKIP;
+                                                                                "Assignment Matrix-X".VALIDATE("Employee No");
+                                                                                "Assignment Matrix-X".VALIDATE("Payroll Period");
+                                                                                //"Assignment Matrix-X".Amount:=amt;
+
+                                                                                //MESSAGE('%1',"Assignment Matrix-X".Amount);
+                                                                                //MESSAGE('%1',"Assignment Matrix-X".Code);
+                                                                                "Assignment Matrix-X".VALIDATE(Amount);
+                                                                                Amnt:="Assignment Matrix-X".Amount;
+                                                                                "Assignment Matrix-X".VALIDATE(Code);
+                                                                                 "Assignment Matrix-X".Amount:=Amnt;
+                                                                                //MESSAGE('%1',"Assignment Matrix-X".Amount);
+
+
+                                                                                Deductions.GET("Assignment Matrix-X".Code);
+                                                                                "Assignment Matrix-X".Description:=Deductions.Description;
+
+
+                                                                                IF AssignMatrix.GET("Assignment Matrix-X"."Employee No","Assignment Matrix-X".Type::Deduction
+                                                                                ,"Assignment Matrix-X".Code,"Assignment Matrix-X"."Payroll Period")=TRUE THEN BEGIN
+
+                                                                                IF "Assignment Matrix-X".Amount=0 THEN
+                                                                                "Assignment Matrix-X".DELETE ELSE BEGIN
+                                                                                AssignMatrix.Description:=Deductions.Description;
+                                                                                AssignMatrix.Amount:="Assignment Matrix-X".Amount;
+                                                                                AssignMatrix.MODIFY;
+
+
+
+                                                                                 IF Deductions."Balance Type"=Deductions."Balance Type"::Decreasing THEN BEGIN
+                                                                                 //AssignMatrix.Amount:=-amt;
+                                                                                 //"Assignment Matrix-X".VALIDATE(Amount);
+                                                                                 //AssignMatrix."Opening Balance":=amt;
+                                                                                 IF AssignMatrix."Opening Balance">0 THEN
+                                                                                 AssignMatrix."Closing Balance":=AssignMatrix."Opening Balance"+"Assignment Matrix-X".Amount
+                                                                                 ELSE
+                                                                                 AssignMatrix."Closing Balance":=0;
+                                                                                 AssignMatrix.MODIFY;
+                                                                                 END;
+
+                                                                                 IF Deductions."Balance Type"=Deductions."Balance Type"::Increasing THEN BEGIN
+                                                                                 //AssignMatrix.Amount:=-amt;
+                                                                                 //"Assignment Matrix-X".VALIDATE(Amount);
+                                                                                 //AssignMatrix."Opening Balance":=amt;
+                                                                                 IF AssignMatrix."Opening Balance">0 THEN
+                                                                                 AssignMatrix."Closing Balance":=AssignMatrix."Opening Balance"-"Assignment Matrix-X".Amount
+                                                                                 ELSE
+                                                                                 AssignMatrix."Closing Balance":=0;
+                                                                                 AssignMatrix.MODIFY;
+                                                                                 END;
+
+
+                                                                                AssignMatrix.MODIFY;
+                                                                                END;
+
+                                                                                END ELSE BEGIN
+                                                                                //"Assignment Matrix-X".MODIFY;
+
+                                                                                {
+
+                                                                                "Assignment Matrix-X"."Employee No":="Assignment Matrix-X"."Employee No";
+                                                                                "Assignment Matrix-X".VALIDATE("Employee No");
+                                                                                "Assignment Matrix-X"."Payroll Period":="Assignment Matrix-X"."Payroll Period";
+                                                                                "Assignment Matrix-X".VALIDATE("Payroll Period");
+                                                                                "Assignment Matrix-X".Type:="Assignment Matrix-X".Type::Deduction;
+                                                                                "Assignment Matrix-X".Code:="Assignment Matrix-X".Code;
+
+                                                                                "Assignment Matrix-X".VALIDATE(Code);
+                                                                                //"Assignment Matrix-X".Amount:=amt;
+                                                                                "Assignment Matrix-X".VALIDATE(Amount);
+
+                                                                                }
+                                                                                //"Assignment Matrix-X".INSERT;
+
+                                                                                {
+                                                                                 "Assignment Matrix-X".VALIDATE("Employee No");
+                                                                                 "Assignment Matrix-X".VALIDATE("Payroll Period");
+
+                                                                                "Assignment Matrix-X".Type:="Assignment Matrix-X".Type::Deduction;
+
+                                                                                "Assignment Matrix-X".VALIDATE(Code);
+                                                                                "Assignment Matrix-X".Amount:=amt;
+                                                                                "Assignment Matrix-X".VALIDATE(Amount);
+                                                                                }
+                                                                                 "Assignment Matrix-X".INSERT;
+
+                                                                                END;
+                                                                              END;
+                                                                               }
+
+    { [{CB1A7A30-E1CF-4986-9C3F-9D37A8C5E71F}];2 ;EmpNo               ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Assignment Matrix-X::Employee No }
+
+    { [{73CBC824-4800-496B-99FE-FD279E92C54C}];2 ;PayPeriod           ;Element ;Field   ;
+                                                  DataType=Date;
+                                                  SourceField=Assignment Matrix-X::Payroll Period }
+
+    { [{227A8691-AD67-4788-9A57-F692D1FD5CFB}];2 ;DedCode             ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Assignment Matrix-X::Code }
+
+    { [{773C4DEE-5788-44BA-888A-6D2095D07751}];2 ;amt                 ;Element ;Field   ;
+                                                  DataType=Decimal;
+                                                  SourceField=Assignment Matrix-X::Amount }
+
+  }
+  EVENTS
+  {
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  CODE
+  {
+    VAR
+      AssignMatrix@1000000005 : Record 69009;
+      AssignMatrix2@1000000004 : Record 69009;
+      HRSetup@1000000003 : Record 5218;
+      amt@1000000002 : Decimal;
+      Deductions@1000000001 : Record 69006;
+      Emp@1000000000 : Record 5200;
+      Amnt@1000000006 : Decimal;
+
+    BEGIN
+    END.
+  }
+}
+

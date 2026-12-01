@@ -1,0 +1,94 @@
+OBJECT Page 70029 Tender Bidders Summary
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/15/19;
+    Time=11:08:01 AM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70018;
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000028;1 ;ActionGroup;
+                      CaptionML=ENU=Bidders }
+      { 1000000029;2 ;Action    ;
+                      CaptionML=ENU=Mandatory Requirements -Compliance;
+                      RunObject=Page 70023;
+                      RunPageLink=Tender No=FIELD(Ref No.),
+                                  Company Name=FIELD(Name);
+                      OnAction=BEGIN
+                                 MandatoryReq.RESET;
+                                 MandatoryReq.SETRANGE(MandatoryReq."Tender No","Ref No.");
+                                 IF MandatoryReq.FIND('-') THEN
+                                 REPEAT
+                                   BidderMandatory."Tender No":="Ref No.";
+                                   BidderMandatory."Company Name":=Name;
+                                   BidderMandatory.Specification:=MandatoryReq.Specification;
+                                   IF NOT BidderMandatory.GET(BidderMandatory."Tender No",BidderMandatory."Company Name",BidderMandatory.Specification)
+                                   THEN
+                                   BidderMandatory.INSERT;
+
+                                 UNTIL MandatoryReq.NEXT=0;
+                               END;
+                                }
+      { 1000000014;2 ;Action    ;
+                      CaptionML=ENU=Bids;
+                      RunObject=Page 70032;
+                      RunPageLink=Requisition No=FIELD(Ref No.),
+                                  Bidder Name=FIELD(Name);
+                      OnAction=BEGIN
+                                 ProcurementLines.RESET;
+                                 ProcurementLines.SETRANGE(ProcurementLines."Requisition No","Ref No.");
+                                 IF ProcurementLines.FIND('-') THEN
+                                 REPEAT
+                                   TenderBids."Requisition No":="Ref No.";
+                                   TenderBids."Bidder Name":=Name;
+                                   TenderBids."Bidder Email":="E-mail";
+                                   TenderBids.Type:=ProcurementLines.Type;
+                                   TenderBids.No:=ProcurementLines.No;
+                                   TenderBids.Description:=ProcurementLines.Description;
+                                   IF NOT TenderBids.GET(TenderBids."Requisition No",TenderBids."Bidder Name",TenderBids."Bidder Email") THEN
+                                   TenderBids.INSERT;
+                                 UNTIL ProcurementLines.NEXT=0;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                GroupType=Repeater }
+
+    { 1000000001;2;Field  ;
+                SourceExpr=Name }
+
+    { 1000000022;2;Field  ;
+                CaptionML=ENU=" Amount";
+                SourceExpr="Tender Amount" }
+
+    { 1000000024;2;Field  ;
+                SourceExpr="Bid Security Amount" }
+
+  }
+  CODE
+  {
+    VAR
+      MandatoryReq@1003 : Record 70017;
+      BidderMandatory@1002 : Record 70021;
+      TenderBids@1001 : Record 70022;
+      ProcurementLines@1000 : Record 70014;
+
+    BEGIN
+    END.
+  }
+}
+

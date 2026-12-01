@@ -1,0 +1,165 @@
+OBJECT Table 57012 Other Costs
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/24/21;
+    Time=10:43:31 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Imprest Memo No.    ;Code20        ;TableRelation="Imprest Memo" }
+    { 2   ;   ;Line No.            ;Integer        }
+    { 3   ;   ;Description         ;Text150       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Receipts and Payment Types1".Description WHERE (Code=FIELD(Type of Expense))) }
+    { 4   ;   ;Quantity Required   ;Decimal       ;OnValidate=BEGIN
+
+                                                                CASE Type OF
+                                                                  Type::Item:
+                                                                    BEGIN
+                                                                      IF ItemRec.GET("No.") THEN;
+                                                                      "Unit Cost":=ItemRec."Unit Cost";
+                                                                      "Line Amount":="Quantity Required"*"Unit Cost";
+                                                                    END;
+                                                                  ELSE
+                                                                    "Line Amount":="Quantity Required"*"Unit Cost"*"No. of Days";
+                                                                END;
+                                                              END;
+                                                               }
+    { 5   ;   ;Unit Cost           ;Decimal       ;OnValidate=BEGIN
+                                                                "Line Amount":="Quantity Required"*"Unit Cost"*"No. of Days";
+                                                                ///"Line Amount":="Quantity Required"*"Unit Cost";
+                                                              END;
+                                                               }
+    { 6   ;   ;Required For        ;Text250        }
+    { 7   ;   ;Line Amount         ;Decimal       ;Editable=No }
+    { 8   ;   ;Work Type           ;Code20        ;TableRelation="Work Type" }
+    { 9   ;   ;No.                 ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Receipts and Payment Types1"."G/L Account" WHERE (Code=FIELD(Type of Expense),
+                                                                                                                         Appear on Imprest?=FILTER(Yes)));
+                                                   OnValidate=BEGIN
+                                                                CASE Type OF
+                                                                  Type::"G/L Account":
+                                                                    BEGIN
+                                                                      IF GLAccount.GET("No.") THEN;
+                                                                      Description:=GLAccount.Name;
+                                                                    END;
+                                                                  Type::"Fixed Asset":
+                                                                    BEGIN
+                                                                      IF FA.GET("No.") THEN;
+                                                                      Description:=FA.Description;
+                                                                    END;
+                                                                  Type::Item:
+                                                                    BEGIN
+                                                                     IF ItemRec.GET("No.") THEN;
+                                                                     Description:=ItemRec.Description;
+                                                                    END;
+                                                                  Type::"Charge (Item)":
+                                                                    BEGIN
+                                                                     IF ItemCharge.GET("No.") THEN;
+                                                                     Description:=ItemCharge.Description;
+                                                                    END;
+                                                                END;
+                                                                //Ushindi
+                                                                CALCFIELDS(Project);
+                                                                //Ushindi
+                                                              END;
+                                                               }
+    { 10  ;   ;Posted              ;Boolean        }
+    { 11  ;   ;Linked              ;Boolean        }
+    { 12  ;   ;Type                ;Option        ;OptionCaptionML=ENU=" ,G/L Account,Item,,Fixed Asset,Charge (Item)";
+                                                   OptionString=[ ,G/L Account,Item,,Fixed Asset,Charge (Item)] }
+    { 13  ;   ;Employee No.        ;Code30        ;TableRelation=Resource;
+                                                   OnValidate=VAR
+                                                                Employee2@1000 : Record 5200;
+                                                              BEGIN
+
+                                                                IF Employee2.GET("Employee No.") THEN BEGIN
+                                                                "Employee Name":=Employee2."First Name"+' '+Employee2."Middle Name"+' '+Employee2."Last Name";
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 14  ;   ;Employee Name       ;Text150       ;DataClassification=ToBeClassified }
+    { 24  ;   ;Project             ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Imprest Memo".Project WHERE (No.=FIELD(Imprest Memo No.))) }
+    { 25  ;   ;Task No.            ;Code20        ;TableRelation="Job Task"."Job Task No." WHERE (Job Task Type=CONST(Posting),
+                                                                                                  Job No.=FIELD(Project));
+                                                   OnValidate=BEGIN
+                                                                CALCFIELDS(Project);
+                                                                IF TaskRec.GET(Project,"Task No.") THEN;
+                                                                "Job Task Description":=TaskRec.Description;
+                                                              END;
+                                                               }
+    { 26  ;   ;Actual Unit Cost    ;Decimal       ;OnValidate=BEGIN
+                                                                "Actual Line Amount":="Quantity Used"*"Actual Unit Cost";
+                                                              END;
+                                                               }
+    { 27  ;   ;Actual Line Amount  ;Decimal       ;OnValidate=BEGIN
+
+                                                                "Actual Line Amount":="Quantity Used"*"Actual Unit Cost";
+                                                              END;
+
+                                                   Editable=No }
+    { 28  ;   ;Surrendered         ;Boolean        }
+    { 29  ;   ;No. of Days         ;Decimal        }
+    { 50020;  ;Vote Item           ;Code20        ;TableRelation="G/L Account".No.;
+                                                   Editable=No }
+    { 50021;  ;Vote Amount         ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("G/L Budget Entry".Amount WHERE (G/L Account No.=FIELD(Vote Item)));
+                                                   Editable=No }
+    { 50022;  ;Actual to Date      ;Decimal       ;Editable=No }
+    { 50023;  ;Commitments         ;Decimal       ;Editable=No }
+    { 50024;  ;Vote Item Desc.     ;Text200       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("G/L Account".Name WHERE (No.=FIELD(Vote Item)));
+                                                   Editable=No }
+    { 50025;  ;Available Funds     ;Decimal       ;Editable=No }
+    { 57000;  ;Job Task Description;Text50        ;CaptionML=ENU=Job Task Description;
+                                                   Editable=No }
+    { 57001;  ;Quantity Used       ;Decimal       ;OnValidate=BEGIN
+                                                                CASE Type OF
+                                                                  Type::Item:
+                                                                    BEGIN
+                                                                      IF ItemRec.GET("No.") THEN;
+                                                                      "Unit Cost":=ItemRec."Unit Cost";
+                                                                      "Line Amount":="Quantity Required"*"Unit Cost";
+                                                                     "Actual Line Amount":="Quantity Used"*"Actual Unit Cost";
+                                                                    END;
+                                                                  ELSE
+                                                                   "Actual Line Amount":="Quantity Used"*"Actual Unit Cost";
+                                                                END;
+                                                              END;
+                                                               }
+    { 57002;  ;Actual Unit Costs   ;Decimal       ;OnValidate=BEGIN
+                                                                "Actual Line Amount":="Quantity Used"*"Actual Line Amount";
+                                                              END;
+                                                               }
+    { 57003;  ;Type of Expense     ;Code50        ;TableRelation="Receipts and Payment Types1" WHERE (Appear on Imprest?=FILTER(Yes)) }
+    { 57007;  ;Currency Code       ;Code20        ;TableRelation=Currency }
+  }
+  KEYS
+  {
+    {    ;Imprest Memo No.,Line No.               ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GLAccount@1000000000 : Record 15;
+      FA@1000000001 : Record 5600;
+      ItemRec@1000000002 : Record 27;
+      ItemCharge@1000000003 : Record 5800;
+      TaskRec@1000000004 : Record 1001;
+      Employee@1001 : Record 156;
+
+    BEGIN
+    END.
+  }
+}
+

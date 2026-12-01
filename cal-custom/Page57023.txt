@@ -1,0 +1,185 @@
+OBJECT Page 57023 Posted Petty Cash Surrenders
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/17/21;
+    Time=11:34:57 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Editable=No;
+    DeleteAllowed=No;
+    SourceTable=Table57000;
+    SourceTableView=WHERE(Payment Type=CONST(Petty Cash Surrender),
+                          Status=CONST(Released),
+                          Posted=CONST(Yes),
+                          Surrendered=CONST(Yes));
+    PageType=List;
+    CardPageID=Posted Petty Cash Surrender;
+    ActionList=ACTIONS
+    {
+      { 1000000021;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000022;1 ;Action    ;
+                      Name=Petty Cash Voucher;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Print;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(57003,TRUE,TRUE,Rec);
+                                 SETRANGE("No.");
+                               END;
+                                }
+      { 7       ;1   ;Action    ;
+                      CaptionML=ENU=&Navigate;
+                      Promoted=Yes;
+                      Image=Navigate;
+                      PromotedCategory=Process;
+                      Scope=Repeater;
+                      OnAction=VAR
+                                 Navigate@1002 : Page 344;
+                                 UserSetup@1001 : Record 91;
+                                 GL@1000 : Record 17;
+                               BEGIN
+                                 Navigate.SetDoc(Date,"No.");
+                                 Navigate.RUN;
+                               END;
+                                }
+      { 4       ;1   ;Action    ;
+                      Name=General Ledger Entries;
+                      RunObject=Page 20;
+                      RunPageLink=Document No.=FIELD(No.),
+                                  Posting Date=FIELD(Cheque Date);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=LedgerBook;
+                      PromotedCategory=Process }
+      { 5       ;1   ;Action    ;
+                      Name=ReverseTransaction;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Reverse Transaction;
+                      ToolTipML=ENU=Reverse a posted general ledger entry.;
+                      ApplicationArea=#Basic,#Suite;
+                      Image=ReverseRegister;
+                      Scope=Repeater;
+                      OnAction=VAR
+                                 ReversalEntry@1000 : Record 179;
+                                 GL@1001 : Record 17;
+                               BEGIN
+                                 //check if receipt is allocated
+
+
+                                 CLEAR(ReversalEntry);
+                                 CALCFIELDS(Reversed);
+                                 GL.RESET;
+                                 GL.SETRANGE("Document No.","No.");
+                                 IF GL.FINDSET THEN BEGIN
+                                 IF Reversed THEN
+                                   ReversalEntry.AlreadyReversedEntry(TABLECAPTION,GL."Entry No.");
+                                 {IF GL."Journal Batch Name" = '' THEN
+                                   ReversalEntry.TestFieldError;}
+                                 GL.TESTFIELD("Transaction No.");
+                                 ReversalEntry.ReverseTransaction(GL."Transaction No.")
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No." }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Pay Mode" }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Cheque No";
+                Visible=FALSE }
+
+    { 6   ;2   ;Field     ;
+                Name=Petty Cash No.;
+                SourceExpr="Reference No." }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Cheque Date";
+                Visible=FALSE }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Paying Bank Account" }
+
+    { 1000000008;2;Field  ;
+                SourceExpr=Payee }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Total Amount" }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Actual Petty Cash Amount Spent" }
+
+    { 3   ;2   ;Field     ;
+                CaptionML=ENU=Receipted Amount;
+                SourceExpr="Remaining Petty Cash Amount" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Currency Code";
+                Visible=FALSE }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Created By" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr=Status }
+
+    { 1000000012;2;Field  ;
+                SourceExpr=Posted }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Posted By" }
+
+    { 1000000014;2;Field  ;
+                SourceExpr="Posted Date" }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="Shortcut Dimension 1 Code" }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Shortcut Dimension 2 Code" }
+
+    { 1000000017;2;Field  ;
+                SourceExpr="Petty Cash Amount" }
+
+    { 1000000018;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000019;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000020;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+
+    BEGIN
+    END.
+  }
+}
+

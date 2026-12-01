@@ -1,0 +1,84 @@
+OBJECT Table 69003 Employee Bank AccountX
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/22/18;
+    Time=[ 3:07:40 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page69007;
+    DrillDownPageID=Page69007;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee No.        ;Code20        ;TableRelation=Employee;
+                                                   NotBlank=Yes }
+    { 2   ;   ;Code                ;Code10        ;NotBlank=Yes }
+    { 3   ;   ;Bank Name           ;Text100        }
+    { 5   ;   ;Branch Name         ;Text100        }
+    { 6   ;   ;Address             ;Text30         }
+    { 7   ;   ;Address 2           ;Text30         }
+    { 8   ;   ;City                ;Text30         }
+    { 9   ;   ;Post Code           ;Code20        ;TableRelation="Post Code";
+                                                   OnValidate=BEGIN
+                                                                IF PostCode.GET("Post Code") THEN
+                                                                  City := PostCode.City;
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No }
+    { 10  ;   ;Contact             ;Text30         }
+    { 11  ;   ;Phone No.           ;Text30         }
+    { 12  ;   ;Telex No.           ;Text20         }
+    { 13  ;   ;Bank Branch No.     ;Text20        ;NotBlank=No }
+    { 14  ;   ;Bank Account No.    ;Text30         }
+    { 15  ;   ;Transit No.         ;Text20         }
+    { 16  ;   ;Currency Code       ;Code10        ;TableRelation=Currency }
+    { 17  ;   ;Country Code        ;Code10        ;TableRelation=Country/Region }
+    { 18  ;   ;County              ;Text30         }
+    { 19  ;   ;Fax No.             ;Text30         }
+    { 20  ;   ;Telex Answer Back   ;Text20         }
+    { 21  ;   ;Language Code       ;Code10        ;TableRelation=Language }
+    { 22  ;   ;E-Mail              ;Text80         }
+    { 23  ;   ;Home Page           ;Text80         }
+    { 24  ;   ;Pay Period Filter   ;Date          ;FieldClass=FlowFilter;
+                                                   TableRelation="Payroll PeriodX" }
+    { 25  ;   ;Agent               ;Boolean        }
+    { 26  ;   ;No.Of Employees     ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Employee WHERE (Employee's Bank=FIELD(Code),
+                                                                                     Bank Branch=FIELD(Bank Branch No.)));
+                                                   Editable=No }
+    { 27  ;   ;No.Of Employees-Guards;Integer     ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Employee WHERE (Employee's Bank=FIELD(Code),
+                                                                                     Bank Branch=FIELD(Bank Branch No.),
+                                                                                     Payroll Group=CONST(Guards)));
+                                                   Editable=No }
+    { 28  ;   ;No.Of Employees-Admin;Integer      ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Employee WHERE (Employee's Bank=FIELD(Code),
+                                                                                     Bank Branch=FIELD(Bank Branch No.),
+                                                                                     Payroll Group=CONST(Admin)));
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;Code,Bank Branch No.,Branch Name,Bank Name;
+                                                   Clustered=Yes }
+    { No ;                                         }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DROPDOWN            ;Code,Bank Branch No.,Bank Name,Branch Name }
+  }
+  CODE
+  {
+    VAR
+      PostCode@1102750000 : Record 225;
+
+    BEGIN
+    END.
+  }
+}
+

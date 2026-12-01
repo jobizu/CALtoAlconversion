@@ -1,0 +1,82 @@
+OBJECT Page 65100 Project Research Objectives
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/16/19;
+    Time=11:51:18 AM;
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table65036;
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 8       ;    ;ActionContainer;
+                      CaptionML=ENU=options;
+                      ActionContainerType=NewDocumentItems }
+      { 7       ;1   ;Action    ;
+                      Name=Copy From Grant Document;
+                      Promoted=Yes;
+                      Image=CopyDocument;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 Text0001@1000 : Integer;
+                               BEGIN
+                                 ContractLines.RESET;
+                                 ContractLines.SETRANGE("Project Contract No.","Project No");
+                                 IF ContractLines.FIND('-') THEN BEGIN
+                                    REPEAT
+                                      GrantResearchObjct.RESET;
+                                      GrantResearchObjct.SETRANGE("Grant Application ID",ContractLines."Grant ID");
+                                      IF GrantResearchObjct.FIND('-') THEN BEGIN
+                                        REPEAT
+                                          INIT;
+                                           "Project No":=ContractLines."Job No";
+                                           "Research Objective":=GrantResearchObjct."Research Objective";
+                                           "Research Program":=GrantResearchObjct."Research Program";
+                                           "Project Area":=GrantResearchObjct."Project Area";
+                                         INSERT;
+                                        UNTIL GrantResearchObjct.NEXT=0;
+                                     END;
+                                    UNTIL ContractLines.NEXT=0;
+                                 END;
+                                 MESSAGE('Project Objective Updated Successfully');
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Project No" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Research Objective" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Research Program" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Project Area" }
+
+  }
+  CODE
+  {
+    VAR
+      ContractLines@1000 : Record 65031;
+      GrantResearchObjct@1001 : Record 65027;
+
+    BEGIN
+    END.
+  }
+}
+

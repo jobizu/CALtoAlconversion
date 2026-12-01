@@ -1,0 +1,129 @@
+OBJECT Table 56041 Document registration
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/20/17;
+    Time=[ 2:43:17 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF RegistrationType=RegistrationType::Document THEN BEGIN
+               IF "Entry No"= '' THEN BEGIN
+                 NoSetup.GET;
+                 NoSetup.TESTFIELD(NoSetup."Document Registration Nos");
+                 NoSeriesMgt.InitSeries(NoSetup."Document Registration Nos",xRec."No. Series",0D,"Entry No","No. Series");
+               END;
+               END ELSE BEGIN
+               IF "Entry No"= '' THEN BEGIN
+                 NoSetup.GET;
+                 NoSetup.TESTFIELD(NoSetup."Court Attendance Nos");
+                 NoSeriesMgt.InitSeries(NoSetup."Court Attendance Nos",xRec."No. Series",0D,"Entry No","No. Series");
+               END;
+                 END;
+
+               "Document Date":=TODAY;
+               "Created By":=USERID;
+               "Date Created":=TODAY;
+               "Time Created":=TIME;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Entry No            ;Code10        ;OnValidate=BEGIN
+                                                                IF RegistrationType=RegistrationType::Document THEN BEGIN
+                                                                IF "Entry No"<> xRec."Entry No" THEN BEGIN
+                                                                NoSetup.GET;
+                                                                NoSeriesMgt.TestManual(NoSetup."Document Registration Nos");
+                                                                "No. Series" := '';
+                                                                END;
+                                                                END ELSE BEGIN
+                                                                IF "Entry No"<> xRec."Entry No" THEN BEGIN
+                                                                NoSetup.GET;
+                                                                NoSeriesMgt.TestManual(NoSetup."Court Attendance Nos");
+                                                                "No. Series" := '';
+                                                                END;
+                                                                END;
+                                                              END;
+
+                                                   Editable=No }
+    { 2   ;   ;Document Type       ;Code20        ;TableRelation="Case Document Types".Code }
+    { 3   ;   ;Document Sub Type   ;Code20        ;TableRelation="Case Document Sub Types".Code WHERE (Case Document Type=FIELD(Document Type)) }
+    { 4   ;   ;Case ID             ;Code20        ;TableRelation="Case File"."Case ID";
+                                                   OnValidate=BEGIN
+                                                                IF CaseD.GET("Case ID") THEN BEGIN
+                                                                  "Case Title":=CaseD."Case Title";
+                                                                  "Accused Name":=CaseD."Accused Name";
+                                                                 "Assigned Investigator":=CaseD."Main Investigator No";
+                                                                 "Court Rank":=CaseD."Court Rank";
+                                                                 "Court Station":=CaseD."Court Station";
+                                                                END;
+                                                              END;
+                                                               }
+    { 5   ;   ;Case Title          ;Text50         }
+    { 6   ;   ;Accused Name        ;Text50         }
+    { 7   ;   ;Document Date       ;Date           }
+    { 8   ;   ;Document Description;Text60         }
+    { 9   ;   ;Document Origin     ;Code30         }
+    { 10  ;   ;Court Date          ;Date           }
+    { 11  ;   ;Assigned Investigator;Code30        }
+    { 12  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Pending Approval,Approved,Rejected;
+                                                   OptionString=Open,Pending Approval,Approved,Rejected }
+    { 13  ;Yes;Created By          ;Code30        ;Editable=No }
+    { 14  ;   ;Date Created        ;Date          ;Editable=No }
+    { 15  ;   ;Time Created        ;Time          ;Editable=No }
+    { 16  ;   ;No. Series          ;Code20         }
+    { 17  ;   ;Blocked             ;Boolean        }
+    { 18  ;   ;Court Rank          ;Code30        ;Editable=No }
+    { 19  ;   ;Court Station       ;Code30        ;Editable=No }
+    { 20  ;   ;Registration Entry No;Code20       ;TableRelation="Document registration"."Entry No" WHERE (RegistrationType=FILTER(Document));
+                                                   OnValidate=BEGIN
+                                                                IF DocReg.GET("Registration Entry No") THEN BEGIN
+                                                                  "Case ID":=DocReg."Case ID";
+                                                                  "Accused Name":=DocReg."Accused Name";
+                                                                  "Case Title":=DocReg."Case Title";
+                                                                  "Court Station":=DocReg."Court Station";
+                                                                  "Court Rank":=DocReg."Court Rank";
+                                                                END;
+                                                              END;
+                                                               }
+    { 22  ;   ;Prosecutor No.      ;Code20        ;TableRelation="Case Investigator"."Employee No" WHERE (Case No=FIELD(Case ID)) }
+    { 23  ;   ;Next Cause of Action;Text60         }
+    { 24  ;   ;Court Attendance Date;Date          }
+    { 25  ;   ;Start time          ;Time           }
+    { 26  ;   ;End Time            ;Time           }
+    { 27  ;   ;Before Type         ;Option        ;OptionCaptionML=ENU=Judge,Magistrate,Arbitrator;
+                                                   OptionString=Judge,Magistrate,Arbitrator }
+    { 28  ;   ;Before Name         ;Text30         }
+    { 29  ;   ;Accused Counsel     ;Text50         }
+    { 30  ;   ;Intrested Party Counsel;Text50      }
+    { 31  ;   ;Nature Of Application;Text50        }
+    { 32  ;   ;Outcome of Proceedings;Text50       }
+    { 33  ;   ;RegistrationType    ;Option        ;OptionCaptionML=ENU=Document,Return;
+                                                   OptionString=Document,Return }
+    { 34  ;   ;Exhibit produced in court;Boolean   }
+  }
+  KEYS
+  {
+    {    ;Entry No                                ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Entry No,Case Title                      }
+  }
+  CODE
+  {
+    VAR
+      CaseD@1000 : Record 56035;
+      NoSetup@1002 : Record 56019;
+      NoSeriesMgt@1001 : Codeunit 396;
+      DocReg@1003 : Record 56041;
+
+    BEGIN
+    END.
+  }
+}
+

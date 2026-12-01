@@ -1,0 +1,557 @@
+OBJECT Codeunit 50003 Release Approval Document
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/15/20;
+    Time=[ 8:53:07 AM];
+    Modified=Yes;
+    Version List=NAVW17.00;
+  }
+  PROPERTIES
+  {
+    TableNo=38;
+    OnRun=BEGIN
+          END;
+
+  }
+  CODE
+  {
+    VAR
+      Text001@1010 : TextConst 'ENU=There is nothing to release for the document of type %1 with the number %2.';
+      Text002@1005 : TextConst 'ENU=This document can only be released when the approval process is complete.';
+      Text003@1006 : TextConst 'ENU=The approval process must be cancelled or completed to reopen this document.';
+      Text004@1003 : TextConst 'ENU=There are unposted prepayment amounts on the document of type %1 with the number %2.';
+      Text005@1001 : TextConst 'ENU=There are unpaid prepayment invoices that are related to the document of type %1 with the number %2.';
+
+    PROCEDURE ReleasePV@1000000000(VAR PV@1000000000 : Record 56000);
+    BEGIN
+
+      IF PV.Status = PV.Status::Released THEN
+        EXIT;
+
+      //TESTFIELD("Buy-from Vendor No.");
+      //IF PV."Document Type"=PV."Document Type"::"Payment Voucher" THEN BEGIN
+      PV.Status := PV.Status::Released;
+      PV.MODIFY(TRUE);
+      //END;
+    END;
+
+    PROCEDURE Reopen@1(VAR PV@1000 : Record 56000);
+    BEGIN
+      WITH PV DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+        Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReopenLeaveApp@2(LeaveApp@1000 : Record 69205);
+    BEGIN
+      WITH LeaveApp DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+        Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseLeaveApp@4(LeaveApp@1000 : Record 69205);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF LeaveApp.Status = LeaveApp.Status::Released THEN
+        EXIT;
+
+      LeaveApp.Status := LeaveApp.Status::Released;
+      LeaveApp.MODIFY(TRUE);
+
+
+       ApprovalEntry.RESET;
+       ApprovalEntry.SETRANGE("Document No.",LeaveApp."Application Code");
+       IF ApprovalEntry.FINDSET THEN BEGIN
+        LeaveApp.RESET;
+        LeaveApp.SETRANGE(LeaveApp."Application Code",ApprovalEntry."Document No.");
+        IF LeaveApp.FIND('-')THEN BEGIN
+        //LeaveApp.CreateLeaveLedgerEntries;
+
+        ApprovalMgtNotification.SendLeaveApprovedMail(LeaveApp,ApprovalEntry);
+        END;
+        END;
+    END;
+
+    PROCEDURE ReopenCopyReg@5(CopyReg@1000 : Record 56022);
+    BEGIN
+      WITH CopyReg DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+        Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseCopyReg@3(CopyReg@1000 : Record 56022);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF CopyReg.Status = CopyReg.Status::Approved THEN
+        EXIT;
+
+      CopyReg.Status := CopyReg.Status::Approved;
+      CopyReg.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenOvertime@7(Overtime@1000 : Record 69126);
+    BEGIN
+      WITH Overtime DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+        Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseOvertime@6(Overtime@1000 : Record 69126);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF Overtime.Status = Overtime.Status::Approved THEN
+        EXIT;
+
+      Overtime.Status := Overtime.Status::Approved;
+      Overtime.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenTrainingApp@9(TrainingApp@1000 : Record 69220);
+    BEGIN
+      WITH TrainingApp DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+        Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseTrainingApp@8(TrainingApp@1000 : Record 69220);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF TrainingApp.Status = TrainingApp.Status::Approved THEN
+        EXIT;
+
+      TrainingApp.Status := TrainingApp.Status::Approved;
+      TrainingApp.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenGFA@11(GFA@1000 : Record 65022);
+    BEGIN
+      WITH GFA DO BEGIN
+        IF "Approval Status" = "Approval Status"::Open THEN
+          EXIT;
+       "Approval Status" := "Approval Status"::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseGFA@10(GFA@1000 : Record 65022);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF GFA."Approval Status" = GFA."Approval Status"::Released THEN
+        EXIT;
+
+      GFA."Approval Status" := GFA."Approval Status"::Released;
+      GFA.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenProjectContract@13(ProjectContract@1000 : Record 65029);
+    BEGIN
+      WITH ProjectContract DO BEGIN
+        IF "Approval Status" = "Approval Status"::Open THEN
+          EXIT;
+       "Approval Status" := "Approval Status"::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseProjectContract@12(ProjectContract@1000 : Record 65029);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF ProjectContract."Approval Status" = ProjectContract."Approval Status"::Released THEN
+        EXIT;
+
+      ProjectContract."Approval Status" := ProjectContract."Approval Status"::Released;
+      ProjectContract.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenProcDoc@15(Procurement@1000 : Record 70002);
+    BEGIN
+      WITH Procurement DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+       Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseProcDOc@14(Procurement@1000 : Record 70002);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF Procurement.Status = Procurement.Status::Released THEN
+        EXIT;
+
+      Procurement.Status := Procurement.Status::Released ;
+      Procurement.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenFleet@17(FLeet@1000 : Record 59003);
+    BEGIN
+      WITH FLeet DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+       Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseFleet@16(Fleet@1000 : Record 59003);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF Fleet.Status = Fleet.Status::Approved THEN
+        EXIT;
+
+      Fleet.Status := Fleet.Status::Approved;
+      Fleet.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenInspectionDoc@19(Inspection@1000 : Record 70036);
+    BEGIN
+      WITH Inspection DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+       Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseInspectionDOc@18(Inspection@1000 : Record 70036);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF Inspection.Status = Inspection.Status::Released THEN
+        EXIT;
+
+      Inspection.Status := Inspection.Status::Released ;
+      Inspection.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenCommitteeDoc@22(Committee@1000 : Record 70026);
+    BEGIN
+      WITH Committee DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+       Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseCommitteeDOc@21(Committee@1000 : Record 70026);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF Committee.Status = Committee.Status::Released THEN
+        EXIT;
+
+      Committee.Status := Committee.Status::Released ;
+      Committee.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenFileMovement@23(FileMovementHeader@1000 : Record 59070);
+    BEGIN
+      WITH FileMovementHeader DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+       Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseFileMovement@20(FileMovementHeader@1000 : Record 59070);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF FileMovementHeader.Status = FileMovementHeader.Status::Approved THEN
+        EXIT;
+      FileMovementHeader.Status := FileMovementHeader.Status::Approved ;
+      FileMovementHeader.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenReceipt@68(ReceiptsHeader1@1000 : Record 56007);
+    BEGIN
+      WITH ReceiptsHeader1 DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+        Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseReceipt@67(ReceiptsHeader1@1000 : Record 56007);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF ReceiptsHeader1.Status = ReceiptsHeader1.Status::Released THEN
+        EXIT;
+
+      ReceiptsHeader1.Status := ReceiptsHeader1.Status::Released;
+      ReceiptsHeader1.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenIFP@43(IFP@1000 : Record 70084);
+    BEGIN
+      WITH IFP DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+        Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseIFP@42(IFP@1000 : Record 70084);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF IFP.Status = IFP.Status::Released THEN
+        EXIT;
+
+      IFP.Status := IFP.Status::Released;
+      IFP.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenVendDebarment@25(VendDebarment@1000 : Record 70116);
+    BEGIN
+      WITH VendDebarment DO BEGIN
+        IF  "Approval Status"= "Approval Status"::Open THEN
+          EXIT;
+        "Approval Status" := "Approval Status"::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseVendDebarment@24(VendDebarment@1000 : Record 70116);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF VendDebarment."Approval Status" = VendDebarment."Approval Status"::Released THEN
+        EXIT;
+
+      VendDebarment."Approval Status" := VendDebarment."Approval Status"::Released;
+      VendDebarment.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenProcPlan@27(ProcPlan@1000 : Record 70098);
+    BEGIN
+      WITH ProcPlan DO BEGIN
+        IF  "Approval Status"= "Approval Status"::Open THEN
+          EXIT;
+        "Approval Status" := "Approval Status"::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseProcPlan@26(ProcPlan@1000 : Record 70098);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF ProcPlan."Approval Status" = ProcPlan."Approval Status"::Released THEN
+        EXIT;
+
+      ProcPlan."Approval Status" := ProcPlan."Approval Status"::Released;
+      ProcPlan.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenITT@32(ITT@1000 : Record 173);
+    BEGIN
+      WITH ITT DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+        Status := Status::Open;
+        "Document Status":="Document Status"::Draft;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseITT@31(ITT@1000 : Record 173);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF ITT.Status = ITT.Status::Released THEN
+        EXIT;
+
+      ITT.Status := ITT.Status::Released;
+      ITT.MODIFY(TRUE);
+    END;
+
+    LOCAL PROCEDURE "*******Bank Rec*******************"@41();
+    BEGIN
+    END;
+
+    PROCEDURE ReopenBankRecReq@40(BankAccReconciliation@1000 : Record 273);
+    BEGIN
+      {WITH BankAccReconciliation DO BEGIN
+        IF  "Approval Status"= "Approval Status"::Open THEN
+          EXIT;
+        "Approval Status":="Approval Status"::Open;
+        MODIFY(TRUE);
+      END;}
+    END;
+
+    PROCEDURE ReleaseBankRecReq@39(BankAccReconciliation@1000 : Record 273);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      {dIF BankAccReconciliation."Approval Status" = BankAccReconciliation."Approval Status"::Released THEN
+        EXIT;
+      BankAccReconciliation."Approval Status":=BankAccReconciliation."Approval Status"::Released;
+      BankAccReconciliation.MODIFY(TRUE);}
+    END;
+
+    PROCEDURE ReopenTenderCommitte@45(TenderCommitte@1000 : Record 70141);
+    BEGIN
+      WITH TenderCommitte DO BEGIN
+        IF  "Approval Status"= "Approval Status"::Open THEN
+          EXIT;
+        "Approval Status" := "Approval Status"::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseTenderCommitte@44(TenderCommitte@1000 : Record 70141);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF TenderCommitte."Approval Status" = TenderCommitte."Approval Status"::Released THEN
+        EXIT;
+
+      TenderCommitte."Approval Status" := TenderCommitte."Approval Status"::Released;
+      TenderCommitte.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenTenderAddendum@47(TenderAddendum@1000 : Record 70203);
+    BEGIN
+      WITH TenderAddendum DO BEGIN
+        IF  Status= Status::Open THEN
+          EXIT;
+        Status := Status::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseTenderAddendum@46(TenderAddendum@1000 : Record 70203);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF TenderAddendum.Status = TenderAddendum.Status::Released THEN
+        EXIT;
+
+      TenderAddendum.Status := TenderAddendum.Status::Released;
+      TenderAddendum.MODIFY(TRUE);
+    END;
+
+    LOCAL PROCEDURE "*******Tender Committe**********"@51();
+    BEGIN
+    END;
+
+    PROCEDURE ReopenBidEvaluation@53(BidEvaluation@1000 : Record 70178);
+    BEGIN
+      WITH BidEvaluation DO BEGIN
+        IF  "Approval Status"= "Approval Status"::Open THEN
+          EXIT;
+        "Approval Status" := "Approval Status"::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseBidEvaluation@52(BidEvaluation@1000 : Record 70178);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF BidEvaluation."Approval Status" = BidEvaluation."Approval Status"::Released THEN
+        EXIT;
+
+      BidEvaluation."Approval Status" := BidEvaluation."Approval Status"::Released;
+      BidEvaluation.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenBidOpening@55(BidOpening@1000 : Record 70173);
+    BEGIN
+      WITH BidOpening DO BEGIN
+        IF  "Approval Status"= "Approval Status"::Open THEN
+          EXIT;
+        "Approval Status" := "Approval Status"::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseBidOpening@54(BidOpening@1000 : Record 70173);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF BidOpening."Approval Status" = BidOpening."Approval Status"::Released THEN
+        EXIT;
+
+      BidOpening."Approval Status" := BidOpening."Approval Status"::Released;
+      BidOpening.MODIFY(TRUE);
+    END;
+
+    PROCEDURE ReopenBidTabulation@57(BidTabulation@1000 : Record 70181);
+    BEGIN
+      WITH BidTabulation DO BEGIN
+        IF  "Approval Status"= "Approval Status"::Open THEN
+          EXIT;
+        "Approval Status" := "Approval Status"::Open;
+        MODIFY(TRUE);
+      END;
+    END;
+
+    PROCEDURE ReleaseBidTabulation@56(BidTabulation@1000 : Record 70181);
+    VAR
+      ApprovalEntry@1001 : Record 454;
+      ApprovalMgtNotification@1003 : Codeunit 50004;
+    BEGIN
+      IF BidTabulation."Approval Status" = BidTabulation."Approval Status"::Released THEN
+        EXIT;
+
+      BidTabulation."Approval Status" := BidTabulation."Approval Status"::Released;
+      BidTabulation.MODIFY(TRUE);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

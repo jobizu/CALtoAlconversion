@@ -1,0 +1,257 @@
+OBJECT Table 69030 Payroll Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/12/21;
+    Time=11:01:45 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+
+               IF "No." = '' THEN BEGIN
+                 NoSetup.GET;
+                 NoSetup.TESTFIELD(NoSetup."Salary Voucher Nos");
+                 NoSeriesMgt.InitSeries(NoSetup."Salary Voucher Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+
+
+                GenLedgerSetup.GET;
+               "Shortcut Dimension 1 Code":=GenLedgerSetup."Global Dimension 1 Code";
+               "Shortcut Dimension 2 Code":=GenLedgerSetup."Global Dimension 2 Code";
+               "Document Type":="Document Type"::Payroll;
+               "Pension Administrator":=USERID;
+               "Document Date":=TODAY;
+               "Created By":=USERID;
+               "Date Created":=TODAY;
+               "Time Created":=TIME;
+             END;
+
+    LookupPageID=Page69027;
+    DrillDownPageID=Page69027;
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code30        ;OnValidate=BEGIN
+
+
+                                                                IF "No."<> xRec."No." THEN BEGIN
+                                                                NoSetup.GET;
+                                                                NoSeriesMgt.TestManual(NoSetup."Salary Voucher Nos");
+                                                                "No. Series" := '';
+                                                                END;
+                                                              END;
+
+                                                   Editable=No }
+    { 2   ;   ;Document Date       ;Date           }
+    { 3   ;   ;Payroll Period      ;Date          ;TableRelation="Payroll PeriodX"."Starting Date";
+                                                   OnValidate=BEGIN
+                                                                IF PayPeriod.GET("Payroll Period") THEN
+                                                                  "payroll Month":=PayPeriod.Name;
+                                                              END;
+
+                                                   Editable=Yes }
+    { 4   ;   ;Account Type        ;Option        ;OptionCaptionML=ENU=Sponsor;
+                                                   OptionString=Customer }
+    { 5   ;   ;Account No.         ;Code30        ;OnValidate=BEGIN
+                                                                IF CUST.GET("Account No.") THEN BEGIN
+                                                                "Receivable Account Name":=CUST.Name;
+                                                                END;
+                                                              END;
+                                                               }
+    { 6   ;   ;Receivable Account Name;Text50     ;Editable=No }
+    { 7   ;   ;Gross Pay           ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Payroll Lines"."Gross Pay" WHERE (Payroll Header=FIELD(No.)));
+                                                   Editable=No }
+    { 8   ;   ;Net Pay             ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Payroll Lines".Netpay WHERE (Payroll Header=FIELD(No.)));
+                                                   Editable=No }
+    { 9   ;   ;Posted              ;Boolean       ;Editable=No }
+    { 10  ;   ;No. Series          ;Code20        ;Description=Stores the number series in the database }
+    { 11  ;   ;Pension Administrator;Code30       ;TableRelation="User Setup";
+                                                   Editable=No }
+    { 13  ;   ;Status              ;Option        ;OnValidate=BEGIN
+                                                                // IF Status=Status::Released THEN BEGIN
+                                                                // IF ("Document Type"="Document Type"::Payroll) THEN BEGIN
+                                                                //  Commitment.LPOCommittment(Rec);
+                                                                // END;
+                                                                // END;
+                                                              END;
+
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Pending Prepayment,Released,Rejected;
+                                                   OptionString=Open,Pending Approval,Pending Prepayment,Released,Rejected;
+                                                   Editable=Yes }
+    { 14  ;   ;Posted By           ;Code100        }
+    { 15  ;   ;Time Posted         ;Time           }
+    { 16  ;   ;Description         ;Text50         }
+    { 20  ;   ;Total Deductions    ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Payroll Lines"."Total Deduction" WHERE (Payroll Header=FIELD(No.)));
+                                                   Editable=No }
+    { 21  ;   ;Authorize           ;Boolean        }
+    { 38  ;   ;payroll Month       ;Text30        ;Editable=No }
+    { 39  ;   ;Acitvity Code       ;Code10        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   Editable=No }
+    { 40  ;   ;Branch Code         ;Code10        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   Editable=No }
+    { 41  ;   ;Cheque Date         ;Date           }
+    { 42  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionClass='1,1,1' }
+    { 43  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionClass='1,1,2' }
+    { 44  ;   ;Shortcut Dimension 1 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                TESTFIELD(Status,Status::Open);
+                                                                ValidateShortcutDimCode(1,"Shortcut Dimension 1 Code");
+                                                              END;
+
+                                                   CaptionML=[ENU=Shortcut Dimension 1 Code;
+                                                              ESM=C¢d. dim. acceso dir. 1;
+                                                              FRC=Code raccourci de dimension 1;
+                                                              ENC=Shortcut Dimension 1 Code];
+                                                   CaptionClass='1,2,1' }
+    { 45  ;   ;Shortcut Dimension 2 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                TESTFIELD(Status,Status::Open);
+                                                                ValidateShortcutDimCode(2,"Shortcut Dimension 2 Code");
+                                                                  //loans.setCurrentKey("Shortcut Dimension 2 Code");
+                                                                  //loans.GET("Shortcut Dimension 2 Code");
+                                                                  //custno:=loans."Client Code";
+                                                                 // message('%1',custno);
+                                                                // message('%1',"Loan No.");
+                                                                TESTFIELD(Status,Status::Open);
+                                                              END;
+
+                                                   CaptionML=[ENU=Shortcut Dimension 2 Code;
+                                                              ESM=C¢d. dim. acceso dir. 2;
+                                                              FRC=Code raccourci de dimension 2;
+                                                              ENC=Shortcut Dimension 2 Code];
+                                                   CaptionClass='1,2,2' }
+    { 480 ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   OnLookup=BEGIN
+                                                              //ShowDimensions;
+
+                                                              ShowDocDim;
+                                                            END;
+
+                                                   CaptionML=[ENU=Dimension Set ID;
+                                                              ESM=Dimension Set ID;
+                                                              FRC=Dimension Set ID;
+                                                              ENC=Dimension Set ID];
+                                                   Editable=No }
+    { 481 ;   ;Document Type       ;Option        ;OptionCaptionML=ENU=Contribution,Transfer-Ins,Interest,Payroll;
+                                                   OptionString=Contribution,Transfer-Ins,Interest,Payroll }
+    { 482 ;   ;Channel ID          ;Code30        ;TableRelation=Salesperson/Purchaser.Code }
+    { 483 ;   ;Allocation Period   ;Date          ;TableRelation="Accounting Period"."Starting Date" }
+    { 484 ;   ;Currency            ;Code30        ;TableRelation=Currency }
+    { 485 ;   ;Created By          ;Code30         }
+    { 486 ;   ;Date Created        ;Date           }
+    { 487 ;   ;Time Created        ;Time           }
+    { 488 ;   ;Interest Amount     ;Decimal       ;Editable=No }
+    { 489 ;   ;Reversed            ;Boolean        }
+    { 490 ;   ;Department Name     ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Global Dimension 1 Code)));
+                                                   Editable=No }
+    { 491 ;   ;Project Name        ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Global Dimension 2 Code)));
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      CUST@1000 : Record 18;
+      Receipt@1001 : Record 56007;
+      NoSeriesMgt@1005 : Codeunit 396;
+      UserSetup@1004 : Record 91;
+      NoSetup@1003 : Record 5218;
+      DimMgt@1002 : Codeunit 408;
+      GenLedgerSetup@1006 : Record 98;
+      PayPeriod@1007 : Record 69000;
+      Commitment@1009 : Codeunit 70000;
+
+    PROCEDURE ShowDocDim@32();
+    VAR
+      OldDimSetID@1000 : Integer;
+    BEGIN
+
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet2(
+          "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type","No."),
+          "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
+      IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+        MODIFY;
+        IF PurchLinesExist THEN
+          UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;
+    END;
+
+    LOCAL PROCEDURE UpdateAllLineDim@34(NewParentDimSetID@1000 : Integer;OldParentDimSetID@1001 : Integer);
+    VAR
+      NewDimSetID@1002 : Integer;
+    BEGIN
+      {// Update all lines with changed dimensions.
+
+      IF NewParentDimSetID = OldParentDimSetID THEN
+        EXIT;
+      IF NOT CONFIRM(Text051) THEN
+        EXIT;
+
+      PurchLine.RESET;
+      PurchLine.SETRANGE("Document Type","Document Type");
+      PurchLine.SETRANGE("No.","No.");
+      PurchLine.LOCKTABLE;
+      IF PurchLine.FIND('-') THEN
+        REPEAT
+          NewDimSetID := DimMgt.GetDeltaDimSetID(PurchLine."Dimension Set ID",NewParentDimSetID,OldParentDimSetID);
+          IF PurchLine."Dimension Set ID" <> NewDimSetID THEN BEGIN
+            PurchLine."Dimension Set ID" := NewDimSetID;
+            DimMgt.UpdateGlobalDimFromDimSetID(
+              PurchLine."Dimension Set ID",PurchLine."Shortcut Dimension 1 Code",PurchLine."Shortcut Dimension 2 Code");
+            PurchLine.MODIFY;
+          END;
+        UNTIL PurchLine.NEXT = 0;
+        }
+    END;
+
+    PROCEDURE ValidateShortcutDimCode@19(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    VAR
+      OldDimSetID@1005 : Integer;
+    BEGIN
+
+
+      OldDimSetID := "Dimension Set ID";
+      DimMgt.ValidateShortcutDimValues(FieldNumber,ShortcutDimCode,"Dimension Set ID");
+      IF "No." <> '' THEN
+        MODIFY;
+
+      IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+        MODIFY;
+        IF PurchLinesExist THEN
+          UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;
+    END;
+
+    PROCEDURE PurchLinesExist@1000000000() : Boolean;
+    BEGIN
+      {PurchLine.RESET;
+      PurchLine.SETRANGE("Document Type","Document Type");
+      PurchLine.SETRANGE("No.","No.");
+      EXIT(PurchLine.FINDFIRST);
+      }
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

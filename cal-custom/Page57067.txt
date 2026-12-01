@@ -1,0 +1,205 @@
+OBJECT Page 57067 Receipt
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/22/22;
+    Time=11:19:32 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table56007;
+    SourceTableView=WHERE(Posted=CONST(No));
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 1000000013;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1       ;1   ;Action    ;
+                      Name=Dimensions;
+                      AccessByPermission=TableData 348=R;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      ToolTipML=ENU=View or edit dimensions, such as area, project, or department, that you can assign to sales and purchase documents to distribute costs and analyze transaction history.;
+                      ApplicationArea=#Dimensions;
+                      Promoted=No;
+                      Enabled="No." <> '';
+                      PromotedIsBig=No;
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 1000000018;1 ;Action    ;
+                      Name=Post;
+                      Promoted=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 {
+                                 usersetup.GET(USERID);
+                                 IF usersetup."Post Receipts"=FALSE THEN
+                                 ERROR(Text0001);
+                                 usersetup.RESET;
+                                 IF usersetup."User ID"=Cashier THEN
+                                  ERROR('You cannot create and post the receipt, Alternative Cashier should post');
+                                  }
+                                 PaymentPost.PostReceipt(Rec);
+                               END;
+                                }
+      { 5       ;1   ;Action    ;
+                      Name=DocAttach1;
+                      CaptionML=ENU=Attach Documents;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      Visible=False;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category5;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1000 : Page 1173;
+                                 RecRef@1001 : RecordRef;
+                               BEGIN
+                                 {RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;}
+                                 {
+                                 ELSE
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;
+                                 //}
+                                 {RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;
+                                 }
+                                 DMSManagement.UploadReceiptsDoc("No.",'Receipts',RECORDID)
+                               END;
+                                }
+      { 1000000019;1 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(56003,TRUE,TRUE,Rec);
+                               END;
+                                }
+      { 1000000020;0 ;ActionGroup;
+                      CaptionML=ENU=Print;
+                      Image=Print }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No.";
+                Editable=false }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date;
+                Visible=true;
+                Editable=True }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Pay Mode" }
+
+    { 1000000005;2;Field  ;
+                CaptionML=ENU=Transaction No;
+                SourceExpr="Cheque No" }
+
+    { 1000000006;2;Field  ;
+                CaptionML=ENU=Transaction Date;
+                SourceExpr="Cheque Date" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr=Amount;
+                Enabled=True;
+                Editable=FALSE }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Currency Code" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Amount(LCY)" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Bank Code" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Received From" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="On Behalf Of" }
+
+    { 1000000012;2;Field  ;
+                SourceExpr=Cashier;
+                Editable=false }
+
+    { 1000000014;2;Field  ;
+                SourceExpr="Posted Date";
+                Editable=false }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="Posted Time";
+                Editable=false }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Posted By";
+                Editable=false }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Payment Reference" }
+
+    { 1000000017;1;Part   ;
+                SubPageLink=Receipt No.=FIELD(No.);
+                PagePartID=Page57066;
+                PartType=Page }
+
+    { 1000000022;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000023;1;Part   ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 1000000024;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000025;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000026;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      PaymentPost@1000000000 : Codeunit 57000;
+      usersetup@1000000001 : Record 91;
+      Text0001@1000000002 : TextConst 'ENU=You do not have permisions to post Receipts';
+      DMSManagement@1000 : Codeunit 50009;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,597 @@
+OBJECT Table 70038 Procurement Plan Entry1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/17/19;
+    Time=[ 3:52:09 PM];
+    Modified=Yes;
+    Version List=NAVW114.00;
+  }
+  PROPERTIES
+  {
+    OnInsert=VAR
+               TempDimSetEntry@1000 : TEMPORARY Record 480;
+             BEGIN
+               CheckIfBlocked;
+               TESTFIELD(Date);
+               TESTFIELD("Budget Name");
+               LOCKTABLE;
+               "User ID" := USERID;
+               "Last Date Modified" := TODAY;
+               IF "Entry No." = 0 THEN
+                 "Entry No." := GetNextEntryNo;
+
+               GetGLSetup;
+               DimMgt.GetDimensionSet(TempDimSetEntry,"Dimension Set ID");
+               UpdateDimSet(TempDimSetEntry,GLSetup."Global Dimension 1 Code","Global Dimension 1 Code");
+               UpdateDimSet(TempDimSetEntry,GLSetup."Global Dimension 2 Code","Global Dimension 2 Code");
+               UpdateDimSet(TempDimSetEntry,GLBudgetName."Budget Dimension 1 Code","Budget Dimension 1 Code");
+               UpdateDimSet(TempDimSetEntry,GLBudgetName."Budget Dimension 2 Code","Budget Dimension 2 Code");
+               UpdateDimSet(TempDimSetEntry,GLBudgetName."Budget Dimension 3 Code","Budget Dimension 3 Code");
+               UpdateDimSet(TempDimSetEntry,GLBudgetName."Budget Dimension 4 Code","Budget Dimension 4 Code");
+               OnInsertOnAfterUpdateDimSets(TempDimSetEntry,Rec);
+               VALIDATE("Dimension Set ID",DimMgt.GetDimensionSetID(TempDimSetEntry));
+
+                //Budget Commitment entries added by David 25-01-2018
+                   bCommitment.RESET;
+                   bCommitment."Entry No.":="Entry No.";
+                   bCommitment."Account No.":="G/L Account No.";
+                   bCommitment."Budget Name":="Budget Name";
+                   VALIDATE(Amount);
+                   bCommitment."Budgeted Amount":=Amount;
+                   bCommitment."Account Name":=Description;
+                   bCommitment."Budget Start Date":=Date;
+                   bCommitment.INSERT;
+             END;
+
+    OnModify=BEGIN
+               CheckIfBlocked;
+               "User ID" := USERID;
+               "Last Date Modified" := TODAY;
+                bCommitment.SETRANGE(bCommitment."Account No.","G/L Account No.");
+                bCommitment.SETRANGE("Entry No.","Entry No.");
+                   IF bCommitment.FINDSET THEN
+                     BEGIN
+                        VALIDATE(Amount);
+                        bCommitment."Budgeted Amount":=Amount;
+                        bCommitment."Account Name":=Description;
+                        bCommitment.MODIFY;
+                       END;
+             END;
+
+    OnDelete=BEGIN
+               CheckIfBlocked;
+
+                bCommitment.SETRANGE(bCommitment."Account No.","G/L Account No.");
+                bCommitment.SETRANGE("Entry No.","Entry No.");
+                   IF bCommitment.FINDSET THEN
+                     BEGIN
+                     bCommitment.CALCFIELDS("Commited Amount Imprest","Commited Amount Orders","Commited Amount PRN");
+                     totalCommitments:=(bCommitment."Commited Amount Imprest"+bCommitment."Commited Amount Orders"+bCommitment."Commited Amount PRN");
+                     IF totalCommitments<>0 THEN
+                         ERROR(Text57021,totalCommitments)
+                     ELSE
+                         bCommitment.DELETE;
+                     END;
+
+               DeleteAnalysisViewBudgetEntries;
+             END;
+
+    CaptionML=ENU=Procurement Plan Entry;
+    LookupPageID=Page70064;
+    DrillDownPageID=Page70064;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Entry No.           ;Integer       ;CaptionML=ENU=Entry No. }
+    { 2   ;   ;Budget Name         ;Code10        ;CaptionML=ENU=Budget Name }
+    { 3   ;   ;G/L Account No.     ;Code20        ;TableRelation="G/L Account";
+                                                   OnValidate=BEGIN
+                                                                IF (xRec."G/L Account No." <> '') AND (xRec."G/L Account No." <> "G/L Account No.") THEN
+                                                                  VerifyNoRelatedAnalysisViewBudgetEntries(xRec);
+                                                              END;
+
+                                                   CaptionML=ENU=G/L Account No. }
+    { 4   ;   ;Date                ;Date          ;OnValidate=BEGIN
+                                                                IF (xRec.Date <> 0D) AND (xRec.Date <> Date) THEN
+                                                                  VerifyNoRelatedAnalysisViewBudgetEntries(xRec);
+                                                              END;
+
+                                                   CaptionML=ENU=Date;
+                                                   ClosingDates=Yes }
+    { 5   ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                IF "Global Dimension 1 Code" = xRec."Global Dimension 1 Code" THEN
+                                                                  EXIT;
+                                                                GetGLSetup;
+                                                                ValidateDimValue(GLSetup."Global Dimension 1 Code","Global Dimension 1 Code");
+                                                                UpdateDimensionSetId(GLSetup."Global Dimension 1 Code","Global Dimension 1 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 1 Code;
+                                                   CaptionClass='1,1,1' }
+    { 6   ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                IF "Global Dimension 2 Code" = xRec."Global Dimension 2 Code" THEN
+                                                                  EXIT;
+                                                                GetGLSetup;
+                                                                ValidateDimValue(GLSetup."Global Dimension 2 Code","Global Dimension 2 Code");
+                                                                UpdateDimensionSetId(GLSetup."Global Dimension 2 Code","Global Dimension 2 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 2 Code;
+                                                   CaptionClass='1,1,2' }
+    { 7   ;   ;Amount              ;Decimal       ;OnValidate=BEGIN
+                                                                IF (xRec.Amount <> 0) AND (xRec.Amount <> Amount) THEN
+                                                                  VerifyNoRelatedAnalysisViewBudgetEntries(xRec);
+                                                              END;
+
+                                                   CaptionML=ENU=Amount;
+                                                   AutoFormatType=1 }
+    { 9   ;   ;Description         ;Text100       ;CaptionML=ENU=Description }
+    { 10  ;   ;Business Unit Code  ;Code20        ;TableRelation="Business Unit";
+                                                   CaptionML=ENU=Business Unit Code }
+    { 11  ;   ;User ID             ;Code50        ;TableRelation=User."User Name";
+                                                   OnLookup=VAR
+                                                              UserMgt@1000 : Codeunit 418;
+                                                            BEGIN
+                                                              UserMgt.LookupUserID("User ID");
+                                                            END;
+
+                                                   TestTableRelation=No;
+                                                   DataClassification=EndUserIdentifiableInformation;
+                                                   CaptionML=ENU=User ID;
+                                                   Editable=No }
+    { 12  ;   ;Budget Dimension 1 Code;Code20     ;OnValidate=BEGIN
+                                                                IF "Budget Dimension 1 Code" = xRec."Budget Dimension 1 Code" THEN
+                                                                  EXIT;
+                                                                IF GLBudgetName.Name <> "Budget Name" THEN
+                                                                  GLBudgetName.GET("Budget Name");
+                                                                ValidateDimValue(GLBudgetName."Budget Dimension 1 Code","Budget Dimension 1 Code");
+                                                                UpdateDimensionSetId(GLBudgetName."Budget Dimension 1 Code","Budget Dimension 1 Code");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              "Budget Dimension 1 Code" := OnLookupDimCode(2,"Budget Dimension 1 Code");
+                                                              ValidateDimValue(GLBudgetName."Budget Dimension 1 Code","Budget Dimension 1 Code");
+                                                              UpdateDimensionSetId(GLBudgetName."Budget Dimension 1 Code","Budget Dimension 1 Code");
+                                                            END;
+
+                                                   AccessByPermission=TableData 348=R;
+                                                   CaptionML=ENU=Budget Dimension 1 Code;
+                                                   CaptionClass=GetCaptionClass(1) }
+    { 13  ;   ;Budget Dimension 2 Code;Code20     ;OnValidate=BEGIN
+                                                                IF "Budget Dimension 2 Code" = xRec."Budget Dimension 2 Code" THEN
+                                                                  EXIT;
+                                                                IF GLBudgetName.Name <> "Budget Name" THEN
+                                                                  GLBudgetName.GET("Budget Name");
+                                                                ValidateDimValue(GLBudgetName."Budget Dimension 2 Code","Budget Dimension 2 Code");
+                                                                UpdateDimensionSetId(GLBudgetName."Budget Dimension 2 Code","Budget Dimension 2 Code");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              "Budget Dimension 2 Code" := OnLookupDimCode(3,"Budget Dimension 2 Code");
+                                                              ValidateDimValue(GLBudgetName."Budget Dimension 2 Code","Budget Dimension 2 Code");
+                                                              UpdateDimensionSetId(GLBudgetName."Budget Dimension 2 Code","Budget Dimension 2 Code");
+                                                            END;
+
+                                                   AccessByPermission=TableData 348=R;
+                                                   CaptionML=ENU=Budget Dimension 2 Code;
+                                                   CaptionClass=GetCaptionClass(2) }
+    { 14  ;   ;Budget Dimension 3 Code;Code20     ;OnValidate=BEGIN
+                                                                IF "Budget Dimension 3 Code" = xRec."Budget Dimension 3 Code" THEN
+                                                                  EXIT;
+                                                                IF GLBudgetName.Name <> "Budget Name" THEN
+                                                                  GLBudgetName.GET("Budget Name");
+                                                                ValidateDimValue(GLBudgetName."Budget Dimension 3 Code","Budget Dimension 3 Code");
+                                                                UpdateDimensionSetId(GLBudgetName."Budget Dimension 3 Code","Budget Dimension 3 Code");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              "Budget Dimension 3 Code" := OnLookupDimCode(4,"Budget Dimension 3 Code");
+                                                              ValidateDimValue(GLBudgetName."Budget Dimension 3 Code","Budget Dimension 3 Code");
+                                                              UpdateDimensionSetId(GLBudgetName."Budget Dimension 3 Code","Budget Dimension 3 Code");
+                                                            END;
+
+                                                   AccessByPermission=TableData 350=R;
+                                                   CaptionML=ENU=Budget Dimension 3 Code;
+                                                   CaptionClass=GetCaptionClass(3) }
+    { 15  ;   ;Budget Dimension 4 Code;Code20     ;OnValidate=BEGIN
+                                                                IF "Budget Dimension 4 Code" = xRec."Budget Dimension 4 Code" THEN
+                                                                  EXIT;
+                                                                IF GLBudgetName.Name <> "Budget Name" THEN
+                                                                  GLBudgetName.GET("Budget Name");
+                                                                ValidateDimValue(GLBudgetName."Budget Dimension 4 Code","Budget Dimension 4 Code");
+                                                                UpdateDimensionSetId(GLBudgetName."Budget Dimension 4 Code","Budget Dimension 4 Code");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              "Budget Dimension 4 Code" := OnLookupDimCode(5,"Budget Dimension 4 Code");
+                                                              ValidateDimValue(GLBudgetName."Budget Dimension 4 Code","Budget Dimension 4 Code");
+                                                              UpdateDimensionSetId(GLBudgetName."Budget Dimension 4 Code","Budget Dimension 4 Code");
+                                                            END;
+
+                                                   AccessByPermission=TableData 350=R;
+                                                   CaptionML=ENU=Budget Dimension 4 Code;
+                                                   CaptionClass=GetCaptionClass(4) }
+    { 16  ;   ;Last Date Modified  ;Date          ;CaptionML=ENU=Last Date Modified;
+                                                   Editable=No }
+    { 480 ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   OnValidate=BEGIN
+                                                                IF NOT DimMgt.CheckDimIDComb("Dimension Set ID") THEN
+                                                                  ERROR(DimMgt.GetDimCombErr);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              ShowDimensions;
+                                                            END;
+
+                                                   CaptionML=ENU=Dimension Set ID;
+                                                   Editable=No }
+    { 5701;   ;Job ID              ;Code10        ;TableRelation=Job.No.;
+                                                   DataClassification=ToBeClassified }
+    { 5702;   ;Job Task No.        ;Code10        ;TableRelation="Job Task"."Job Task No." WHERE (Job No.=FIELD(Job ID));
+                                                   DataClassification=ToBeClassified }
+    { 50000;  ;Budget Dimension 5 Code;Code10     ;OnValidate=BEGIN
+                                                                {
+                                                                IF "Budget Dimension 5 Code" <> xRec."Budget Dimension 5 Code" THEN BEGIN
+                                                                  IF Dim.CheckIfDimUsed("Budget Dimension 5 Code",12,Name,'',0) THEN
+                                                                    ERROR(Text000,Dim.GetCheckDimErr);
+                                                                  MODIFY;
+                                                                  UpdateBudgetDim("Budget Dimension 5 Code",4);
+                                                                END;
+                                                                }
+                                                              END;
+                                                               }
+    { 50001;  ;Budget Dimension 6 Code;Code20     ;TableRelation=Dimension;
+                                                   OnValidate=BEGIN
+                                                                {
+                                                                IF "Budget Dimension 6 Code" <> xRec."Budget Dimension 6 Code" THEN BEGIN
+                                                                  IF Dim.CheckIfDimUsed("Budget Dimension 6 Code",12,Name,'',0) THEN
+                                                                    ERROR(Text000,Dim.GetCheckDimErr);
+                                                                  MODIFY;
+                                                                  UpdateBudgetDim("Budget Dimension 6 Code",5);
+                                                                END;
+                                                                }
+                                                              END;
+
+                                                   CaptionML=ENU=Budget Dimension 4 Code }
+    { 50002;  ;Transferred from Item Budget;Boolean;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Added }
+    { 50003;  ;Procurement Item    ;Code20        ;DataClassification=ToBeClassified;
+                                                   Description=Added }
+    { 50004;  ;Votehead            ;Code20        ;TableRelation=Voteheads.Code;
+                                                   OnValidate=BEGIN
+                                                                VoteheadRec.RESET;
+                                                                VoteheadRec.SETRANGE(Code,Votehead);
+                                                                IF VoteheadRec.FIND('-') THEN BEGIN
+                                                                   VoteheadRec.TESTFIELD("G/L Account");
+                                                                   "G/L Account No.":=VoteheadRec."G/L Account";
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 50005;  ;Budgeted Amount     ;Decimal       ;OnValidate=BEGIN
+                                                                Amount:="Budgeted Amount";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 50006;  ;Quantity            ;Decimal       ;OnValidate=BEGIN
+                                                                "Budgeted Amount":="Unit Price"*Quantity;
+                                                                 VALIDATE("Budgeted Amount");
+
+                                                                "Revised Estimate":="Unit Price"*Quantity;
+                                                                 VALIDATE("Budgeted Amount");
+
+                                                                 "Budgeted Amount":="Unit Price"*Quantity;
+                                                                 VALIDATE("Budgeted Amount");
+
+                                                                "Revised Estimate":="Unit Price"*Quantity;
+                                                                 VALIDATE("Budgeted Amount");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 50007;  ;Unit Price          ;Decimal       ;OnValidate=BEGIN
+                                                                "Budgeted Amount":="Unit Price"*Quantity;
+                                                                 VALIDATE("Budgeted Amount");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 50008;  ;Revised Estimate    ;Decimal       ;OnValidate=BEGIN
+                                                                Amount:="Budgeted Amount";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 50009;  ;Date Filter         ;Date          ;FieldClass=FlowFilter;
+                                                   CaptionML=ENU=Date Filter }
+    { 50010;  ;Revised 2           ;Decimal       ;DataClassification=ToBeClassified }
+    { 50011;  ;Amount 2            ;Decimal       ;DataClassification=ToBeClassified }
+    { 50012;  ;Budgeted 2          ;Decimal       ;DataClassification=ToBeClassified }
+    { 50013;  ;Global Dimension 1  ;Text50        ;DataClassification=ToBeClassified }
+    { 50014;  ;Global Dimension 2  ;Text50        ;DataClassification=ToBeClassified }
+    { 50015;  ;Budget Dimension 1  ;Text50        ;DataClassification=ToBeClassified }
+    { 50016;  ;Budget Dimension 2  ;Text50        ;DataClassification=ToBeClassified }
+    { 50017;  ;Budget Dimension 3  ;Text50        ;DataClassification=ToBeClassified }
+    { 50018;  ;Budget Dimension 4  ;Text50        ;DataClassification=ToBeClassified }
+    { 50019;  ;Sub Ledger Type     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Customer,Vendor;
+                                                   OptionString=,Customer,Vendor }
+    { 50020;  ;SL Code             ;Code20        ;TableRelation=IF (Sub Ledger Type=CONST(Customer)) Customer
+                                                                 ELSE IF (Sub Ledger Type=CONST(Vendor)) Vendor;
+                                                   DataClassification=ToBeClassified }
+    { 50021;  ;Budget Type         ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Approved,Revised,Suplimentary;
+                                                   OptionString=Approved,Revised,Suplimentary }
+    { 50022;  ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=New,Pending Approval,Approved,Rejected;
+                                                   OptionString=New,Pending Approval,Approved,Rejected }
+    { 50023;  ;Shortcut Dimension 3 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(3));
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Sub Department Code }
+    { 50024;  ;Shortcut Dimension 4 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(4));
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Project Code }
+  }
+  KEYS
+  {
+    {    ;Entry No.                               ;Clustered=Yes }
+    {    ;Budget Name,G/L Account No.,Date        ;SumIndexFields=Amount }
+    {    ;Budget Name,G/L Account No.,Business Unit Code,Global Dimension 1 Code,Global Dimension 2 Code,Budget Dimension 1 Code,Budget Dimension 2 Code,Budget Dimension 3 Code,Budget Dimension 4 Code,Date;
+                                                   SumIndexFields=Amount }
+    {    ;Budget Name,G/L Account No.,Description,Date }
+    {    ;G/L Account No.,Date,Budget Name,Dimension Set ID;
+                                                   SumIndexFields=Amount }
+    {    ;Last Date Modified,Budget Name           }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Text000@1000 : TextConst 'ENU=The dimension value %1 has not been set up for dimension %2.';
+      Text001@1001 : TextConst 'ENU=1,5,,Budget Dimension 1 Code';
+      Text002@1002 : TextConst 'ENU=1,5,,Budget Dimension 2 Code';
+      Text003@1003 : TextConst 'ENU=1,5,,Budget Dimension 3 Code';
+      Text004@1004 : TextConst 'ENU=1,5,,Budget Dimension 4 Code';
+      GLBudgetName@1005 : Record 95;
+      GLSetup@1006 : Record 98;
+      DimVal@1009 : Record 349;
+      DimMgt@1008 : Codeunit 408;
+      GLSetupRetrieved@1007 : Boolean;
+      bCommitment@1610 : Record 57021;
+      totalCommitments@1011 : Decimal;
+      Text57021@1012 : TextConst 'ENU=The budget line has commited entries and thefore cannot be deleted.';
+      AnalysisViewBudgetEntryExistsErr@1010 : TextConst 'ENU=You cannot change the amount on this G/L budget entry because one or more related analysis view budget entries exist.\\You must make the change on the related entry in the G/L Budget window.';
+      VoteheadRec@1013 : Record 70006;
+
+    LOCAL PROCEDURE CheckIfBlocked@1();
+    BEGIN
+      {IF "Budget Name" = GLBudgetName.Name THEN
+        EXIT;
+      IF GLBudgetName.Name <> "Budget Name" THEN
+        GLBudgetName.GET("Budget Name");
+      GLBudgetName.TESTFIELD(Blocked,FALSE);}
+    END;
+
+    LOCAL PROCEDURE ValidateDimValue@5(DimCode@1000 : Code[20];VAR DimValueCode@1001 : Code[20]);
+    VAR
+      DimValue@1002 : Record 349;
+    BEGIN
+      IF DimValueCode = '' THEN
+        EXIT;
+
+      DimValue."Dimension Code" := DimCode;
+      DimValue.Code := DimValueCode;
+      DimValue.FIND('=><');
+      IF DimValueCode <> COPYSTR(DimValue.Code,1,STRLEN(DimValueCode)) THEN
+        ERROR(Text000,DimValueCode,DimCode);
+      DimValueCode := DimValue.Code;
+    END;
+
+    LOCAL PROCEDURE GetGLSetup@2();
+    BEGIN
+      IF NOT GLSetupRetrieved THEN BEGIN
+        GLSetup.GET;
+        GLSetupRetrieved := TRUE;
+      END;
+    END;
+
+    LOCAL PROCEDURE OnLookupDimCode@3(DimOption@1000 : 'Global Dimension 1,Global Dimension 2,Budget Dimension 1,Budget Dimension 2,Budget Dimension 3,Budget Dimension 4';DefaultValue@1001 : Code[20]) : Code[20];
+    VAR
+      DimValue@1002 : Record 349;
+      DimValueList@1003 : Page 560;
+    BEGIN
+      IF DimOption IN [DimOption::"Global Dimension 1",DimOption::"Global Dimension 2"] THEN
+        GetGLSetup
+      ELSE
+        IF GLBudgetName.Name <> "Budget Name" THEN
+          GLBudgetName.GET("Budget Name");
+      CASE DimOption OF
+        DimOption::"Global Dimension 1":
+          DimValue."Dimension Code" := GLSetup."Global Dimension 1 Code";
+        DimOption::"Global Dimension 2":
+          DimValue."Dimension Code" := GLSetup."Global Dimension 2 Code";
+        DimOption::"Budget Dimension 1":
+          DimValue."Dimension Code" := GLBudgetName."Budget Dimension 1 Code";
+        DimOption::"Budget Dimension 2":
+          DimValue."Dimension Code" := GLBudgetName."Budget Dimension 2 Code";
+        DimOption::"Budget Dimension 3":
+          DimValue."Dimension Code" := GLBudgetName."Budget Dimension 3 Code";
+        DimOption::"Budget Dimension 4":
+          DimValue."Dimension Code" := GLBudgetName."Budget Dimension 4 Code";
+      END;
+      DimValue.SETRANGE("Dimension Code",DimValue."Dimension Code");
+      IF DimValue.GET(DimValue."Dimension Code",DefaultValue) THEN;
+      DimValueList.SETTABLEVIEW(DimValue);
+      DimValueList.SETRECORD(DimValue);
+      DimValueList.LOOKUPMODE := TRUE;
+      IF DimValueList.RUNMODAL = ACTION::LookupOK THEN BEGIN
+        DimValueList.GETRECORD(DimValue);
+        EXIT(DimValue.Code);
+      END;
+      EXIT(DefaultValue);
+    END;
+
+    LOCAL PROCEDURE GetNextEntryNo@4() : Integer;
+    VAR
+      GLBudgetEntry@1000 : Record 70038;
+    BEGIN
+      GLBudgetEntry.SETCURRENTKEY("Entry No.");
+      IF GLBudgetEntry.FINDLAST THEN
+        EXIT(GLBudgetEntry."Entry No." + 1);
+
+      EXIT(1);
+    END;
+
+    [External]
+    PROCEDURE GetCaptionClass@7(BudgetDimType@1000 : Integer) : Text[250];
+    BEGIN
+      IF GETFILTER("Budget Name") <> '' THEN BEGIN
+        GLBudgetName.SETFILTER(Name,GETFILTER("Budget Name"));
+        IF NOT GLBudgetName.FINDFIRST THEN
+          CLEAR(GLBudgetName);
+      END;
+      CASE BudgetDimType OF
+        1:
+          BEGIN
+            IF GLBudgetName."Budget Dimension 1 Code" <> '' THEN
+              EXIT('1,5,' + GLBudgetName."Budget Dimension 1 Code");
+
+            EXIT(Text001);
+          END;
+        2:
+          BEGIN
+            IF GLBudgetName."Budget Dimension 2 Code" <> '' THEN
+              EXIT('1,5,' + GLBudgetName."Budget Dimension 2 Code");
+
+            EXIT(Text002);
+          END;
+        3:
+          BEGIN
+            IF GLBudgetName."Budget Dimension 3 Code" <> '' THEN
+              EXIT('1,5,' + GLBudgetName."Budget Dimension 3 Code");
+
+            EXIT(Text003);
+          END;
+        4:
+          BEGIN
+            IF GLBudgetName."Budget Dimension 4 Code" <> '' THEN
+              EXIT('1,5,' + GLBudgetName."Budget Dimension 4 Code");
+
+            EXIT(Text004);
+          END;
+      END;
+    END;
+
+    [External]
+    PROCEDURE ShowDimensions@8();
+    VAR
+      DimSetEntry@1000 : Record 480;
+      OldDimSetID@1001 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet(
+          "Dimension Set ID",STRSUBSTNO('%1 %2 %3',"Budget Name","G/L Account No.","Entry No."));
+
+      IF OldDimSetID = "Dimension Set ID" THEN
+        EXIT;
+
+      GetGLSetup;
+      GLBudgetName.GET("Budget Name");
+
+      "Global Dimension 1 Code" := '';
+      "Global Dimension 2 Code" := '';
+      "Budget Dimension 1 Code" := '';
+      "Budget Dimension 2 Code" := '';
+      "Budget Dimension 3 Code" := '';
+      "Budget Dimension 4 Code" := '';
+
+      IF DimSetEntry.GET("Dimension Set ID",GLSetup."Global Dimension 1 Code") THEN
+        "Global Dimension 1 Code" := DimSetEntry."Dimension Value Code";
+      IF DimSetEntry.GET("Dimension Set ID",GLSetup."Global Dimension 2 Code") THEN
+        "Global Dimension 2 Code" := DimSetEntry."Dimension Value Code";
+      IF DimSetEntry.GET("Dimension Set ID",GLBudgetName."Budget Dimension 1 Code") THEN
+        "Budget Dimension 1 Code" := DimSetEntry."Dimension Value Code";
+      IF DimSetEntry.GET("Dimension Set ID",GLBudgetName."Budget Dimension 2 Code") THEN
+        "Budget Dimension 2 Code" := DimSetEntry."Dimension Value Code";
+      IF DimSetEntry.GET("Dimension Set ID",GLBudgetName."Budget Dimension 3 Code") THEN
+        "Budget Dimension 3 Code" := DimSetEntry."Dimension Value Code";
+      IF DimSetEntry.GET("Dimension Set ID",GLBudgetName."Budget Dimension 4 Code") THEN
+        "Budget Dimension 4 Code" := DimSetEntry."Dimension Value Code";
+
+      OnAfterShowDimensions(Rec);
+    END;
+
+    [External]
+    PROCEDURE UpdateDimSet@6(VAR TempDimSetEntry@1003 : TEMPORARY Record 480;DimCode@1000 : Code[20];DimValueCode@1001 : Code[20]);
+    BEGIN
+      IF DimCode = '' THEN
+        EXIT;
+      IF TempDimSetEntry.GET("Dimension Set ID",DimCode) THEN
+        TempDimSetEntry.DELETE;
+      IF DimValueCode = '' THEN
+        DimVal.INIT
+      ELSE
+        DimVal.GET(DimCode,DimValueCode);
+      TempDimSetEntry.INIT;
+      TempDimSetEntry."Dimension Set ID" := "Dimension Set ID";
+      TempDimSetEntry."Dimension Code" := DimCode;
+      TempDimSetEntry."Dimension Value Code" := DimValueCode;
+      TempDimSetEntry."Dimension Value ID" := DimVal."Dimension Value ID";
+      TempDimSetEntry.INSERT;
+    END;
+
+    LOCAL PROCEDURE UpdateDimensionSetId@9(DimCode@1002 : Code[20];DimValueCode@1001 : Code[20]);
+    VAR
+      TempDimSetEntry@1000 : TEMPORARY Record 480;
+    BEGIN
+      DimMgt.GetDimensionSet(TempDimSetEntry,"Dimension Set ID");
+      UpdateDimSet(TempDimSetEntry,DimCode,DimValueCode);
+      OnAfterUpdateDimensionSetId(TempDimSetEntry,Rec,xRec);
+      "Dimension Set ID" := DimMgt.GetDimensionSetID(TempDimSetEntry);
+    END;
+
+    LOCAL PROCEDURE DeleteAnalysisViewBudgetEntries@10();
+    VAR
+      AnalysisViewBudgetEntry@1000 : Record 366;
+    BEGIN
+      AnalysisViewBudgetEntry.SETRANGE("Budget Name","Budget Name");
+      AnalysisViewBudgetEntry.SETRANGE("Entry No.","Entry No.");
+      AnalysisViewBudgetEntry.DELETEALL;
+    END;
+
+    LOCAL PROCEDURE VerifyNoRelatedAnalysisViewBudgetEntries@11(GLBudgetEntry@1001 : Record 70038);
+    VAR
+      AnalysisViewBudgetEntry@1000 : Record 366;
+    BEGIN
+      AnalysisViewBudgetEntry.SETRANGE("Budget Name",GLBudgetEntry."Budget Name");
+      AnalysisViewBudgetEntry.SETRANGE("G/L Account No.",GLBudgetEntry."G/L Account No.");
+      AnalysisViewBudgetEntry.SETRANGE("Posting Date",GLBudgetEntry.Date);
+      AnalysisViewBudgetEntry.SETRANGE("Business Unit Code",GLBudgetEntry."Business Unit Code");
+      IF NOT AnalysisViewBudgetEntry.ISEMPTY THEN
+        ERROR(AnalysisViewBudgetEntryExistsErr);
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnAfterShowDimensions@12(VAR GLBudgetEntry@1000 : Record 70038);
+    BEGIN
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnAfterUpdateDimensionSetId@14(VAR TempDimensionSetEntry@1000 : TEMPORARY Record 480;VAR GLBudgetEntry@1001 : Record 70038;xGLBudgetEntry@1002 : Record 70038);
+    BEGIN
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnInsertOnAfterUpdateDimSets@13(VAR TempDimensionSetEntry@1000 : TEMPORARY Record 480;VAR GLBudgetEntry@1001 : Record 70038);
+    BEGIN
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

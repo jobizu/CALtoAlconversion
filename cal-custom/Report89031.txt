@@ -1,0 +1,634 @@
+OBJECT Report 89031 Transfer to Journal
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/15/19;
+    Time=11:15:34 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnPreReport=BEGIN
+
+                    Payperiodtext:="Employee Posting GroupX".GETFILTER("Employee Posting GroupX"."Pay Period Filter");
+                    Payperiodtext:=COPYSTR(Payperiodtext,4,6);
+                    GetPeriodFilter:="Employee Posting GroupX".GETRANGEMIN("Employee Posting GroupX"."Pay Period Filter");
+                    DateSpecified:="Employee Posting GroupX".GETRANGEMIN("Employee Posting GroupX"."Pay Period Filter");
+                    IF PayrollPeriod.GET(DateSpecified) THEN
+                   Payday:=PayrollPeriod."Pay Date";
+
+
+
+                  IF Payday=0D THEN
+                  ERROR(Text002);
+                  LineNumber:=0;
+                  GetCurrentPeriod;
+                  IF PeriodStartDate<>PayrollPeriod."Starting Date" THEN
+                  IF NOT CONFIRM(Text001,FALSE) THEN
+                  CurrReport.QUIT;
+                  AdjustPostingGr;
+
+                  //Delete Journal Entries
+                  CompRec.GET;
+                  CompRec.TESTFIELD("Payroll Journal Template");
+                  CompRec.TESTFIELD("Payroll Journal Batch");
+                  IF NOT JnlTemp.GET(CompRec."Payroll Journal Template",CompRec."Payroll Journal Batch") THEN
+                  BEGIN
+                  JnlTemp.INIT;
+                  JnlTemp."Journal Template Name":=CompRec."Payroll Journal Template";
+                  JnlTemp.Name:=CompRec."Payroll Journal Batch";
+                  JnlTemp.INSERT;
+                  END;
+
+                  GenJnline.RESET;
+                  GenJnline.SETRANGE("Journal Template Name",CompRec."Payroll Journal Template");
+                  GenJnline.SETRANGE("Journal Batch Name",CompRec."Payroll Journal Batch");
+                  GenJnline.DELETEALL;
+                END;
+
+    OnPostReport=BEGIN
+
+                   IF JnlTemp.GET(CompRec."Payroll Journal Template",CompRec."Payroll Journal Batch") THEN
+                   Found:=TRUE
+                   ELSE
+                   BEGIN
+                   JnlTemp.INIT;
+                   JnlTemp."Journal Template Name":=CompRec."Payroll Journal Template";
+                   JnlTemp.Name:=CompRec."Payroll Journal Batch";
+                   JnlTemp.Description:='Salary Journal';
+                   JnlTemp.INSERT;
+                   END;
+                   {IF TotalDebits=TotalCredits THEN
+                   MESSAGE('%1 has been succesfully transferred to the General Ledger under Batch Salaries',PayrollPeriod.Name)
+                   ELSE
+                   ERROR('Could not Balance');}
+                 END;
+
+  }
+  DATASET
+  {
+    { 1   ;    ;DataItem;                    ;
+               DataItemTable=Table69007;
+               OnAfterGetRecord=BEGIN
+
+                                  TotalncomeTax:=0;
+                                  TotalBasic:=0;
+                                  TotalNetPay:=0;
+                                  Totalgross:=0;
+                                  "Employee Posting GroupX".TESTFIELD("Account No.");
+                                  PayablesAcc:="Employee Posting GroupX"."Account No.";
+                                  LineNumber:=LineNumber+10;
+                                END;
+
+               ReqFilterFields=Pay Period Filter,Code }
+
+    { 2   ;1   ;DataItem;                    ;
+               DataItemTable=Table5200;
+               DataItemTableView=SORTING(No.);
+               OnAfterGetRecord=BEGIN
+
+                                    Employee.CALCFIELDS("Total Allowances","Total Deductions",interest);
+                                    TotalNetPay:=TotalNetPay+(Employee."Total Allowances"+Employee."Total Deductions"+Employee.interest);
+                                END;
+
+               OnPostDataItem=BEGIN
+                                TotalCredits:= TotalCredits+TotalNetPay;
+                              END;
+
+               DataItemLink=Posting Group=FIELD(Code),
+                            Pay Period Filter=FIELD(Pay Period Filter) }
+
+    { 3   ;1   ;DataItem;                    ;
+               DataItemTable=Table69005;
+               DataItemTableView=SORTING(Code);
+               OnPreDataItem=BEGIN
+
+                               EarningsX.SETRANGE(EarningsX."Non-Cash Benefit",FALSE);
+                             END;
+
+               OnAfterGetRecord=BEGIN
+
+                                  EarningsX.CALCFIELDS("Total Amount");
+                                  //EarningsCopy.COPY(EarningsX);
+                                  EarningsCopy.SETRANGE("Pay Period Filter",DateSpecified,CALCDATE('1M',DateSpecified)-1);
+                                  //EarningsCopy.CALCFIELDS(EarningsCopy."Total Days");
+
+                                  TotalDebits:=TotalDebits + "Total Amount";
+                                  IF EarningsX."Total Amount"=0 THEN
+                                   CurrReport.SKIP;
+
+                                  //***************Transfer to the General Journal***************
+
+
+                                  //EarningsX.TESTFIELD(EarningsX."G/L Account");
+
+                                  GenJnline.INIT;
+                                  LineNumber:=LineNumber+10;
+                                  GenJnline."Journal Template Name":=CompRec."Payroll Journal Template";
+                                  GenJnline."Journal Batch Name":=CompRec."Payroll Journal Batch";
+                                  GenJnline."Line No.":=GenJnline."Line No."+10000;
+                                  IF PGMapping.GET("Employee Posting GroupX".Code,EarningsX.Code,0) THEN BEGIN
+                                    GenJnline."Account Type":=PGMapping."Account Type";
+                                  GenJnline."Account No.":=PGMapping."G/L Account";
+                                  END ELSE
+                                  ERROR(Text000,"Employee Posting GroupX".Code,EarningsX.Code,EarningsX.Description);
+                                  GenJnline."Posting Date":=PayrollPeriod."Pay Date";
+                                  GenJnline.Description:=EarningsX.Description+' '+FORMAT(DateSpecified,0,'<month text> <year4>');
+                                  GenJnline."Document No.":=Payperiodtext;
+                                  GenJnline."Shortcut Dimension 1 Code":=Employee."Global Dimension 1 Code";
+                                  GenJnline.Amount:=EarningsX."Total Amount";
+                                  IF GenJnline.Amount<>0 THEN
+                                  GenJnline.INSERT
+                                END;
+
+               DataItemLink=Posting Group Filter=FIELD(Code),
+                            Pay Period Filter=FIELD(Pay Period Filter) }
+
+    { 4   ;1   ;DataItem;Employer            ;
+               DataItemTable=Table69006;
+               DataItemTableView=SORTING(Code);
+               OnPreDataItem=BEGIN
+
+                               Employer.SETRANGE(Employer."Pay Period Filter",DateSpecified);
+                             END;
+
+               OnAfterGetRecord=BEGIN
+
+                                  IF PGMapping.GET("Employee Posting GroupX".Code,Employer.Code,PGMapping.Type::Deduction) THEN
+                                   BEGIN
+                                    GenJnline.INIT;
+                                    Employer.CALCFIELDS(Employer."Total Amount Employer");
+                                    GenJnline."Journal Template Name":=CompRec."Payroll Journal Template";
+                                    GenJnline."Journal Batch Name":=CompRec."Payroll Journal Batch";
+                                    GenJnline."Line No.":=GenJnline."Line No."+10000;
+                                    GenJnline."Account No.":=PGMapping."GL Account Employer";
+                                    GenJnline."Posting Date":=PayrollPeriod."Pay Date";
+                                    GenJnline.Description:=Employer."Account No."+' '+FORMAT(DateSpecified,0,'<month text> <year4>'+' Employer Amount Contribution');
+                                    GenJnline."Document No.":=Payperiodtext;
+                                    GenJnline.Amount:=PayrollRounding(Employer."Total Amount Employer");
+                                    IF GenJnline.Amount<>0 THEN
+                                    GenJnline.INSERT;
+                                  END;
+                                END;
+
+               DataItemLink=Posting Group Filter=FIELD(Code) }
+
+    { 5   ;    ;DataItem;                    ;
+               DataItemTable=Table69006;
+               DataItemTableView=SORTING(Code)
+                                 WHERE(Loan=CONST(No));
+               OnPreDataItem=BEGIN
+                               DeductionsX.SETRANGE(DeductionsX."Pay Period Filter",DateSpecified);
+                             END;
+
+               OnAfterGetRecord=BEGIN
+
+                                   DeductionsX.CALCFIELDS(DeductionsX."Total Amount",DeductionsX."Total Amount Employer");
+
+                                    {IF DeductionsX."Total Amount"=0 THEN
+                                    CurrReport.SKIP;}
+
+
+                                    IF (DeductionsX."Total Amount"<> 0)  THEN BEGIN
+                                    TotalCredits:=ABS(TotalCredits) +ABS( "Total Amount");
+                                    //*************Transfer DeductionsX************
+                                    //DeductionsX.TESTFIELD(DeductionsX."G/L Account");
+                                    IF DeductionsX."Total Amount"=0 THEN
+                                    CurrReport.SKIP;
+                                    GenJnline."Journal Template Name":=CompRec."Payroll Journal Template";
+                                    GenJnline."Journal Batch Name":=CompRec."Payroll Journal Batch";
+                                    GenJnline."Line No.":=GenJnline."Line No."+10000;
+                                    IF PGMapping.GET("Employee Posting GroupX".Code,DeductionsX.Code,1) THEN BEGIN
+                                    GenJnline."Account Type":=PGMapping."Account Type";
+                                    GenJnline."Account No.":=PGMapping."G/L Account";
+                                    END ELSE
+                                    ERROR(Text000,"Employee Posting GroupX".Code,DeductionsX.Code,DeductionsX.Description);
+                                    //GenJnline."Account No.":=DeductionsX."G/L Account";
+                                    GenJnline."Posting Date":=PayrollPeriod."Pay Date";
+                                    GenJnline.Description:=DeductionsX.Description+' '+FORMAT(DateSpecified,0,'<month text> <year4>');
+                                    GenJnline."Document No.":=Payperiodtext;
+                                    GenJnline.Amount:=PayrollRounding(DeductionsX."Total Amount");
+                                    IF TransferLoans=FALSE THEN
+                                    GenJnline.INSERT;
+                                   END;
+
+
+                                   IF DeductionsX."Total Amount Employer"<>0 THEN
+                                   BEGIN
+                                    TotalSSF:=ABS(DeductionsX."Total Amount Employer");
+                                    GenJnline.INIT;
+                                    GenJnline."Journal Template Name":=CompRec."Payroll Journal Template";
+                                    GenJnline."Journal Batch Name":=CompRec."Payroll Journal Batch";
+                                    GenJnline."Line No.":=GenJnline."Line No."+10000;
+                                    IF PGMapping.GET("Employee Posting GroupX".Code,DeductionsX.Code,1) THEN BEGIN
+                                    GenJnline."Account Type":=PGMapping."Account Type";
+                                    GenJnline."Account No.":=PGMapping."G/L Account";
+                                    END ELSE
+                                    ERROR(Text000,"Employee Posting GroupX".Code,DeductionsX.Code,DeductionsX.Description);
+                                    //GenJnline."Account No.":=DeductionsX."G/L Account";
+                                    GenJnline."Posting Date":=PayrollPeriod."Pay Date";
+                                    GenJnline.Description:=DeductionsX.Description+' '+FORMAT(DateSpecified,0,'<month text> <year4>'+' Employer Contribution');
+                                    GenJnline."Document No.":=Payperiodtext;
+                                    GenJnline.Amount:=-TotalSSF;
+                                    GenJnline.INSERT;
+                                    TotalDebits:=TotalDebits+ABS(DeductionsX."Total Amount Employer");
+                                    TotalCredits:=TotalCredits+TotalSSF;
+                                   END;
+
+                                  //END;
+                                END;
+                                 }
+
+    { 6   ;    ;DataItem;LoansRec            ;
+               DataItemTable=Table69006;
+               DataItemTableView=SORTING(Code)
+                                 WHERE(Loan=CONST(Yes));
+               OnPreDataItem=BEGIN
+                               LoansRec.SETRANGE(LoansRec."Pay Period Filter",DateSpecified);
+                             END;
+
+               OnAfterGetRecord=BEGIN
+
+                                      LoansRec.CALCFIELDS("Total Amount");
+                                      TotalCredits:=ABS(TotalCredits) +ABS( "Total Amount");
+
+                                      //Internal Loans
+                                      AssignmentMat.RESET;
+                                      AssignmentMat.SETRANGE(AssignmentMat.Type,AssignmentMat.Type::Deduction);
+                                      AssignmentMat.SETRANGE(AssignmentMat.Code,LoansRec.Code);
+                                      AssignmentMat.SETRANGE(AssignmentMat."Payroll Period",DateSpecified);
+                                      IF AssignmentMat.FIND('-') THEN
+                                      BEGIN
+
+                                      REPEAT
+                                      LoanApp.RESET;
+                                      LoanApp.SETRANGE(LoanApp."Loan No",AssignmentMat."Reference No");
+                                       IF LoanApp.FIND('+') THEN
+                                       IF Loanproduct.GET(LoanApp."Loan Product Type") THEN
+                                       IF Loanproduct.Internal THEN BEGIN
+                                      GenJnline.INIT;
+                                      GenJnline."Journal Template Name":=CompRec."Payroll Journal Template";
+                                      GenJnline."Journal Batch Name":=CompRec."Payroll Journal Batch";
+                                      GenJnline."Line No.":=GenJnline."Line No."+10000;
+                                      GenJnline."Account Type":=GenJnline."Account Type"::Customer;
+                                      LoanApp.RESET;
+                                       LoanApp.SETRANGE(LoanApp."Loan No",AssignmentMat."Reference No");
+                                       IF LoanApp.FIND('+') THEN
+                                       IF EmpAccMap.GET(AssignmentMat."Employee No",LoanApp."Loan Product Type") THEN
+                                      GenJnline."Account No.":=EmpAccMap."Customer A/c";
+
+                                      GenJnline."Posting Date":=PayrollPeriod."Pay Date";
+                                      GenJnline.Description:=LoansRec.Description+' '+FORMAT(DateSpecified,0,'<month text> <year4>');
+                                      GenJnline."Document No.":=Payperiodtext;
+                                      GenJnline.Amount:=AssignmentMat.Amount+AssignmentMat."Interest Amount";
+                                      IF GenJnline.Amount<>0 THEN
+                                      GenJnline.INSERT;
+                                      END;
+                                      UNTIL AssignmentMat.NEXT=0;
+                                      END;
+                                      //END ELSE BEGIN
+                                      //External Loans
+                                      {
+                                      GenJnline.INIT;
+                                      GenJnline."Journal Template Name":='GENERAL';
+                                      GenJnline."Journal Batch Name":='SALARIES';
+                                      GenJnline."Line No.":=GenJnline."Line No."+10000;
+                                      GenJnline."Account Type":=GenJnline."Account Type"::"G/L Account";
+                                      GenJnline."Account No.":=LoansRec."G/L Account";
+                                      GenJnline."Posting Date":=PayrollPeriod."Pay Date";
+                                      GenJnline.Description:=LoansRec.Description+' '+FORMAT(DateSpecified,0,'<month text> <year4>');;
+                                      GenJnline."Document No.":=Payperiodtext;
+                                      GenJnline.Amount:=LoansRec."Total Amount";
+                                      IF GenJnline.Amount<>0 THEN
+                                      GenJnline.INSERT;
+                                      }
+                                      //END;
+                                      //UNTIL AssignmentMat.NEXT=0;
+                                      //END;
+
+                                    TotalDebits:=TotalDebits+ABS(LoansRec."Total Amount Employer");
+                                    TotalCredits:=TotalCredits+LoansRec."Total Amount";
+                                END;
+                                 }
+
+    { 7   ;    ;DataItem;ExternalLoans       ;
+               DataItemTable=Table69006;
+               DataItemTableView=SORTING(Code)
+                                 WHERE(Loan=CONST(Yes));
+               OnPreDataItem=BEGIN
+
+                               ExternalLoans.SETRANGE(ExternalLoans."Pay Period Filter",DateSpecified);
+                             END;
+
+               OnAfterGetRecord=BEGIN
+
+                                      ExternalLoans.CALCFIELDS("Total Amount");
+                                      TotalCredits:=ABS(TotalCredits) +ABS( "Total Amount");
+                                      AssignmentMat.RESET;
+                                      AssignmentMat.SETRANGE(AssignmentMat.Type,AssignmentMat.Type::Deduction);
+                                      AssignmentMat.SETRANGE(AssignmentMat.Code,ExternalLoans .Code);
+                                      AssignmentMat.SETRANGE(AssignmentMat."Payroll Period",DateSpecified);
+                                      IF AssignmentMat.FIND('-') THEN
+                                      BEGIN
+                                      REPEAT
+                                      LoanApp.RESET;
+                                      LoanApp.SETRANGE(LoanApp."Loan No",AssignmentMat."Reference No");
+                                       IF LoanApp.FIND('+') THEN
+                                       IF Loanproduct.GET(LoanApp."Loan Product Type") THEN
+                                       IF Loanproduct.Internal=FALSE THEN BEGIN
+                                          //Get Employee Name
+                                          IF EmpRec.GET(AssignmentMat."Employee No") THEN BEGIN
+                                          EmpName:=EmpRec."First Name"+' '+EmpRec."Middle Name"+' '+EmpRec."Last Name";
+                                          END;
+                                      //External Loans
+                                      GenJnline.INIT;
+                                      GenJnline."Journal Template Name":='GENERAL';
+                                      GenJnline."Journal Batch Name":='SALARIES';
+                                      GenJnline."Line No.":=GenJnline."Line No."+10000;
+                                     // GenJnline."Account Type":=GenJnline."Account Type"::"G/L Account";
+                                      IF PGMapping.GET("Employee Posting GroupX".Code,DeductionsX.Code,1) THEN BEGIN
+                                        GenJnline."Account Type":=PGMapping."Account Type";
+                                      GenJnline."Account No.":=PGMapping."G/L Account";
+                                      END ELSE
+                                      ERROR(Text000,"Employee Posting GroupX".Code,DeductionsX.Code,DeductionsX.Description);
+                                      //GenJnline."Account No.":=ExternalLoans."G/L Account";
+                                      GenJnline."Posting Date":=PayrollPeriod."Pay Date";
+                                      GenJnline.Description:=ExternalLoans.Description+' '+FORMAT(DateSpecified,0,'<month text> <year4>')+'-'+EmpName;
+                                      GenJnline."Document No.":=Payperiodtext;
+                                      GenJnline.Amount:=AssignmentMat.Amount+AssignmentMat."Interest Amount";
+                                      IF GenJnline.Amount<>0 THEN
+                                      GenJnline.INSERT;
+                                      END;
+                                      UNTIL AssignmentMat.NEXT=0;
+                                      END;
+
+
+                                    TotalDebits:=TotalDebits+ABS(ExternalLoans."Total Amount Employer");
+                                    TotalCredits:=TotalCredits+ExternalLoans."Total Amount";
+                                END;
+                                 }
+
+    { 8   ;    ;DataItem;Summary             ;
+               DataItemTable=Table2000000026;
+               DataItemTableView=SORTING(Number)
+                                 WHERE(Number=CONST(1));
+               OnAfterGetRecord=BEGIN
+
+                                   GenJnline.INIT;
+                                   GenJnline."Journal Template Name":=CompRec."Payroll Journal Template";
+                                   GenJnline."Journal Batch Name":=CompRec."Payroll Journal Batch";
+                                   GenJnline."Line No.":=GenJnline."Line No."+10000;
+                                   GenJnline."Account Type":="Employee Posting GroupX"."Account Type";
+                                   GenJnline."Account No.":="Employee Posting GroupX"."Account No.";
+                                   GenJnline."Account No.":=PayablesAcc;
+                                   GenJnline."Posting Date":=PayrollPeriod."Pay Date";
+                                   GenJnline.Description:='Salary payable'+' '+FORMAT(DateSpecified,0,'<month text> <year4>');
+                                   GenJnline."Document No.":=Payperiodtext;
+                                   GenJnline.Amount:=-PayrollRounding(TotalNetPay);
+                                   IF GenJnline.Amount<>0 THEN
+                                   GenJnline.INSERT;
+                                END;
+                                 }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      LastFieldNo@1000000057 : Integer;
+      FooterPrinted@1000000056 : Boolean;
+      TaxableAmount@1000000055 : Decimal;
+      IncomeTax@1000000054 : Decimal;
+      NetPay@1000000053 : Decimal;
+      RightBracket@1000000052 : Boolean;
+      AmountRemaining@1000000051 : Decimal;
+      Company@1000000050 : Record 79;
+      Companyz@1000000049 : Code[10];
+      "Posting Date"@1000000048 : Date;
+      BatchName@1000000047 : Text[30];
+      DocumentNo@1000000046 : Code[10];
+      Description@1000000045 : Text[30];
+      Amount@1000000044 : Decimal;
+      "G/LAccount"@1000000043 : Code[10];
+      TotalncomeTax@1000000042 : Decimal;
+      GrossPay@1000000041 : Decimal;
+      Totalgross@1000000040 : Decimal;
+      TotalNetPay@1000000039 : Decimal;
+      Payday@1000000038 : Date;
+      GenJnline@1000000037 : Record 81;
+      LineNumber@1000000036 : Integer;
+      TotalBasic@1000000035 : Decimal;
+      PayrollPeriod@1000000034 : Record 69000;
+      PostingGroup@1000000033 : Record 69007;
+      TaxAccount@1000000032 : Code[10];
+      SalariesAcc@1000000031 : Code[10];
+      PayablesAcc@1000000030 : Code[20];
+      First@1000000029 : Code[10];
+      Last@1000000028 : Code[10];
+      EmployeeTemp@1000000027 : TEMPORARY Record 5200;
+      TotalDebits@1000000026 : Decimal;
+      TotalCredits@1000000025 : Decimal;
+      AssignmentMat@1000000024 : Record 69009;
+      JnlTemp@1000000023 : Record 232;
+      Found@1000000022 : Boolean;
+      TotalSSF@1000000021 : Decimal;
+      PeriodStartDate@1000000020 : Date;
+      EmpRec@1000000019 : Record 5200;
+      DateSpecified@1000000018 : Date;
+      Payperiodtext@1000000017 : Text[30];
+      TransferLoans@1000000016 : Boolean;
+      TaxCode@1000000015 : Code[10];
+      BasicSalary@1000000014 : Decimal;
+      PAYE@1000000013 : Decimal;
+      CompRec@1000000012 : Record 5218;
+      HseLimit@1000000011 : Decimal;
+      ExcessRetirement@1000000010 : Decimal;
+      CfMpr@1000000009 : Decimal;
+      relief@1000000008 : Decimal;
+      GetPeriodFilter@1000000007 : Date;
+      ActivityRec@1000000006 : Record 349;
+      EarningsCopy@1000000005 : Record 69005;
+      LoanApp@1000000004 : Record 69011;
+      EmpAccMap@1000000003 : Record 69050;
+      PGMapping@1000000002 : Record 69021;
+      Loanproduct@1000000001 : Record 69010;
+      EmpName@1000000000 : Text[70];
+      Text000@1000000060 : TextConst 'ENU=There is no G/L Account setup for %1 %2 %3';
+      Text001@1000000059 : TextConst 'ENU=You are about to transfer the payroll summary for the wrong Period,Continue?';
+      Text002@1000000058 : TextConst 'ENU=Pay Date must be Specified for the Period';
+
+    PROCEDURE GetTaxBracket@2(VAR TaxableAmount@1102750000 : Decimal);
+    VAR
+      TaxTable@1102750001 : Record 69004;
+      TotalTax@1102750002 : Decimal;
+      Tax@1102750003 : Decimal;
+      EndTax@1102750004 : Boolean;
+    BEGIN
+        AmountRemaining:=TaxableAmount;
+        AmountRemaining:=AmountRemaining;
+        AmountRemaining:=PayrollRounding(AmountRemaining);
+        EndTax:=FALSE;
+
+        TaxTable.SETRANGE("Table Code",TaxCode);
+
+        IF TaxTable.FIND('-') THEN
+        BEGIN
+          REPEAT
+           IF AmountRemaining<=0 THEN
+              EndTax:=TRUE
+           ELSE
+            BEGIN
+             IF (TaxableAmount)>TaxTable."Upper Limit" THEN
+              Tax:=TaxTable."Taxable Amount"*TaxTable.Percentage/100
+             ELSE
+             BEGIN
+              Tax:=AmountRemaining*TaxTable.Percentage/100;
+              TotalTax:=TotalTax+Tax;
+              EndTax:=TRUE;
+             END;
+             IF NOT EndTax THEN
+             BEGIN
+             AmountRemaining:=AmountRemaining-TaxTable."Taxable Amount";
+             TotalTax:=TotalTax+Tax;
+             END;
+            END;
+          UNTIL (TaxTable.NEXT=0) OR EndTax=TRUE;
+        END;
+        TotalTax:=TotalTax;
+        TotalTax:=PayrollRounding(TotalTax);
+        IncomeTax:=-TotalTax;
+        IF NOT Employee."Pays tax?" THEN
+        IncomeTax:=0;
+    END;
+
+    PROCEDURE GetPayPeriod@1(VAR PayPeriods@1102750000 : Record 69000);
+    BEGIN
+        PayrollPeriod:=PayPeriods;
+    END;
+
+    PROCEDURE GetCurrentPeriod@3();
+    VAR
+      PayPeriodRec@1102750000 : Record 69000;
+    BEGIN
+       PayPeriodRec.SETRANGE(PayPeriodRec.Closed,FALSE);
+       IF PayPeriodRec.FIND('-') THEN
+       PeriodStartDate:=PayPeriodRec."Starting Date";
+    END;
+
+    PROCEDURE AdjustPostingGr@4();
+    BEGIN
+       AssignmentMat.RESET;
+       AssignmentMat.SETRANGE("Payroll Period",DateSpecified);
+       IF AssignmentMat.FIND('-') THEN
+       BEGIN
+        REPEAT
+        IF EmpRec.GET(AssignmentMat."Employee No") THEN
+        AssignmentMat."Posting Group Filter":=EmpRec."Posting Group";
+        AssignmentMat.MODIFY;
+        UNTIL AssignmentMat.NEXT=0;
+       END;
+    END;
+
+    PROCEDURE PayrollRounding@5(VAR Amount@1102750000 : Decimal) PayrollRounding : Decimal;
+    VAR
+      HRsetup@1102750001 : Record 5218;
+    BEGIN
+
+          HRsetup.GET;
+          IF HRsetup."Payroll Rounding Precision"=0 THEN
+             ERROR('You must specify the rounding precision under HR setup');
+
+        IF HRsetup."Payroll Rounding Type"=HRsetup."Payroll Rounding Type"::Nearest THEN
+          PayrollRounding:=ROUND(Amount,HRsetup."Payroll Rounding Precision",'=');
+
+        IF HRsetup."Payroll Rounding Type"=HRsetup."Payroll Rounding Type"::Up THEN
+          PayrollRounding:=ROUND(Amount,HRsetup."Payroll Rounding Precision",'>');
+
+        IF HRsetup."Payroll Rounding Type"=HRsetup."Payroll Rounding Type"::Down THEN
+          PayrollRounding:=ROUND(Amount,HRsetup."Payroll Rounding Precision",'<');
+    END;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+    <?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="DataSource">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString />
+      </ConnectionProperties>
+      <rd:SecurityType>None</rd:SecurityType>
+    </DataSource>
+  </DataSources>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <Height>2in</Height>
+        <Style />
+      </Body>
+      <Width>6.5in</Width>
+      <Page>
+        <Style />
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <Code>Public Function BlankZero(ByVal Value As Decimal)
+    if Value = 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankPos(ByVal Value As Decimal)
+    if Value &gt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankZeroAndPos(ByVal Value As Decimal)
+    if Value &gt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNeg(ByVal Value As Decimal)
+    if Value &lt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNegAndZero(ByVal Value As Decimal)
+    if Value &lt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+</Code>
+  <Language>=User!Language</Language>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
+  <rd:ReportUnitType>Inch</rd:ReportUnitType>
+</Report>
+    END_OF_RDLDATA
+  }
+}
+

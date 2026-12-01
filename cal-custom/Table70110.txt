@@ -1,0 +1,66 @@
+OBJECT Table 70110 Dynasoft Portal User
+{
+  OBJECT-PROPERTIES
+  {
+    Date=01/27/23;
+    Time=[ 6:54:34 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V2;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Entry No            ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;User Name           ;Text60        ;DataClassification=ToBeClassified;
+                                                   Description=User Names shall by default be email addresses. However, for scalability, we maintain a separate authentication email just in case we use a different User name }
+    { 3   ;   ;Full Name           ;Text100       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Authentication Email;Text80        ;OnValidate=VAR
+                                                                MailManagement@1000 : Codeunit 9520;
+                                                              BEGIN
+                                                                MailManagement.ValidateEmailAddressField("Authentication Email");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Mobile Phone No.    ;Text300       ;OnValidate=VAR
+                                                                Char@1001 : DotNet "'mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089'.System.Char";
+                                                                i@1000 : Integer;
+                                                              BEGIN
+                                                                FOR i := 1 TO STRLEN("Mobile Phone No.") DO
+                                                                  IF Char.IsLetter("Mobile Phone No."[i]) THEN
+                                                                    ERROR(PhoneNoCannotContainLettersErr);
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;State               ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Enabled,Disabled;
+                                                   OptionString=Enabled,Disabled }
+    { 7   ;   ;Change Password     ;Boolean       ;DataClassification=ToBeClassified }
+    { 8   ;   ;Record Type         ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Vendor,Customer,Employee,Job Applicant;
+                                                   OptionString=,Vendor,Customer,Employee,Job Applicant }
+    { 9   ;   ;Record ID           ;Code30        ;DataClassification=ToBeClassified }
+    { 10  ;   ;Password Value      ;Text30        ;ExtendedDatatype=None;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Disbale Read rights to this field on NAV. Have the field masked. For first time batch user creation, the RANDOM string generation function on NAV shall be used }
+    { 11  ;   ;Last Modified Date  ;Date          ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Entry No                                ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      PhoneNoCannotContainLettersErr@1000 : TextConst 'ENU=You cannot enter letters in this field.';
+
+    BEGIN
+    END.
+  }
+}
+

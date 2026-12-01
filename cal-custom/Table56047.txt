@@ -1,0 +1,87 @@
+OBJECT Table 56047 Authentication Device Applicat
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/05/17;
+    Time=[ 6:09:34 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               CopyrightSetup.GET();
+                IF "No."='' THEN
+                 NoSeriesMgt.InitSeries(CopyrightSetup."Authentication Nos",xRec."No. Series",0D,"No.","No. Series");
+                "Created By":=USERID;
+                "Date Created":=TODAY;
+                "Time Created":=TIME;
+                "Minimum Quantity":=CopyrightSetup."APSD Minimum Quantity";
+                "Unit Price":=CopyrightSetup."APSD Default Unit Price";
+                "Authentication Item":=CopyrightSetup."Default APSD Item";
+                IF Item1.GET("Authentication Item") THEN
+                  "Authentication Description":=Item1.Description;
+                Date:=TODAY;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20        ;OnValidate=BEGIN
+                                                                 IF "No."<>xRec."No." THEN
+                                                                      NoSeriesMgt.TestManual(CopyrightSetup."Authentication Nos");
+                                                              END;
+                                                               }
+    { 2   ;   ;Applicant No.       ;Code20        ;TableRelation=Customer;
+                                                   OnValidate=BEGIN
+                                                                IF Cust.GET("Applicant No.")THEN
+                                                                  "Applicant Name":=Cust.Name;
+                                                              END;
+                                                               }
+    { 3   ;   ;Date                ;Date          ;Editable=No }
+    { 4   ;   ;Copyright Works     ;Code20        ;TableRelation="Service Item".No. WHERE (Customer No.=FIELD(Applicant No.));
+                                                   OnValidate=BEGIN
+                                                                IF APDS.GET("Copyright Works") THEN
+                                                                  "Copyright Title":=APDS."Copyright Title";
+                                                              END;
+                                                               }
+    { 5   ;   ;Applicant Name      ;Text60        ;Editable=No }
+    { 6   ;   ;Copyright Title     ;Text60        ;Editable=No }
+    { 7   ;   ;Authentication Item ;Code20         }
+    { 8   ;   ;Authentication Description;Text60  ;Editable=No }
+    { 9   ;   ;Quantity Requested  ;Decimal       ;OnValidate=BEGIN
+                                                                "Amount Due":="Quantity Requested"*"Unit Price";
+                                                              END;
+
+                                                   MinValue=250 }
+    { 10  ;   ;Unit Price          ;Decimal       ;Editable=No }
+    { 11  ;   ;Amount Due          ;Decimal       ;Editable=No }
+    { 12  ;   ;Minimum Quantity    ;Decimal       ;Editable=No }
+    { 13  ;   ;Date Created        ;Date          ;Editable=No }
+    { 14  ;   ;Time Created        ;Time          ;Editable=No }
+    { 15  ;   ;Created By          ;Code22        ;Editable=No }
+    { 16  ;   ;Captured by         ;Code30        ;Editable=No }
+    { 17  ;   ;Created             ;Boolean       ;Editable=No }
+    { 18  ;   ;No. Series          ;Code20         }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      CopyrightSetup@1000 : Record 56019;
+      NoSeriesMgt@1001 : Codeunit 396;
+      Cust@1002 : Record 18;
+      APDS@1003 : Record 5940;
+      Item1@1004 : Record 27;
+
+    BEGIN
+    END.
+  }
+}
+

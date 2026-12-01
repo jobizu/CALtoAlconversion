@@ -1,0 +1,82 @@
+OBJECT Table 80020 Strategy Workplan Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/22/19;
+    Time=[ 6:10:24 PM];
+    Modified=Yes;
+    Version List=SPM;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code50        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Strategy Plan ID    ;Code50        ;TableRelation="Corporate Strategic Plans".Code;
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Activity ID         ;Code50        ;TableRelation="Strategic Initiative".Code WHERE (Strategic Plan ID=FIELD(Strategy Plan ID));
+                                                   OnValidate=BEGIN
+                                                                StrategicInt.RESET;
+                                                                StrategicInt.SETRANGE(Code,"Activity ID");
+                                                                IF StrategicInt.FIND('-') THEN BEGIN
+                                                                  Description:=StrategicInt.Description;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Description         ;Text255       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Imported Annual Target Qty;Decimal ;OnValidate=BEGIN
+                                                                Remainder:="Imported Annual Target Qty" MOD 4;
+                                                                 "Q1 Target":=("Imported Annual Target Qty"-Remainder)/4+Remainder;
+                                                                 "Q2 Target":=("Imported Annual Target Qty"-Remainder)/4;
+                                                                 "Q3 Target":=("Imported Annual Target Qty"-Remainder)/4;
+                                                                 "Q4 Target":=("Imported Annual Target Qty"-Remainder)/4;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;Imported Annual Budget Est.;Decimal;OnValidate=BEGIN
+                                                                  "Q1 Budget":=ROUND("Imported Annual Budget Est."*("Q1 Target"/"Imported Annual Target Qty"),0.01,'=');
+                                                                  "Q2 Budget":=ROUND("Imported Annual Budget Est."*("Q2 Target"/"Imported Annual Target Qty"),0.01,'=');
+                                                                  "Q3 Budget":=ROUND("Imported Annual Budget Est."*("Q3 Target"/"Imported Annual Target Qty"),0.01,'=');
+                                                                  "Q4 Budget":=ROUND("Imported Annual Budget Est."*("Q4 Target"/"Imported Annual Target Qty"),0.01,'=');
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 7   ;   ;Primary Directorate ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Directorate));
+                                                   DataClassification=ToBeClassified }
+    { 8   ;   ;Primary Department  ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Department));
+                                                   DataClassification=ToBeClassified }
+    { 9   ;   ;Q1 Target           ;Decimal       ;DataClassification=ToBeClassified }
+    { 10  ;   ;Q1 Budget           ;Decimal       ;DataClassification=ToBeClassified }
+    { 11  ;   ;Q2 Target           ;Decimal       ;DataClassification=ToBeClassified }
+    { 12  ;   ;Q2 Budget           ;Decimal       ;DataClassification=ToBeClassified }
+    { 13  ;   ;Q3 Target           ;Decimal       ;DataClassification=ToBeClassified }
+    { 14  ;   ;Q3 Budget           ;Decimal       ;DataClassification=ToBeClassified }
+    { 15  ;   ;Q4 Target           ;Decimal       ;DataClassification=ToBeClassified }
+    { 16  ;   ;Q4 Budget           ;Decimal       ;DataClassification=ToBeClassified }
+    { 17  ;   ;Entry Type          ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Planned,Actual;
+                                                   OptionString=Planned,Actual }
+    { 18  ;   ;Year Reporting Code ;Code10        ;TableRelation="Annual Reporting Codes".Code;
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No,Strategy Plan ID,Activity ID         ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      StrategicInt@1000 : Record 80015;
+      QQuantity@1001 : Integer;
+      Remainder@1002 : Integer;
+
+    BEGIN
+    END.
+  }
+}
+

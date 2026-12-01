@@ -1,0 +1,80 @@
+OBJECT Table 70085 RFI Prequalification Category
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/28/23;
+    Time=[ 1:13:28 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V2;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page75046;
+    DrillDownPageID=Page75046;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No         ;Code20        ;TableRelation="Request For Information";
+                                                   NotBlank=Yes;
+                                                   Description=Linked to Invitation For Prequalification Table }
+    { 2   ;   ;Prequalification Category ID;Code80;TableRelation="Procurement Category".Code;
+                                                   OnValidate=BEGIN
+                                                                ProcCategories.RESET;
+                                                                ProcCategories.SETRANGE(Code,"Prequalification Category ID");
+                                                                IF ProcCategories.FINDSET THEN BEGIN
+                                                                  Description:=ProcCategories.Description;
+                                                                  "Procurement Type":=ProcCategories."Procurement Type";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Linked to Prequalification Category Table }
+    { 3   ;   ;Description         ;Text250        }
+    { 4   ;   ;Amount              ;Decimal       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Period Start Date   ;Date          ;DataClassification=ToBeClassified;
+                                                   Description=Indicate the Prequalification Start Date (To define period of prequalification of the vendor) }
+    { 6   ;   ;Period End Date     ;Date          ;DataClassification=ToBeClassified;
+                                                   Description=Indicate the Prequalification End Date (To define period of prequalification of the vendor) }
+    { 7   ;   ;Submission Start Date;Date         ;DataClassification=ToBeClassified;
+                                                   Description=To determine earliest Date when potential bidders can submit their prequalification proposals }
+    { 8   ;   ;Submission Start Time;Time         ;DataClassification=ToBeClassified;
+                                                   Description=To determine earliest Time when potential bidders can submit their prequalification proposals }
+    { 9   ;   ;Submission End Date ;Date          ;DataClassification=ToBeClassified }
+    { 10  ;   ;Submission End Time ;Time          ;DataClassification=ToBeClassified }
+    { 11  ;   ;Applicable Location ;Code20        ;DataClassification=ToBeClassified;
+                                                   Description=This shall be populated automatically based on selected prequalification categories (This guides the vendor on the drop off locations) }
+    { 12  ;   ;Restricted RC       ;Boolean       ;DataClassification=ToBeClassified;
+                                                   Description=Linked to Responsibility Center Table (Operating Unit Type field). However, it shall be populated based on the selected Prequalification Category }
+    { 13  ;   ;Restricted RC Type  ;Code10        ;TableRelation="Responsibility Center"."Operating Unit Type";
+                                                   DataClassification=ToBeClassified }
+    { 14  ;   ;Restricted RC Code  ;Code10        ;TableRelation="Responsibility Center".Code;
+                                                   DataClassification=ToBeClassified }
+    { 15  ;   ;No. of Submissions  ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("IFP Response Line" WHERE (Procurement Category=FIELD(Prequalification Category ID),
+                                                                                                RFI Document No.=FIELD(Document No)));
+                                                   Description=Calcfield that counts the total number of submissions made against a specific IFP }
+    { 16  ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Invitation For Prequalification,EOI Invitation;
+                                                   OptionString=,Invitation For Prequalification,EOI Invitation }
+    { 17  ;   ;Special Group Reservation;Boolean  ;DataClassification=ToBeClassified }
+    { 18  ;   ;Procurement Type    ;Code30        ;TableRelation="Procurement Types".Code;
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Document Type,Document No,Prequalification Category ID;
+                                                   Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcCategories@1000 : Record 70081;
+
+    BEGIN
+    END.
+  }
+}
+

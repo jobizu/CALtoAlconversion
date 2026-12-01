@@ -1,0 +1,109 @@
+OBJECT Table 51000 Goods & Services Inspection
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/06/16;
+    Time=[ 8:11:46 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page51000;
+    DrillDownPageID=Page51000;
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20        ;TableRelation="Purchase Header".No.;
+                                                   OnValidate=BEGIN
+                                                                PurchaseHeader.SETRANGE(PurchaseHeader."No.","No.");
+                                                                IF PurchaseHeader.FIND('-') THEN BEGIN
+                                                                  "Document Type":=PurchaseHeader."Document Type";
+                                                                  "Buy-from Vendor No.":=PurchaseHeader."Buy-from Vendor No.";
+                                                                  "Buy-from Vendor Name":=PurchaseHeader."Buy-from Vendor Name";
+                                                                   "Vendor Shipment No.":=PurchaseHeader."Vendor Shipment No.";
+                                                                   "Vendor Invoice No.":=PurchaseHeader."Vendor Invoice No.";
+                                                                   "Vendor Order No.":=PurchaseHeader."Vendor Order No.";
+                                                                   "Vendor Cr. Memo No.":=PurchaseHeader."Vendor Cr. Memo No.";
+                                                                   "Assigned By":=USERID;
+                                                                  "Assignment Date-Time":=CURRENTDATETIME;
+                                                                END;
+                                                              END;
+                                                               }
+    { 2   ;   ;User ID             ;Code50        ;TableRelation=User."User Name";
+                                                   OnValidate=VAR
+                                                                UserMgt@1000 : Codeunit 418;
+                                                              BEGIN
+                                                                UserMgt.ValidateUserID("User ID");
+                                                                TESTFIELD("Vendor Shipment No.");
+                                                                TESTFIELD("Vendor Invoice No.");
+                                                              END;
+
+                                                   OnLookup=VAR
+                                                              UserMgt@1000 : Codeunit 418;
+                                                            BEGIN
+                                                              UserMgt.LookupUserID("User ID");
+                                                            END;
+
+                                                   CaptionML=ENU=User ID;
+                                                   NotBlank=Yes }
+    { 3   ;   ;Committee Role      ;Option        ;OptionCaptionML=ENU=Member,Chairperson,Alternate Chairperson;
+                                                   OptionString=Member,Chairperson,Alternate Chairperson }
+    { 4   ;   ;Decision            ;Option        ;OptionCaptionML=ENU=" ,Approved,Rejected";
+                                                   OptionString=[ ,Approved,Rejected] }
+    { 5   ;   ;Comments            ;Text80         }
+    { 6   ;   ;Date-Time Sent for Approval;DateTime;
+                                                   CaptionML=ENU=Date-Time Sent for Approval }
+    { 7   ;   ;Locked?             ;Boolean        }
+    { 8   ;   ;Approved            ;Boolean        }
+    { 13  ;   ;Vendor Shipment No. ;Code35        ;CaptionML=ENU=Vendor Shipment No.;
+                                                   Editable=No }
+    { 14  ;   ;Assigned By         ;Code50        ;OnValidate=BEGIN
+                                                                {IF "Assigned User ID" <> '' THEN BEGIN
+                                                                  "Assignment Date" := TODAY;
+                                                                  "Assignment Time" := TIME;
+                                                                END ELSE BEGIN
+                                                                  "Assignment Date" := 0D;
+                                                                  "Assignment Time" := 0T;
+                                                                END;
+                                                                }
+                                                              END;
+
+                                                   CaptionML=ENU=Assigned By;
+                                                   Editable=No }
+    { 15  ;   ;Assignment Date-Time;DateTime      ;CaptionML=ENU=Assignment Date;
+                                                   Editable=No }
+    { 16  ;   ;Vendor Order No.    ;Code35        ;CaptionML=ENU=Vendor Order No.;
+                                                   Editable=No }
+    { 17  ;   ;Vendor Invoice No.  ;Code35        ;CaptionML=ENU=Vendor Invoice No.;
+                                                   Editable=No }
+    { 18  ;   ;Vendor Cr. Memo No. ;Code35        ;CaptionML=ENU=Vendor Cr. Memo No.;
+                                                   Editable=No }
+    { 19  ;   ;Document Type       ;Option        ;CaptionML=ENU=Document Type;
+                                                   OptionCaptionML=ENU=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Store Requisition,Purchase Requisition,Leave Application;
+                                                   OptionString=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Store Requisition,Purchase Requisition,Leave Application;
+                                                   Editable=No }
+    { 20  ;   ;Buy-from Vendor No. ;Code20        ;TableRelation=Vendor;
+                                                   CaptionML=ENU=Buy-from Vendor No.;
+                                                   Editable=No }
+    { 21  ;   ;Buy-from Vendor Name;Text50        ;CaptionML=ENU=Buy-from Vendor Name;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;No.,User ID,Vendor Shipment No.         ;Clustered=Yes }
+    {    ;User ID,Vendor Shipment No.              }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      PurchaseHeader@1000000001 : Record 38;
+
+    BEGIN
+    END.
+  }
+}
+

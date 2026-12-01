@@ -1,0 +1,635 @@
+OBJECT Table 70002 Procurement Request
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/25/24;
+    Time=[ 1:42:17 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+               IF No = '' THEN BEGIN
+
+                 //MESSAGE('No is empty');
+
+               TESTFIELD("Process Type");
+
+                 IF "Process Type"="Process Type"::RFQ THEN
+                 BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD(PurchSetup."Request for Quotation Nos.");
+                 NoSeriesMgt.InitSeries(PurchSetup."Request for Quotation Nos.",xRec."No.Series",0D,No,"No.Series");
+                 //NoSeriesMgt.InitSeries(DefaultNoSeriesCode,OldNoSeriesCode,NewDate,NewNo,NewNoSeriesCode)
+
+                 //NoSeriesMgt.InitSeries(SalesSetup."File Movement Numbers",xRec."File Movement Code",0D,"File Movement Code","No. Series");
+                 END;
+
+                 IF "Process Type"="Process Type"::RFP THEN
+                // MESSAGE('%1',PurchSetup."Direct Prcmnt Nos");
+                 BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD(PurchSetup."Request for Proposals Nos.");
+                 NoSeriesMgt.InitSeries(PurchSetup."Request for Proposals Nos.",xRec."No.Series",0D,No,"No.Series");
+                 //NoSeriesMgt.InitSeries(SalesSetup."File Movement Numbers",xRec."File Movement Code",0D,"File Movement Code","No. Series");
+                 END;
+
+                 IF "Process Type"="Process Type"::EOI THEN
+                // MESSAGE('%1',PurchSetup."Direct Prcmnt Nos");
+                 BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD(PurchSetup."Expression of Interest Nos.");
+                 NoSeriesMgt.InitSeries(PurchSetup."Expression of Interest Nos.",xRec."No.Series",0D,No,"No.Series");
+                 //NoSeriesMgt.InitSeries(SalesSetup."File Movement Numbers",xRec."File Movement Code",0D,"File Movement Code","No. Series");
+                 END;
+
+
+                 IF "Process Type"="Process Type"::Tender THEN
+                 BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD(PurchSetup."Tenders Nos");
+                 NoSeriesMgt.InitSeries(PurchSetup."Tenders Nos",xRec."No.Series",0D,No,"No.Series");
+                 //NoSeriesMgt.InitSeries(SalesSetup."File Movement Numbers",xRec."File Movement Code",0D,"File Movement Code","No. Series");
+                 END;
+
+                 IF "Process Type"="Process Type"::Direct THEN
+                 BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD(PurchSetup."Direct Prcmnt Nos");
+                 NoSeriesMgt.InitSeries(PurchSetup."Direct Prcmnt Nos",xRec."No.Series",0D,No,"No.Series");
+                 //NoSeriesMgt.InitSeries(SalesSetup."File Movement Numbers",xRec."File Movement Code",0D,"File Movement Code","No. Series");
+                 END;
+
+                 IF "Process Type"="Process Type"::"Specially Permitted" THEN
+                 BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD(PurchSetup."Specially Permitted Prcmnt Nos");
+                 NoSeriesMgt.InitSeries(PurchSetup."Specially Permitted Prcmnt Nos",xRec."No.Series",0D,No,"No.Series");
+                // NoSeriesMgt.InitSeries(DefaultNoSeriesCode,OldNoSeriesCode,NewDate,NewNo,NewNoSeriesCode)
+                 //NoSeriesMgt.InitSeries(SalesSetup."File Movement Numbers",xRec."File Movement Code",0D,"File Movement Code","No. Series");
+                 END;
+
+                 IF "Process Type"="Process Type"::"Low Value" THEN
+                 BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD(PurchSetup."Low Value Prcmnt Nos");
+                 NoSeriesMgt.InitSeries(PurchSetup."Low Value Prcmnt Nos",xRec."No.Series",0D,No,"No.Series");
+                 //NoSeriesMgt.InitSeries(SalesSetup."File Movement Numbers",xRec."File Movement Code",0D,"File Movement Code","No. Series");
+                 END;
+
+               END;
+
+               "User ID":=USERID;
+               "Creation Date":=TODAY;
+             END;
+
+    OnModify=BEGIN
+                IF Closed=TRUE THEN
+                 ERROR('The Tender details cannot be edited after it has been closed!');
+             END;
+
+    CaptionML=ENU=Procurement Request;
+    LookupPageID=Page70122;
+    DrillDownPageID=Page70122;
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code50         }
+    { 2   ;   ;Title               ;Text250        }
+    { 3   ;   ;Requisition No      ;Code20        ;TableRelation="Purchase Header" WHERE (Status=CONST(Released),
+                                                                                          Document Type=CONST(Purchase Requisition));
+                                                   OnValidate=BEGIN
+                                                                  RequisitionLines.RESET;
+                                                                   RequisitionLines.SETRANGE(RequisitionLines."Requisition No","Requisition No");
+                                                                   IF RequisitionLines.FIND('-') THEN
+                                                                   BEGIN
+                                                                   REPEAT
+                                                                     RFQLines.INIT;
+                                                                     RFQLines."Requisition No":=No;
+                                                                     RFQLines."Line No":=RFQLines."Line No"+1000;
+                                                                     RFQLines.Type:=RequisitionLines.Type;
+                                                                     RFQLines.No:=RequisitionLines."Requisition No";
+                                                                     RFQLines.Description:=RequisitionLines.Description;
+                                                                     RFQLines.Quantity:=RequisitionLines.Quantity;
+                                                                     RFQLines."Unit of Measure":=RequisitionLines."Unit of Measure";
+                                                                     RFQLines."Unit Price":=RequisitionLines."Unit Cost";
+                                                                     RFQLines.Amount:=RequisitionLines.Amount;
+                                                                     RFQLines."Procurement Plan":=RequisitionLines."Procurement Plan";
+                                                                     RFQLines."Procurement Plan Item":=RequisitionLines."Procurement Plan Item";
+                                                                     RFQLines."Budget Line":=RequisitionLines."Procurement Plan Item";
+                                                                     RFQLines."Global Dimension 1 Code":=RequisitionLines."Global Dimension 1 Code";
+                                                                     RFQLines."Amount LCY":=RequisitionLines."Amount LCY";
+                                                                     IF NOT RFQLines.GET(RFQLines."Requisition No",RFQLines."Line No") THEN
+                                                                     RFQLines.INSERT;
+                                                                    // MESSAGE('INSERT');
+                                                                   UNTIL RequisitionLines.NEXT=0;
+                                                                   END;
+
+                                                                    ReqTechnicalSpecs.RESET;
+                                                                    ReqTechnicalSpecs.SETRANGE(ReqTechnicalSpecs."Requisition No","Requisition No");
+                                                                    IF ReqTechnicalSpecs.FIND('-') THEN
+                                                                    BEGIN
+                                                                     REPEAT
+                                                                      TenderTechnicalSpecs.INIT;
+                                                                      TenderTechnicalSpecs."Requisition No":=No;
+                                                                      TenderTechnicalSpecs."Line No":=ReqTechnicalSpecs."Line No";
+                                                                      TenderTechnicalSpecs.Type:=ReqTechnicalSpecs.Type;
+                                                                      TenderTechnicalSpecs.No:=ReqTechnicalSpecs.No;
+                                                                      TenderTechnicalSpecs.Description:=ReqTechnicalSpecs.Description;
+                                                                      TenderTechnicalSpecs.Specification:=ReqTechnicalSpecs.Specification;
+                                                                      TenderTechnicalSpecs.Remarks:=ReqTechnicalSpecs.Remarks;
+                                                                      TenderTechnicalSpecs.INSERT;
+                                                                     UNTIL ReqTechnicalSpecs.NEXT=0;
+                                                                    END;
+
+                                                                    ReqMandatoryRequirements.RESET;
+                                                                    ReqMandatoryRequirements.SETRANGE(ReqMandatoryRequirements."Tender No","Requisition No");
+                                                                    IF ReqMandatoryRequirements.FIND('-') THEN
+                                                                    BEGIN
+                                                                     REPEAT
+                                                                      TenderMandatoryRequirements.INIT;
+                                                                      TenderMandatoryRequirements."Tender No":=No;
+                                                                      TenderMandatoryRequirements.Specification:=ReqMandatoryRequirements.Specification;
+                                                                      TenderMandatoryRequirements.Type:=ReqMandatoryRequirements.Type;
+                                                                      TenderMandatoryRequirements.No:=ReqMandatoryRequirements.No;
+                                                                      TenderMandatoryRequirements.Description:=ReqMandatoryRequirements.Description;
+                                                                      TenderMandatoryRequirements.Remarks:=ReqMandatoryRequirements.Remarks;
+                                                                      TenderMandatoryRequirements.INSERT;
+                                                                     UNTIL ReqMandatoryRequirements.NEXT=0;
+                                                                    END;
+                                                              END;
+                                                               }
+    { 4   ;   ;Procurement Plan No ;Code20        ;TableRelation="Procurement Plan 1";
+                                                   OnValidate=BEGIN
+                                                                  IF "Process Type"="Process Type"::RFQ THEN
+                                                                  BEGIN
+                                                                  "Document No":='KEMRI/RFQ/'+COPYSTR(No,4,3)+'/'+"Procurement Plan No";
+                                                                  END;
+
+                                                                  IF "Process Type"="Process Type"::RFP THEN
+                                                                  BEGIN
+                                                                    "Document No":='KEMRI/RFP/'+COPYSTR(No,4,3)+'/'+"Procurement Plan No";
+                                                                  END;
+                                                                  IF "Process Type"="Process Type"::EOI THEN
+                                                                  BEGIN
+                                                                    "Document No":='KEMRI/'+No+'/'+"Procurement Plan No";
+                                                                  END;
+
+                                                                  IF "Process Type"="Process Type"::Direct THEN
+                                                                  BEGIN
+                                                                    "Document No":='KEMRI/DIR/'+COPYSTR(No,4,3)+'/'+"Procurement Plan No";
+                                                                  END;
+
+                                                                  IF "Process Type"="Process Type"::"Specially Permitted" THEN
+                                                                  BEGIN
+                                                                    "Document No":='KEMRI/SP/'+COPYSTR(No,4,3)+'/'+"Procurement Plan No";
+                                                                  END;
+                                                              END;
+                                                               }
+    { 5   ;   ;Creation Date       ;Date          ;Editable=No }
+    { 6   ;   ;User ID             ;Code30        ;Editable=No }
+    { 7   ;   ;Procurement Method  ;Code20        ;TableRelation="Procurement Plan 1" }
+    { 8   ;   ;No.Series           ;Code100        }
+    { 9   ;   ;Process Type        ;Option        ;OptionCaptionML=ENU=" ,Direct,RFQ,RFP,Tender,Low Value,Specially Permitted,EOI";
+                                                   OptionString=[ ,Direct,RFQ,RFP,Tender,Low Value,Specially Permitted,EOI] }
+    { 10  ;   ;Procurement Plan Item;Code20       ;TableRelation="Procurement Plan 1"."Plan Item No" WHERE (Plan Year=FIELD(Procurement Plan No)) }
+    { 11  ;   ;Supplier Category   ;Code20        ;TableRelation="Supplier Category";
+                                                   OnValidate=BEGIN
+                                                                {IF "Supplier Category" <>''THEN BEGIN
+                                                                PreQualified.RESET;
+                                                                PreQualified.SETRANGE(PreQualified.Category,"Supplier Category");
+                                                                PreQualified.SETRANGE(PreQualified."Fiscal Year","Procurement Plan No");
+                                                                IF PreQualified.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                  Category.RESET;
+                                                                  Category.SETRANGE(Category."Reference No.",No);
+                                                                  Category.SETRANGE(Category."Supplier Name",PreQualified.Name);
+                                                                  IF Category.FINDSET =FALSE THEN BEGIN
+                                                                Category.INIT;
+                                                                Category."Reference No.":=No;
+                                                                Category."Supplier Name":=PreQualified.Name;
+                                                                Category."Supplier Category":=PreQualified.Category;
+                                                                Category.Awarded:=FALSE;
+                                                                Category.INSERT;
+                                                                END;
+                                                                UNTIL PreQualified.NEXT=0;
+                                                                END;
+                                                                END;}
+                                                              END;
+                                                               }
+    { 12  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+
+                                                                {
+                                                                PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN  BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 2 Code":="Global Dimension 2 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                END;
+                                                                }
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 1 Code;
+                                                   CaptionClass='1,1,1' }
+    { 13  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                {
+                                                                PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 3 Code":="Global Dimension 3 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+
+                                                                 END;
+
+                                                                {
+                                                                IF "Global Dimension 2 Code" = '' THEN
+                                                                  EXIT;
+                                                                GetGLSetup;
+                                                                ValidateDimValue(GLSetup."Global Dimension 2 Code","Global Dimension 2 Code");
+
+                                                                }
+                                                                }
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 3 Code;
+                                                   CaptionClass='1,1,2' }
+    { 14  ;   ;Tender Opening Date ;Date           }
+    { 15  ;   ;Tender Status       ;Option        ;OptionCaptionML=ENU=" ,New Tender,Retender,Approved,Cancelled,Postponed";
+                                                   OptionString=[ ,New Tender,Retender,Approved,Cancelled,Postponed] }
+    { 16  ;   ;Tender Closing Date ;Date           }
+    { 18  ;   ;Addedum             ;Text30         }
+    { 19  ;   ;SiteView            ;DateTime       }
+    { 20  ;   ;Status              ;Option        ;OptionCaptionML=[ENU=Open,Pending Approval,Released,Canceled,Rejected;
+                                                                    ENG=New,Archived,Released];
+                                                   OptionString=Open,Pending Approval,Released,Canceled,Rejected }
+    { 21  ;   ;Return Date         ;Date          ;OnValidate=BEGIN
+
+
+                                                                Validity:="Return Date"-"Issued Date";
+                                                                "Validity Period":=FORMAT(Validity) +' '+'Days';
+                                                              END;
+
+                                                   Editable=Yes }
+    { 22  ;   ;Return Time         ;Time           }
+    { 23  ;   ;Tender Type         ;Option        ;OnValidate=BEGIN
+
+                                                                  IF "Process Type"="Process Type"::Tender THEN
+                                                                  BEGIN
+                                                                   IF "Tender Type"="Tender Type"::"Open National" THEN
+                                                                   // "Document No":='KEMRI/NT/'+No+'/'+"Procurement Plan No"
+                                                                      "Document No":=No+'/'+"Procurement Plan No"
+                                                                   ELSE IF "Tender Type"="Tender Type"::"Open International" THEN
+                                                                     "Document No":='KEMRI/OI/'+No+'/'+"Procurement Plan No"
+                                                                   ELSE IF "Tender Type"="Tender Type"::Restricted THEN
+                                                                     "Document No":='KEMRI/RT/'+No+'/'+"Procurement Plan No"
+                                                                   ELSE
+                                                                     "Document No":='';
+                                                                  END;
+                                                              END;
+
+                                                   OptionCaptionML=ENU=" ,Open National,Open International,Restricted";
+                                                   OptionString=[ ,Open National,Open International,Restricted] }
+    { 24  ;   ;Document No         ;Code30         }
+    { 25  ;   ;No of Tender Documents;Integer     ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Bidders WHERE (Ref No.=FIELD(No)));
+                                                   Editable=No }
+    { 26  ;   ;Extended Date       ;Date           }
+    { 27  ;   ;Currency Code       ;Code20        ;TableRelation=Currency }
+    { 28  ;   ;Tender Amount       ;Decimal        }
+    { 29  ;   ;Validity Period     ;Text30        ;OnValidate=BEGIN
+                                                                {
+                                                                IF "Tender Opening Date"<>0DT THEN BEGIN
+                                                                  "Return Date":=CALCDATE("Validity Period",DT2DATE("Tender Opening Date"));
+
+                                                                END;
+                                                                }
+                                                              END;
+                                                               }
+    { 30  ;   ;Issued Date         ;Date           }
+    { 31  ;   ;Closed              ;Boolean        }
+    { 32  ;   ;RFQ Sent            ;Boolean        }
+    { 33  ;   ;Vendor No           ;Code30        ;TableRelation=Vendor;
+                                                   DataClassification=ToBeClassified }
+    { 34  ;   ;Procurement Amount  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Procurement Request Lines".Amount WHERE (Requisition No=FIELD(No))) }
+    { 35  ;   ;Generate Multiple LPO;Boolean      ;DataClassification=ToBeClassified }
+    { 36  ;   ;Approval Status     ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Approval Entry" WHERE (Document No.=FIELD(No))) }
+    { 37  ;   ;Tender Committee    ;Code30        ;TableRelation="Tender Commitee Appointment1";
+                                                   DataClassification=ToBeClassified }
+    { 38  ;   ;Tender Number       ;Text50        ;DataClassification=ToBeClassified }
+    { 50000;  ;Minutes Path        ;Text250       ;DataClassification=ToBeClassified }
+    { 50001;  ;Evaluation Started? ;Boolean       ;DataClassification=ToBeClassified }
+    { 50002;  ;Technical started?  ;Boolean       ;DataClassification=ToBeClassified }
+    { 50003;  ;Financial Started?  ;Boolean       ;DataClassification=ToBeClassified }
+    { 50004;  ;Technical Score     ;Integer       ;OnValidate=BEGIN
+                                                                 IF ("Technical Score">100) OR ("Technical Score"<0 )THEN BEGIN
+                                                                    ERROR('Score can only be between 0 and 100!!!');
+                                                                 END;
+                                                                "Financial Score":=100-"Technical Score";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 50005;  ;Financial Score     ;Integer       ;DataClassification=ToBeClassified }
+    { 50006;  ;Award Started       ;Boolean       ;DataClassification=ToBeClassified }
+    { 50007;  ;minutesbeforeproceedtoaward;Text250;DataClassification=ToBeClassified }
+    { 50008;  ;minutesafterproceedtoaward;Text250 ;DataClassification=ToBeClassified }
+    { 50009;  ;Awarded?            ;Boolean       ;DataClassification=ToBeClassified }
+    { 50010;  ;Successful Bidder   ;Text250       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Bidders.Name WHERE (Ref No.=FIELD(No),
+                                                                                          Recommended Winner=CONST(Yes))) }
+    { 50011;  ;Select Bidder Vendor No;Code20     ;TableRelation=Vendor;
+                                                   DataClassification=ToBeClassified }
+    { 50012;  ;Selected Bidder Name;Text250       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Vendor.Name WHERE (No.=FIELD(Select Bidder Vendor No))) }
+    { 50013;  ;No. Series          ;Code50        ;DataClassification=ToBeClassified }
+    { 50014;  ;Evaluation Admin    ;Code40        ;TableRelation="User Setup";
+                                                   DataClassification=ToBeClassified }
+    { 50015;  ;Mandatory started?  ;Boolean       ;DataClassification=ToBeClassified }
+    { 50016;  ;Mandatory in progress?;Boolean     ;DataClassification=ToBeClassified }
+    { 50017;  ;Technical in Progress?;Boolean     ;DataClassification=ToBeClassified }
+    { 50018;  ;Financial in Progress?;Boolean     ;DataClassification=ToBeClassified }
+    { 50019;  ;Awarding in Progress?;Boolean      ;DataClassification=ToBeClassified }
+    { 50020;  ;LPO Generated       ;Boolean       ;DataClassification=ToBeClassified }
+    { 50021;  ;Current Budget      ;Code20        ;TableRelation="G/L Budget Name";
+                                                   DataClassification=ToBeClassified }
+    { 50022;  ;TOR Attached        ;Boolean       ;DataClassification=ToBeClassified }
+    { 50023;  ;Approval Path       ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Approval Entry" WHERE (Document No.=FIELD(No))) }
+    { 50024;  ;TOR File Name       ;Text100       ;DataClassification=ToBeClassified }
+    { 50025;  ;Quotation Pending Opening;Boolean  ;DataClassification=ToBeClassified }
+    { 50026;  ;Opening Person 1    ;Code30        ;OnValidate=BEGIN
+                                                                IF ((("Opening Person 1"<>'') AND ("Opening Person 2"<>'')) AND ("Opening Person 3"<>'')) THEN BEGIN
+                                                                   "Quotation Evaluation":=TRUE;
+                                                                   MESSAGE('Moved to Quotation Evalutaion...');
+                                                                END;
+                                                              END;
+
+                                                   ExtendedDatatype=Masked;
+                                                   DataClassification=ToBeClassified }
+    { 50027;  ;Opening Person 2    ;Code30        ;OnValidate=BEGIN
+                                                                IF ((("Opening Person 1"<>'') AND ("Opening Person 2"<>'')) AND ("Opening Person 3"<>'')) THEN BEGIN
+                                                                   "Quotation Evaluation":=TRUE;
+                                                                   MESSAGE('Moved to Quotation Evalutaion...');
+                                                                END;
+                                                              END;
+
+                                                   ExtendedDatatype=Masked;
+                                                   DataClassification=ToBeClassified }
+    { 50028;  ;Opening Person 3    ;Code30        ;OnValidate=BEGIN
+                                                                IF ((("Opening Person 1"<>'') AND ("Opening Person 2"<>'')) AND ("Opening Person 3"<>'')) THEN BEGIN
+                                                                   "Quotation Evaluation":=TRUE;
+                                                                   MESSAGE('Moved to Quotation Evalutaion...');
+                                                                END;
+                                                              END;
+
+                                                   ExtendedDatatype=Masked;
+                                                   DataClassification=ToBeClassified }
+    { 50029;  ;Asigned User        ;Code50        ;TableRelation="User Setup";
+                                                   DataClassification=ToBeClassified }
+    { 50030;  ;Quotation Evaluation;Boolean       ;DataClassification=ToBeClassified }
+    { 50031;  ;In Financial?       ;Boolean       ;DataClassification=ToBeClassified }
+    { 50032;  ;In Technical?       ;Boolean       ;DataClassification=ToBeClassified }
+    { 50033;  ;In Award?           ;Boolean       ;DataClassification=ToBeClassified }
+    { 50034;  ;Pending LPO?        ;Boolean       ;DataClassification=ToBeClassified }
+    { 50035;  ;Minutes File        ;Text250       ;DataClassification=ToBeClassified }
+    { 50036;  ;Quotation Finished? ;Boolean       ;DataClassification=ToBeClassified }
+    { 50037;  ;Technical Minutes   ;Text250       ;DataClassification=ToBeClassified }
+    { 50038;  ;Does Not Require TOR;Boolean       ;DataClassification=ToBeClassified }
+    { 50039;  ;Justification Memo  ;Text250       ;DataClassification=ToBeClassified }
+    { 50040;  ;Direct?             ;Boolean       ;DataClassification=ToBeClassified }
+    { 50061;  ;PO Type             ;Option        ;OnValidate=BEGIN
+                                                                //Decision := Decision::Order;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,LSO,LPO";
+                                                   OptionString=[ ,LSO,LPO] }
+    { 50062;  ;Opening Committee   ;Code50        ;TableRelation="Tender Commitee Appointment1"."Appointment No";
+                                                   DataClassification=ToBeClassified }
+    { 50063;  ;Evaluation Committee;Code50        ;TableRelation="Tender Commitee Appointment1"."Appointment No";
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+    {    ;Title                                    }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;test                ;No,Title                                 }
+  }
+  CODE
+  {
+    VAR
+      PurchSetup@1000000000 : Record 312;
+      NoSeriesMgt@1000000001 : Codeunit 396;
+      RequisitionHeader@1000000002 : Record 70019;
+      RequisitionLines@1000000003 : Record 70020;
+      RFQLines@1000000004 : Record 70014;
+      CurrExchRate@1000000005 : Record 330;
+      Validity@1000 : Integer;
+      Category@1001 : Record 70015;
+      PreQualified@1002 : Record 70001;
+      ReqTechnicalSpecs@1003 : Record 70016;
+      ReqMandatoryRequirements@1004 : Record 70017;
+      TenderTechnicalSpecs@1006 : Record 70016;
+      TenderMandatoryRequirements@1005 : Record 70017;
+      Text001@1007 : TextConst 'ENU=Purchase Order No %1 has been Created';
+      PurchLine@1008 : Record 70014;
+
+    PROCEDURE CreatePurchaseOrder@4(VAR PurchaseRec@1000 : Record 70002;VAR Lineno@1002 : Integer;VAR Amountbd@1007 : Decimal);
+    VAR
+      reqlines@1001 : Record 70014;
+      PurchaseHeader@1003 : Record 38;
+      vend@1004 : Record 23;
+      PurchaseRecLine@1005 : Record 39;
+      PurchaseLine@1006 : Record 39;
+      PurchSetup@1008 : Record 312;
+      NoSeriesMgt@1009 : Codeunit 396;
+    BEGIN
+      reqlines.RESET;
+      IF reqlines.GET(PurchaseRec.No,Lineno) THEN BEGIN
+
+      END;
+
+      //WITH PurchaseRec DO BEGIN
+
+
+      IF PurchaseRec."Vendor No" = '' THEN
+         ERROR('Wrong Vendor No!!!');
+
+
+      //Purchase Header
+      PurchaseHeader.INIT;
+      PurchaseHeader."Document Type":=PurchaseHeader."Document Type"::Order;
+      PurchaseHeader."No.":='';
+
+      PurchSetup.RESET;
+      PurchSetup.GET;
+      //NoSeriesMgt.InitSeries(PurchSetup."Order Nos.",PurchaseHeader."No. Series",TODAY,PurchaseHeader."No.",PurchaseHeader."No. Series");
+
+      PurchaseHeader."Buy-from Vendor No.":=PurchaseRec."Vendor No";
+      PurchaseHeader.VALIDATE(PurchaseHeader."Buy-from Vendor No.");
+      IF vend.GET(PurchaseRec."Vendor No") THEN
+      PurchaseHeader."Supplier Type":=vend."Supplier Type 1";
+
+
+      PurchaseHeader."Requisition No":=PurchaseRec."Requisition No";
+      //PurchaseHeader.VALIDATE(PurchaseHeader."Requisition No");
+      PurchaseHeader."Contract No.":=PurchaseRec.No;
+      //IF NOT PurchaseHeader.GET(PurchaseHeader."No.") THEN
+      //error('x1...');
+      PurchaseHeader.INSERT(TRUE);
+
+
+      //{                      //error(
+                                reqlines.RESET;
+                                IF reqlines.GET(PurchaseRec.No,Lineno) THEN BEGIN
+                                //error('%1..%2',PurchaseRec.No,Lineno);
+                                //Purchase Lines
+                                PurchaseLine.RESET;
+                                PurchaseLine.INIT;
+                                PurchaseLine."Document Type":=PurchaseLine."Document Type"::Order;
+                                PurchaseLine."Document No.":=PurchaseHeader."No.";
+                                PurchaseLine."Line No.":=Lineno;//PurchaseLine.VALIDATE(PurchaseLine."No.");
+                                PurchaseLine."Buy-from Vendor No.":=PurchaseRec."Vendor No";
+                                PurchaseLine.Type:=reqlines.Type;
+                                PurchaseLine."No.":=reqlines.No;//PurchaseRecLine.No;
+                                PurchaseLine.VALIDATE(PurchaseLine."No.");
+                                PurchaseLine.Description:=reqlines.Description;
+                                PurchaseLine."Unit of Measure":=PurchaseRecLine."Unit of Measure";
+                                PurchaseLine.Quantity:=reqlines.Quantity;
+                                PurchaseLine.VALIDATE(PurchaseLine.Quantity);
+                                PurchaseLine."Qty. to Receive":=reqlines.Quantity;
+                                PurchaseLine."Direct Unit Cost":=Amountbd;//PurchaseRecLine."Unit Price";
+                                PurchaseLine.VALIDATE(PurchaseLine."Direct Unit Cost");
+                                PurchaseLine."Location Code":=PurchaseRecLine."Location Code";
+                                //PurchaseLine."Contract No":=PurchaseRec."Contract No.";
+                                //IF NOT PurchaseLine.GET(PurchaseLine."Document Type"::Order,PurchaseHeader."No.",PurchaseRecLine."Line No") THEN
+                                PurchaseLine."Activity Type":=reqlines."Activity Type";
+                                PurchaseLine.Activity:=reqlines.Activity;
+                                PurchaseLine."Current Budget":=reqlines."Current Budget";
+                                PurchaseLine.INSERT(TRUE);
+
+                                END;
+
+                                MESSAGE(Text001,PurchaseHeader."No.");
+
+      //}
+    END;
+
+    [External]
+    PROCEDURE PurchLinesExist@3() : Boolean;
+    BEGIN
+      PurchLine.RESET;
+      PurchLine.SETRANGE("Requisition No",No);
+      EXIT(NOT PurchLine.ISEMPTY);
+    END;
+
+    PROCEDURE CreatePurchaseOrderRFQ@1(VAR PurchaseRec@1000 : Record 70002;VAR Lineno@1002 : Integer;VAR Amountbd@1007 : Decimal;VAR TenderBids@1010 : Record 70022);
+    VAR
+      reqlines@1001 : Record 70014;
+      PurchaseHeader@1003 : Record 38;
+      vend@1004 : Record 23;
+      PurchaseRecLine@1005 : Record 39;
+      PurchaseLine@1006 : Record 39;
+      PurchSetup@1008 : Record 312;
+      NoSeriesMgt@1009 : Codeunit 396;
+    BEGIN
+      reqlines.RESET;
+      IF reqlines.GET(PurchaseRec.No,Lineno) THEN BEGIN
+
+      END;
+
+      //WITH PurchaseRec DO BEGIN
+
+
+      IF PurchaseRec."Vendor No" = '' THEN
+         ERROR('Wrong Vendor No!!!');
+
+
+      //Purchase Header
+      PurchaseHeader.INIT;
+      PurchaseHeader."Document Type":=PurchaseHeader."Document Type"::Order;
+      PurchaseHeader."No.":='';
+
+      PurchSetup.RESET;
+      PurchSetup.GET;
+      //NoSeriesMgt.InitSeries(PurchSetup."Order Nos.",PurchaseHeader."No. Series",TODAY,PurchaseHeader."No.",PurchaseHeader."No. Series");
+
+      PurchaseHeader."Buy-from Vendor No.":=PurchaseRec."Vendor No";
+      PurchaseHeader.VALIDATE(PurchaseHeader."Buy-from Vendor No.");
+      IF vend.GET(PurchaseRec."Vendor No") THEN
+      PurchaseHeader."Supplier Type":=vend."Supplier Type 1";
+
+
+      PurchaseHeader."Requisition No":=PurchaseRec."Requisition No";
+      //PurchaseHeader.VALIDATE(PurchaseHeader."Requisition No");
+      PurchaseHeader."Contract No.":=PurchaseRec.No;
+      //IF NOT PurchaseHeader.GET(PurchaseHeader."No.") THEN
+      //error('x1...');
+      PurchaseHeader.INSERT(TRUE);
+
+
+      //{                      //error(
+                                reqlines.RESET;
+                                IF reqlines.GET(PurchaseRec.No,Lineno) THEN BEGIN
+                                //error('%1..%2',PurchaseRec.No,Lineno);
+                                //Purchase Lines
+                               // reqlines.CALCFIELDS(Specifications);
+                                PurchaseLine.RESET;
+                                PurchaseLine.INIT;
+                                PurchaseLine."Document Type":=PurchaseLine."Document Type"::Order;
+                                PurchaseLine."Document No.":=PurchaseHeader."No.";
+                                PurchaseLine."Line No.":=Lineno;//PurchaseLine.VALIDATE(PurchaseLine."No.");
+                                PurchaseLine."Buy-from Vendor No.":=PurchaseRec."Vendor No";
+                                PurchaseLine.Type:=reqlines.Type;
+                                IF TenderBids."Item No"='' THEN
+                                PurchaseLine."No.":=reqlines.No //PurchaseRecLine.No;
+                                ELSE
+                                PurchaseLine."No.":=TenderBids."Item No";
+                                PurchaseLine.VALIDATE(PurchaseLine."No.");
+                                PurchaseLine.Description:=reqlines.Description;
+                                PurchaseLine.Specifications:=reqlines.Specifications;
+                                PurchaseLine."Job No.":=reqlines."Job No."; //****Hunaina 28.11.2019 Job No from RFQ to PO
+                                PurchaseLine."Job Task No.":=reqlines."Job Task No."; //****Hunaina 28.11.2019 Job Task No from RFQ to PO
+                                PurchaseLine."Unit of Measure":=PurchaseRecLine."Unit of Measure";
+                                //PurchaseLine.Quantity:=reqlines.Quantity;
+                                PurchaseLine.Quantity:=TenderBids.Quantity;
+                                PurchaseLine.VALIDATE(PurchaseLine.Quantity);
+                                PurchaseLine."Direct Unit Cost":=TenderBids."Unit Price";
+                                PurchaseLine."Qty. to Receive":=TenderBids.Quantity;
+                                //PurchaseLine."Direct Unit Cost":=Amountbd;//PurchaseRecLine."Unit Price";
+                                PurchaseLine.VALIDATE(PurchaseLine."Direct Unit Cost");
+                                PurchaseLine."Location Code":=PurchaseRecLine."Location Code";
+                                //PurchaseLine."Contract No":=PurchaseRec."Contract No.";
+                                //IF NOT PurchaseLine.GET(PurchaseLine."Document Type"::Order,PurchaseHeader."No.",PurchaseRecLine."Line No") THEN
+                                PurchaseLine."Activity Type":=reqlines."Activity Type";
+                                PurchaseLine.Activity:=reqlines.Activity;
+                                PurchaseLine."Current Budget":=reqlines."Current Budget";
+                                PurchaseLine.INSERT(TRUE);
+
+                                END;
+
+                                MESSAGE(Text001,PurchaseHeader."No.");
+
+      //}
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

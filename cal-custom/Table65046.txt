@@ -1,0 +1,119 @@
+OBJECT Table 65046 Billable Project Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/02/19;
+    Time=10:23:27 PM;
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Project Billable ID ;Code50        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Job No.             ;Code20        ;TableRelation=Job;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Job No.;
+                                                   NotBlank=Yes }
+    { 3   ;   ;Job Task No.        ;Code20        ;TableRelation="Job Planning Line"."Job Task No." WHERE (Job No.=FIELD(Job No.));
+                                                   OnValidate=BEGIN
+                                                                JobPlanningLines.RESET;
+                                                                JobPlanningLines.SETRANGE("Job No.","Job No.");
+                                                                JobPlanningLines.SETRANGE("Job Task No.","Job Task No.");
+                                                                IF JobPlanningLines.FIND('-') THEN BEGIN
+                                                                  INIT;
+                                                                    "Line Number":=JobPlanningLines."Line No.";
+                                                                    "Original Line Type":="Original Line Type"::Budget;
+                                                                    "Original Type":="Original Type"::Resource;
+                                                                    "Billing Line Type":="Billing Line Type"::Billable;
+                                                                    "Billing Type":="Billing Type"::"G/L Account";
+                                                                    Qty:=JobPlanningLines.Quantity;
+                                                                    "Unit Price":=JobPlanningLines."Unit Cost";
+                                                                    "Unit Price (LCY)":=JobPlanningLines."Unit Cost (LCY)";
+                                                                    "Billing Price":=JobPlanningLines."Unit Cost";
+                                                                    "Billing Price(LCY)":=JobPlanningLines."Unit Cost (LCY)";
+                                                                    "Original Description":=JobPlanningLines.Description;
+                                                                  INSERT(TRUE);
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Job Task No.;
+                                                   NotBlank=Yes }
+    { 4   ;   ;Original Line Type  ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Budget,Billable,Both Budget and Billable;
+                                                   OptionString=Budget,Billable,Both Budget and Billable }
+    { 5   ;   ;Billing Line Type   ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Budget,Billable,Both Budget and Billable;
+                                                   OptionString=Budget,Billable,Both Budget and Billable }
+    { 6   ;   ;Original Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Resource,Item,G/L Account,Text;
+                                                   OptionString=Resource,Item,G/L Account,Text }
+    { 7   ;   ;Billing Type        ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Resource,Item,G/L Account,Text;
+                                                   OptionString=Resource,Item,G/L Account,Text }
+    { 8   ;   ;Original Description;Code100       ;DataClassification=ToBeClassified }
+    { 9   ;   ;Billing Description ;Code100       ;DataClassification=ToBeClassified }
+    { 10  ;   ;Qty                 ;Decimal       ;DataClassification=ToBeClassified }
+    { 11  ;   ;Unit Price          ;Decimal       ;DataClassification=ToBeClassified }
+    { 12  ;   ;Billing Price       ;Decimal       ;DataClassification=ToBeClassified }
+    { 20  ;   ;Project Type        ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Fixed Price Billing,Time & Material;
+                                                   OptionString=Fixed Price Billing,Time & Material }
+    { 21  ;   ;Line Number         ;Integer       ;DataClassification=ToBeClassified }
+    { 22  ;   ;Document No.        ;Code20        ;OnValidate=BEGIN
+                                                                //ValidateModification(xRec."Document No." <> "Document No.");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Document No. }
+    { 23  ;   ;Unit Price (LCY)    ;Decimal       ;OnValidate=BEGIN
+                                                                {ValidateModification(xRec."Unit Price (LCY)" <> "Unit Price (LCY)");
+
+                                                                InitRoundingPrecisions;
+                                                                "Unit Price" := ROUND(
+                                                                    CurrExchRate.ExchangeAmtLCYToFCY(
+                                                                      "Currency Date","Currency Code",
+                                                                      "Unit Price (LCY)","Currency Factor"),
+                                                                    UnitAmountRoundingPrecisionFCY);
+                                                                UpdateAllAmounts;
+                                                                }
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Unit Price (LCY);
+                                                   Editable=No;
+                                                   AutoFormatType=2 }
+    { 24  ;   ;Budget Type         ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Original,Revised,Suplementary;
+                                                   OptionString=Original,Revised,Suplementary;
+                                                   Description=Added for Project Procurement Plan }
+    { 25  ;   ;Job Budget Templates;Code100       ;TableRelation="Job Budget Templates";
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Added for Project Procurement Plan }
+    { 26  ;   ;Billing Price(LCY)  ;Decimal       ;DataClassification=ToBeClassified }
+    { 27  ;   ;No.                 ;Code20        ;TableRelation=IF (Billing Type=CONST(G/L Account)) "G/L Account".No. WHERE (Blocked=CONST(No),
+                                                                                                                               Direct Posting=CONST(Yes));
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. }
+  }
+  KEYS
+  {
+    {    ;Project Billable ID,Job No.,Job Task No.,Project Type,Line Number;
+                                                   Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      JobPlanningLines@1000 : Record 1003;
+
+    BEGIN
+    END.
+  }
+}
+

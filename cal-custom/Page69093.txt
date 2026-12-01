@@ -1,0 +1,90 @@
+OBJECT Page 69093 Directors Payroll Period
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/19/19;
+    Time=[ 4:36:07 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table69054;
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 11      ;    ;ActionContainer;
+                      Name=Payroll Period;
+                      ActionContainerType=NewDocumentItems }
+      { 12      ;1   ;Action    ;
+                      Name=Create Directors Period;
+                      Ellipsis=Yes;
+                      RunObject=Report 69008;
+                      Promoted=Yes;
+                      Image=CreateYear;
+                      PromotedCategory=Process }
+      { 13      ;1   ;Action    ;
+                      Name=Close Directors Period;
+                      Promoted=Yes;
+                      Image=CloseYear;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //IF Rec.Status<>Status::Released THEN
+                                  // ERROR('Payroll period must be APPROVED before closing. Please check!!');
+                                 IF Rec.Closed=TRUE THEN
+                                   ERROR('Payroll period has already been closed.Please Check!!');
+
+                                 IF NOT CONFIRM('You are about to close the current Pay period are you sure you want to do this?'+ //
+                                 ' Make sure all reports are correct before closing the current pay period, Go ahead?',FALSE) THEN
+                                 EXIT;
+
+                                  ClosingFunction.GetCurrentPeriod(Rec);
+                                  ClosingFunction.RUN;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Starting Date" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Name }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="New Fiscal Year" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr=Closed }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Date Locked" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr=Status }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Pay Date" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Close Pay" }
+
+  }
+  CODE
+  {
+    VAR
+      ClosingFunction@1000 : Report 69013;
+
+    BEGIN
+    END.
+  }
+}
+

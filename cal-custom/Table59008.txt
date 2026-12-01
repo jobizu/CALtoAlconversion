@@ -1,0 +1,111 @@
+OBJECT Table 59008 Dialy Work Ticket Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=01/10/18;
+    Time=10:49:32 AM;
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Daily Work Ticket" = '' THEN BEGIN
+                    FltMgtSetup.GET;
+                    FltMgtSetup.TESTFIELD(FltMgtSetup."Daily Work Ticket");
+                    NoSeriesMgt.InitSeries(FltMgtSetup."Daily Work Ticket",xRec."No. Series",0D,"Daily Work Ticket","No. Series");
+               END;
+               "Created By":=USERID;
+               "Date Created":=TODAY;
+               "Time Created":=TIME;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Daily Work Ticket   ;Code30         }
+    { 2   ;   ;Vehicle Allocated   ;Code20        ;TableRelation="Fleet Vehicles."."Registration No.";
+                                                   OnValidate=BEGIN
+                                                                //Check for existing Workticket with the vehicle not closed
+                                                                   Wticket.RESET;
+                                                                   Wticket.SETRANGE(Wticket."Vehicle Allocated","Vehicle Allocated");
+                                                                   IF Wticket.FIND('-') THEN BEGIN
+                                                                     REPEAT
+                                                                      IF (Wticket.Status<>Wticket.Status::Rejected) AND (Wticket."Daily Work Ticket"<>"Daily Work Ticket") THEN
+                                                                         ERROR('There are Unclosed W/Tickets for Vehicle No',"Vehicle Allocated")
+                                                                     UNTIL Wticket.NEXT=0;
+                                                                   END;
+
+                                                                //Load Driver Allocated from Rotation details
+
+                                                                  { Vehicleallocated.RESET;
+                                                                   Vehicleallocated.SETRANGE(Vehicleallocated."Vehicle Registration No.","Vehicle Allocated");
+                                                                   IF Vehicleallocated.FIND('-') THEN BEGIN
+                                                                   REPEAT
+                                                                        IF ("Date of Request">=Vehicleallocated."From Date") AND ("Date of Request"<=Vehicleallocated."To Date") THEN BEGIN
+                                                                            "Driver Allocated":=Vehicleallocated.Driver;
+                                                                             VALIDATE("Driver Allocated");
+                                                                        END;
+                                                                   UNTIL Vehicleallocated.NEXT=0;
+                                                                   END;}
+                                                                //Get Previous Mileage
+                                                                 WshpFA.RESET;
+                                                                 WshpFA.SETRANGE(WshpFA."Registration No.","Vehicle Allocated");
+                                                                 IF WshpFA.FIND('-') THEN BEGIN
+                                                                    IF   WshpFA."Current Reading" = 0 THEN BEGIN
+                                                                        // WshpFA.TESTFIELD("Start Reading");
+                                                                        "Opening Odometer":=WshpFA."Start Reading";
+                                                                    END ELSE BEGIN
+                                                                         "Opening Odometer":=WshpFA."Current Reading";
+                                                                    END;
+                                                                 END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Driver Allocated    ;Code20        ;TableRelation="Vehicle Drivers".Driver;
+                                                   OnValidate=BEGIN
+                                                                   IF  HrEmployee.GET("Driver Allocated") THEN BEGIN
+                                                                    "Driver Name":=HrEmployee."First Name"+' '+HrEmployee."Middle Name"+' '+HrEmployee."Last Name";
+                                                                   END;
+                                                              END;
+                                                               }
+    { 4   ;   ;Date of Request     ;Date           }
+    { 5   ;   ;Status              ;Option        ;OptionString=Open,Pending Approval,Approved,Rejected,Cancelled,Closed }
+    { 6   ;   ;No. Series          ;Code50        ;Description=Stores the number series in the database }
+    { 7   ;   ;Comments            ;Text250        }
+    { 8   ;   ;Department          ;Code20         }
+    { 9   ;   ;Driver Name         ;Text250        }
+    { 10  ;   ;Closed by           ;Code20         }
+    { 11  ;   ;Date Closed         ;Date           }
+    { 12  ;   ;Opening Odometer    ;Decimal       ;DecimalPlaces=0:0 }
+    { 13  ;   ;Closing Odometer    ;Decimal       ;DecimalPlaces=0:0 }
+    { 14  ;   ;Created By          ;Code30         }
+    { 15  ;   ;Date Created        ;Date           }
+    { 16  ;   ;Time Created        ;Time           }
+    { 17  ;   ;Total Km's Covered  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Daily Work Ticket Lines"."Total Kilometres" WHERE (Daily Work Ticket=FIELD(Daily Work Ticket)));
+                                                   DecimalPlaces=0:0 }
+  }
+  KEYS
+  {
+    {    ;Daily Work Ticket                       ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      FltMgtSetup@1000000000 : Record 59006;
+      NoSeriesMgt@1000000001 : Codeunit 396;
+      HrEmployee@1000000007 : Record 5200;
+      Vehicleallocated@1000000006 : Record 5600;
+      VehicleAllocateDpt@1000000005 : Record 59002;
+      Usersetup@1000000004 : Record 91;
+      Wticket@1000000003 : Record 59008;
+      WshpFA@1000000002 : Record 59017;
+
+    BEGIN
+    END.
+  }
+}
+

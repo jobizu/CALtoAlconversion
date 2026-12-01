@@ -1,0 +1,95 @@
+OBJECT Table 56044 CMO Registration
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/20/17;
+    Time=10:10:53 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+               IF "No." = '' THEN
+               BEGIN
+                 IF Type = Type::Registration THEN
+                 BEGIN
+                   NoSetup.GET;
+                   NoSetup.TESTFIELD(NoSetup."CMO Registration Nos");
+                   NoSeriesMgt.InitSeries(NoSetup."CMO Registration Nos",xRec."No. Series",0D,"No.","No. Series");
+                 END ELSE
+                 IF Type = Type::Renewal THEN
+                 BEGIN
+                   NoSetup.GET;
+                   NoSetup.TESTFIELD(NoSetup."CMO Renewal Nos");
+                   NoSeriesMgt.InitSeries(NoSetup."CMO Renewal Nos",xRec."No. Series",0D,"No.","No. Series");
+                 END;
+               END;
+
+               "Creation Date":=TODAY;
+               "Created By":=USERID;
+               "Creation Time":=TIME;
+               "Document Date":=TODAY;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20        ;Editable=No }
+    { 2   ;   ;Creation Date       ;Date          ;Editable=No }
+    { 3   ;   ;Creation Time       ;Time          ;Editable=No }
+    { 4   ;   ;Created By          ;Code100       ;Editable=No }
+    { 5   ;   ;Name of society     ;Text250        }
+    { 6   ;   ;Address of society  ;Text250        }
+    { 7   ;   ;Physical address    ;Text250        }
+    { 8   ;   ;Name of Agent       ;Text250        }
+    { 9   ;   ;Address of agent    ;Text250        }
+    { 10  ;   ;Date of registration;Date           }
+    { 11  ;   ;Number of registration;Code50       }
+    { 12  ;   ;Number of members   ;Decimal        }
+    { 13  ;   ;Class               ;Code20        ;TableRelation="Copyright Works Categories";
+                                                   OnValidate=BEGIN
+                                                                IF "Works Categories".GET(Class) THEN
+                                                                BEGIN
+                                                                  "Class of copyright owners" := "Works Categories".Description;
+                                                                END;
+                                                              END;
+                                                               }
+    { 14  ;   ;Reasons for making the request;Text250 }
+    { 15  ;   ;Submission Date     ;Date          ;Editable=No }
+    { 16  ;   ;Submission Time     ;Time          ;Editable=No }
+    { 17  ;   ;Submitted By        ;Code100       ;Editable=No }
+    { 18  ;   ;Type                ;Option        ;OptionCaptionML=ENU=" ,Registration,Renewal";
+                                                   OptionString=[ ,Registration,Renewal] }
+    { 19  ;   ;Application number  ;Code20         }
+    { 20  ;   ;Registration number ;Code50         }
+    { 21  ;   ;Any change which occurred;Text250   }
+    { 22  ;   ;Renewal Period      ;Code20         }
+    { 23  ;   ;Year of audited accounts;Code10     }
+    { 24  ;   ;Document Date       ;Date           }
+    { 25  ;   ;No. Series          ;Code20         }
+    { 26  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Released,Pending Approval;
+                                                   OptionString=Open,Released,Pending Approval }
+    { 27  ;   ;Class of copyright owners;Text250   }
+    { 28  ;   ;Date of expiry      ;Date           }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSetup@1001 : Record 56019;
+      NoSeriesMgt@1000 : Codeunit 396;
+      "Works Categories"@1002 : Record 56020;
+
+    BEGIN
+    END.
+  }
+}
+

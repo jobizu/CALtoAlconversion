@@ -1,0 +1,274 @@
+OBJECT Page 65121 Budget Plan Card-Revised
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/25/19;
+    Time=[ 4:28:33 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Project Budget Plan Card;
+    SourceTable=Table65038;
+    PageType=Document;
+    RefreshOnActivate=Yes;
+    PromotedActionCategoriesML=ENU=New,Process,Report,Prices;
+    OnNewRecord=BEGIN
+                  "Budget Type":="Budget Type"::Revision;
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 9       ;0   ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 5       ;1   ;ActionGroup;
+                      CaptionML=ENU=&Job;
+                      Image=Job }
+      { 14      ;2   ;Action    ;
+                      Name=Approvals;
+                      Promoted=Yes;
+                      Image=Approval;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                  ApprovalsMgmt.OpenApprovalEntriesPage(RECORDID);
+                               END;
+                                }
+      { 13      ;2   ;Action    ;
+                      Name=Send Approval Request;
+                      Promoted=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category5;
+                      OnAction=VAR
+                                 ApprovalMgt@1000000000 : Codeunit 1535;
+                               BEGIN
+                                 TESTFIELD("Approval Status","Approval Status"::Open);//status must be open.
+                                 {TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                  IF ApprovalsMgmt.CheckGFAApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendGFAForApproval(Rec);}
+                               END;
+                                }
+      { 3       ;2   ;Action    ;
+                      Name=Cancel Approval Request;
+                      Promoted=Yes;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                 TESTFIELD("Approval Status","Approval Status"::"Pending Approval");//status must be open.
+                                 {TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                 ApprovalsMgmt.OnCancelGFAApprovalRequest(Rec);}
+                               END;
+                                }
+      { 15      ;2   ;Separator  }
+      { 7       ;2   ;Action    ;
+                      Name=Post Budget;
+                      Promoted=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+
+
+
+                                 LineN:=0;
+                                 BudgetLines.RESET;
+                                 BudgetLines.SETRANGE("Project Budget ID","Project Budget ID");
+                                 BudgetLines.SETRANGE("Job No.","Project ID");
+                                 BudgetLines.SETRANGE(Transferred,FALSE);
+                                 IF BudgetLines.FIND('-') THEN BEGIN
+                                   REPEAT
+                                     IF NOT ((BudgetLines.Quantity+BudgetLines."Destination Quantity")=0) THEN
+                                       //ERROR('Source Quantity and Destination Quantity should sum to zero');
+
+                                     JobPlanningLines.INIT;
+                                     JobPlanningLines."Job No.":=BudgetLines."Job No.";
+                                     JobPlanningLines."Job Task No.":=BudgetLines."Job Task No.";
+                                     JobPlanningLines.Type:=BudgetLines.Type;
+                                     JobPlanningLines."No.":=BudgetLines."No.";
+                                     JobPlanningLines.VALIDATE( JobPlanningLines."No.");
+                                     JobPlanningLines."Document No.":="Project Budget ID";
+                                     JobPlanningLines."Planning Date":=BudgetLines."Planning Date";
+                                     JobPlanningLines.Quantity:=BudgetLines.Quantity;
+                                     JobPlanningLines.VALIDATE( JobPlanningLines.Quantity);
+                                     JobPlanningLines."Job Budget Templates":=BudgetLines."Job Budget Templates";
+                                     JobPlanningLines."Budget Type":=BudgetLines."Budget Type";
+                                     JobPlanningLines.INSERT(TRUE);
+                                     //BudgetLines.Transferred:=TRUE;
+
+                                     JobPlanningLines.INIT;
+                                     JobPlanningLines."Job No.":=BudgetLines."Job No.";
+                                     JobPlanningLines."Job Task No.":=BudgetLines."Job Task No.";
+                                     JobPlanningLines.Type:=BudgetLines.Type;
+                                     JobPlanningLines."No.":=BudgetLines."No.";
+                                     JobPlanningLines.VALIDATE( JobPlanningLines."No.");
+                                     JobPlanningLines."Document No.":="Project Budget ID";
+                                     JobPlanningLines."Planning Date":=BudgetLines."Planning Date";
+                                     JobPlanningLines.Quantity:=BudgetLines."Destination Quantity";
+                                     JobPlanningLines.VALIDATE( JobPlanningLines.Quantity);
+                                     JobPlanningLines."Job Budget Templates":=BudgetLines."Job Budget Templates";
+                                     JobPlanningLines."Budget Type":=BudgetLines."Budget Type";
+                                     JobPlanningLines.INSERT(TRUE);
+                                     //BudgetLines.Transferred:=TRUE;
+
+
+                                     JobPlanningLines.INIT;
+                                     JobPlanningLines."Job No.":=BudgetLines."Job No.";
+                                     JobPlanningLines."Job Task No.":=BudgetLines."Destination job Task No.";
+                                     JobPlanningLines.Type:=BudgetLines.Type;
+                                     JobPlanningLines."No.":=BudgetLines."No.";
+                                     JobPlanningLines.VALIDATE( JobPlanningLines."No.");
+                                     JobPlanningLines."Document No.":="Project Budget ID";
+                                     JobPlanningLines."Planning Date":=BudgetLines."Planning Date";
+                                     JobPlanningLines.Quantity:=BudgetLines."Destination Quantity";
+                                     JobPlanningLines.VALIDATE( JobPlanningLines.Quantity);
+                                     JobPlanningLines."Job Budget Templates":=BudgetLines."Job Budget Templates";
+                                     JobPlanningLines."Budget Type":=BudgetLines."Budget Type";
+                                     JobPlanningLines.INSERT(TRUE);
+                                     //BudgetLines.Transferred:=TRUE;
+                                   UNTIL BudgetLines.NEXT=0;
+                                   END;
+
+                                   ProcurementHeader.RESET;
+                                   ProcurementHeader.SETRANGE("Financial Year Code","Financial Year Code");
+                                   IF ProcurementHeader.FIND('-') THEN BEGIN
+                                     BudgetLines.RESET;
+                                     BudgetLines.SETRANGE("Project Budget ID","Project Budget ID");
+                                     BudgetLines.SETRANGE("Job No.","Project ID");
+                                     BudgetLines.SETRANGE(Transferred,FALSE);
+                                     IF BudgetLines.FIND('-') THEN BEGIN
+                                        REPEAT
+                                             LineN:=FnGetLastLineNo();
+                                             ProcurementLine.INIT;
+                                             ProcurementLine."Plan Year":=ProcurementHeader.No;
+                                             ProcurementLine."Plan Item No":=FORMAT(LineN);
+                                             ProcurementLine.Type:=BudgetLines.Type;
+                                             ProcurementLine."No.":=BudgetLines."No.";
+                                             ProcurementLine."Item Description":=BudgetLines.Description;
+                                             ProcurementLine.Quantity:=BudgetLines.Quantity;
+                                             ProcurementLine."Unit Cost":=BudgetLines."Unit Cost";
+                                             ProcurementLine."Estimated Cost":=BudgetLines."Total Cost (LCY)";
+                                             ProcurementLine.INSERT(TRUE);
+
+                                             ProcurementEntry.INIT;
+                                             ProcurementEntry."Budget Name":=ProcurementHeader.No;
+                                             ProcurementEntry."Procurement Item":=FORMAT(LineN);
+                                             ProcurementEntry.Date:=TODAY;
+                                             ProcurementEntry."Budget Type":= ProcurementEntry."Budget Type"::Approved;
+                                             ProcurementEntry.Description:=BudgetLines.Description;
+                                             ProcurementEntry.Quantity:=BudgetLines.Quantity;
+                                             ProcurementEntry."Unit Price":=BudgetLines."Unit Cost";
+                                             ProcurementEntry.Amount:=BudgetLines."Total Cost (LCY)";
+                                             ProcurementEntry.INSERT(TRUE);
+
+
+
+                                        UNTIL BudgetLines.NEXT=0;
+                                     END;
+                                  END;
+
+                                   MESSAGE('Bugdet Posted Successfully');
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                CaptionML=ENU=General }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Project Budget ID";
+                Editable=false }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Budget Type";
+                Editable=false }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Project ID" }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr=Description;
+                Editable=false }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="External Document No." }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Financial Year Code" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Approval Status";
+                Editable=false }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Currency Code" }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Original Budget Cost";
+                Editable=false }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr="Original Budget Cost (LCY)";
+                Editable=false }
+
+    { 24  ;2   ;Field     ;
+                SourceExpr="Created By";
+                Editable=false }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="Created On";
+                Editable=false }
+
+    { 11  ;1   ;Part      ;
+                SubPageLink=Project Budget ID=FIELD(Project Budget ID),
+                            Job No.=FIELD(Project ID);
+                PagePartID=Page65119;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      FormatAddress@1003 : Codeunit 365;
+      JobSimplificationAvailable@1000 : Boolean;
+      TotalBudgetCommitments@1552 : Decimal;
+      AvailableFunds@1441 : Decimal;
+      NoFieldVisible@1001 : Boolean;
+      IsCountyVisible@1002 : Boolean;
+      ApprovalsMgmt@1004 : Codeunit 1535;
+      JobPlanningLines@1005 : Record 1003;
+      BudgetHeader@1006 : Record 65038;
+      BudgetLines@1007 : Record 65037;
+      ProcurementHeader@1008 : Record 70012;
+      ProcurementLine@1009 : Record 70008;
+      ProcurementEntry@1010 : Record 70038;
+      LineNumber@1011 : Integer;
+      LineN@1012 : Integer;
+
+    LOCAL PROCEDURE BilltoCustomerNoOnAfterValidat@19044114();
+    BEGIN
+    END;
+
+    LOCAL PROCEDURE SetNoFieldVisible@13();
+    VAR
+      DocumentNoVisibility@1000 : Codeunit 1400;
+    BEGIN
+    END;
+
+    PROCEDURE FnGetLastLineNo@8() LineNumber : Integer;
+    BEGIN
+      JobPlanningLines.RESET;
+      IF JobPlanningLines.FINDLAST THEN BEGIN
+         LineNumber:=JobPlanningLines."Line No.";
+        END;
+      EXIT(LineNumber);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

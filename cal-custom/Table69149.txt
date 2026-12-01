@@ -1,0 +1,66 @@
+OBJECT Table 69149 Career Developement Plan
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/16/11;
+    Time=[ 3:50:38 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee No         ;Code20        ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+                                                                IF Employee.GET("Employee No") THEN
+                                                                "Job ID":=Employee.Position;
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 2   ;   ;Appraisal Type      ;Code20        ;TableRelation="Appraisal Types".Code }
+    { 3   ;   ;Appraisal Period    ;Code20        ;TableRelation="Appraisal Periods".Period;
+                                                   NotBlank=Yes }
+    { 4   ;   ;Job ID              ;Code20        ;TableRelation="Company Jobs"."Job ID" }
+    { 5   ;   ;Type                ;Option        ;OptionString=Major Strenghts,Areas for Development,Training Needs,On Job Activities,Job Rotation }
+    { 6   ;   ;Description         ;Code20        ;TableRelation=IF (Type=CONST(Major Strenghts)) "Job Requirementx"."Qualification Code" WHERE (Qualification Type=CONST(Experience),
+                                                                                                                                                 Qualification Type=CONST(Personal Attributes),
+                                                                                                                                                 Job Id=FIELD(Job ID))
+                                                                                                                                                 ELSE IF (Type=CONST(Areas for Development)) "Job Requirementx"."Qualification Code" WHERE (Job Id=FIELD(Job ID))
+                                                                                                                                                 ELSE IF (Type=CONST(Training Needs)) "Training Needs".No.;
+                                                   OnValidate=BEGIN
+                                                                IF Type=Type::"Training Needs" THEN
+                                                                BEGIN
+                                                                TrainingReq.INIT;
+                                                                TrainingReq."Employee No":=xRec."Employee No";
+                                                                TrainingReq."Course Title":=Description;
+                                                                TrainingReq.VALIDATE(TrainingReq."Course Title");
+                                                                TrainingReq."Need Source":=TrainingReq."Need Source"::Appraisal;
+                                                                TrainingReq.INSERT(TRUE);
+                                                                END;
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 7   ;   ;Remarks             ;Text250        }
+    { 8   ;   ;Remarks Appraisee   ;Text250        }
+  }
+  KEYS
+  {
+    {    ;Employee No,Appraisal Type,Appraisal Period,Job ID,Type,Description;
+                                                   Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Employee@1000000000 : Record 5200;
+      TrainingReq@1000000001 : Record 69039;
+
+    BEGIN
+    END.
+  }
+}
+

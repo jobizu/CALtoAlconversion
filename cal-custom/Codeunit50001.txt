@@ -1,0 +1,109 @@
+OBJECT Codeunit 50001 Dynasoft Workflow Responses
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/18/19;
+    Time=[ 6:09:24 PM];
+    Modified=Yes;
+    Version List=Dynasoft Workflow ResponseV1.0(Dynasoft Systems);
+  }
+  PROPERTIES
+  {
+    OnRun=BEGIN
+          END;
+
+  }
+  CODE
+  {
+    VAR
+      WFEventHandler@1000000000 : Codeunit 1520;
+      SurestepWFEvents@1000000001 : Codeunit 50000;
+      WFResponseHandler@1000000002 : Codeunit 1521;
+
+    PROCEDURE AddResponsesToLib@1000000000();
+    BEGIN
+    END;
+
+    PROCEDURE AddResponsePredecessors@1000000001();
+    BEGIN
+      //
+       { //Payment Header
+        WFResponseHandler.AddResponsePredecessor(WFResponseHandler.SetStatusToPendingApprovalCode,
+                                                 SurestepWFEvents.RunWorkflowOnSendPaymentDocForApprovalCode);
+        WFResponseHandler.AddResponsePredecessor(WFResponseHandler.CreateApprovalRequestsCode,
+                                                 SurestepWFEvents.RunWorkflowOnSendPaymentDocForApprovalCode);
+        WFResponseHandler.AddResponsePredecessor(WFResponseHandler.SendApprovalRequestForApprovalCode,
+                                                 SurestepWFEvents.RunWorkflowOnSendPaymentDocForApprovalCode);
+        WFResponseHandler.AddResponsePredecessor(WFResponseHandler.OpenDocumentCode,
+                                                 SurestepWFEvents.RunWorkflowOnCancelPaymentApprovalRequestCode);
+        WFResponseHandler.AddResponsePredecessor(WFResponseHandler.CancelAllApprovalRequestsCode,
+                                                 SurestepWFEvents.RunWorkflowOnCancelPaymentApprovalRequestCode);}
+
+        //Leave Application
+        WFResponseHandler.AddResponsePredecessor(WFResponseHandler.SetStatusToPendingApprovalCode,
+                                                 SurestepWFEvents.RunWorkflowOnSendLeaveAppForApprovalCode);
+        WFResponseHandler.AddResponsePredecessor(WFResponseHandler.CreateApprovalRequestsCode,
+                                                 SurestepWFEvents.RunWorkflowOnSendLeaveAppForApprovalCode);
+        WFResponseHandler.AddResponsePredecessor(WFResponseHandler.SendApprovalRequestForApprovalCode,
+                                                 SurestepWFEvents.RunWorkflowOnSendLeaveAppForApprovalCode);
+        WFResponseHandler.AddResponsePredecessor(WFResponseHandler.OpenDocumentCode,
+                                                 SurestepWFEvents.RunWorkflowOnCancelLeaveAppApprovalRequestCode);
+        WFResponseHandler.AddResponsePredecessor(WFResponseHandler.CancelAllApprovalRequestsCode,
+                                                 SurestepWFEvents.RunWorkflowOnCancelLeaveAppApprovalRequestCode);
+
+      //-----------------------------End AddOn--------------------------------------------------------------------------------------
+    END;
+
+    PROCEDURE ReleasePaymentVoucher@1000000003(VAR PaymentHeader@1000000000 : Record 57000);
+    VAR
+      PHeader@1000000001 : Record 57000;
+    BEGIN
+        PHeader.RESET;
+        PHeader.SETRANGE(PHeader."No.",PaymentHeader."No.");
+        IF PHeader.FINDFIRST THEN BEGIN
+          PHeader.Status:=PHeader.Status::Released;
+          PHeader.MODIFY;
+        END;
+    END;
+
+    PROCEDURE ReOpenPaymentVoucher@1000000002(VAR PaymentHeader@1000000000 : Record 57000);
+    VAR
+      PHeader@1000000001 : Record 57000;
+    BEGIN
+        PHeader.RESET;
+        PHeader.SETRANGE(PHeader."No.",PaymentHeader."No.");
+        IF PHeader.FINDFIRST THEN BEGIN
+          PHeader.Status:=PHeader.Status::Open;
+          PHeader.MODIFY;
+        END;
+    END;
+
+    PROCEDURE ReleaseLeaveApplication@1000000005(VAR LeaveApplication@1000000000 : Record 69205);
+    VAR
+      LeaveApp@1000000001 : Record 69205;
+    BEGIN
+        LeaveApp.RESET;
+        LeaveApp.SETRANGE(LeaveApp."Application Code",LeaveApplication."Application Code");
+        IF LeaveApp.FINDFIRST THEN BEGIN
+          LeaveApp.Status:=LeaveApp.Status::Released;
+          LeaveApp.MODIFY;
+        END;
+    END;
+
+    PROCEDURE ReOpenLeaveApplication@1000000004(VAR LeaveApplication@1000000000 : Record 69205);
+    VAR
+      LeaveApp@1000000001 : Record 69205;
+    BEGIN
+        LeaveApp.RESET;
+        LeaveApp.SETRANGE(LeaveApp."Application Code",LeaveApplication."Application Code");
+        IF LeaveApp.FINDFIRST THEN BEGIN
+          LeaveApp.Status:=LeaveApp.Status::Open;
+          LeaveApp.MODIFY;
+        END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

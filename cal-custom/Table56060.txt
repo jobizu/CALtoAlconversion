@@ -1,0 +1,164 @@
+OBJECT Table 56060 ICT Inventory
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/14/24;
+    Time=[ 2:57:23 PM];
+    Modified=Yes;
+    Version List=ICT;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+                IF Code = '' THEN BEGIN
+                 ICT.GET;
+                 ICT.TESTFIELD(ICT."ICT Inventory Nos");
+                 NoSeriesMgt.InitSeries(ICT."ICT Inventory Nos",xRec."No Series",0D,Code,"No Series");
+                END;
+             END;
+
+    LookupPageID=Page56134;
+    DrillDownPageID=Page56134;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code10        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Description         ;Text250       ;DataClassification=ToBeClassified }
+    { 3   ;   ;Sub-Type            ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Hardware,Software;
+                                                   OptionString=Hardware,Software }
+    { 4   ;   ;Sub Type No.        ;Code10        ;OnValidate=BEGIN
+                                                                IF "Sub-Type"="Sub-Type"::Software THEN BEGIN
+                                                                  FixedAssets.RESET;
+                                                                  FixedAssets.SETRANGE("No.","Sub Type No.");
+                                                                  IF FixedAssets.FINDSET THEN
+                                                                  "Sub Type Description":=FixedAssets.Description;
+                                                                  Description:=FixedAssets.Description;
+                                                                  "Location Code":=FixedAssets."Location Code";
+                                                                  "Serial No.":=FixedAssets."Serial No.";
+                                                                  "Warranty Date":=FixedAssets."Warranty Date";
+                                                                  "Maintenance Vendor No.":=FixedAssets."Maintenance Vendor No.";
+                                                                  "Under Maintenance":=FixedAssets."Under Maintenance";
+                                                                  "FA Class Code":=FixedAssets."FA Class Code";
+                                                                  "FA Subclass Code":=FixedAssets."FA Subclass Code";
+                                                                  Insured:=FixedAssets.Insured;
+                                                                  "Current Assigned Division/Unit":=FixedAssets."Research Center";
+                                                                  "Current Assigned Employee":=FixedAssets."Responsible Employee";
+                                                                  //"Acquisition Cost":=FixedAssets.
+
+                                                                  END;
+                                                                IF "Sub-Type"="Sub-Type"::Hardware THEN BEGIN
+                                                                  Items.RESET;
+                                                                  Items.SETRANGE("No.","Sub Type No.");
+                                                                  IF Items.FINDSET THEN
+                                                                  "Sub Type Description":=Items.Description;
+                                                                  Description:=Items.Description;
+                                                                  END;
+                                                                IF "Sub-Type"="Sub-Type"::"2" THEN BEGIN
+                                                                  Resources.RESET;
+                                                                  Resources.SETRANGE("No.","Sub Type No.");
+                                                                  IF Resources.FINDSET THEN
+                                                                  "Sub Type Description":=Resources.Name;
+                                                                  Description:=Resources.Name;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Location Code       ;Code10        ;TableRelation=Location.Code;
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;ICT Asset Category  ;Code30        ;TableRelation="ICT Asset Category".Code;
+                                                   OnValidate=BEGIN
+                                                                ICTAssetCategory.RESET;
+                                                                ICTAssetCategory.SETRANGE(Code,"ICT Asset Category");
+                                                                IF ICTAssetCategory.FINDSET THEN
+                                                                  "FA Class Code":=ICTAssetCategory."FA Class Code";
+                                                                "FA Subclass Code":=ICTAssetCategory."FA SubClass";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 7   ;   ;Serial No.          ;Code30        ;DataClassification=ToBeClassified }
+    { 8   ;   ;Warranty Date       ;Date          ;DataClassification=ToBeClassified }
+    { 9   ;   ;Maintenance Vendor No.;Code10      ;TableRelation=Vendor.No.;
+                                                   DataClassification=ToBeClassified }
+    { 10  ;   ;Under Maintenance   ;Boolean       ;DataClassification=ToBeClassified }
+    { 11  ;   ;Sub Type Description;Text250       ;DataClassification=ToBeClassified }
+    { 12  ;   ;FA Class Code       ;Code10        ;TableRelation="FA Class".Code;
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;FA Subclass Code    ;Code10        ;TableRelation="FA Subclass".Code WHERE (FA Class Code=FIELD(FA Class Code));
+                                                   DataClassification=ToBeClassified }
+    { 14  ;   ;Insured             ;Boolean       ;DataClassification=ToBeClassified }
+    { 15  ;   ;Current Assigned Employee;Code10   ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+                                                                {IF Resources.GE) THEN;
+                                                                "Employee Name":=Resources.Name;}
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 16  ;   ;Current Assigned Division/Unit;Code10;
+                                                   TableRelation="Responsibility Center".Code WHERE (Operating Unit Type=CONST(Department));
+                                                   DataClassification=ToBeClassified }
+    { 17  ;   ;Blocked             ;Boolean       ;DataClassification=ToBeClassified }
+    { 18  ;   ;Acquisition Cost    ;Decimal       ;DataClassification=ToBeClassified }
+    { 19  ;   ;No Series           ;Code10        ;DataClassification=ToBeClassified }
+    { 20  ;   ;No. of Issues Raised;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("ICT Helpdesk" WHERE (ICT Inventory=FIELD(Code),
+                                                                                           Status=FILTER(<>Open))) }
+    { 21  ;   ;Expiry Date         ;Date          ;OnValidate=BEGIN
+                                                                IF "Has Expiry Date"=FALSE THEN
+                                                                  ERROR('Ensure Track Expiry Date field has been Ticked');
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 22  ;   ;Has Expiry Date     ;Boolean       ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Track Expiry Date }
+    { 23  ;   ;RAM (GB)            ;Code30        ;TableRelation="Computer Specifications".Code WHERE (Specs type=CONST(" "));
+                                                   DataClassification=ToBeClassified }
+    { 24  ;   ;Processor           ;Code30        ;TableRelation="Computer Specifications".Code WHERE (Specs type=CONST(RAM));
+                                                   DataClassification=ToBeClassified }
+    { 25  ;   ;Hard Disk (GB)      ;Code30        ;TableRelation="Computer Specifications".Code WHERE (Specs type=CONST(Processor));
+                                                   DataClassification=ToBeClassified }
+    { 26  ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Open,Leased,Issued";
+                                                   OptionString=[ ,Open,Leased,Issued] }
+    { 27  ;   ;Category            ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Hardware,Software;
+                                                   OptionString=Hardware,Software }
+    { 28  ;   ;Model               ;Text100       ;TableRelation="Computer Specifications".Code WHERE (Specs type=CONST(Model));
+                                                   DataClassification=ToBeClassified }
+    { 29  ;   ;Manufacturer        ;Code10        ;TableRelation="Computer Specifications".Code WHERE (Specs type=CONST(Manufacturer));
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=System Manufacturer }
+    { 30  ;   ;Employee Name       ;Text100       ;DataClassification=ToBeClassified }
+    { 31  ;   ;Leasing/Issuing     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Leasing,Issuing;
+                                                   OptionString=Leasing,Issuing }
+    { 32  ;   ;Shared Inventory    ;Boolean       ;DataClassification=ToBeClassified }
+    { 33  ;   ;Hard Disk Type      ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,HDD,SSD";
+                                                   OptionString=[ ,HDD,SSD] }
+    { 34  ;   ;Operating System    ;Text35        ;TableRelation="Computer Specifications".Code WHERE (Specs type=CONST(Operating System));
+                                                   DataClassification=ToBeClassified }
+    { 35  ;   ;Tag No.             ;Text30        ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSeriesMgt@1000 : Codeunit 396;
+      ICT@1001 : Record 56056;
+      Resources@1002 : Record 156;
+      FixedAssets@1003 : Record 5600;
+      Items@1004 : Record 27;
+      ICTAssetCategory@1005 : Record 56063;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,254 @@
+OBJECT Table 56000 Payments1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/29/15;
+    Time=[ 3:14:56 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               GLSetup.GET();
+               IF "Payment Type"="Payment Type"::"Payment Voucher" THEN BEGIN
+                 GLSetup.TESTFIELD(GLSetup."PV Nos");
+                 IF "No."='' THEN
+                 NoSeriesMgt.InitSeries(GLSetup."PV Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+               IF "Payment Type"="Payment Type"::"Imprest Requisitioning" THEN BEGIN
+                 GLSetup.TESTFIELD(GLSetup."Imprest Nos");
+                 IF "No."='' THEN
+                 NoSeriesMgt.InitSeries(GLSetup."Imprest Nos",xRec."No. Series",0D,"No.","No. Series");
+                  //Assign Customer Account
+                   IF UserSetup.GET(USERID) THEN BEGIN
+                      UserSetup.TESTFIELD("Shortcut Dimension 3 Code");
+                    IF Customer.GET(UserSetup."Shortcut Dimension 3 Code") THEN BEGIN
+                       "Account No.":=Customer."No.";
+                       "Account Name":=Customer.Name;
+                       END
+                       ELSE
+                       ERROR('Create an Imprest A/C for Employee No. %1 under the Employee Card\Please contact system Administrator',
+                               UserSetup."Shortcut Dimension 3 Code");
+                      END;
+               END;
+               IF "Payment Type"="Payment Type"::"Petty Cash" THEN BEGIN
+                   GLSetup.TESTFIELD(GLSetup."Petty Cash Nos");
+                   IF "No."='' THEN
+                   NoSeriesMgt.InitSeries(GLSetup."Petty Cash Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+             END;
+
+    OnDelete=BEGIN
+                        TESTFIELD(Posted,FALSE);
+             END;
+
+    OnRename=BEGIN
+                              TESTFIELD(Posted,FALSE);
+             END;
+
+    LookupPageID=Page56000;
+    DrillDownPageID=Page56000;
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20        ;OnValidate=BEGIN
+
+                                                                IF "Payment Type"="Payment Type"::"Payment Voucher" THEN BEGIN
+                                                                  IF "No."<>xRec."No." THEN
+                                                                      NoSeriesMgt.TestManual(GLSetup."PV Nos");
+                                                                  END;
+
+                                                                IF "Payment Type"="Payment Type"::"Imprest Requisitioning" THEN BEGIN
+                                                                  IF "No."<>xRec."No." THEN
+                                                                      NoSeriesMgt.TestManual(GLSetup."Imprest Nos");
+
+                                                                 END;
+
+                                                                IF "Payment Type"="Payment Type"::"Petty Cash" THEN BEGIN
+                                                                  IF "No."<>xRec."No." THEN
+                                                                      NoSeriesMgt.TestManual(GLSetup."Petty Cash Nos");
+                                                                 END;
+                                                              END;
+
+                                                   NotBlank=No }
+    { 2   ;   ;Date                ;Date          ;OnValidate=BEGIN
+
+                                                                  CASE "Payment Type" OF
+                                                                   "Payment Type"::"Imprest Requisitioning":
+                                                                     BEGIN
+                                                                      //Get the Imprest Deadline Date
+                                                                      IF NOT CashMgt.GET THEN
+                                                                       ERROR(Text000);
+                                                                       CashMgt.TESTFIELD("Imprest Due Date");
+                                                                        IF Date<>0D THEN
+                                                                         "Imprest Deadline":=CALCDATE(CashMgt."Imprest Due Date",Date);
+                                                                     END;
+                                                                  END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Type                ;Code20         }
+    { 4   ;   ;Pay Mode            ;Code20        ;TableRelation="Pay Mode1" }
+    { 5   ;   ;Cheque No           ;Code20        ;OnValidate=BEGIN
+                                                                IF "Cheque No"<>'' THEN BEGIN
+                                                                PV.RESET;
+                                                                PV.SETRANGE(PV."Cheque No","Cheque No");
+                                                                IF PV.FIND('-') THEN BEGIN
+                                                                IF PV."No." <> "No." THEN
+                                                                   ERROR('Cheque No. already exists');
+                                                                END;
+                                                                END;
+                                                              END;
+                                                               }
+    { 6   ;   ;Cheque Date         ;Date           }
+    { 7   ;   ;Bank Code           ;Code20         }
+    { 8   ;   ;Payee               ;Text100        }
+    { 9   ;   ;On behalf of        ;Text100        }
+    { 10  ;   ;Cashier             ;Code20         }
+    { 11  ;   ;Posted              ;Boolean        }
+    { 12  ;   ;Posted By           ;Code20         }
+    { 13  ;   ;Posted Date         ;Date           }
+    { 14  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionClass='1,1,1' }
+    { 15  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionClass='1,1,2' }
+    { 16  ;   ;Time Posted         ;Time           }
+    { 17  ;   ;Total Amount        ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("PV Lines1"."Net Amount" WHERE (No=FIELD(No.)));
+                                                   Editable=No }
+    { 18  ;   ;Paying Bank Account ;Code20        ;TableRelation=IF (Payment Type=CONST(Payment Voucher)) "Bank Account" WHERE (Test=CONST(0))
+                                                                 ELSE IF (Payment Type=CONST(Imprest)) "Bank Account" WHERE (Test=FILTER(0|1))
+                                                                 ELSE IF (Payment Type=CONST(Petty Cash)) "Bank Account" WHERE (Test=CONST(1)) }
+    { 19  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Pending Approval,Pending Prepayment,Released,Rejected,,Closed;
+                                                   OptionString=Open,Pending Approval,Pending Prepayment,Released,Rejected,,Closed;
+                                                   Editable=No }
+    { 20  ;   ;Payment Type        ;Option        ;OptionCaptionML=ENU=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Payment Voucher,Imprest,Staff Claim,Imprest Surrender,Petty Cash,Imprest Requisitioning;
+                                                   OptionString=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Payment Voucher,Imprest,Staff Claim,Imprest Surrender,Petty Cash,Imprest Requisitioning }
+    { 21  ;   ;Currency            ;Code20        ;TableRelation=Currency.Code }
+    { 22  ;   ;No. Series          ;Code20         }
+    { 23  ;   ;Account Type        ;Option        ;OptionCaptionML=ENU=G/L Account,Customer,Vendor,Bank Account,Fixed Asset;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset;
+                                                   Editable=No }
+    { 24  ;   ;Account No.         ;Code20        ;OnLookup=BEGIN
+
+                                                              CASE "Account Type" OF
+                                                               "Account Type"::"G/L Account":
+                                                                BEGIN
+                                                                 IF PAGE.RUNMODAL(18,GLAccount)=ACTION::LookupOK THEN BEGIN
+                                                                   "Account No.":=GLAccount."No.";
+                                                                   "Account Name":=GLAccount.Name;
+                                                                 END;
+                                                                END;
+                                                               "Account Type"::Customer:
+                                                                BEGIN
+                                                                 IF PAGE.RUNMODAL(22,Customer)=ACTION::LookupOK THEN BEGIN
+                                                                   "Account No.":=Customer."No.";
+                                                                   "Account Name":=Customer.Name;
+                                                                    Payee:=Customer.Name;
+                                                                 END;
+                                                                END;
+                                                                "Account Type"::Vendor:
+                                                                BEGIN
+                                                                 IF PAGE.RUNMODAL(27,Vendor)=ACTION::LookupOK THEN BEGIN
+                                                                  "Account No.":=Vendor."No.";
+                                                                  "Account Name":=Vendor.Name;
+                                                                   Payee:=Vendor.Name;
+                                                                 END;
+                                                                END;
+                                                                "Account Type"::"Bank Account":
+                                                                BEGIN
+                                                                 IF "Payment Type"="Payment Type"::"Petty Cash" THEN BEGIN
+                                                                 Bank.SETRANGE(Bank.Type,Bank.Type::"Petty Cash");
+                                                                 IF PAGE.RUNMODAL(371,Bank)=ACTION::LookupOK THEN BEGIN
+                                                                   "Account No.":=Bank."No.";
+                                                                   "Account Name":=Bank.Name;
+                                                                 END;
+                                                                END ELSE BEGIN
+                                                                 IF PAGE.RUNMODAL(371,Bank)=ACTION::LookupOK THEN BEGIN
+                                                                   "Account No.":=Bank."No.";
+                                                                   "Account Name":=Bank.Name;
+                                                                 END;
+                                                                 END;
+                                                                 END;
+                                                                "Account Type"::"Fixed Asset":
+                                                                BEGIN
+                                                                 IF PAGE.RUNMODAL(5601,FixedAsset)=ACTION::LookupOK THEN BEGIN
+                                                                   "Account No.":=FixedAsset."No.";
+                                                                   "Account Name":=FixedAsset.Description;
+                                                                 END;
+                                                                END;
+                                                               END;
+                                                            END;
+                                                             }
+    { 25  ;   ;Account Name        ;Text70         }
+    { 26  ;   ;Imprest Amount      ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Imprest Lines1".Amount WHERE (No=FIELD(No.)));
+                                                   Editable=No }
+    { 27  ;   ;Surrendered         ;Boolean        }
+    { 28  ;   ;Applies- To Doc No. ;Code20        ;OnLookup=BEGIN
+
+
+                                                              CASE "Account Type" OF
+                                                                "Account Type"::Customer:
+
+                                                                 BEGIN
+                                                                      CustLedger.RESET;
+                                                                      CustLedger.SETCURRENTKEY(CustLedger."Customer No.",Open,"Document No.");
+                                                                      CustLedger.SETRANGE(CustLedger."Customer No.","Account No.");
+                                                                      CustLedger.SETRANGE(Open,TRUE);
+                                                                      CustLedger.CALCFIELDS(CustLedger.Amount);
+                                                                     IF PAGE.RUNMODAL(25,CustLedger) = ACTION::LookupOK THEN BEGIN
+
+                                                                      "Applies- To Doc No.":=CustLedger."Document No.";
+
+                                                                     END;
+
+                                                                    END;
+                                                                 END;
+                                                            END;
+                                                             }
+    { 29  ;   ;Petty Cash Amount   ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Petty Cash Lines1".Amount WHERE (No=FIELD(No.)));
+                                                   Editable=No }
+    { 30  ;   ;Original Document   ;Option        ;OptionCaptionML=ENU=,Imprest,Staff Claim;
+                                                   OptionString=,Imprest,Staff Claim }
+    { 31  ;   ;PV Creation DateTime;DateTime       }
+    { 32  ;   ;PV Creator ID       ;Code20         }
+    { 33  ;   ;Remaining Amount    ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Imprest Lines1"."Remaining Amount" WHERE (No=FIELD(No.))) }
+    { 34  ;   ;Receipt Created     ;Boolean        }
+    { 35  ;   ;Imprest Deadline    ;Date          ;Editable=No }
+    { 36  ;   ;Imprest Surrender Date;Date        ;Editable=No }
+    { 37  ;   ;Date Filter         ;Date          ;FieldClass=FlowFilter;
+                                                   CaptionML=ENU=Date Filter }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GLSetup@1012 : Record 56006;
+      NoSeriesMgt@1011 : Codeunit 396;
+      GLAccount@1010 : Record 15;
+      Customer@1009 : Record 18;
+      Vendor@1008 : Record 23;
+      Bank@1007 : Record 270;
+      FixedAsset@1006 : Record 5600;
+      Amt@1005 : Integer;
+      CustLedger@1004 : Record 21;
+      CustLedger1@1003 : Record 21;
+      UserSetup@1002 : Record 91;
+      PV@1001 : Record 56000;
+      CashMgt@1000 : Record 56006;
+      Text000@1013 : TextConst 'ENU=Cash management setup does not exist';
+
+    BEGIN
+    END.
+  }
+}
+

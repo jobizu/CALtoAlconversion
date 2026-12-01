@@ -1,0 +1,195 @@
+OBJECT XMLport 70001 Import Manual Bids
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/07/20;
+    Time=[ 9:58:47 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnPostXMLport=BEGIN
+                    MESSAGE('Final Evaluation Report Imported Succesfully');
+                  END;
+
+    Format=Variable Text;
+  }
+  ELEMENTS
+  {
+    { [{C365FC4C-5C2E-4D2C-ADBE-27339E073317}];  ;Root                ;Element ;Text     }
+
+    { [{D40D236C-D527-43C5-ACCE-2623688AA66A}];1 ;FER                 ;Element ;Table   ;
+                                                  SourceTable=Table70182;
+                                                  Import::OnAfterInsertRecord=BEGIN
+                                                                                Vend.RESET;
+                                                                                Vend.SETRANGE("VAT Registration No.","Bid Tabulation Line"."Vendor PIN");
+                                                                                IF Vend.FINDSET THEN BEGIN
+                                                                                      Bid.RESET;
+                                                                                      Bid.SETRANGE("IFS Code","Bid Tabulation Line"."Invitation For Supply No");
+                                                                                      Bid.SETRANGE("Vendor No.",Vend."No.");
+                                                                                      IF NOT Bid.FINDSET THEN BEGIN
+                                                                                        Bid.INIT;
+                                                                                        Bid.VALIDATE("Buy-from Vendor No.",Vend."No.");
+
+                                                                                        Bid.INSERT(TRUE);
+                                                                                        IF Bid.INSERT(TRUE) THEN BEGIN
+                                                                                        Bid.VALIDATE("Invitation For Supply No","Bid Tabulation Line"."Invitation For Supply No");
+                                                                                        Bid.MODIFY(TRUE);
+                                                                                        END;
+
+                                                                                        "Bid Tabulation Line"."Bidder No":=Vend."No.";
+                                                                                        "Bid Tabulation Line"."No.":=Bid."No.";
+                                                                                        END ELSE BEGIN
+                                                                                        "Bid Tabulation Line"."Bidder No":=Vend."No.";
+                                                                                        "Bid Tabulation Line"."No.":=Bid."No.";
+                                                                                        END;
+
+                                                                                  END ELSE BEGIN
+                                                                                    Vend.INIT;
+                                                                                    Vend.VALIDATE(Name,"Bid Tabulation Line"."Bidder Name");
+                                                                                    Vend.VALIDATE("VAT Registration No.","Bid Tabulation Line"."Vendor PIN");
+                                                                                    Vend."Gen. Bus. Posting Group":='DOMESTIC';
+                                                                                    Vend."VAT Bus. Posting Group":='DOMESTIC';
+                                                                                    Vend."Vendor Posting Group":='CONTRACTOR';
+                                                                                    IF Vend.INSERT(TRUE) THEN BEGIN
+                                                                                      Bid.RESET;
+                                                                                      Bid.SETRANGE("IFS Code","Bid Tabulation Line"."Invitation For Supply No");
+                                                                                      Bid.SETRANGE("Vendor No.",Vend."No.");
+                                                                                      IF NOT Bid.FINDSET THEN BEGIN
+                                                                                        Bid.INIT;
+                                                                                        Bid.VALIDATE("Buy-from Vendor No.",Vend."No.");
+
+                                                                                        IF Bid.INSERT(TRUE) THEN BEGIN
+                                                                                        Bid.VALIDATE("Invitation For Supply No","Bid Tabulation Line"."Invitation For Supply No");
+                                                                                        Bid.MODIFY(TRUE);
+                                                                                        END;
+                                                                                        "Bid Tabulation Line"."Bidder No":=Vend."No.";
+                                                                                        "Bid Tabulation Line"."No.":=Bid."No.";
+                                                                                        END ELSE BEGIN
+                                                                                         "Bid Tabulation Line"."Bidder No":=Vend."No.";
+                                                                                        "Bid Tabulation Line"."No.":=Bid."No.";
+
+                                                                                        END;
+                                                                                      END;
+                                                                                    END;
+                                                                                "Bid Tabulation Line"."Tabulation Type":="Bid Tabulation Line"."Tabulation Type"::"Evaluation Report";
+                                                                                "Bid Tabulation Line"."Document Type":="Bid Tabulation Line"."Document Type"::Quote;
+
+                                                                                "Bid Tabulation Line".INSERT;
+                                                                                Bidtab.RESET;
+                                                                                Bidtab.SETRANGE("Tabulation ID","Bid Tabulation Line"."Tabulation ID");
+                                                                                IF Bidtab.FINDSET THEN BEGIN
+                                                                                  REPEAT
+                                                                                  IF Bidtab."No."='' THEN
+                                                                                    Bidtab.DELETE;
+                                                                                  UNTIL Bidtab.NEXT=0;
+                                                                                  END;
+                                                                              END;
+                                                                               }
+
+    { [{E4699D17-254A-4998-BEDF-0A63154DD258}];2 ;Code                ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Bid Tabulation Line::Tabulation ID }
+
+    { [{591E2BA5-CDCE-49CF-B9F9-C2255FA83127}];2 ;IFS                 ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Bid Tabulation Line::Invitation For Supply No }
+
+    { [{9C0C77D8-277E-486D-ABE6-086B3CDDB964}];2 ;VendorPIN           ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Bid Tabulation Line::Vendor PIN }
+
+    { [{7BADB370-5DD3-40E9-BA1E-AAC2E64E2B14}];2 ;VendorName          ;Element ;Field   ;
+                                                  DataType=Text;
+                                                  SourceField=Bid Tabulation Line::Bidder Name }
+
+    { [{B82FCF68-0DCC-4D2B-8DB9-5D587BE045D7}];2 ;AttendedPreBid      ;Element ;Field   ;
+                                                  DataType=Boolean;
+                                                  SourceField=Bid Tabulation Line::Attended Pre-bid Conference }
+
+    { [{815D3E6E-8777-4554-B598-6A296DA70C21}];2 ;PreBidDate          ;Element ;Field   ;
+                                                  DataType=Date;
+                                                  SourceField=Bid Tabulation Line::Prebid Conference Date }
+
+    { [{879B013F-1103-4EE3-9E22-07E3BD33CC95}];2 ;BidOpeningDate      ;Element ;Field   ;
+                                                  DataType=Date;
+                                                  SourceField=Bid Tabulation Line::Bid Opening Date }
+
+    { [{D016D00D-F240-43E3-8F66-19F1BDF7A702}];2 ;LateBid             ;Element ;Field   ;
+                                                  DataType=Boolean;
+                                                  SourceField=Bid Tabulation Line::Late Bid (Opening Stage) }
+
+    { [{C91BCAD4-AE5B-4A73-97CA-83D0AC0F1A10}];2 ;Withdrawal          ;Element ;Field   ;
+                                                  DataType=Code;
+                                                  SourceField=Bid Tabulation Line::Withdrawn Bid (Opening Stage) }
+
+    { [{23423C87-40C3-4A31-B102-183D7DE998EB}];2 ;SuccessfulBid       ;Element ;Field   ;
+                                                  DataType=Boolean;
+                                                  SourceField=Bid Tabulation Line::Succesful Bid (Opening Stage) }
+
+    { [{2C26EEF1-2876-461D-8749-0404947C47BD}];2 ;PreliminaryDate     ;Element ;Field   ;
+                                                  DataType=Date;
+                                                  SourceField=Bid Tabulation Line::Preliminary Evaluation Date }
+
+    { [{B4EE5B3D-F938-4FA1-ADA8-8C93DBA1DFB4}];2 ;Responsive          ;Element ;Field   ;
+                                                  DataType=Boolean;
+                                                  SourceField=Bid Tabulation Line::Responsive Bid }
+
+    { [{7BDEC276-050A-41F2-A301-D0D71C7CBD2C}];2 ;TechnicalDate       ;Element ;Field   ;
+                                                  DataType=Date;
+                                                  SourceField=Bid Tabulation Line::Technical Evaluation Date }
+
+    { [{6028FBC8-56AF-4E2C-ACDB-F93680AE3639}];2 ;WeightedScoreTech   ;Element ;Field   ;
+                                                  DataType=Decimal;
+                                                  SourceField=Bid Tabulation Line::Weighted Tech Score % }
+
+    { [{4FD9E75F-7611-452E-93E3-5CD644E2D08D}];2 ;PassedTech          ;Element ;Field   ;
+                                                  DataType=Boolean;
+                                                  SourceField=Bid Tabulation Line::Passed Tech Evaluation }
+
+    { [{12E54A59-90C0-4090-BAF8-691A5F1A3A00}];2 ;FinalEvaluatedPrice ;Element ;Field   ;
+                                                  DataType=Decimal;
+                                                  SourceField=Bid Tabulation Line::Final Evaluated Bid Price }
+
+    { [{5AC87CB9-F460-441E-9152-B2E87562AAB4}];2 ;FinancialDate       ;Element ;Field   ;
+                                                  DataType=Date;
+                                                  SourceField=Bid Tabulation Line::Financial Evaluation Date }
+
+    { [{4824B268-4843-4694-958B-13F1B3042F29}];2 ;WeightedScoreFIN    ;Element ;Field   ;
+                                                  DataType=Decimal;
+                                                  SourceField=Bid Tabulation Line::Weighted Financial Score % }
+
+    { [{71E2028E-28FA-4676-BCCE-9C52496EC841}];2 ;EvaluationRemarks   ;Element ;Field   ;
+                                                  DataType=Text;
+                                                  SourceField=Bid Tabulation Line::Financial Evaluation Comm Rem }
+
+    { [{23B4E284-96A7-4C70-9D0D-E5F4EE95A1E2}];2 ;EvaluationDecision  ;Element ;Field   ;
+                                                  DataType=Option;
+                                                  SourceField=Bid Tabulation Line::Evaluation Committee Recomm }
+
+  }
+  EVENTS
+  {
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  CODE
+  {
+    VAR
+      Vend@1000 : Record 23;
+      Bid@1001 : Record 38;
+      Bidtab@1002 : Record 70182;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,115 @@
+OBJECT Page 59071 Directorate Planning
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/03/19;
+    Time=[ 2:58:43 PM];
+    Modified=Yes;
+    Version List=M&E;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Directorate Planning Card;
+    SourceTable=Table59052;
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 21      ;0   ;ActionContainer;
+                      CaptionML=[ENU=F&unctions;
+                                 ESM=Acci&ones;
+                                 FRC=F&onctions;
+                                 ENC=F&unctions];
+                      ActionContainerType=RelatedInformation }
+      { 22      ;1   ;ActionGroup }
+      { 20      ;2   ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=[ENU=Send For Approval;
+                                 ESM=Enviar solicitud a&probaci¢n;
+                                 FRC=Envoyer demande d'a&pprobation;
+                                 ENC=Send A&pproval Request];
+                      Promoted=Yes;
+                      Enabled=True;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 {TESTFIELD(Status,Status::Open);//status must be open.
+                                 TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                 //TESTFIELD("Imprest Memo No");
+                                 TESTFIELD("Payment Narration");
+                                 IF "Imprest Amount"=0 THEN
+                                   ERROR(Text001,"No.");
+                                 IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendPaymentsForApproval(Rec);}
+                                   MESSAGE('Approved successfully');
+                               END;
+                                }
+      { 19      ;2   ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=[ENU=Cancel Approval Re&quest;
+                                 ESM=&Cancelar solicitud aprobaci¢n;
+                                 FRC=Annuler demande d'appro&bation;
+                                 ENC=Cancel Approval Re&quest];
+                      Promoted=Yes;
+                      Enabled=True;
+                      Image=Cancel;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 {TESTFIELD(Status,Status::"Pending Approval");//status must be open.
+                                 TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                 ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);}
+                                 MESSAGE('Canceled successfully');
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=No }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Directorate }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Directorate Head" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Accounting Period" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Global Dimension 1 Code" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Global Dimension 2 Code" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Responsible Employee" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Employee Name";
+                Editable=false }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr=Status }
+
+    { 23  ;1   ;Part      ;
+                SubPageLink=No=FIELD(No);
+                PagePartID=Page59069;
+                PartType=Page }
+
+  }
+  CODE
+  {
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,286 @@
+OBJECT Page 75343 RFI Opening Register Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/11/23;
+    Time=[ 1:13:03 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70173;
+    PageType=Card;
+    OnNewRecord=BEGIN
+                  Type:=Type::Technical;
+                  "Opening Type":="Opening Type"::IFP;
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 29      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 30      ;1   ;ActionGroup }
+      { 31      ;2   ;Action    ;
+                      Name=Attendance Register;
+                      RunObject=Page 75157;
+                      RunPageLink=Code=FIELD(UPPERLIMIT(Code)),
+                                  IFS Code=FIELD(IFS Code);
+                      Promoted=Yes;
+                      Image=AllocatedCapacity;
+                      PromotedCategory=Category4 }
+      { 32      ;2   ;Action    ;
+                      Name=Bid Opening Tender Committee;
+                      RunObject=Page 75158;
+                      RunPageLink=Document No.=FIELD(Code);
+                      Promoted=Yes;
+                      Image=TeamSales;
+                      PromotedCategory=Category4 }
+      { 21      ;2   ;Action    ;
+                      Name=Opening Report Per Supplier;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=WIPEntries;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 RFIResponse.RESET;
+                                 RFIResponse.SETRANGE("RFI Document No.","IFS Code");
+                                 REPORT.RUN(70049,TRUE,TRUE,RFIResponse);
+                               END;
+                                }
+      { 42      ;2   ;Action    ;
+                      Name=Opening Report Per Category;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=WIPEntries;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 RFIResponse.RESET;
+                                 RFIResponse.SETRANGE("RFI Document No.","IFS Code");
+                                 REPORT.RUN(70050,TRUE,TRUE,RFIResponse);
+                               END;
+                                }
+      { 22      ;2   ;Action    ;
+                      Name=Post;
+                      Promoted=Yes;
+                      Image=PostDocument;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 Procurement.PostIFPOpeningRegister(Rec)
+                               END;
+                                }
+      { 24      ;2   ;Action    ;
+                      Name=Unseal Bid;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=OpenWorksheet;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 BidOpeningRegisterLine1@1000 : Record 70174;
+                               BEGIN
+                                 //Procurement.UnsealBid(Rec);
+                                 //Procurement.UnsealBid1(Rec,BidOpeningRegisterLine1);
+                                 Procurement.UnsealIFP(Rec,BidOpeningRegisterLine1);
+                               END;
+                                }
+      { 33      ;2   ;Action    ;
+                      Name=Send Bid Opening Codes;
+                      CaptionML=ENU=Send Bid Opening Codes;
+                      Promoted=Yes;
+                      Image=OpenJournal;
+                      OnAction=BEGIN
+                                 Procurement.FnSendSecretCodeOnIFSBidOpening(Rec)
+                               END;
+                                }
+      { 40      ;2   ;Action    ;
+                      Name=Approvals;
+                      AccessByPermission=TableData 454=R;
+                      CaptionML=ENU=Approvals;
+                      ToolTipML=ENU=View a list of the records that are waiting to be approved. For example, you can see who requested the record to be approved, when it was sent, and when it is due to be approved.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Image=Approvals;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 WorkflowsEntriesBuffer@1001 : Record 832;
+                               BEGIN
+                                 ApprovalsMgmt.OpenApprovalEntriesPage(RECORDID);
+                               END;
+                                }
+      { 39      ;1   ;ActionGroup;
+                      CaptionML=ENU=Request Approval;
+                      Visible=FALSE }
+      { 14      ;2   ;Action    ;
+                      Name=Tender Opening Summary;
+                      RunObject=Page 75264;
+                      RunPageLink=Register ID=FIELD(Code);
+                      Promoted=Yes;
+                      Image=WIPEntries;
+                      PromotedCategory=Category8;
+                      OnAction=BEGIN
+                                 RFIResponse.RESET;
+                                 RFIResponse.SETRANGE("RFI Document No.","IFS Code");
+                                 REPORT.RUN(70049,TRUE,TRUE,RFIResponse);
+                               END;
+                                }
+      { 38      ;2   ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=ENU=Send A&pproval Request;
+                      ToolTipML=ENU=Request approval of the document.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 IF ApprovalsMgmt.CheckBidOpeningApprovalPossible(Rec) THEN
+                                   ApprovalsMgmt.OnSendBidOpeningForApproval(Rec);
+
+                               END;
+                                }
+      { 37      ;2   ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      ToolTipML=ENU=Cancel the approval request.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                                 WorkflowWebhookMgt@1000 : Codeunit 1543;
+                               BEGIN
+                                 ApprovalsMgmt.OnCancelBidOpeningApprovalRequest(Rec);
+                                 WorkflowWebhookMgt.FindAndCancel(RECORDID);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=Code }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="IFS Code" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr=Description;
+                OnValidate=BEGIN
+                             Description := "Tender Name";
+                           END;
+                            }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Primary Region";
+                Visible=false }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="Bid Envelop Type" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Tender Name";
+                Editable=true }
+
+    { 19  ;2   ;Field     ;
+                CaptionML=ENU=Tender Opening Committee Code;
+                SourceExpr="Appointed Bid Opening Com" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Bid Opening Date";
+                Editable=true }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Bid Opening Start Time";
+                Editable=true }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Bid Opening End Date";
+                Editable=true }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Bid Opening End Time";
+                Editable=true }
+
+    { 26  ;2   ;Field     ;
+                SourceExpr="Bid Opening Venue" }
+
+    { 34  ;2   ;Field     ;
+                SourceExpr="Opening Person 1" }
+
+    { 35  ;2   ;Field     ;
+                SourceExpr="Opening Person 2" }
+
+    { 36  ;2   ;Field     ;
+                SourceExpr="Opening Person 3" }
+
+    { 41  ;2   ;Field     ;
+                SourceExpr="Opening Person 4" }
+
+    { 44  ;2   ;Field     ;
+                SourceExpr="Opening Person 5" }
+
+    { 11  ;2   ;Field     ;
+                CaptionML=ENU=Lead Procurement Officer;
+                SourceExpr="Pre-bid Purchaser Code" }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr="Tender Evaluation Deadline" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="No. of Intention To Bid Vendor" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="No. of Submitted Bids" }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="Required Bid Security Amount" }
+
+    { 27  ;2   ;Field     ;
+                SourceExpr="Document Status" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Created By" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Created Date" }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Created Time" }
+
+    { 28  ;1   ;Part      ;
+                SubPageLink=RFI Document No.=FIELD(IFS Code),
+                            Document Status=CONST(Opened);
+                PagePartID=Page75340;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      Procurement@1000 : Codeunit 70000;
+      Text001@1001 : TextConst 'ENU=Do you want to post?';
+      ApprovalsMgmt@1009 : Codeunit 1535;
+      OpenApprovalEntriesExistCurrUser@1008 : Boolean;
+      OpenApprovalEntriesExist@1007 : Boolean;
+      OpenApprovalEntriesExistForCurrUser@1006 : Boolean;
+      CanCancelApprovalForRecord@1005 : Boolean;
+      CanRequestApprovalForFlow@1004 : Boolean;
+      CanCancelApprovalForFlow@1003 : Boolean;
+      ShowWorkflowStatus@1002 : Boolean;
+      RFIResponse@1010 : Record 70191;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,204 @@
+OBJECT Page 57053 All Imprest Memos
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/09/19;
+    Time=[ 6:19:40 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table57008;
+    PageType=List;
+    CardPageID=Posted Imprest Memo;
+    OnOpenPage=BEGIN
+                 {
+                 CALCFIELDS("Terms of Reference");
+                 "Terms of Reference".CREATEINSTREAM(Instr);
+                 TOR.READ(Instr);
+                 TOR.GETSUBTEXT(TermsText,1) ;
+                 }
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       {
+                       CALCFIELDS("Terms of Reference");
+                       "Terms of Reference".CREATEINSTREAM(Instr);
+                       TOR.READ(Instr);
+                       TOR.GETSUBTEXT(TermsText,1) ;
+                       }
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000015;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000017;1 ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=[ENU=Send A&pproval Request;
+                                 ESM=Enviar solicitud a&probaci¢n;
+                                 FRC=Envoyer demande d'a&pprobation;
+                                 ENC=Send A&pproval Request];
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 IF ApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendImpMemoForApproval(Rec);
+                               END;
+                                }
+      { 1000000016;1 ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=[ENU=Cancel Approval Re&quest;
+                                 ESM=&Cancelar solicitud aprobaci¢n;
+                                 FRC=Annuler demande d'appro&bation;
+                                 ENC=Cancel Approval Re&quest];
+                      Promoted=Yes;
+                      Enabled=OpenApprovalEntriesExist;
+                      Image=Cancel;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 ApprovalsMgmt.OnCancelSalesApprovalRequest(SalesRec);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr="No." }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr=Date }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr=Job }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Job Name" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Job  Task" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Job Task Name" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Job Task Budget" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Job Task Remaining Amount" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr=Subject }
+
+    { 12  ;2   ;Field     ;
+                Name=Objective;
+                SourceExpr=ObjText;
+                MultiLine=Yes;
+                OnValidate=BEGIN
+                             CALCFIELDS(Objective);
+                             Objective.CREATEINSTREAM(ObjInstr);
+                             Obj.READ(ObjInstr);
+
+                             IF ObjText<>FORMAT(TOR) THEN
+                             BEGIN
+                              CLEAR(Objective);
+                              CLEAR(Obj);
+                              Obj.ADDTEXT(ObjText);
+                              Objective.CREATEOUTSTREAM(ObjOutStr);
+                              Obj.WRITE(ObjOutStr);
+                             END;
+                           END;
+                            }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr=Requestor }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Requestor Name" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Total Subsistence Allowance" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Total Fuel Costs" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Total Maintenance Costs" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Total Casuals Cost" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Total Other Costs" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Global Dimension 1 Code" }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Global Dimension 2 Code" }
+
+    { 1000000011;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000012;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000013;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000014;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      Instr@1000000000 : InStream;
+      TOR@1000000001 : BigText;
+      Outstr@1000000002 : OutStream;
+      TermsText@1000000003 : Text;
+      ApprovalsMgmt@1000000004 : Codeunit 1535;
+      SalesRec@1000000005 : Record 36;
+      OpenApprovalEntriesExist@1000000006 : Boolean;
+      TOR1@1012 : BigText;
+      TermsText1@1011 : Text;
+      ApprovalsMgmt1@1010 : Codeunit 1535;
+      SalesRec1@1009 : Record 36;
+      OpenApprovalEntriesExist1@1008 : Boolean;
+      UserSetup@1007 : Record 91;
+      ObjText@1006 : Text;
+      TORText@1003 : Text;
+      ObjInstr@1002 : InStream;
+      ObjOutStr@1001 : OutStream;
+      Obj@1000 : BigText;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

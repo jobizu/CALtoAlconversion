@@ -1,0 +1,80 @@
+OBJECT Table 56033 Complaints Table
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/17/17;
+    Time=[ 1:33:27 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Complain ID" = '' THEN BEGIN
+                 NoSetup.GET;
+                 NoSetup.TESTFIELD(NoSetup."Complains Nos");
+                 NoSeriesMgt.InitSeries(NoSetup."Complains Nos",xRec."No. Series",0D,"Complain ID","No. Series");
+               END;
+               Date:=TODAY;
+               "Date Created":=TODAY;
+               "Created By":=USERID;
+               "Time Created":="Time Created";
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Complain ID         ;Code30        ;OnValidate=BEGIN
+                                                                IF "Complain ID"<> xRec."Complain ID" THEN BEGIN
+                                                                NoSetup.GET;
+                                                                NoSeriesMgt.TestManual(NoSetup."Complains Nos");
+                                                                "No. Series" := '';
+                                                                END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Complaint Type      ;Option        ;OptionCaptionML=ENU=Individual,Company;
+                                                   OptionString=Individual,Company }
+    { 3   ;   ;Complainant Name    ;Text60         }
+    { 4   ;   ;Complainant Phone No;Code20         }
+    { 5   ;   ;Category            ;Code10        ;TableRelation="Complaints set-ups".Code }
+    { 6   ;   ;Date                ;Date           }
+    { 7   ;   ;Investigating Officer;Code30       ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+                                                                IF Inv.GET("Investigating Officer") THEN
+                                                                  "Investigating officer  Name":=Inv."First Name"+' '+Inv."Middle Name"+' '+Inv."Last Name";
+                                                              END;
+                                                               }
+    { 8   ;   ;Investigating officer  Name;Text60  }
+    { 9   ;   ;Description         ;Text60         }
+    { 10  ;   ;Action              ;Text60         }
+    { 11  ;   ;Responsiblity       ;Text60         }
+    { 12  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Pending,Closed;
+                                                   OptionString=Open,Pending,Closed }
+    { 13  ;   ;Expected Resolution Date;Date       }
+    { 14  ;   ;Actual Resolution Date;Date         }
+    { 15  ;   ;No. Series          ;Code20         }
+    { 16  ;   ;Date Created        ;Date          ;Editable=No }
+    { 17  ;   ;Time Created        ;Date          ;Editable=No }
+    { 18  ;   ;Created By          ;Code20        ;Editable=No }
+    { 19  ;   ;Case file No        ;Code20         }
+    { 20  ;   ;Case description    ;Text30        ;TableRelation="Case Set-Ups".Description }
+  }
+  KEYS
+  {
+    {    ;Complain ID                             ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSetup@1001 : Record 56019;
+      NoSeriesMgt@1000 : Codeunit 396;
+      Inv@1002 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

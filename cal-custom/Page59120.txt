@@ -1,0 +1,108 @@
+OBJECT Page 59120 File Issuance Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/23/21;
+    Time=[ 7:39:00 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table59077;
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 11      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 12      ;1   ;Action    ;
+                      Name=Issue File;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Allocate;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 TESTFIELD("Global Dimension 1 Code");
+                                 TESTFIELD(Custody);
+                                 TESTFIELD("File No");
+                                 RecordCreation.RESET;
+                                 RecordCreation.SETRANGE("File No","File No");
+                                 IF RecordCreation.FINDSET THEN BEGIN
+                                   RecordCreation."Global Dimension 1 Code":="Global Dimension 1 Code";
+                                   RecordCreation.Custody:=Custody;
+                                   RecordCreation."Employee Name":="Employee Name";
+                                   RecordCreation."Assigned Employee":="Assigned Employee";
+                                   RecordCreation.Status:=RecordCreation.Status::Assigned;
+                                  IF  RecordCreation.MODIFY(TRUE) THEN BEGIN
+                                 Email2:=CompanyInfo."Administrator Email";
+                                 Usersetup.RESET;
+                                 Usersetup.SETRANGE("User ID","Assigned Employee");
+                                 IF Usersetup.FIND('-') THEN BEGIN
+                                      Body:= 'You have been assigned File Number '+"File No"+' Kindly login to Microsoft Dynamics NAV to Action.';
+
+                                             SMTP.CreateMessage('NACOSTI',Email2,
+                                             Usersetup."E-Mail",'Registry File Allocation ',
+                                             'Dear '+"Employee Name"+',<BR><BR>'+
+                                              Body
+                                             ,TRUE);
+
+                                             SMTP.AppendBody('<BR><BR>Kind Regards.'+'<BR>');
+                                             SMTP.Send();
+                                 END;
+
+                                 MESSAGE('Notified Successfully');
+
+                                 END;
+                                   END;
+                                 Posted:=TRUE;
+                                 "Posted By":=USERID;
+                                 "Posted On":=CREATEDATETIME(TODAY,TIME);
+                                 MODIFY(TRUE);
+                                 MESSAGE('File Issued Successfully to %1',"Employee Name");
+                                 CurrPage.CLOSE;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="File No";
+                Editable=false }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Global Dimension 1 Code" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr=Custody }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Employee Name" }
+
+    { 9   ;2   ;Field     ;
+                CaptionML=ENU=User ID;
+                SourceExpr="Assigned Employee" }
+
+  }
+  CODE
+  {
+    VAR
+      RecordCreation@1000 : Record 59075;
+      Usersetup@1005 : Record 91;
+      Body@1004 : Code[150];
+      SMTP@1003 : Codeunit 400;
+      CompanyInfo@1002 : Record 79;
+      Email2@1001 : Code[50];
+
+    BEGIN
+    END.
+  }
+}
+

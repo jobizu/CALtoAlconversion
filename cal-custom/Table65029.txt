@@ -1,0 +1,130 @@
+OBJECT Table 65029 Project Contract Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/19/19;
+    Time=[ 9:14:06 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Project Contract No" = '' THEN BEGIN
+                 GrantsSetup.GET;
+                 GrantsSetup.TESTFIELD("Project Contract Nos");
+                 NoSeriesMgt.InitSeries(GrantsSetup."Project Contract Nos",xRec."No. Series",0D,"Project Contract No","No. Series");
+               END;
+
+               "Created On":=TODAY;
+               "Created By":=USERID;
+             END;
+
+    LookupPageID=Page65077;
+    DrillDownPageID=Page65077;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Project Contract No ;Code30        ;OnValidate=BEGIN
+
+
+                                                                IF "Project Contract No" <> xRec."Project Contract No" THEN BEGIN
+                                                                   GrantsSetup.GET;
+                                                                  NoSeriesMgt.TestManual( GrantsSetup."Project Contract Nos");
+                                                                  "No. Series" := '';
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Grant Application ID;Code50        ;TableRelation="Grant Funding Application" WHERE (Application Status=CONST(Won));
+                                                   OnValidate=BEGIN
+                                                                GFA.RESET;
+                                                                GFA.SETRANGE("Application No","Grant Application ID");
+                                                                IF GFA.FIND('-') THEN BEGIN
+                                                                   GFA.CALCFIELDS("Principal Investigator");
+                                                                   "Primary Contract Customer No":=GFA."Grantor No.";
+                                                                   Name:=GFA."Grantor Name";
+                                                                   Address:=GFA.Address;
+                                                                   "Address 2":=GFA.Address2;
+                                                                   "Post Code":=GFA."Post Code";
+                                                                   City:=GFA.City;
+                                                                   "Phone No.":=GFA."Phone No";
+                                                                   //Email:=GFA.
+                                                                   "Responsibility Center":=GFA."Research Center";
+                                                                   "Principal Investigator":=GFA."Principal Investigator";
+                                                                   "Currency Code":=GFA."Currency Code";
+                                                                   //"Grant Administrator":=GFA
+
+                                                                   //"Country/Region Code":=
+
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;External Contract No;Code100       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Description         ;Code100       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Primary Contract Customer No;Code50;TableRelation=Customer.No. WHERE (Funding Class=CONST(Grant));
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;Contact No.         ;Code50        ;DataClassification=ToBeClassified }
+    { 7   ;   ;Name                ;Code50        ;DataClassification=ToBeClassified }
+    { 8   ;   ;Address             ;Code50        ;DataClassification=ToBeClassified }
+    { 9   ;   ;Address 2           ;Code50        ;DataClassification=ToBeClassified }
+    { 10  ;   ;Post Code           ;Code50        ;DataClassification=ToBeClassified }
+    { 11  ;   ;City                ;Code50        ;DataClassification=ToBeClassified }
+    { 12  ;   ;Country/Region Code ;Code50        ;DataClassification=ToBeClassified }
+    { 13  ;   ;Contact             ;Code50        ;DataClassification=ToBeClassified }
+    { 14  ;   ;Phone No.           ;Code50        ;DataClassification=ToBeClassified }
+    { 15  ;   ;Email               ;Code100       ;DataClassification=ToBeClassified }
+    { 16  ;   ;Responsibility Center;Code50       ;DataClassification=ToBeClassified }
+    { 17  ;   ;Principal Investigator;Code50      ;TableRelation=Resource WHERE (Researcher?=CONST(Yes));
+                                                   DataClassification=ToBeClassified }
+    { 18  ;   ;Grant Administrator ;Code50        ;DataClassification=ToBeClassified }
+    { 19  ;   ;Award Type          ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Prime Recipient,Sub-Recipient;
+                                                   OptionString=Prime Recipient,Sub-Recipient }
+    { 20  ;   ;Primary Funding Sponsor ID;Code50  ;TableRelation=Customer WHERE (Funding Class=CONST(Grant));
+                                                   OnValidate=BEGIN
+                                                                IF Cust.GET("Primary Funding Sponsor ID") THEN BEGIN
+                                                                  "Primary Sponsor Name":=Cust.Name;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 21  ;   ;Primary Sponsor Name;Code50        ;DataClassification=ToBeClassified }
+    { 22  ;   ;Contract Start Date ;Date          ;DataClassification=ToBeClassified }
+    { 23  ;   ;Contract End Date   ;Date          ;DataClassification=ToBeClassified }
+    { 24  ;   ;Contract Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Signed,Cancelled;
+                                                   OptionString=Signed,Cancelled }
+    { 25  ;   ;Approval Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released,Rejected;
+                                                   OptionString=Open,Pending Approval,Released,Rejected }
+    { 26  ;   ;Created By          ;Code30        ;DataClassification=ToBeClassified }
+    { 27  ;   ;Created On          ;Date          ;DataClassification=ToBeClassified }
+    { 28  ;   ;No. Series          ;Code20        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 29  ;   ;Currency Code       ;Code50        ;TableRelation=Currency;
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Project Contract No                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSeriesMgt@1000 : Codeunit 396;
+      GrantsSetup@1001 : Record 65010;
+      GFA@1002 : Record 65022;
+      Cust@1003 : Record 18;
+
+    BEGIN
+    END.
+  }
+}
+

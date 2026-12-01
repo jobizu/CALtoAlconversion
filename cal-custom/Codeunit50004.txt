@@ -1,0 +1,589 @@
+OBJECT Codeunit 50004 Email Notifications
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/25/26;
+    Time=[ 3:18:52 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnRun=BEGIN
+          END;
+
+  }
+  CODE
+  {
+    VAR
+      SMTP@1013 : Codeunit 400;
+      TemplateFile@1012 : File;
+      SenderName@1011 : Text[100];
+      SenderAddress@1010 : Text[100];
+      Recipient@1009 : Text[100];
+      Subject@1008 : Text[100];
+      Body@1007 : Text[1024];
+      InStreamTemplate@1006 : InStream;
+      InSReadChar@1005 : Text[1];
+      CharNo@1004 : Text[4];
+      I@1003 : Integer;
+      FromUser@1002 : Text[100];
+      MailCreated@1001 : Boolean;
+      HRSEtup@1000 : Record 5218;
+      Text001@1047 : TextConst 'ENU=Sales %1';
+      Text002@1046 : TextConst 'ENU=Purchase %1';
+      Text003@1045 : TextConst 'ENU=requires your approval.';
+      Text004@1044 : TextConst 'ENU=To view your documents for approval, please use the following link:';
+      Text005@1043 : TextConst 'ENU=Customer';
+      Text007@1042 : TextConst 'ENU=Microsoft Dynamics NAV: %1 Mail';
+      Text008@1041 : TextConst 'ENU=Approval';
+      Text009@1040 : TextConst 'ENU=Cancellation';
+      Text010@1039 : TextConst 'ENU=Rejection';
+      Text011@1038 : TextConst 'ENU=Delegation';
+      Text012@1037 : TextConst 'ENU=Overdue Approvals';
+      Text013@1036 : TextConst 'ENU=Mwalimu Sacco Microsoft Dynamics NAV Document Approval System';
+      Text014@1035 : TextConst 'ENU=has been cancelled.';
+      Text015@1034 : TextConst 'ENU=To view the cancelled document, please use the following link:';
+      Text016@1033 : TextConst 'ENU=has been rejected.';
+      Text017@1032 : TextConst 'ENU=To view the rejected document, please use the following link:';
+      Text018@1031 : TextConst 'ENU=Vendor';
+      Text020@1030 : TextConst 'ENU=has been delegated.';
+      Text021@1029 : TextConst 'ENU=To view the delegated document, please use the following link:';
+      Text022@1028 : TextConst 'ENU=Overdue approval';
+      Text030@1027 : TextConst 'ENU=Not yet overdue';
+      Text033@1026 : TextConst 'ENU=Rejection comments:';
+      Text040@1025 : TextConst 'ENU=You must import an Approval Template in Approval Setup.';
+      Text041@1024 : TextConst 'ENU=You must import an Overdue Approval Template in Approval Setup.';
+      Text042@1023 : TextConst 'ENU=Available Credit Limit (LCY)';
+      Text043@1022 : TextConst 'ENU=Request Amount (LCY)';
+      Text044@1021 : TextConst 'ENU=Times U Sacco Welfare: %1 Mail';
+      Text045@1020 : TextConst 'ENU=Event Notification';
+      Text046@1019 : TextConst 'ENU=Microsoft Dynamics NAV Event Notification System';
+      Text047@1018 : TextConst 'ENU=Event ID :';
+      Text048@1017 : TextConst 'ENU=Requires your attention';
+      Text049@1016 : TextConst 'ENU=Welfare Message';
+      Text050@1015 : TextConst 'ENU=" Event Venue"';
+      Text051@1014 : TextConst 'ENU=" .Kindly Contact the HR if you have any comments/queries regarding this event/activity"';
+
+    PROCEDURE SendLeaveAppApprovalsMail@1102755054(HRLeaveApp@1000 : Record 69205;ApprovalEntry@1001 : Record 454);
+    BEGIN
+
+      SetTemplate(ApprovalEntry);
+      Subject := STRSUBSTNO(Text007,Text008);
+      Body := Text013;
+
+      SMTP.CreateMessage(SenderName,SenderAddress,Recipient,Subject,Body,TRUE);
+      Body := '';
+
+      WHILE InStreamTemplate.EOS() = FALSE DO BEGIN
+        InStreamTemplate.READTEXT(InSReadChar,1);
+        IF InSReadChar = '%' THEN BEGIN
+          SMTP.AppendBody(Body);
+          Body := InSReadChar;
+          IF InStreamTemplate.READTEXT(InSReadChar,1) <> 0 THEN;
+          IF (InSReadChar >= '0') AND (InSReadChar <= '9') THEN BEGIN
+            Body := Body + '1';
+            CharNo := InSReadChar;
+            WHILE (InSReadChar >= '0') AND (InSReadChar <= '9') DO BEGIN
+              IF InStreamTemplate.READTEXT(InSReadChar,1) <> 0 THEN;
+              IF (InSReadChar >= '0') AND (InSReadChar <= '9') THEN
+                CharNo := CharNo + InSReadChar;
+            END;
+          END ELSE
+            Body := Body + InSReadChar;
+          FillLeaveApprovalNotMail(Body,CharNo,HRLeaveApp,ApprovalEntry,0);
+          SMTP.AppendBody(Body);
+          Body := InSReadChar;
+        END ELSE BEGIN
+          Body := Body + InSReadChar;
+          I := I + 1;
+          IF I = 500 THEN BEGIN
+            SMTP.AppendBody(Body);
+            Body := '';
+            I := 0;
+          END;
+        END;
+      END;
+      SMTP.AppendBody(Body);
+      SMTP.Send;
+    END;
+
+    PROCEDURE SendLeaveAppCancellationsMail@1102755052(HRLeaveApp@1001 : Record 69205;ApprovalEntry@1000 : Record 454);
+    BEGIN
+
+      IF MailCreated THEN BEGIN
+        GetEmailAddress(ApprovalEntry);
+        IF Recipient <> SenderAddress THEN
+          SMTP.AddCC(Recipient);
+      END ELSE BEGIN
+        SetTemplate(ApprovalEntry);
+        Subject := STRSUBSTNO(Text007,Text009);
+        Body := Text013;
+
+        SMTP.CreateMessage(SenderName,FromUser,SenderAddress,Subject,Body,TRUE);
+        IF Recipient <> SenderAddress THEN
+          SMTP.AddCC(Recipient);
+
+        Body := '';
+
+        WHILE InStreamTemplate.EOS() = FALSE DO BEGIN
+          InStreamTemplate.READTEXT(InSReadChar,1);
+          IF InSReadChar = '%' THEN BEGIN
+            SMTP.AppendBody(Body);
+            Body := InSReadChar;
+            IF InStreamTemplate.READTEXT(InSReadChar,1) <> 0 THEN;
+            IF (InSReadChar >= '0') AND (InSReadChar <= '9') THEN BEGIN
+              Body := Body + '1';
+              CharNo := InSReadChar;
+              WHILE (InSReadChar >= '0') AND (InSReadChar <= '9') DO BEGIN
+                IF InStreamTemplate.READTEXT(InSReadChar,1) <> 0 THEN;
+                IF (InSReadChar >= '0') AND (InSReadChar <= '9') THEN
+                  CharNo := CharNo + InSReadChar;
+              END;
+            END ELSE
+              Body := Body + InSReadChar;
+             FillLeaveApprovalNotMail(Body,CharNo,HRLeaveApp,ApprovalEntry,1);
+            SMTP.AppendBody(Body);
+            Body := InSReadChar;
+          END ELSE BEGIN
+            Body := Body + InSReadChar;
+            I := I + 1;
+            IF I = 500 THEN BEGIN
+              SMTP.AppendBody(Body);
+              Body := '';
+              I := 0;
+            END;
+          END;
+        END;
+        SMTP.AppendBody(Body);
+        MailCreated := TRUE;
+      END;
+    END;
+
+    PROCEDURE SendLeaveRejectionsMail@1102755051(HRLeaveApp@1001 : Record 69205;ApprovalEntry@1000 : Record 454);
+    VAR
+      AppCommentLine@1002 : Record 455;
+    BEGIN
+
+      IF MailCreated THEN BEGIN
+        GetEmailAddress(ApprovalEntry);
+        IF Recipient <> SenderAddress THEN
+          SMTP.AddCC(Recipient);
+      END ELSE BEGIN
+        SetTemplate(ApprovalEntry);
+        Subject := STRSUBSTNO(Text007,Text010);
+        Body := Text013;
+
+        SMTP.CreateMessage(SenderName,FromUser,SenderAddress,Subject,Body,TRUE);
+        SMTP.AddCC(Recipient);
+        Body := '';
+
+        WHILE InStreamTemplate.EOS() = FALSE DO BEGIN
+          InStreamTemplate.READTEXT(InSReadChar,1);
+          IF InSReadChar = '%' THEN BEGIN
+            SMTP.AppendBody(Body);
+            Body := InSReadChar;
+            IF InStreamTemplate.READTEXT(InSReadChar,1) <> 0 THEN;
+            IF (InSReadChar >= '0') AND (InSReadChar <= '9') THEN BEGIN
+              Body := Body + '1';
+              CharNo := InSReadChar;
+              WHILE (InSReadChar >= '0') AND (InSReadChar <= '9') DO BEGIN
+                IF InStreamTemplate.READTEXT(InSReadChar,1) <> 0 THEN;
+                IF (InSReadChar >= '0') AND (InSReadChar <= '9') THEN
+                  CharNo := CharNo + InSReadChar;
+              END;
+            END ELSE
+              Body := Body + InSReadChar;
+            FillLeaveApprovalNotMail(Body,CharNo,HRLeaveApp,ApprovalEntry,2);
+            SMTP.AppendBody(Body);
+            Body := InSReadChar;
+          END ELSE BEGIN
+            Body := Body + InSReadChar;
+            I := I + 1;
+            IF I = 500 THEN BEGIN
+              SMTP.AppendBody(Body);
+              Body := '';
+              I := 0;
+            END;
+          END;
+        END;
+        SMTP.AppendBody(Body);
+
+        // Append Comment Lines
+        ApprovalEntry.CALCFIELDS(Comment);
+        IF ApprovalEntry.Comment THEN BEGIN
+          AppCommentLine.SETCURRENTKEY("Table ID","Document Type","Document No.");
+          AppCommentLine.SETRANGE("Table ID",ApprovalEntry."Table ID");
+          AppCommentLine.SETRANGE("Document Type",ApprovalEntry."Document Type");
+          AppCommentLine.SETRANGE("Document No.",ApprovalEntry."Document No.");
+          IF AppCommentLine.FIND('-') THEN BEGIN
+            Body := STRSUBSTNO('<p class="MsoNormal"><font face="Arial size 2"><b>%1</b></font></p>',Text033);
+            SMTP.AppendBody(Body);
+            REPEAT
+              BuildCommentLine(AppCommentLine);
+            UNTIL AppCommentLine.NEXT = 0;
+          END;
+        END;
+        MailCreated := TRUE;
+      END;
+      SMTP.Send;
+    END;
+
+    PROCEDURE SendLeaveDelegationsMail@1102755050(HRLeaveApp@1001 : Record 69205;ApprovalEntry@1000 : Record 454);
+    BEGIN
+
+      SetTemplate(ApprovalEntry);
+      Subject := STRSUBSTNO(Text007,Text011);
+      Body := Text013;
+
+      SMTP.CreateMessage(SenderName,FromUser,Recipient,Subject,Body,TRUE);
+      SMTP.AddCC(SenderAddress);
+      Body := '';
+
+      WHILE InStreamTemplate.EOS() = FALSE DO BEGIN
+        InStreamTemplate.READTEXT(InSReadChar,1);
+        IF InSReadChar = '%' THEN BEGIN
+          SMTP.AppendBody(Body);
+          Body := InSReadChar;
+          IF InStreamTemplate.READTEXT(InSReadChar,1) <> 0 THEN;
+          IF (InSReadChar >= '0') AND (InSReadChar <= '9') THEN BEGIN
+            Body := Body + '1';
+            CharNo := InSReadChar;
+            WHILE (InSReadChar >= '0') AND (InSReadChar <= '9') DO BEGIN
+              IF InStreamTemplate.READTEXT(InSReadChar,1) <> 0 THEN;
+              IF (InSReadChar >= '0') AND (InSReadChar <= '9') THEN
+                CharNo := CharNo + InSReadChar;
+            END;
+          END ELSE
+            Body := Body + InSReadChar;
+           FillLeaveApprovalNotMail(Body,CharNo,HRLeaveApp,ApprovalEntry,3);
+          SMTP.AppendBody(Body);
+          Body := InSReadChar;
+        END ELSE BEGIN
+          Body := Body + InSReadChar;
+          I := I + 1;
+          IF I = 500 THEN BEGIN
+            SMTP.AppendBody(Body);
+            Body := '';
+            I := 0;
+          END;
+        END;
+      END;
+      SMTP.AppendBody(Body);
+      SMTP.Send;
+    END;
+
+    PROCEDURE SetTemplate@25(AppEntry@1000 : Record 454);
+    BEGIN
+      {AppSetup.GET;
+      AppSetup.CALCFIELDS("Approval Template");
+      IF NOT AppSetup."Approval Template".HASVALUE THEN
+        ERROR(Text040);
+      AppSetup."Approval Template".CREATEINSTREAM(InStreamTemplate);}
+      SenderName := COMPANYNAME;
+      CLEAR(SenderAddress);
+      CLEAR(Recipient);
+      GetEmailAddress(AppEntry);
+    END;
+
+    PROCEDURE FillLeaveApprovalNotMail@1102755053(VAR Body@1000 : Text[254];TextNo@1001 : Text[30];HRLeaveApp@1002 : Record 69205;AppEntry@1003 : Record 454;CalledFrom@1004 : 'Approve,Cancel,Reject,Delegate');
+    VAR
+      DocType@1102755000 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Payment Voucher,Petty Cash,Imprest,Requisition,ImprestSurrender,Interbank,Receipt,Staff Claim,Staff Advance,AdvanceSurrender,Bank Slip,Grant,Grant Surrender,Employee Requisition,Leave Application';
+    BEGIN
+
+      CASE TextNo OF
+        '1': Body := STRSUBSTNO('','Leave Application');
+        '2': Body := STRSUBSTNO(Body,HRLeaveApp."Application Code");
+        '3': CASE CalledFrom OF
+            CalledFrom::Approve: Body := STRSUBSTNO(Body,Text003);
+            CalledFrom::Cancel: Body := STRSUBSTNO(Body,Text014);
+            CalledFrom::Reject: Body := STRSUBSTNO(Body,Text016);
+            CalledFrom::Delegate: Body := STRSUBSTNO(Body,Text020);
+          END;
+        '4': CASE CalledFrom OF
+            CalledFrom::Approve: Body := '';
+            CalledFrom::Cancel: Body := '';
+            CalledFrom::Reject: Body := '';
+            CalledFrom::Delegate: Body := '';
+          END;
+        '5': Body := '';
+        '6': Body := '';
+        '7': Body := STRSUBSTNO(Body,AppEntry.FIELDCAPTION(Amount));
+        '8': Body := STRSUBSTNO(Body,AppEntry."Currency Code");
+        '9': Body := STRSUBSTNO(Body,AppEntry.Amount);
+        '10': Body := STRSUBSTNO(Body,AppEntry.FIELDCAPTION("Amount (LCY)"));
+        '11': Body := STRSUBSTNO(Body,AppEntry."Amount (LCY)");
+        '12': Body := STRSUBSTNO(Body,Text005);
+        '13': Body := STRSUBSTNO(Body,HRLeaveApp."Application Code");
+        //'14': Body := STRSUBSTNO(Body,Header.Payee);
+        '15': Body := STRSUBSTNO(Body,AppEntry.FIELDCAPTION("Due Date"));
+        '16': Body := STRSUBSTNO(Body,AppEntry."Due Date");
+        '17': Body := Text042;
+        '18': Body := STRSUBSTNO(Body,AppEntry."Available Credit Limit (LCY)");
+      END;
+    END;
+
+    PROCEDURE GetEmailAddress@7(AppEntry@1000 : Record 454);
+    VAR
+      UserSetup@1001 : Record 91;
+    BEGIN
+      UserSetup.GET(AppEntry."Sender ID");
+      UserSetup.TESTFIELD("E-Mail");
+      SenderAddress := UserSetup."E-Mail";
+      UserSetup.GET(AppEntry."Approver ID");
+      UserSetup.TESTFIELD("E-Mail");
+      Recipient := UserSetup."E-Mail";
+      UserSetup.GET(USERID);
+      UserSetup.TESTFIELD("E-Mail");
+      FromUser := UserSetup."E-Mail";
+    END;
+
+    PROCEDURE BuildCommentLine@17(Comments@1000 : Record 455);
+    VAR
+      CommentLine@1002 : Text[500];
+    BEGIN
+      CommentLine := '<p class="MsoNormal"><span style="font-family:Arial size 2">' +
+        Comments.Comment + '</span></p>';
+      SMTP.AppendBody(CommentLine);
+    END;
+
+    PROCEDURE SendLeaveApprovedMail@1000000130(HRLeaveReq@1000 : Record 69205;ApprovalEntry@1001 : Record 454);
+    VAR
+      CR@1000000000 : Char;
+      LF@1000000001 : Char;
+    BEGIN
+      SetTemplate(ApprovalEntry);
+
+      Subject := STRSUBSTNO(Text007,Text008);//+'Testing -Please Ignore';
+      //Body := Text013;
+
+      //MESSAGE('receipient %1',SenderAddress);
+      SMTP.CreateMessage(SenderName,SenderAddress,Recipient,Subject,Body,TRUE);
+      //SMTP.AddCC(Recipient);
+
+       SMTP.AppendBody(Body);
+
+       Body:='Dear Sir/Madam '+HRLeaveReq.Names;
+       SMTP.AppendBody(Body);
+       Body :='Your'+HRLeaveReq."Leave Type"+' leave has been approved to start from date '+FORMAT(HRLeaveReq."Start Date") +' up to '+FORMAT(HRLeaveReq."Return Date");
+       SMTP.AppendBody(Body);
+       Body :='your reliever is '+HRLeaveReq."Reliever Name";
+       SMTP.AppendBody(Body);
+       HRLeaveReq.CALCFIELDS(HRLeaveReq.RelieverAddress);
+
+      // SMTP.AppendBody(Body);
+       //SMTP.AddCC(HRLeaveReq.RelieverAddress);
+       //SMTP.AddCC(HRLeaveReq."Supervisor E-mail");
+       SMTP.Send;
+       MESSAGE('Sent');
+    END;
+
+    PROCEDURE FnSendEmail@33(SenderEmailAddress@1000 : Text;SenderName@1002 : Text;RecepientsMail@1003 : Text;Subject@1004 : Text;Body@1005 : Text);
+    VAR
+      SMTPMail@1001 : Codeunit 400;
+    BEGIN
+      IF (SenderEmailAddress<>'') AND (RecepientsMail<>'') AND (Subject<>'') THEN
+        BEGIN
+          SMTPMail.CreateMessage(SenderName,SenderEmailAddress,RecepientsMail,Subject,Body,TRUE);
+          SMTPMail.Send();
+        END;
+    END;
+
+    LOCAL PROCEDURE InsuranceNotifications@1();
+    BEGIN
+    END;
+
+    LOCAL PROCEDURE TenderOpenigNotifications@2();
+    BEGIN
+    END;
+
+    PROCEDURE SendPRNApprovedMail@5(PRN@1000 : Record 38);
+    VAR
+      CR@1000000000 : Char;
+      LF@1000000001 : Char;
+      ProcSetup@1002 : Record 70060;
+      Text00009@1003 : TextConst 'ENU=Final Approval of Purchase Requisition No: %1';
+      Emp@1004 : Record 5200;
+      CompInfo@1005 : Record 79;
+      ApprovalEntry@1006 : Record 454;
+    BEGIN
+      {ApprovalEntry.RESET;
+      ApprovalEntry.SETRANGE("Document No.",PRN."No.");
+      ApprovalEntry.SETRANGE("Table ID",38);
+
+       SetTemplate(ApprovalEntry);}
+       Emp.RESET;
+       Emp.SETRANGE("No.",PRN."Request-By No.");
+       IF Emp.FINDSET THEN BEGIN
+         Recipient:=Emp."Company E-Mail";
+         END;
+      CompInfo.GET;
+       ProcSetup.GET;
+       SenderAddress:=ProcSetup."Default Proc Email Contact";
+       SenderName:=CompInfo.Name;
+       Subject := STRSUBSTNO(Text00009,PRN."No.");//+'Testing -Please Ignore';
+      //Body := Text013;
+       SMTP.CreateMessage(SenderName,SenderAddress,Recipient,Subject,Body,TRUE);
+       SMTP.AppendBody(Body);
+       Body:='Dear '+PRN."Request-By Name";
+       SMTP.AppendBody(Body);
+       Body :='Your Purchase Requisition Note Has now been fully approved/Released.';
+       SMTP.AppendBody(Body);
+       Body :='PRN No:'+PRN."No.";
+       SMTP.AppendBody(Body);
+       Body :='Requisition Summary:'+PRN.Description;
+       SMTP.AppendBody(Body);
+       Body :='Total Requisition Amount Inc Taxes (LCY):'+FORMAT(PRN."Amount Including VAT");
+       SMTP.AppendBody(Body);
+       Body :='Please note taht you shall be notified once Procurement raises the invitation For supply (IFS) for this PRN';
+       SMTP.AppendBody(Body);
+       Body :='NB: This is a system generated Email. Yu do not need to respond to it. in case of any further clarifications or help, kindly contact the Procurement Department';
+       SMTP.AppendBody(Body);
+
+
+
+       SMTP.Send;
+       MESSAGE('Notifications sent successfully');
+    END;
+
+    PROCEDURE SendPRNApprovedMailAfterIFSCreation@3(PRN@1000 : Record 38);
+    VAR
+      CR@1000000000 : Char;
+      LF@1000000001 : Char;
+      ProcSetup@1002 : Record 70060;
+      Text00009@1003 : TextConst 'ENU=Final Approval of Purchase Requisition No: %1';
+      Emp@1004 : Record 5200;
+      CompInfo@1005 : Record 79;
+      ApprovalEntry@1006 : Record 454;
+    BEGIN
+      {ApprovalEntry.RESET;
+      ApprovalEntry.SETRANGE("Document No.",PRN."No.");
+      ApprovalEntry.SETRANGE("Table ID",38);
+
+       SetTemplate(ApprovalEntry);}
+       Emp.RESET;
+       Emp.SETRANGE("No.",PRN."Request-By No.");
+       IF Emp.FINDSET THEN BEGIN
+         Recipient:=Emp."Company E-Mail";
+         END;
+      CompInfo.GET;
+       ProcSetup.GET;
+       SenderAddress:=ProcSetup."Default Proc Email Contact";
+       SenderName:=CompInfo.Name;
+       Subject := STRSUBSTNO(Text00009,PRN."No.");//+'Testing -Please Ignore';
+      //Body := Text013;
+       SMTP.CreateMessage(SenderName,SenderAddress,Recipient,Subject,Body,TRUE);
+       SMTP.AppendBody(Body);
+       Body:='Dear '+PRN."Request-By Name";
+       SMTP.AppendBody(Body);
+       Body :='The Sourcing Process for your Purchase Requisition: '+PRN."No."+
+       ' has begun<BR>. An invitation for supply(IFS) Notice has been created by procurement Department.'+
+       'You can track progress based on below summary:';
+       SMTP.AppendBody(Body);
+       Body :='Purchase Requisition Note:'+PRN."No.";
+       SMTP.AppendBody(Body);
+       Body :='Invitation Notice No:'+PRN."Linked IFS No.";
+       SMTP.AppendBody(Body);
+       Body :='Notice Type:'+FORMAT(PRN."PP  Invitation Notice Type");
+       SMTP.AppendBody(Body);
+       Body :='Responsible Procurement Officer:'+FORMAT(PRN."Purchaser Code");
+       SMTP.AppendBody(Body);
+       Body :='Please note that you shall be notified once Procurement publishes this IFS to the bidders/vendors';
+       SMTP.AppendBody(Body);
+       Body :='NB: This is a system generated Email. You do not need to respond to it. in case of any further clarifications or help, kindly contact the Procurement Department';
+       SMTP.AppendBody(Body);
+
+
+
+       SMTP.Send;
+       MESSAGE('Notifications sent successfully');
+    END;
+
+    PROCEDURE SendStoreRequisitonIssued@4(Store@1000 : Record 38);
+    VAR
+      CR@1000000000 : Char;
+      LF@1000000001 : Char;
+      ProcSetup@1002 : Record 70060;
+      Text00009@1003 : TextConst 'ENU=Final Approval of Purchase Requisition No: %1';
+      Emp@1004 : Record 5200;
+      CompInfo@1005 : Record 79;
+      ApprovalEntry@1006 : Record 454;
+      StoreLines@1001 : Record 39;
+      PersonIssuedTo@1007 : Text;
+      QuantityRequested@1008 : Decimal;
+      QuantityIssued@1009 : Decimal;
+      RequestorEmail@1010 : Text;
+    BEGIN
+      {ApprovalEntry.RESET;
+      ApprovalEntry.SETRANGE("Document No.",PRN."No.");
+      ApprovalEntry.SETRANGE("Table ID",38);
+
+       SetTemplate(ApprovalEntry);}
+
+       StoreLines.RESET;
+        StoreLines.SETRANGE("Document No.",Store."No.");
+        IF StoreLines.FINDSET THEN BEGIN
+        REPEAT
+        StoreLines.CALCFIELDS(StoreLines."Employee Name");
+            PersonIssuedTo:=StoreLines."Employee Name";
+            QuantityIssued:=StoreLines."Quantity  issued";
+            QuantityRequested:=StoreLines."Qty. Requested";
+
+
+       Emp.RESET;
+       Emp.SETRANGE("No.",StoreLines."Employee No");
+       IF Emp.FINDSET THEN BEGIN
+         Recipient:=Emp."Company E-Mail";
+         END;
+      Emp.RESET;
+       Emp.SETRANGE("No.",Store."Request-By No.");
+       IF Emp.FINDSET THEN BEGIN
+         RequestorEmail:=Emp."Company E-Mail";
+         END;
+
+      CompInfo.GET;
+       ProcSetup.GET;
+       SenderAddress:=ProcSetup."Default Proc Email Contact";
+       SenderName:=CompInfo.Name;
+       Subject := STRSUBSTNO(Text00009,Store."No.");//+'Testing -Please Ignore';
+      //Body := Text013;
+       SMTP.CreateMessage(SenderName,SenderAddress,Recipient,Subject,Body,TRUE);
+       SMTP.AddCC(RequestorEmail);
+       SMTP.AppendBody(Body);
+       Body:='Dear '+Store."Request-By Name"+'<BR>';
+       SMTP.AppendBody(Body);
+       Body :='<BR> Your Store Requisition No';
+       SMTP.AppendBody(Body);
+       Body :=':'+Store."No."+'<BR>';
+       SMTP.AppendBody(Body);
+
+
+       Body :='Has been Issued To:'+PersonIssuedTo+'<BR>';
+       SMTP.AppendBody(Body);
+       Body :='Requisition Summary:'+Store.Description+'<BR>';
+       SMTP.AppendBody(Body);
+       Body :='Quantity Requested:'+FORMAT(QuantityRequested)+'<BR>';
+       SMTP.AppendBody(Body);
+       Body :='Quantity Issued:'+FORMAT(QuantityIssued)+'<BR>';
+       SMTP.AppendBody(Body);
+
+       {Body :='Total Requisition Amount Inc Taxes (LCY):'+FORMAT(PRN."Amount Including VAT");
+       SMTP.AppendBody(Body);
+       Body :='Please note that you shall be notified once Procurement raises the invitation For supply (IFS) for this PRN';
+       SMTP.AppendBody(Body);}
+       Body :='NB: This is a system generated Email. You do not need to respond to it. in case of any further clarifications or help, kindly contact the Procurement Department';
+       SMTP.AppendBody(Body);
+
+
+
+       SMTP.Send();
+       UNTIL StoreLines.NEXT=0
+      END;
+       MESSAGE('Notifications sent successfully');
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

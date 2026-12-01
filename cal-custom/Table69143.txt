@@ -1,0 +1,157 @@
+OBJECT Table 69143 Employee Appraisals
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/10/14;
+    Time=[ 6:43:26 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Appraisal No" = '' THEN BEGIN
+                 HumanResSetup.GET;
+                 HumanResSetup.TESTFIELD(HumanResSetup."Appraisal Nos");
+                 NoSeriesMgt.InitSeries(HumanResSetup."Appraisal Nos",xRec."No. series",0D,"Appraisal No","No. series");
+               END;
+
+                Date:=TODAY;
+
+                IF UserSetup.GET(USERID) THEN
+                BEGIN
+
+                  "Appraisee ID":=UserSetup."User ID";
+                  //"Appraiser ID":=UserSetup."Release Service Order";
+                  IF Employee.GET(UserSetup."Global Dimension 1 Code") THEN
+                  BEGIN
+                  "Employee No":=Employee."No.";
+                  "Appraisee Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
+                   "Job Group":=Employee."Salary Scale";
+                   "Appraisee's Job Title":=Employee."Job Title";
+                   "Deapartment Code":=Employee."Global Dimension 1 Code";
+                   AppraisalType.RESET;
+                   IF AppraisalType.FIND('-') THEN
+                   REPEAT
+                   IF ((Employee."Salary Scale">=AppraisalType."Minimum Job Group") AND (Employee."Salary Scale"<=AppraisalType."Maximum Job Group"
+                   )) THEN BEGIN
+                  "Appraisal Type":=AppraisalType.Code;
+                  VALIDATE("Appraisal Type");
+                   END;
+                   UNTIL AppraisalType.NEXT=0;
+
+                  IF UserSetupSup.GET(UserSetup.Pictures) THEN
+                  IF Employee.GET(UserSetupSup."Global Dimension 1 Code") THEN
+                  BEGIN
+                  "Appraiser No":=Employee."No.";
+                  "Appraisers Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
+                    "Appraiser's Job Title":=Employee."Job Title";
+                   END;
+
+                END;
+                END;
+                EmpAppraisal.RESET;
+                EmpAppraisal.SETRANGE(EmpAppraisal."Employee No","Employee No");
+                EmpAppraisal.SETRANGE(EmpAppraisal."Appraisal Type","Appraisal Type");
+                EmpAppraisal.SETRANGE(EmpAppraisal."Appraisal Period","Appraisal Period");
+                IF EmpAppraisal.FIND('-') THEN
+                ERROR('You have already created an appraisal for %1',"Appraisal Period");
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee No         ;Code20        ;TableRelation=Employee.No.;
+                                                   OnValidate=BEGIN
+                                                                IF Employee.GET("Employee No") THEN
+                                                                "Job ID":=Employee.Position;
+                                                              END;
+
+                                                   NotBlank=No }
+    { 2   ;   ;Appraisal Type      ;Code20        ;TableRelation="Appraisal Types".Code;
+                                                   OnValidate=BEGIN
+                                                                  AppraisalFormat.RESET;
+                                                                  AppraisalFormat.SETRANGE(AppraisalFormat."Appraisal Code","Appraisal Type");
+                                                                  IF AppraisalFormat.FIND('-') THEN
+                                                                  REPEAT
+                                                                      AppraisalLines.INIT;
+                                                                      AppraisalLines."Appraisal No":="Appraisal No";
+                                                                      AppraisalLines."Employee No":="Employee No";
+                                                                      AppraisalLines."Appraisal Type":="Appraisal Type";
+                                                                      AppraisalLines."Appraisal Period":="Appraisal Period";
+                                                                      AppraisalLines.Description:=AppraisalFormat.Value;
+                                                                      AppraisalLines."Line No":=AppraisalLines."Line No"+1000;
+                                                                      AppraisalLines."Appraisal Heading Type":=AppraisalFormat."Appraisal Heading Type";
+                                                                      AppraisalLines."Appraisal Header":=AppraisalFormat."Appraisal Header";
+                                                                      AppraisalLines.Bold:=AppraisalFormat.Bold;
+                                                                      IF NOT AppraisalLines.GET(AppraisalLines."Appraisal No",
+                                                                      AppraisalLines."Line No") THEN
+                                                                      AppraisalLines.INSERT;
+
+                                                                  UNTIL AppraisalFormat.NEXT=0;
+                                                              END;
+                                                               }
+    { 3   ;   ;Appraisal Period    ;Code20        ;TableRelation="Appraisal Periods".Period;
+                                                   NotBlank=Yes }
+    { 4   ;   ;No. Supervised (Directly);Integer   }
+    { 5   ;   ;No. Supervised (In-Directly);Integer }
+    { 6   ;   ;Job ID              ;Code20        ;TableRelation="Company Jobs"."Job ID" }
+    { 7   ;   ;Agreement With Rating;Option       ;OptionString=Entirely,Mostly,To some extent,Not at all }
+    { 8   ;   ;General Comments    ;Text250        }
+    { 9   ;   ;Date                ;Date           }
+    { 10  ;   ;Rating              ;Code10        ;TableRelation="Appraisal Grades";
+                                                   OnValidate=BEGIN
+                                                                  IF AppraisalGrades.GET(Rating) THEN
+                                                                  "Rating Description":=AppraisalGrades.Description;
+                                                              END;
+                                                               }
+    { 11  ;   ;Rating Description  ;Text150        }
+    { 12  ;   ;Appraiser No        ;Code20        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                 IF Employee.GET("Appraiser No") THEN
+                                                                 "Appraisers Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
+                                                              END;
+                                                               }
+    { 13  ;   ;Appraisers Name     ;Text50         }
+    { 14  ;   ;Appraisee ID        ;Code20         }
+    { 15  ;   ;Appraiser ID        ;Code20         }
+    { 16  ;   ;Appraisee Name      ;Text50         }
+    { 17  ;   ;Job Group           ;Code10         }
+    { 18  ;   ;Appraiser's Job Title;Text50        }
+    { 19  ;   ;Appraisee's Job Title;Text50        }
+    { 20  ;   ;Appraisal No        ;Code20         }
+    { 21  ;   ;No. series          ;Code10         }
+    { 27  ;   ;Status              ;Option        ;OptionString=Open,Released,Pending Approval,Pending Prepayment;
+                                                   Editable=No }
+    { 28  ;   ;Deapartment Code    ;Code20         }
+  }
+  KEYS
+  {
+    {    ;Appraisal No                             }
+    {    ;Employee No,Appraisal Type,Appraisal Period;
+                                                   Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Employee@1000000000 : Record 5200;
+      AppraisalGrades@1000000001 : Record 69146;
+      AppraisalLines@1000000002 : Record 69159;
+      AppraisalFormat@1000000003 : Record 69147;
+      UserSetup@1000000004 : Record 91;
+      UserSetupSup@1000000005 : Record 91;
+      AppraisalType@1000000006 : Record 69144;
+      CompanyJobs@1000000007 : Record 69105;
+      HRsetup@1000000008 : Record 5218;
+      HumanResSetup@1000000009 : Record 5218;
+      NoSeriesMgt@1000000010 : Codeunit 396;
+      EmpAppraisal@1000000011 : Record 69143;
+
+    BEGIN
+    END.
+  }
+}
+

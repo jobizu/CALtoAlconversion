@@ -1,0 +1,434 @@
+OBJECT Table 69011 Loan Application
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/13/15;
+    Time=12:39:02 PM;
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+               IF "Loan No" = '' THEN BEGIN
+                 IF LoanType.GET("Loan Product Type") THEN BEGIN
+                  LoanType.TESTFIELD(LoanType."Loan No Series");
+                  NoSeriesMgt.InitSeries(LoanType."Loan No Series",xRec."No Series",0D,"Loan No","No Series");
+                 END;
+               END
+             END;
+
+    OnModify=BEGIN
+                 AssMatrix.RESET;
+                 AssMatrix.SETRANGE(AssMatrix."Employee No","Loan No",AssMatrix."Reference No");
+                 AssMatrix.SETRANGE(AssMatrix.Closed,TRUE);
+                 IF AssMatrix.FIND('-') THEN
+                 ERROR('Cannot modify a running loan');
+             END;
+
+    OnDelete=BEGIN
+                 IF "Loan Status"="Loan Status"::Issued THEN
+                 BEGIN
+                 AssMatrix.RESET;
+                 AssMatrix.SETRANGE(AssMatrix."Employee No","Loan No",AssMatrix."Reference No");
+                 AssMatrix.SETRANGE(AssMatrix.Closed,TRUE);
+                 IF AssMatrix.FIND('-') THEN
+                 ERROR('Cannot delete loan already issued');
+                 END;
+             END;
+
+    LookupPageID=Page69013;
+    DrillDownPageID=Page69013;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Loan No             ;Code20        ;OnValidate=BEGIN
+                                                                IF "Loan No" <> xRec."Loan No" THEN BEGIN
+                                                                  IF LoanType.GET("Loan Product Type") THEN
+
+                                                                  BEGIN
+                                                                    NoSeriesMgt.TestManual(LoanType."Loan No Series");
+                                                                    "No Series" := '';
+                                                                  END;
+                                                                END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Application Date    ;Date           }
+    { 3   ;   ;Loan Product Type   ;Code20        ;TableRelation="Loan Product Type".Code;
+                                                   OnValidate=BEGIN
+                                                                  IF LoanType.GET("Loan Product Type") THEN
+                                                                  BEGIN
+                                                                    "Interest Deduction Code":=LoanType."Interest Deduction Code";
+                                                                    "Deduction Code":=LoanType."Deduction Code";
+                                                                    Description:=LoanType.Description;
+                                                                    "Interest Rate":=LoanType."Interest Rate";
+                                                                    "Interest Calculation Method":=LoanType."Interest Calculation Method";
+
+                                                                  END;
+                                                              END;
+                                                               }
+    { 4   ;   ;Amount Requested    ;Decimal        }
+    { 5   ;   ;Approved Amount     ;Decimal       ;OnValidate=BEGIN
+                                                                IF "Interest Calculation Method" = "Interest Calculation Method"::" " THEN
+                                                                  ERROR('Interest Calculation method can only be Balance');;
+
+
+                                                                Installments:=Instalment;
+                                                                IF Installments <=0 THEN
+                                                                 ERROR('Number of installments must be greater than Zero!');
+
+                                                                IF LoanType.GET("Loan Product Type") THEN BEGIN
+                                                                IF "Interest Calculation Method" = "Interest Calculation Method"::"Reducing Balance" THEN BEGIN
+                                                                    Repayment := ROUND("Approved Amount"/ Installments,0.0001,'>');
+
+                                                                 { IF "Interest Rate" = 0 THEN
+                                                                    Repayment := ROUND("Approved Amount"/ Installments,0.0001,'>')
+                                                                  ELSE
+                                                                    Repayment := ROUND(DebtService("Approved Amount","Interest Rate",Installments),0.0001,'>');}
+                                                                END;
+                                                                END;
+                                                                //"Total Repayment":=Installments*Repayment;
+
+                                                                //Flat Rate
+                                                                //
+
+                                                                IF "Interest Calculation Method" ="Interest Calculation Method"::"Flat Rate" THEN
+
+                                                                 BEGIN
+                                                                   Repayment:=ROUND(("Approved Amount"/Installments)+FlatRateCalc("Approved Amount",Interest),0.01,'>');
+                                                                   "Flat Rate Interest":=ROUND(FlatRateCalc("Approved Amount","Interest Rate"),0.01,'>');
+                                                                   "Flat Rate Principal":=Repayment-"Flat Rate Interest";
+                                                                 END;
+
+
+                                                                 "Approved Amount":=ABS("Approved Amount");
+                                                              END;
+                                                               }
+    { 6   ;   ;Loan Status         ;Option        ;OptionCaptionML=ENU=Application,Being Processed,Rejected,Approved,Issued,Being Repaid,Repaid;
+                                                   OptionString=Application,Being Processed,Rejected,Approved,Issued,Being Repaid,Repaid }
+    { 7   ;   ;Issued Date         ;Date          ;TableRelation="Payroll PeriodX"."Starting Date" }
+    { 8   ;   ;Instalment          ;Integer        }
+    { 9   ;   ;Repayment           ;Decimal        }
+    { 10  ;   ;Flat Rate Principal ;Decimal        }
+    { 11  ;   ;Flat Rate Interest  ;Decimal        }
+    { 12  ;   ;Interest Rate       ;Decimal        }
+    { 13  ;   ;No Series           ;Code10         }
+    { 14  ;   ;Interest Calculation Method;Option ;OptionString=[ ,Flat Rate,Reducing Balance] }
+    { 15  ;   ;Employee No         ;Code20        ;TableRelation=Employee.No. WHERE (Status=CONST(Active)) }
+    { 16  ;   ;Employee Name       ;Text100        }
+    { 17  ;   ;Payroll Group       ;Code20        ;TableRelation="Employee Posting GroupX".Code }
+    { 18  ;   ;Description         ;Text80         }
+    { 19  ;   ;Opening Loan        ;Boolean       ;Editable=Yes }
+    { 20  ;   ;Total Repayment     ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee No),
+                                                                                                       Type=CONST(Deduction),
+                                                                                                       Code=FIELD(Deduction Code),
+                                                                                                       Payroll Period=FIELD(UPPERLIMIT(Date filter)),
+                                                                                                       Reference No=FIELD(Loan No)));
+                                                   Editable=No }
+    { 21  ;   ;Date filter         ;Date          ;FieldClass=FlowFilter }
+    { 22  ;   ;Period Repayment    ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee No),
+                                                                                                       Type=CONST(Deduction),
+                                                                                                       Code=FIELD(Deduction Code),
+                                                                                                       Payroll Period=FIELD(UPPERLIMIT(Date filter)),
+                                                                                                       Reference No=FIELD(Loan No)));
+                                                   Editable=No }
+    { 23  ;   ;Interest            ;Decimal        }
+    { 24  ;   ;Interest Imported   ;Decimal        }
+    { 25  ;   ;principal imported  ;Decimal        }
+    { 26  ;   ;Interest Rate Per   ;Option        ;OptionString=[ ,Annum,Monthly] }
+    { 27  ;   ;Reference No        ;Code50         }
+    { 28  ;   ;Interest Deduction Code;Code10     ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Loan Product Type"."Interest Deduction Code" WHERE (Code=FIELD(Loan Product Type)));
+                                                   TableRelation=DeductionsX }
+    { 29  ;   ;Deduction Code      ;Code10        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Loan Product Type"."Deduction Code" WHERE (Code=FIELD(Loan Product Type)));
+                                                   TableRelation=DeductionsX }
+    { 30  ;   ;Debtors Code        ;Code10        ;TableRelation=Customer }
+    { 31  ;   ;Interest Amount     ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Employee No),
+                                                                                                       Type=CONST(Deduction),
+                                                                                                       Code=FIELD(Interest Deduction Code),
+                                                                                                       Payroll Period=FIELD(UPPERLIMIT(Date filter)),
+                                                                                                       Reference No=FIELD(Loan No))) }
+    { 32  ;   ;External Document No;Code20         }
+    { 33  ;   ;Receipts            ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Non Payroll Receipts".Amount WHERE (Loan No=FIELD(Loan No),
+                                                                                                        Receipt Date=FIELD(Date filter)));
+                                                   Editable=No }
+    { 34  ;   ;HELB No.            ;Code50         }
+    { 35  ;   ;University Name     ;Code100        }
+    { 36  ;   ;Stop Loan           ;Boolean        }
+    { 37  ;   ;Refinanced From Loan:;Code20        }
+    { 38  ;   ;Employee2           ;Text50        ;FieldClass=Normal }
+    { 39  ;   ;Employee Name.      ;Text50        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Employee."Emp F L" WHERE (No.=FIELD(Employee No))) }
+    { 40  ;   ;Description.        ;Text50        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Loan Product Type".Description WHERE (Code=FIELD(Loan Product Type))) }
+  }
+  KEYS
+  {
+    {    ;Loan No,Loan Product Type               ;Clustered=Yes }
+    {    ;Payroll Group,Loan Product Type          }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSeriesMgt@1000000000 : Codeunit 396;
+      HRsetup@1000000001 : Record 5218;
+      LoanType@1000000002 : Record 69010;
+      EmpRec@1000000003 : Record 5200;
+      PeriodInterest@1000000004 : Decimal;
+      Installments@1000000005 : Decimal;
+      NewSchedule@1000000006 : Record 69012;
+      RunningDate@1000000007 : Date;
+      Interest@1000000008 : Decimal;
+      FlatPeriodInterest@1000000011 : Decimal;
+      FlatRateTotalInterest@1000000010 : Decimal;
+      FlatPeriodInterval@1000000009 : Code[10];
+      LineNoInt@1000000012 : Integer;
+      RemainingPrincipalAmountDec@1000000013 : Decimal;
+      AssMatrix@1000000014 : Record 69009;
+
+    PROCEDURE DebtService@3(Principal@1000000000 : Decimal;Interest@1000000001 : Decimal;PayPeriods@1000000002 : Integer) : Decimal;
+    VAR
+      PeriodInterest@1000000003 : Decimal;
+    BEGIN
+      //PeriodInterval:=
+      //EVALUATE(PeriodInterval,FORMAT("Instalment Period"));
+      //1M
+      //IF PeriodInterval='1M' THEN
+
+       PeriodInterest:= Interest / 12 / 100;
+
+      EXIT(PeriodInterest / (1 - POWER((1 + PeriodInterest),- PayPeriods)) * Principal);
+      {
+       //1W
+      IF PeriodInterval='1W' THEN
+       PeriodInterest:= Interest / 52 / 100;
+       //2W
+      IF PeriodInterval='2W' THEN
+       PeriodInterest:= Interest / 26 / 100;
+       //1Q
+      IF PeriodInterval='1Q' THEN
+       PeriodInterest:= Interest / 4 / 100;
+
+
+      }
+    END;
+
+    PROCEDURE CreateAnnuityLoan@6();
+    VAR
+      LoanEntryRec@1000000000 : Record 69011;
+      LoanTypeRec@1000000002 : Record 69010;
+      LoopEndBool@1000000003 : Boolean;
+      LineNoInt@1000000004 : Integer;
+      PeriodCode@1000000005 : Code[10];
+      InterestAmountDec@1000000006 : Decimal;
+      RemainingPrincipalAmountDec@1000000007 : Decimal;
+      RepaymentAmountDec@1000000008 : Decimal;
+      RoundPrecisionDec@1000000009 : Decimal;
+      RoundDirectionCode@1000000010 : Code[10];
+    BEGIN
+      //Loan Applic. No.,Group Code,Client Code,Loan no
+      Installments:=Instalment;
+
+      IF Installments <= 0 THEN
+        ERROR('Instalment Amount must be specified');
+      //IF  Repayment> "Approved Amount" THEN
+      //  ERROR('Instalment Amount is higher than Principal');
+      LoopEndBool := FALSE;
+
+      LineNoInt := 0;
+
+      LoanTypeRec.GET("Loan Product Type");
+
+      CASE LoanTypeRec.Rounding OF
+        LoanTypeRec.Rounding::Nearest:
+          RoundDirectionCode := '=';
+        LoanTypeRec.Rounding::Down:
+          RoundDirectionCode := '<';
+        LoanTypeRec.Rounding::Up:
+          RoundDirectionCode := '>';
+      END;
+
+      RoundPrecisionDec := LoanTypeRec."Rounding Precision";
+      //
+      //EVALUATE(GP,FORMAT("Grace Period"));
+      //
+      RemainingPrincipalAmountDec :="Approved Amount";
+      RunningDate:="Issued Date";
+
+      REPEAT
+        InterestAmountDec := ROUND(RemainingPrincipalAmountDec / 100 / 12 *
+       LoanTypeRec."Interest Rate",RoundPrecisionDec,RoundDirectionCode);
+
+        IF InterestAmountDec >=Repayment  THEN
+          ERROR('This Loan is not possible because\the the instalment Amount must\be higher than %1',InterestAmountDec);
+        //
+        LineNoInt := LineNoInt + 1;
+
+        NewSchedule."Instalment No":= LineNoInt;
+        NewSchedule."Employee No":="Employee No";
+        NewSchedule."Loan No" :="Loan No";
+        NewSchedule."Repayment Date" := RunningDate;
+        NewSchedule."Monthly Interest" := InterestAmountDec;
+        NewSchedule."Monthly Repayment":=Repayment;
+        NewSchedule."Loan Category":="Loan Product Type";
+        NewSchedule."Loan Amount":="Approved Amount";
+
+       // Area to be looked at
+        IF LineNoInt=Installments THEN BEGIN
+          NewSchedule."Remaining Debt" := 0;
+          NewSchedule."Monthly Repayment":=RemainingPrincipalAmountDec+NewSchedule."Monthly Interest";
+          NewSchedule."Principal Repayment" := NewSchedule."Monthly Repayment"-NewSchedule."Monthly Interest";
+
+          LoopEndBool := TRUE;
+        END;
+
+        IF  (Repayment - InterestAmountDec) >= RemainingPrincipalAmountDec THEN BEGIN
+          NewSchedule."Principal Repayment" := RemainingPrincipalAmountDec;
+          NewSchedule."Remaining Debt" := 0;
+          LoopEndBool := TRUE;
+        END ELSE BEGIN
+          NewSchedule."Principal Repayment" := Repayment - InterestAmountDec;
+          RemainingPrincipalAmountDec := RemainingPrincipalAmountDec - (Repayment - InterestAmountDec);
+          NewSchedule."Remaining Debt" := RemainingPrincipalAmountDec;
+        END;
+         NewSchedule.INSERT;
+          RunningDate:=CALCDATE('1M',RunningDate)
+          //RunningDate:=CALCDATE("Instalment Period",RunningDate)
+
+        //MODIFY;
+      UNTIL LoopEndBool;
+
+      MESSAGE('Schedule Created');
+    END;
+
+    PROCEDURE FlatRateCalc@1000000002(VAR FlatLoanAmount@1000000000 : Decimal;VAR FlatInterestRate@1000000001 : Decimal) FlatRateCalc : Decimal;
+    BEGIN
+      //FlatPeriodInterval:=
+      //EVALUATE(FlatPeriodInterval,FORMAT("Instalment Period"));
+      //1M
+      //IF FlatPeriodInterval='1M' THEN
+
+      FlatPeriodInterest:= FlatLoanAmount*FlatInterestRate/100*1/12;
+      FlatRateCalc:= FlatPeriodInterest;
+
+      {
+       //1W
+
+      IF FlatPeriodInterval='1W' THEN
+       FlatPeriodInterest:= FlatLoanAmount*FlatInterestRate/100*1/52;
+       //2W
+      IF FlatPeriodInterval='2W' THEN
+       FlatPeriodInterest:= FlatLoanAmount*FlatInterestRate/100*1/26;
+       //1Q
+      IF FlatPeriodInterval='1Q' THEN
+       FlatPeriodInterest:= FlatLoanAmount*FlatInterestRate/100*1/4;
+      }
+    END;
+
+    PROCEDURE CreateFlatRateSchedule@1000000000();
+    BEGIN
+      // Flat Rate
+      LineNoInt := 1;
+      Installments:=Instalment;
+      IF "Interest Calculation Method"="Interest Calculation Method"::"Flat Rate" THEN
+      BEGIN
+      RunningDate:="Issued Date";
+
+      RemainingPrincipalAmountDec :="Approved Amount";
+
+      IF LineNoInt <Installments+1 THEN BEGIN
+       REPEAT
+        NewSchedule."Instalment No":= LineNoInt;
+        NewSchedule."Employee No" :="Employee No";
+        NewSchedule."Loan No" :="Loan No";
+        NewSchedule."Repayment Date" := RunningDate;
+        NewSchedule."Monthly Interest" := "Flat Rate Interest";
+        NewSchedule."Monthly Repayment":=Repayment;
+        NewSchedule."Loan Category":="Loan Product Type";
+        NewSchedule."Loan Amount":="Approved Amount";
+        NewSchedule."Principal Repayment" := "Flat Rate Principal";
+        IF LineNoInt=1 THEN
+         RemainingPrincipalAmountDec:="Approved Amount"-Repayment
+        ELSE
+         RemainingPrincipalAmountDec:=RemainingPrincipalAmountDec-Repayment;
+        NewSchedule."Remaining Debt" :=RemainingPrincipalAmountDec;
+        NewSchedule."Instalment No" := LineNoInt;
+        NewSchedule.INSERT;
+
+        LineNoInt:=LineNoInt+1;
+        RunningDate:=CALCDATE('CD+1M',RunningDate);
+
+       UNTIL LineNoInt>Installments
+       END;
+
+      END;
+      MESSAGE('Schedule Created');
+    END;
+
+    BEGIN
+    {
+      // Flat Rate
+      LineNoInt := 1;
+      //IF LoanTypeRec."Interest Calculation Method"=LoanTypeRec."Interest Calculation Method"::"Flat Rate" THEN
+      IF "Interest Calculation Method"="Interest Calculation Method"::"Flat Rate" THEN
+      BEGIN
+
+      //
+      EVALUATE(GP,FORMAT("Grace Period"));
+      //
+      RemainingPrincipalAmountDec :="Approved Amount";
+      IF "Pays Interest During GP"=FALSE THEN BEGIN
+       IF GP<>'' THEN
+        RunningDate:=CALCDATE("Grace Period",RunningDate)
+       ELSE
+        RunningDate:=CALCDATE("Instalment Period",RunningDate);
+      END ELSE
+        RunningDate:=CALCDATE("Instalment Period",RunningDate);
+      IF LineNoInt <Installments+1 THEN BEGIN
+       REPEAT
+        NewSchedule."Instalment No":= LineNoInt;
+        NewSchedule."Member No." :="Client Code";
+        NewSchedule."Loan No." :="Loan  No.";
+        NewSchedule."Repayment Date" := RunningDate;
+        NewSchedule."Monthly Interest" := "Flat rate Interest";
+        NewSchedule."Monthly Repayment":=Repayment;
+        NewSchedule."Loan Category":="Loan product type";
+        NewSchedule."Loan Amount":="Approved Amount";
+        NewSchedule."Group Code":="Group Code";
+        NewSchedule."Loan Application No":="Loan  No.";
+        NewSchedule."Principal Repayment" := "Flat Rate Principal";
+        IF Installments=1 THEN
+         RemainingPrincipalAmountDec:="Approved Amount"-Repayment
+        ELSE
+         RemainingPrincipalAmountDec:=RemainingPrincipalAmountDec-Repayment;
+
+        NewSchedule."Remaining Debt" :=RemainingPrincipalAmountDec;
+
+        NewSchedule."Instalment No" := LineNoInt;
+        EVALUATE(ScheduleCode, FORMAT(LineNoInt));
+        NewSchedule."Repayment Code":=ScheduleCode;
+
+        LineNoInt:=LineNoInt+1;
+         IF InstalmentDays<>0 THEN
+          RunningDate:=RunningDate+InstalmentDays
+         ELSE
+          RunningDate:=CALCDATE("Instalment Period",RunningDate);
+       NewSchedule.INSERT;
+       UNTIL LineNoInt>Installments
+       END;
+
+      END;
+    }
+    END.
+  }
+}
+

@@ -1,0 +1,260 @@
+OBJECT Table 70173 Bid Opening Register
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/11/23;
+    Time=[ 3:36:54 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Code='' THEN BEGIN
+               ProcurementSetup.GET;
+               ProcurementSetup.TESTFIELD("Bid Opening Nos");
+               NoMgt.InitSeries(ProcurementSetup."Bid Opening Nos",xRec."No. Series",0D,Code,"No. Series");
+               END;
+
+               "Created By":=USERID;
+               "Created Date":=TODAY;
+               "Created Time":=TIME;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code30        ;OnValidate=BEGIN
+                                                                IF Code<>'' THEN
+                                                                  BEGIN
+
+                                                                    ProcurementSetup.TESTFIELD("Bid Opening Nos");
+                                                                    NoMgt.TestManual(ProcurementSetup."Bid Opening Nos");
+                                                                     "No. Series":=''
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 2   ;   ;IFS Code            ;Code30        ;TableRelation=IF (Opening Type=CONST(IFS)) "Standard Purchase Code".Code WHERE (Status=CONST(Released))
+                                                                 ELSE IF (Opening Type=CONST(IFP)) "Request For Information".Code;
+                                                   OnValidate=BEGIN
+                                                                IF "Opening Type"="Opening Type"::IFS THEN BEGIN
+                                                                IFS.RESET;
+                                                                IFS.SETRANGE(Code,"IFS Code");
+                                                                IF IFS.FINDSET THEN BEGIN
+                                                                  VALIDATE("Appointed Bid Opening Com",IFS."Bid Opening Committe");
+                                                                  "Primary Region":=IFS."Requesting Region";
+                                                                 "Bid Envelop Type":=IFS."Bid Envelop Type";
+                                                                 "Tender Name":=IFS."Tender Name";
+                                                                 Description:='Bidder Opening Register for Tender: '+IFS.Code;
+                                                                 "Bid Opening Date":=TODAY;
+                                                                 "Bid Opening Start Time":=TIME;
+                                                                 "Bid Opening End Date":=IFS."Bid Opening Date";
+                                                                 "Bid Opening Venue":=IFS."Bid Opening Venue";
+                                                                 "Tender Evaluation Deadline":=CALCDATE(ProcurementSetup."Default Tender Evaluation Peri","Bid Opening Date");
+                                                                 "Document Status":="Document Status"::Active;
+                                                                 BidSecurity.RESET;
+                                                                 BidSecurity.SETRANGE("IFS Code","IFS Code");
+                                                                 IF BidSecurity.FINDSET THEN BEGIN
+                                                                 "Required Bid Security Amount":=BidSecurity."Security Amount (LCY)";
+                                                                   END;
+                                                                 "Pre-bid Purchaser Code":=IFS."Purchaser Code";
+
+                                                                END;
+                                                                END ELSE BEGIN
+                                                                  RequestForInformation.RESET;
+                                                                RequestForInformation.SETRANGE(Code,"IFS Code");
+                                                                IF RequestForInformation.FINDSET THEN
+                                                                  Description:=RequestForInformation.Description +' Opening';
+                                                                "Bid Opening Date":=TODAY;
+                                                                "Bid Opening Start Time":= TIME;
+                                                                //"Primary Region":=RequestForInformation."Responsibility Centre";
+                                                                //"Appointed Bid Opening Com":=RequestForInformation."Evaluation Committee";
+
+
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=IFS/IFP Code }
+    { 3   ;   ;Description         ;Text250       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Tender Name         ;Text250       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 5   ;   ;Bid Opening Date    ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 6   ;   ;Bid Opening Start Time;Time        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 7   ;   ;Bid Opening End Date;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 8   ;   ;Bid Opening End Time;Time          ;DataClassification=ToBeClassified }
+    { 9   ;   ;Pre-bid Purchaser Code;Code30      ;TableRelation=Salesperson/Purchaser;
+                                                   DataClassification=ToBeClassified }
+    { 10  ;   ;No. of Intention To Bid Vendor;Integer;
+                                                   FieldClass=FlowField;
+                                                   CalcFormula=Count("Bid Opening Register Line" WHERE (Code=FIELD(Code)));
+                                                   Editable=No }
+    { 11  ;   ;No. of Submitted Bids;Decimal      ;DataClassification=ToBeClassified }
+    { 12  ;   ;No. Series          ;Code10        ;DataClassification=ToBeClassified }
+    { 13  ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 14  ;   ;Created Date        ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 15  ;   ;Created Time        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 16  ;   ;Primary Region      ;Code30        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 17  ;   ;Appointed Bid Opening Com;Code20   ;TableRelation="IFS Tender Committee"."Document No.";
+                                                   OnValidate=BEGIN
+                                                                IFSTenderCommitte.RESET;
+                                                                IFSTenderCommitte.SETRANGE("Document No.","Appointed Bid Opening Com");
+                                                                IF IFSTenderCommitte.FINDSET THEN BEGIN
+                                                                REPEAT
+                                                                BidCommitte.INIT;
+                                                                BidCommitte."Document No.":=Code;
+                                                                BidCommitte."Line No":=IFSTenderCommitte."Line No";
+                                                                BidCommitte."Appointed Bid Opening Com":="Appointed Bid Opening Com";
+                                                                BidCommitte."Role Type":=IFSTenderCommitte.Role;
+                                                                BidCommitte."Member No.":=IFSTenderCommitte."Member No.";
+                                                                BidCommitte."Member Name":=IFSTenderCommitte."Member Name";
+                                                                BidCommitte.Designation:=IFSTenderCommitte.Designation;
+                                                                BidCommitte."ID/Passport No":=IFSTenderCommitte."ID/Passport No";
+                                                                BidCommitte."Tax Registration (PIN) No.":=IFSTenderCommitte."Tax Registration (PIN) No.";
+                                                                BidCommitte.Email:=IFSTenderCommitte."Member Email";
+                                                                BidCommitte."Telephone No.":=IFSTenderCommitte."Telephone No.";
+                                                                BidCommitte."Staff  No.":=IFSTenderCommitte."Staff  No.";
+                                                                BidCommitte."IFS Code":="IFS Code";
+                                                                BidCommitte.INSERT(TRUE);
+
+                                                                UNTIL IFSTenderCommitte.NEXT=0;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Appointed Bid Opening Committee }
+    { 18  ;   ;Bid Envelop Type    ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=1-Envelop,2-Envelop;
+                                                   OptionString=1-Envelop,2-Envelop;
+                                                   Editable=No }
+    { 19  ;   ;Bid Unsealing Type  ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Technical Opening,Financial Opening;
+                                                   OptionString=Technical Opening,Financial Opening }
+    { 20  ;   ;Final Opening Done  ;Boolean       ;DataClassification=ToBeClassified }
+    { 21  ;   ;Tender Evaluation Deadline;Date    ;DataClassification=ToBeClassified }
+    { 22  ;   ;Bid Register No.    ;Code20        ;DataClassification=ToBeClassified }
+    { 23  ;   ;Required Bid Security Amount;Decimal;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Required Bid Security Amount (LCY);
+                                                   Description=Required Bid Security Amount (LCY) }
+    { 24  ;   ;Bid Opening Venue   ;Code50        ;DataClassification=ToBeClassified }
+    { 25  ;   ;Document Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Active,Cancelled;
+                                                   OptionString=Active,Cancelled }
+    { 26  ;   ;Posted              ;Boolean       ;DataClassification=ToBeClassified }
+    { 27  ;   ;Posted By           ;Code30        ;DataClassification=ToBeClassified }
+    { 28  ;   ;Posted Date         ;Date          ;DataClassification=ToBeClassified }
+    { 29  ;   ;Type                ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Technical,Finance;
+                                                   OptionString=Technical,Finance }
+    { 30  ;   ;Opening Person 1    ;Code60        ;OnValidate=BEGIN
+                                                                BidCommitte.RESET;
+                                                                BidCommitte.SETRANGE("Document No.",Code);
+                                                                BidCommitte.SETRANGE("Nominated Bid Opening",BidCommitte."Nominated Bid Opening"::"Member 1");
+                                                                IF BidCommitte.FINDSET THEN BEGIN
+                                                                  IF BidCommitte."Opening Person 1"<>"Opening Person 1" THEN
+                                                                    ERROR('The Code doesnt match the Secret Code sent to your email %1',BidCommitte.Email);
+                                                                  END;
+                                                              END;
+
+                                                   ExtendedDatatype=Masked;
+                                                   DataClassification=ToBeClassified }
+    { 31  ;   ;Opening Person 2    ;Code60        ;OnValidate=BEGIN
+                                                                BidCommitte.RESET;
+                                                                BidCommitte.SETRANGE("Document No.",Code);
+                                                                BidCommitte.SETRANGE("Nominated Bid Opening",BidCommitte."Nominated Bid Opening"::"Member 2 ");
+                                                                IF BidCommitte.FINDSET THEN BEGIN
+                                                                  IF BidCommitte."Opening Person 2"<>"Opening Person 2" THEN
+                                                                    ERROR('The Code doesnt match the Secret Code sent to your email %1',BidCommitte.Email);
+                                                                  END;
+                                                              END;
+
+                                                   ExtendedDatatype=Masked;
+                                                   DataClassification=ToBeClassified }
+    { 32  ;   ;Opening Person 3    ;Code60        ;OnValidate=BEGIN
+                                                                BidCommitte.RESET;
+                                                                BidCommitte.SETRANGE("Document No.",Code);
+                                                                BidCommitte.SETRANGE("Nominated Bid Opening",BidCommitte."Nominated Bid Opening"::"Member 3");
+                                                                IF BidCommitte.FINDSET THEN BEGIN
+                                                                  IF BidCommitte."Opening Person 3"<>"Opening Person 3" THEN
+                                                                    ERROR('The Code doesnt match the Secret Code sent to your email %1',BidCommitte.Email);
+                                                                  END;
+                                                              END;
+
+                                                   ExtendedDatatype=Masked;
+                                                   DataClassification=ToBeClassified }
+    { 33  ;   ;Opening Person 4    ;Code60        ;OnValidate=BEGIN
+                                                                BidCommitte.RESET;
+                                                                BidCommitte.SETRANGE("Document No.",Code);
+                                                                BidCommitte.SETRANGE("Nominated Bid Opening",BidCommitte."Nominated Bid Opening"::"Member 4");
+                                                                IF BidCommitte.FINDSET THEN BEGIN
+                                                                  IF BidCommitte."Opening Person 4"<>"Opening Person 4" THEN
+                                                                    ERROR('The Code doesnt match the Secret Code sent to your email %1',BidCommitte.Email);
+                                                                  END;
+                                                              END;
+
+                                                   ExtendedDatatype=Masked;
+                                                   DataClassification=ToBeClassified }
+    { 34  ;   ;Approval Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released;
+                                                   Editable=No }
+    { 35  ;   ;Tender Bids Code    ;Code10        ;TableRelation="Tender Bids"."Requisition No";
+                                                   DataClassification=ToBeClassified }
+    { 36  ;   ;Tender Number       ;Code100       ;TableRelation="Procurement Request".No;
+                                                   DataClassification=ToBeClassified }
+    { 37  ;   ;Opening Person 5    ;Code60        ;OnValidate=BEGIN
+                                                                BidCommitte.RESET;
+                                                                BidCommitte.SETRANGE("Document No.",Code);
+                                                                BidCommitte.SETRANGE("Nominated Bid Opening",BidCommitte."Nominated Bid Opening"::"Member 4");
+                                                                IF BidCommitte.FINDSET THEN BEGIN
+                                                                  IF BidCommitte."Opening Person 4"<>"Opening Person 4" THEN
+                                                                    ERROR('The Code doesnt match the Secret Code sent to your email %1',BidCommitte.Email);
+                                                                  END;
+                                                              END;
+
+                                                   ExtendedDatatype=Masked;
+                                                   DataClassification=ToBeClassified }
+    { 43  ;   ;Job No              ;Code30        ;DataClassification=ToBeClassified }
+    { 44  ;   ;Job Task No         ;Code30        ;DataClassification=ToBeClassified }
+    { 45  ;   ;Total Engineer Estimates;Decimal   ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Job Planning Line"."Total Cost (LCY)" WHERE (Job No.=FIELD(Job No)));
+                                                   Editable=No }
+    { 46  ;   ;Opening Type        ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=IFS,IFP;
+                                                   OptionString=IFS,IFP }
+    { 47  ;   ;Tender Number1      ;Text50        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=<Tender Number> }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1001 : Record 70060;
+      NoMgt@1000 : Codeunit 396;
+      IFS@1002 : Record 173;
+      IFSTenderCommitte@1003 : Record 70142;
+      BidCommitte@1004 : Record 70177;
+      BidSecurity@1005 : Record 70144;
+      RequestForInformation@1006 : Record 70084;
+
+    BEGIN
+    END.
+  }
+}
+

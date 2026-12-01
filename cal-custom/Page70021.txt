@@ -1,0 +1,285 @@
+OBJECT Page 70021 Requisition Details
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/13/19;
+    Time=[ 4:04:50 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=Yes;
+    SourceTable=Table70020;
+    SourceTableView=WHERE(Requisition Status=CONST(Approved),
+                          Request Generated=CONST(No));
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 1900000003;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000030;1 ;ActionGroup;
+                      CaptionML=ENU=Actions }
+      { 1000000031;2 ;Action    ;
+                      CaptionML=ENU=Generate RFQ;
+                      Promoted=Yes;
+                      Image=ReturnOrder;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+
+                                   RequestLines.RESET;
+                                   RequestLines.SETRANGE(RequestLines.Select,TRUE);
+                                   RequestLines.SETRANGE(RequestLines."Request Generated",FALSE);
+                                   IF RequestLines.FIND('-') THEN
+                                   BEGIN
+
+                                   IF RequisitionHeader.GET(RequestLines."Requisition No") THEN
+                                   BEGIN
+
+                                   ProcurementRequest.INIT;
+                                   ProcurementRequest."Process Type":=RequestLines."Process Type"::RFQ;
+                                   IF NOT PPSetup.GET THEN
+                                    ERROR(Text000);
+                                    CASE ProcurementRequest."Process Type" OF
+                                      ProcurementRequest."Process Type"::RFQ:
+                                       BEGIN
+                                         PPSetup.TESTFIELD("Request for Quotation Nos.");
+                                         ProcurementRequest.No:=NoSeriesMgt.GetNextNo(PPSetup."Request for Quotation Nos.",TODAY,TRUE);
+                                       END;
+                                      ProcurementRequest."Process Type"::RFP:
+                                       BEGIN
+                                         PPSetup.TESTFIELD("Request for Proposals Nos.");
+                                         ProcurementRequest.No:=NoSeriesMgt.GetNextNo(PPSetup."Request for Proposals Nos.",TODAY,TRUE);
+                                       END;
+                                      ProcurementRequest."Process Type"::Tender:
+                                       BEGIN
+                                         PPSetup.TESTFIELD("Tenders Nos");
+                                         ProcurementRequest.No:=NoSeriesMgt.GetNextNo(PPSetup."Tenders Nos",TODAY,TRUE);
+                                       END;
+                                    END;
+                                   ProcurementRequest.Title:=RequestLines.Description;
+                                   ProcurementRequest."Requisition No":=RequestLines."Requisition No";
+                                   ProcurementRequest."Creation Date":=TODAY;
+                                   ProcurementRequest."User ID":=USERID;
+                                   ProcurementRequest.INSERT(TRUE);
+                                   END;
+                                   REPEAT
+                                   LineNo:=LineNo+10000;
+                                   ProcurementRequestLine.INIT;
+                                   ProcurementRequestLine.TRANSFERFIELDS(RequestLines);
+                                   ProcurementRequestLine."Requisition No":=ProcurementRequest.No;
+                                   ProcurementRequestLine."Line No":=LineNo;
+                                   IF NOT ProcurementRequestLine.GET(ProcurementRequest.No,LineNo) THEN
+                                   ProcurementRequestLine.INSERT;
+                                   RequestLines."Request Generated":=TRUE;
+                                   RequestLines.MODIFY;
+                                   UNTIL RequestLines.NEXT=0;
+                                   END;
+                               END;
+                                }
+      { 1000000002;2 ;Action    ;
+                      CaptionML=ENU=Generate RFP;
+                      Promoted=Yes;
+                      Image=PostOrder;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                   RequestLines.RESET;
+                                   RequestLines.SETRANGE(RequestLines.Select,TRUE);
+                                   RequestLines.SETRANGE(RequestLines."Request Generated",FALSE);
+                                   IF RequestLines.FIND('-') THEN
+                                   BEGIN
+
+                                   IF RequisitionHeader.GET(RequestLines."Requisition No") THEN
+                                   BEGIN
+
+                                   ProcurementRequest.INIT;
+                                   ProcurementRequest."Process Type":=RequestLines."Process Type"::RFP;
+                                   IF NOT PPSetup.GET THEN
+                                    ERROR(Text000);
+                                    CASE ProcurementRequest."Process Type" OF
+                                      ProcurementRequest."Process Type"::RFQ:
+                                       BEGIN
+                                         PPSetup.TESTFIELD("Request for Quotation Nos.");
+                                         ProcurementRequest.No:=NoSeriesMgt.GetNextNo(PPSetup."Request for Quotation Nos.",TODAY,TRUE);
+                                       END;
+                                      ProcurementRequest."Process Type"::RFP:
+                                       BEGIN
+                                         PPSetup.TESTFIELD("Request for Proposals Nos.");
+                                         ProcurementRequest.No:=NoSeriesMgt.GetNextNo(PPSetup."Request for Proposals Nos.",TODAY,TRUE);
+                                       END;
+                                      ProcurementRequest."Process Type"::Tender:
+                                       BEGIN
+                                         PPSetup.TESTFIELD("Tenders Nos");
+                                         ProcurementRequest.No:=NoSeriesMgt.GetNextNo(PPSetup."Tenders Nos",TODAY,TRUE);
+                                       END;
+                                    END;
+                                   ProcurementRequest.Title:=RequestLines.Description;
+                                   ProcurementRequest."Requisition No":=RequestLines."Requisition No";
+                                   ProcurementRequest."Creation Date":=TODAY;
+                                   ProcurementRequest."User ID":=USERID;
+                                   ProcurementRequest.INSERT(TRUE);
+                                   END;
+                                   REPEAT
+                                   LineNo:=LineNo+10000;
+                                   ProcurementRequestLine.INIT;
+                                   ProcurementRequestLine.TRANSFERFIELDS(RequestLines);
+                                   ProcurementRequestLine."Requisition No":=ProcurementRequest.No;
+                                   ProcurementRequestLine."Line No":=LineNo;
+                                   IF NOT ProcurementRequestLine.GET(ProcurementRequest.No,LineNo) THEN
+                                   ProcurementRequestLine.INSERT;
+                                   RequestLines."Request Generated":=TRUE;
+                                   RequestLines.MODIFY;
+                                   UNTIL RequestLines.NEXT=0;
+                                   END;
+                               END;
+                                }
+      { 1000000004;2 ;Action    ;
+                      CaptionML=ENU=Generate Tender;
+                      Promoted=Yes;
+                      Image=Purchase;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                   RequestLines.RESET;
+                                   RequestLines.SETRANGE(RequestLines.Select,TRUE);
+                                   RequestLines.SETRANGE(RequestLines."Request Generated",FALSE);
+                                   IF RequestLines.FIND('-') THEN
+                                   BEGIN
+
+                                   IF RequisitionHeader.GET(RequestLines."Requisition No") THEN
+                                   BEGIN
+
+                                   ProcurementRequest.INIT;
+                                   ProcurementRequest."Process Type":=RequestLines."Process Type"::Tender;
+                                   IF NOT PPSetup.GET THEN
+                                    ERROR(Text000);
+                                    CASE ProcurementRequest."Process Type" OF
+                                      ProcurementRequest."Process Type"::RFQ:
+                                       BEGIN
+                                         PPSetup.TESTFIELD("Request for Quotation Nos.");
+                                         ProcurementRequest.No:=NoSeriesMgt.GetNextNo(PPSetup."Request for Quotation Nos.",TODAY,TRUE);
+                                       END;
+                                      ProcurementRequest."Process Type"::RFP:
+                                       BEGIN
+                                         PPSetup.TESTFIELD("Request for Proposals Nos.");
+                                         ProcurementRequest.No:=NoSeriesMgt.GetNextNo(PPSetup."Request for Proposals Nos.",TODAY,TRUE);
+                                       END;
+                                      ProcurementRequest."Process Type"::Tender:
+                                       BEGIN
+                                         PPSetup.TESTFIELD("Tenders Nos");
+                                         ProcurementRequest.No:=NoSeriesMgt.GetNextNo(PPSetup."Tenders Nos",TODAY,TRUE);
+                                       END;
+                                    END;
+                                   ProcurementRequest.Title:=RequestLines.Description;
+                                   ProcurementRequest."Requisition No":=RequestLines."Requisition No";
+                                   ProcurementRequest."Creation Date":=TODAY;
+                                   ProcurementRequest."User ID":=USERID;
+                                   ProcurementRequest.INSERT(TRUE);
+                                   END;
+                                   REPEAT
+                                   LineNo:=LineNo+10000;
+                                   ProcurementRequestLine.INIT;
+                                   ProcurementRequestLine.TRANSFERFIELDS(RequestLines);
+                                   ProcurementRequestLine."Requisition No":=ProcurementRequest.No;
+                                   ProcurementRequestLine."Line No":=LineNo;
+                                   IF NOT ProcurementRequestLine.GET(ProcurementRequest.No,LineNo) THEN
+                                   ProcurementRequestLine.INSERT;
+                                   RequestLines."Request Generated":=TRUE;
+                                   RequestLines.MODIFY;
+                                   UNTIL RequestLines.NEXT=0;
+                                   END;
+                               END;
+                                }
+      { 1000000034;2 ;Action    ;
+                      CaptionML=ENU=Show Req Card;
+                      RunObject=Page 70014;
+                      RunPageLink=No.=FIELD(Requisition No);
+                      Promoted=Yes;
+                      Image=Card;
+                      PromotedCategory=Process }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                GroupType=Repeater }
+
+    { 1000000001;2;Field  ;
+                SourceExpr="Requisition No";
+                Editable=FALSE }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Type;
+                Editable=FALSE }
+
+    { 1000000005;2;Field  ;
+                SourceExpr=No;
+                Editable=FALSE }
+
+    { 1000000007;2;Field  ;
+                SourceExpr=Description;
+                Editable=FALSE }
+
+    { 1000000009;2;Field  ;
+                SourceExpr=Quantity;
+                Editable=FALSE }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Unit of Measure";
+                Editable=FALSE }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Unit Cost";
+                Editable=FALSE }
+
+    { 1000000015;2;Field  ;
+                SourceExpr=Amount;
+                Editable=FALSE }
+
+    { 1000000032;2;Field  ;
+                SourceExpr="Process Type" }
+
+    { 1000000017;2;Field  ;
+                SourceExpr="Procurement Plan";
+                Editable=FALSE }
+
+    { 1000000019;2;Field  ;
+                SourceExpr="Procurement Plan Item";
+                Editable=FALSE }
+
+    { 1000000021;2;Field  ;
+                SourceExpr="Budget Line";
+                Editable=FALSE }
+
+    { 1000000023;2;Field  ;
+                SourceExpr="Global Dimension 1 Code";
+                Editable=FALSE }
+
+    { 1000000025;2;Field  ;
+                SourceExpr=Select }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Requisition Status" }
+
+  }
+  CODE
+  {
+    VAR
+      RequestRec@1000000000 : Record 70002;
+      RequestLine@1000000001 : Record 70014;
+      RequestLines@1000000002 : Record 70020;
+      RequisitionHeader@1000000003 : Record 70019;
+      ProcurementRequest@1000000004 : Record 70002;
+      ProcurementRequestLine@1000000005 : Record 70014;
+      LineNo@1000000006 : Integer;
+      NoSeriesMgt@1000000007 : Codeunit 396;
+      PPSetup@1000000008 : Record 312;
+      Text000@1000000009 : TextConst 'ENU=Purchases Setup doesn''''nt exist';
+
+    BEGIN
+    END.
+  }
+}
+

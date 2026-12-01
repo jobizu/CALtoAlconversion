@@ -1,0 +1,133 @@
+OBJECT Page 70056 Inspection Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/24/20;
+    Time=10:04:20 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70036;
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 1900000004;0 ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000014;1 ;ActionGroup;
+                      Name=Functions;
+                      CaptionML=ENU=Functions }
+      { 1000000019;2 ;Action    ;
+                      CaptionML=ENU=Send Request for Approval;
+                      Promoted=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 //IF ApprovalMgt.SendInspectionApproval(Rec) THEN;
+
+                                 //TESTFIELD();
+
+                                 ///Inspection....22.10.2019 Hunaina
+                                 IF ApprovalMgt.CheckInpectionApprovalPossible(Rec) THEN
+                                 ApprovalMgt.OnSendInpectionDocForApproval(Rec);
+                               END;
+                                }
+      { 1000000020;2 ;Action    ;
+                      CaptionML=ENU=Cancel Request for Approval;
+                      Promoted=Yes;
+                      Image=Cancel;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 ApprovalMgt.OnCancelInpectionDocApprovalRequest(Rec);
+                               END;
+                                }
+      { 1000000021;2 ;Action    ;
+                      CaptionML=ENU=View Order;
+                      RunObject=Page 50;
+                      RunPageLink=No.=FIELD(Order No) }
+      { 1000000022;2 ;Action    ;
+                      CaptionML=ENU=View Inspection Certificate;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Category10;
+                      OnAction=BEGIN
+                                 RESET;
+                                 SETFILTER("Inspection No","Inspection No");
+                                 REPORT.RUN(70006,TRUE,FALSE,Rec);
+                               END;
+                                }
+      { 2       ;2   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1001 : Page 1173;
+                                 RecRef@1000 : RecordRef;
+                               BEGIN
+                                 ////21.10.2019...Hunaina
+                                 Purch.RESET;
+                                 Purch.SETRANGE("Inspection No","Inspection No");
+                                 IF Purch.FINDSET THEN BEGIN
+                                 RecRef.GETTABLE(Purch);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;
+                                 END
+                                 ELSE
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;
+
+                                 {RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;}
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                CaptionML=ENU=General }
+
+    { 1000000001;2;Field  ;
+                SourceExpr="Inspection No" }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Order No" }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Commitee Appointment No" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Inspection Date" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Supplier Name" }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Tender/Quotation No." }
+
+    { 1000000012;1;Part   ;
+                SubPageLink=Inspection No=FIELD(Inspection No);
+                PagePartID=Page70057 }
+
+  }
+  CODE
+  {
+    VAR
+      ApprovalMgt@1000000000 : Codeunit 1535;
+      Purch@1000 : Record 70036;
+
+    BEGIN
+    END.
+  }
+}
+

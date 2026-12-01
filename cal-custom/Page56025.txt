@@ -1,0 +1,681 @@
+OBJECT Page 56025 Applicant onboarding card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/01/18;
+    Time=[ 9:34:27 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table56024;
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 30      ;0   ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 29      ;1   ;ActionGroup;
+                      CaptionML=ENU=Function }
+      { 23      ;2   ;Separator ;
+                      CaptionML=ENU="       -" }
+      { 22      ;2   ;Action    ;
+                      Name=Create Customer Account;
+                      CaptionML=ENU=Create Customer Account;
+                      Promoted=Yes;
+                      Visible=TRUE;
+                      Image=Customer;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //IF Status<>Status::Approved THEN
+                                 //ERROR(Text008);
+
+                                 IF CONFIRM(Text009,FALSE)=TRUE THEN BEGIN
+                                 //IF Created=TRUE THEN
+                                 //ERROR(Text005);
+                                 //Use PIN as a mandatory field
+                                 //TESTFIELD("P.I.N");
+                                 //IF "P.I.N"<>'' THEN BEGIN
+                                 //Cust.RESET;
+                                 //Cust.SETRANGE(Cust."P.I.N","P.I.N");
+                                 {IF Cust.FIND('-') THEN BEGIN
+                                 IF Cust."No." <> "No." THEN
+                                 ERROR(Text006);
+                                 END;}
+                                 //END;
+
+                                 Cust."No.":="No.";
+                                 Cust.Name:="Applicant Name";
+                                 Cust.Address:=Address;
+                                 Cust."Address 2":="Address 2";
+                                 Cust."Post Code":="Post Code";
+                                 Cust.City:=City;
+                                 Cust.County:=City;
+                                 Cust."Country/Region Code":="Country/Region Code";
+                                 Cust."Phone No.":="Phone No";
+                                 Cust."Customer Posting Group":="Customer Posting Group";
+                                 Cust."Gen. Bus. Posting Group":="Gen. Bus. Posting Group";
+                                 Cust."VAT Bus. Posting Group":="VAT Bus. Posting Group";
+                                 Cust."E-Mail":="E-Mail";
+                                 Cust.Type:=Type;
+                                 //Cust."Customer Category":=Cust."Customer Category"::"3";
+                                 Cust."Customer Type":=Cust."Customer Type"::Trade;
+                                 Cust."Company Reg No":="Company Registration No";
+                                 Cust."ID. No.":="ID/Passport No";
+                                 Cust."P.I.N":="P.I.N";
+                                 Cust.Title:=Title;
+                                 Cust.INSERT(TRUE);
+                                 BOSAACC:=Cust."No.";
+                                 SendNotMail;
+                                 Cust.RESET;
+                                 IF Cust.GET(BOSAACC) THEN BEGIN
+                                 Cust.VALIDATE(Cust.Name);
+                                 Cust.VALIDATE(Cust."Global Dimension 1 Code");
+                                 Cust.VALIDATE(Cust."Global Dimension 2 Code");
+                                 Cust.MODIFY;
+                                 END;
+                                 {
+                                 //Send Email
+                                 SMTPMailSet.GET;
+                                 MESSAGE('%1',"E-Mail");
+
+                                 NotificationMAIL.CreateMessage('Dynamics NAV',SMTPMailSet."Email Sender Address","E-Mail",'Applicant Acceptance Notification',
+                                                 'Copyright Applicant/Billing Account '+ "No." + ' has been created on KECOBO Database'
+                                                + ' (Dynamics NAV ERP)',FALSE);
+                                 NotificationMAIL.Send;
+                                 }
+                                 MESSAGE(Text007);
+                                 Status:=Status::Approved;
+
+                                 "Created By":=USERID;
+                                 Created:=TRUE;
+                                 "Registration Date":=TODAY;
+                                 MODIFY;
+
+                                 END ;
+
+
+                                 //END;
+
+
+
+                                 //TESTFIELD("ID. No.");
+                                 {
+                                 IF Created=TRUE THEN
+                                 ERROR(Text005);
+
+                                 IF Status<>Status::Approved THEN
+                                 ERROR(Text008);
+
+                                 IF CONFIRM(Text009,FALSE)=TRUE THEN BEGIN
+
+                                 GenSetUp.GET;
+                                 Scheme.GET;
+
+
+                                 IF "ID. No." <>'' THEN BEGIN
+                                 Cust.RESET;
+                                 Cust.SETRANGE(Cust."ID. No.","ID. No.");
+                                 Cust.SETRANGE(Cust."Vendor Type",Cust."Vendor Type"::"1");
+                                 IF Cust.FIND('-') THEN BEGIN
+                                 IF Cust."No." <> "No." THEN
+                                 ERROR(Text006);
+                                 END;
+                                 END;
+                                 }
+                                 {
+                                 CustMember.RESET;
+                                 CustMember.SETRANGE(CustMember."No.","Sponsor Code");
+                                 IF CustMember.FINDFIRST THEN
+                                 //IF CustMember."member No Prefix"<>'' THEN
+                                 //Cust."No.":=Scheme."Scheme Prefix"+CustMember."member No Prefix"+INCSTR(CustMember."Member No")
+                                 //ELSE
+                                 Cust."No.":='';
+                                 //!!!!!!!!!!!!!!!Create Member Account!!!!!!!!!!!!!
+                                 CustMember."Member No":=INCSTR(CustMember."Member No");
+                                 CustMember.MODIFY;
+                                 //Cust."Benevolent Fund No.":='';
+                                 Cust.Name:=UPPERCASE("First Name")+' '+UPPERCASE("Middle Name")+' '+UPPERCASE(Surname);
+                                 Cust."First Name":=UPPERCASE("First Name");
+                                 Cust."Last Name":=UPPERCASE("Middle Name");
+                                 Cust."Middle Name":=UPPERCASE(Surname);
+                                 Cust.Address:=Address;
+                                 Cust."Post Code":="Post Code";
+                                 Cust.City:=City;
+                                 Cust.County:=City;
+                                 Cust."Country/Region Code":="Country/Region Code";
+                                 Cust."Phone No.":="Phone No.";
+                                 Cust."Global Dimension 1 Code":="Global Dimension 1 Code" ;
+                                 Cust."Global Dimension 2 Code":="Global Dimension 2 Code";
+                                 Cust."Vendor Posting Group":="Vendor Posting Group";
+                                 Cust."Registration Date":=TODAY;//Registration date must be the Day the Application.
+                                 Cust."Membership Status":=Cust."Membership Status"::"0";
+                                 Cust."Sponsor Code":="Sponsor Code";
+                                 Cust."Sponsor Name":="Sponsor Name";
+                                 Cust."Date of Birth":="Date of Birth";
+                                 Cust."E-Mail":="E-Mail";
+                                 Cust."Exempt From Tax Splits":="Exempt From tax Splits";
+                                 Cust."Shortcut Dimension 3 Code":="P.I.N";
+                                 Cust."Pensionable Service Start Date":="Employment Date";
+                                 Cust."Scheme Join Date":="Scheme Join Date";
+
+                                 //**
+
+                                 Cust."Preferred Bank Account":="Preferred Bank Account";
+                                 Cust."Bank Branch Code":="Bank Branch Code";
+
+                                 //**
+                                 Cust."ID. No.":="ID. No.";
+                                 Cust."Marital Status":="Marital Status";
+                                 Cust."Vendor Type":=Cust."Vendor Type"::"1";
+                                 Cust.Sex:=Sex;
+
+                                 CALCFIELDS(Picture);
+
+                                 Cust.Picture:=Picture;
+                                 Cust.INSERT(TRUE);
+                                 }
+
+                                 //BOSAACC:=Cust."No.";
+
+
+
+
+
+
+
+                                 //SendNotMail;
+
+
+
+
+                                 {
+
+                                 //!!!!!Insert Next of Kin!!!!!!!!!!
+                                 NextOfKinApp.RESET;
+                                 NextOfKinApp.SETRANGE(NextOfKinApp."Vendor No","No.");
+                                 IF NextOfKinApp.FIND('-') THEN BEGIN
+                                  REPEAT
+                                   NextOfKin.INIT;
+                                   NextOfKin."Vendor No":=BOSAACC;
+                                   NextOfKin.Name:=NextOfKinApp.Name;
+                                   NextOfKin.Relationship:=NextOfKinApp.Relationship;
+                                   NextOfKin.Beneficiary:=NextOfKinApp.Beneficiary;
+                                   NextOfKin."Date Of Birth":=NextOfKinApp."Date Of Birth";
+                                   NextOfKin.Address:=NextOfKinApp.Address;
+                                   NextOfKin."Pin No":=NextOfKinApp."Pin No";
+                                   NextOfKin.Email:=NextOfKinApp.Email;
+                                   NextOfKin."ID No":=NextOfKinApp."ID No";
+                                   NextOfKin.Allocation:=NextOfKinApp.Allocation;
+                                   NextOfKin.INSERT;
+                                  UNTIL NextOfKinApp.NEXT = 0;
+                                 END;
+                                 }
+
+
+
+
+
+                                 Cust.RESET;
+                                 IF Cust.GET(BOSAACC) THEN BEGIN
+                                 Cust.VALIDATE(Cust.Name);
+                                 Cust.VALIDATE(Cust."Global Dimension 1 Code");
+                                 Cust.VALIDATE(Cust."Global Dimension 2 Code");
+                                 Cust.MODIFY;
+                                 END;
+
+
+                                 //End Updating Advice Buffer
+                                 {
+                                 GenSetUp.GET();
+                                 SMTPMailSet.GET;
+                                 Notification.CreateMessage('Dynamics NAV',SMTPMailSet."Email Sender Address","E-Mail",'Member Acceptance Notification',
+                                                 'Member application '+ "No." + ' has been approved'
+                                                + ' (Dynamics NAV ERP)',FALSE);
+                                 Notification.Send;
+                                 //Send SMS
+                                 }
+                                 //
+                                 {
+                                 Sms:='Your Account No. '+ "No." +' has been opened successfully. CIC PENSION LTD ';
+                                 SendSms1.SendSms('MEMBAPP',"Phone No.",Sms);
+
+                                 MESSAGE(Text007);
+                                 Status:=Status::Approved;
+
+                                 "Created By":=USERID;
+                                 Created:=TRUE;
+                                 MODIFY;
+
+                                 END ELSE
+                                 ERROR(Text008);
+                                 }
+                               END;
+                                }
+      { 21      ;2   ;Action    ;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      RunObject=Page 540;
+                      RunPageLink=No.=FIELD(No.);
+                      Image=Dimensions }
+      { 20      ;1   ;ActionGroup;
+                      CaptionML=ENU=Print;
+                      Image=Print }
+      { 19      ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(58001,TRUE,TRUE,Rec)
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="No.";
+                Editable=false }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Applicant Category" }
+
+    { 5   ;2   ;Field     ;
+                NotBlank=Yes;
+                SourceExpr="Applicant Name";
+                ShowMandatory=true }
+
+    { 36  ;2   ;Field     ;
+                CaptionML=ENU=Salutation;
+                SourceExpr=Title }
+
+    { 35  ;2   ;Field     ;
+                SourceExpr=Address }
+
+    { 34  ;2   ;Field     ;
+                CaptionML=ENU=Address 2(County);
+                SourceExpr="Address 2";
+                ShowMandatory=true }
+
+    { 33  ;2   ;Field     ;
+                SourceExpr="Post Code" }
+
+    { 32  ;2   ;Field     ;
+                SourceExpr=City }
+
+    { 31  ;2   ;Field     ;
+                SourceExpr=Contact }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Phone No" }
+
+    { 37  ;2   ;Field     ;
+                SourceExpr="Telex No." }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="E-Mail" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="ID/Passport No";
+                ShowMandatory=true }
+
+    { 9   ;2   ;Field     ;
+                NotBlank=Yes;
+                SourceExpr="P.I.N";
+                ShowMandatory=true }
+
+    { 10  ;2   ;Field     ;
+                NotBlank=Yes;
+                SourceExpr="Company Registration No";
+                ShowMandatory=true }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Date Created" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Time Created" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Created By" }
+
+    { 41  ;2   ;Field     ;
+                CaptionML=ENU=Customer Posting Group;
+                SourceExpr="Customer Posting Group";
+                Visible=FALSE }
+
+    { 40  ;2   ;Field     ;
+                SourceExpr="Gen. Bus. Posting Group";
+                Visible=FALSE }
+
+    { 39  ;2   ;Field     ;
+                SourceExpr="VAT Bus. Posting Group";
+                Visible=false }
+
+    { 38  ;2   ;Field     ;
+                CaptionML=ENU=Account Type;
+                SourceExpr="Customer Type";
+                Editable=false }
+
+    { 14  ;2   ;Field     ;
+                OptionCaptionML=ENU=Open,Pending Approval,Approved;
+                SourceExpr=Status;
+                Visible=FALSE;
+                Editable=FALSE }
+
+    { 15  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 16  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 17  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 18  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      Cust@1085 : Record 18;
+      ApprovalsMgmt@1084 : Codeunit 1535;
+      Accounts@1083 : Record 23;
+      AcctNo@1082 : Code[20];
+      Sms@1081 : Text;
+      Acc@1080 : Record 23;
+      UsersID@1079 : Record 2000000120;
+      BOSAACC@1078 : Code[20];
+      MembAppl@1077 : Record 56024;
+      InsBbfVisible@1076 : Boolean;
+      i@1075 : Integer;
+      PrincipalMemberVisible@1074 : Boolean;
+      PrincipalVisible@1073 : Boolean;
+      ClassBCategory@1072 : Boolean;
+      PictureExists@1071 : Boolean;
+      UserMgt@1070 : Codeunit 5700;
+      NotificationMAIL@1069 : Codeunit 400;
+      NotificationE@1068 : Codeunit 397;
+      MailBody@1067 : Text[250];
+      ccEmail@1066 : Text[1000];
+      toEmail@1065 : Text[1000];
+      GenSetUp@1064 : Record 56002;
+      ClearingAcctNo@1063 : Code[20];
+      AdvrAcctNo@1062 : Code[20];
+      DocumentType@1061 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,JV,Member Closure,Account Opening,Batches,Payment Voucher,Petty Cash,Requisition,Loan,Imprest,ImprestSurrender,Interbank';
+      DivAcctNo@1060 : Code[20];
+      NameEditable@1059 : Boolean;
+      AddressEditable@1058 : Boolean;
+      GlobalDim1Editable@1057 : Boolean;
+      GlobalDim2Editable@1056 : Boolean;
+      CustPostingGroupEdit@1055 : Boolean;
+      PhoneEditable@1054 : Boolean;
+      MaritalstatusEditable@1053 : Boolean;
+      IDNoEditable@1052 : Boolean;
+      RegistrationDateEdit@1051 : Boolean;
+      OfficeBranchEditable@1050 : Boolean;
+      DeptEditable@1049 : Boolean;
+      SectionEditable@1048 : Boolean;
+      OccupationEditable@1047 : Boolean;
+      DesignationEdiatble@1046 : Boolean;
+      EmployerCodeEditable@1045 : Boolean;
+      DOBEditable@1044 : Boolean;
+      EmailEdiatble@1043 : Boolean;
+      StaffNoEditable@1042 : Boolean;
+      GenderEditable@1041 : Boolean;
+      MonthlyContributionEdit@1040 : Boolean;
+      PostCodeEditable@1039 : Boolean;
+      CityEditable@1038 : Boolean;
+      WitnessEditable@1037 : Boolean;
+      StatusEditable@1036 : Boolean;
+      BankCodeEditable@1035 : Boolean;
+      BranchCodeEditable@1034 : Boolean;
+      BankAccountNoEditable@1033 : Boolean;
+      VillageResidence@1032 : Boolean;
+      SignatureExists@1031 : Boolean;
+      ForceNo@1030 : Boolean;
+      ContPhone@1029 : Boolean;
+      ContRelation@1028 : Boolean;
+      ContOcuppation@1027 : Boolean;
+      Recruitedby@1026 : Boolean;
+      PassEditable@1025 : Boolean;
+      EmployerEditable@1024 : Boolean;
+      CountryEditable@1023 : Boolean;
+      SalesEditable@1022 : Boolean;
+      AccountCategory@1021 : Boolean;
+      CustMember@1020 : Record 18;
+      "BenvNo."@1019 : Code[10];
+      BankAEditable@1018 : Boolean;
+      MemEditable@1017 : Boolean;
+      BenvEditable@1016 : Boolean;
+      BankNEditable@1015 : Boolean;
+      InserFEditable@1014 : Boolean;
+      FosAEditable@1013 : Boolean;
+      InsertBenV@1012 : Boolean;
+      IdentityEditable@1011 : Boolean;
+      RecriutedEditable@1010 : Boolean;
+      ActivicodeEditable@1009 : Boolean;
+      FosaAccountEditable@1008 : Boolean;
+      CustPostEditable@1007 : Boolean;
+      InsertBenvVisisble@1006 : Boolean;
+      iEntryNo@1005 : Integer;
+      Vendor@1004 : Record 23;
+      UserSetup@1003 : Record 91;
+      SMTPMailSet@1002 : Record 409;
+      SposnorCode@1001 : Record 18;
+      Scheme@1000 : Record 79;
+      text001@1105 : TextConst 'ENU=Status must be open';
+      text002@1104 : TextConst 'ENU=Kindly specify the next of kin';
+      text003@1103 : TextConst 'ENU=You must specify Signatories for this type of membership';
+      Text004@1102 : TextConst 'ENU=You MUST specify the next of kin Benevolent';
+      Text005@1101 : TextConst 'ENU=This Application has been created';
+      Text006@1100 : TextConst 'ENU=This Apllicant PIN No. Already Exists on the Customer Database';
+      Text007@1099 : TextConst 'ENU=This Account Has Been created Successfully';
+      Text008@1098 : TextConst 'ENU=This Document is  Not approved.Contact System Administrator';
+      Text009@1097 : TextConst 'ENU=Are you sure you want to CreateCustomer/Billing Account?';
+      Text0010@1096 : TextConst 'ENU=All Members are created  must have a FOSA Account.Please Check General Setup.';
+      Text0011@1095 : TextConst 'ENU=Does this member have a Benevolent Fund Application?';
+      Text0012@1094 : TextConst 'ENU=Traansaction Type Must a value in Application -%1, It cannot be empty';
+      Text0013@1093 : TextConst 'ENU=Member contributions must have values';
+      Text0014@1092 : TextConst 'ENU=There are still some pending Applications. Please utilise them first';
+      Text0015@1091 : TextConst 'ENU=This information is not needed for this Membership application category- %1';
+      Text0016@1090 : TextConst 'ENU=This category is eligible for BBF enrollment';
+      Text0017@1089 : TextConst 'ENU=Insurance Contributions Must have a value in application No. -%1.It cannot be null.';
+      Text0018@1088 : TextConst 'ENU=Deposit Contributions Must have a value.It cannot be null';
+      Text0019@1087 : TextConst 'ENU=Either Benevolent Fund or Entrance fee must have a value in application No. -%1';
+      Text0020@1086 : TextConst 'ENU=Deposit Contributions Must have a value in application No. -%1.It cannot be null.';
+
+    PROCEDURE UpdateControls@1102755003();
+    BEGIN
+      {
+      IF Status=Status::Approved THEN BEGIN
+
+           NameEditable:=FALSE;
+           AddressEditable:=FALSE;
+           GlobalDim1Editable:=FALSE;
+           GlobalDim2Editable:=FALSE;
+           CustPostingGroupEdit:=FALSE;
+           PhoneEditable:=FALSE;
+           MaritalstatusEditable:=FALSE;
+           IDNoEditable:=FALSE;
+           PhoneEditable:=FALSE;
+           RegistrationDateEdit:=FALSE;
+           OfficeBranchEditable:=FALSE;
+           DeptEditable:=FALSE;
+           SectionEditable:=FALSE;
+           OccupationEditable:=FALSE;
+           DesignationEdiatble:=FALSE;
+           EmployerCodeEditable:=FALSE;
+           DOBEditable:=FALSE;
+           EmailEdiatble:=FALSE;
+           StaffNoEditable:=FALSE;
+           GenderEditable:=FALSE;
+           MonthlyContributionEdit:=FALSE;
+           PostCodeEditable:=FALSE;
+           CityEditable:=FALSE;
+           WitnessEditable:=FALSE;
+           BankCodeEditable:=FALSE;
+           BranchCodeEditable:=FALSE;
+           BankAccountNoEditable:=FALSE;
+           VillageResidence:=FALSE;
+           ForceNo:=FALSE;
+           ContPhone:=FALSE;
+           ContRelation:=FALSE;
+           ContOcuppation:=FALSE;
+           Recruitedby:=FALSE;
+           PassEditable:=FALSE;
+           EmployerEditable:=FALSE;
+           CountryEditable:=FALSE;
+           SalesEditable:=FALSE;
+           AccountCategory:=FALSE;
+           BankAEditable:=FALSE;
+           MemEditable:=FALSE;
+           BenvEditable:=FALSE;
+           BankNEditable:=FALSE;
+           InsertBenV:=FALSE;
+           IdentityEditable:=FALSE;
+           RecriutedEditable:=FALSE;
+           ActivicodeEditable:=FALSE;
+           FosaAccountEditable:=FALSE;
+           CustPostEditable:=FALSE;
+           PrincipalMemberVisible:=FALSE;
+           PrincipalVisible:=FALSE;
+           ClassBCategory:=FALSE;
+
+
+           END;
+
+           IF Status=Status::Open THEN BEGIN
+           NameEditable:=TRUE;
+           //PrincipalMemberVisible:=TRUE;
+           //PrincipalVisible:=TRUE;
+           //ClassBCategory:=TRUE;
+           AddressEditable:=TRUE;
+           GlobalDim1Editable:=FALSE;
+           GlobalDim2Editable:=TRUE;
+           CustPostingGroupEdit:=FALSE;
+           PhoneEditable:=TRUE;
+           MaritalstatusEditable:=TRUE;
+           IDNoEditable:=TRUE;
+           PhoneEditable:=TRUE;
+           RegistrationDateEdit:=TRUE;
+           OfficeBranchEditable:=TRUE;
+           DeptEditable:=TRUE;
+           SectionEditable:=TRUE;
+           OccupationEditable:=TRUE;
+           DesignationEdiatble:=TRUE;
+           EmployerCodeEditable:=TRUE;
+           DOBEditable:=TRUE;
+           EmailEdiatble:=TRUE;
+           StaffNoEditable:=TRUE;
+           GenderEditable:=TRUE;
+           MonthlyContributionEdit:=TRUE;
+           PostCodeEditable:=TRUE;
+           CityEditable:=FALSE;
+           WitnessEditable:=TRUE;
+           BankCodeEditable:=TRUE;
+           BranchCodeEditable:=TRUE;
+           BankAccountNoEditable:=TRUE;
+           VillageResidence:=TRUE;
+           ForceNo:=TRUE;
+           ContPhone:=TRUE;
+           ContRelation:=TRUE;
+           ContOcuppation:=TRUE;
+           Recruitedby:=TRUE;
+           PassEditable:=TRUE;
+           EmployerEditable:=TRUE;
+           CountryEditable:=TRUE;
+           SalesEditable:=TRUE;
+           AccountCategory:=TRUE;
+           BankAEditable:=TRUE;
+           MemEditable:=TRUE;
+           BenvEditable:=TRUE;
+           BankNEditable:=TRUE;
+           InsertBenV:=TRUE;
+           IdentityEditable:=TRUE;
+           RecriutedEditable:=TRUE;
+           ActivicodeEditable:=TRUE;
+           FosaAccountEditable:=TRUE;
+           CustPostEditable:=TRUE;
+           END
+      }
+    END;
+
+    PROCEDURE SendSMS@1000000001();
+    BEGIN
+      {
+      SMSMessages.RESET;
+      IF SMSMessages.FIND('+') THEN BEGIN
+      iEntryNo:=SMSMessages."Entry No";
+      iEntryNo:=iEntryNo+1;
+      END ELSE BEGIN
+      iEntryNo:=1;
+      END;
+
+      SMSMessages.INIT;
+      SMSMessages."Entry No":=iEntryNo;
+      SMSMessages."Account No":="No.";
+      SMSMessages."Date Entered":=TODAY;
+      SMSMessages."Time Entered":=TIME;
+      SMSMessages.Source:='Member Application';
+      SMSMessages."Entered By":=USERID;
+      SMSMessages."System Created Entry":=TRUE;
+      SMSMessages."Document No":="No.";
+      SMSMessages."Sent To Server":=SMSMessages."Sent To Server"::No;
+      SMSMessages."SMS Message":='Your Account No. '+ "No." +' of type ' + "FOSA Account Type" + ' has been opened successfully. MWALIMU SACCCO';
+      IF Vendor."Phone No."<> '' THEN BEGIN
+      SMSMessages."Telephone No":=Vendor."Phone No.";
+      END ELSE BEGIN
+      SMSMessages."Telephone No":=Vendor."MPESA Mobile No";
+      END;
+      SMSMessages.INSERT;
+      }
+    END;
+
+    PROCEDURE CheckMemberCat@1000000004();
+    BEGIN
+
+      //IF "Member Category"="Member Category"::"Class A" THEN
+      //ERROR(Text0015,"Member Category");
+    END;
+
+    PROCEDURE SendNotMail@1000000000();
+    BEGIN
+      {
+      SMTPMailSet.GET;
+
+      UserSetup.RESET;
+      UserSetup.SETRANGE(UserSetup."Imprest Account",TRUE);
+      IF UserSetup.FIND('-') THEN BEGIN
+      REPEAT
+      Notification.CreateMessage('Dynamics NAV',SMTPMailSet."Email Sender Address",UserSetup."E-Mail",'Account Creation Notification',
+                      'Member Policy '+ BOSAACC + ' has been approved & Created'
+                     + ' (Dynamics NAV ERP)',FALSE);
+      Notification.Send;
+      UNTIL UserSetup.NEXT=0
+      END;
+      }
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

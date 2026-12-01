@@ -1,0 +1,165 @@
+OBJECT Table 56024 Applicant onboarding Table
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/05/18;
+    Time=10:20:11 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               CopyrightSetup.GET();
+
+                IF "No."='' THEN
+                 NoSeriesMgt.InitSeries(CopyrightSetup."Applicant Nos",xRec."No. Series",0D,"No.","No. Series");
+                "Created By":=USERID;
+                "Date Created":=TODAY;
+                "Time Created":=TIME;
+             END;
+
+    OnModify=BEGIN
+                TESTFIELD("Applicant Name");
+                IF ("Applicant Category"  = "Applicant Category"::Individuals) THEN BEGIN
+                  TESTFIELD("ID/Passport No");
+
+                END;
+               IF ("Applicant Category"  = "Applicant Category"::Company) THEN BEGIN
+                  TESTFIELD("Company Registration No");
+                   TESTFIELD("P.I.N");
+                END;
+                //Machira
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20        ;OnValidate=BEGIN
+                                                                 IF "No."<>xRec."No." THEN
+                                                                      NoSeriesMgt.TestManual(CopyrightSetup."Applicant Nos");
+                                                              END;
+                                                               }
+    { 2   ;   ;Applicant Category  ;Option        ;OptionCaptionML=ENU=Individuals,Company;
+                                                   OptionString=Individuals,Company }
+    { 3   ;   ;Applicant Name      ;Text60         }
+    { 4   ;   ;Phone No            ;Text30         }
+    { 5   ;   ;E-Mail              ;Text30         }
+    { 6   ;   ;ID/Passport No      ;Code30         }
+    { 7   ;   ;P.I.N               ;Code20         }
+    { 8   ;   ;Company Registration No;Code20      }
+    { 9   ;   ;Date Created        ;Date          ;Editable=No }
+    { 10  ;   ;Time Created        ;Time          ;Editable=No }
+    { 11  ;   ;Created By          ;Code22        ;Editable=No }
+    { 12  ;   ;No. Series          ;Code10         }
+    { 13  ;   ;Search Name         ;Code50        ;CaptionML=ENU=Search Name }
+    { 14  ;   ;Name 2              ;Text50        ;CaptionML=ENU=Name 2 }
+    { 15  ;   ;Address             ;Text50        ;CaptionML=ENU=Address }
+    { 16  ;   ;Address 2           ;Text50        ;CaptionML=ENU=Address 2 }
+    { 17  ;No ;City                ;Text30        ;OnValidate=BEGIN
+                                                                //PostCode.ValidateCity(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=City }
+    { 18  ;   ;Contact             ;Text50        ;OnValidate=BEGIN
+                                                                {IF RMSetup.GET THEN
+                                                                  IF RMSetup."Bus. Rel. Code for Customers" <> '' THEN
+                                                                    IF (xRec.Contact = '') AND (xRec."Primary Contact No." = '') THEN BEGIN
+                                                                      MODIFY;
+                                                                      UpdateContFromCust.OnModify(Rec);
+                                                                      UpdateContFromCust.InsertNewContactPerson(Rec,FALSE);
+                                                                      MODIFY(TRUE);
+                                                                    END
+                                                                }
+                                                              END;
+
+                                                   CaptionML=ENU=Contact }
+    { 19  ;   ;Telex No.           ;Text20        ;CaptionML=ENU=Telex No. }
+    { 20  ;   ;Customer Posting Group;Code10      ;InitValue=COPYRIGHT;
+                                                   TableRelation="Customer Posting Group";
+                                                   CaptionML=ENU=Customer Posting Group }
+    { 21  ;   ;Country/Region Code ;Code10        ;TableRelation=Country/Region;
+                                                   CaptionML=ENU=Country/Region Code }
+    { 22  ;   ;Gen. Bus. Posting Group;Code10     ;InitValue=COPYRIGHT;
+                                                   TableRelation="Gen. Business Posting Group";
+                                                   OnValidate=BEGIN
+                                                                {IF xRec."Gen. Bus. Posting Group" <> "Gen. Bus. Posting Group" THEN
+                                                                  IF GenBusPostingGrp.ValidateVatBusPostingGroup(GenBusPostingGrp,"Gen. Bus. Posting Group") THEN
+                                                                    VALIDATE("VAT Bus. Posting Group",GenBusPostingGrp."Def. VAT Bus. Posting Group");
+                                                                    }
+                                                              END;
+
+                                                   CaptionML=ENU=Gen. Bus. Posting Group }
+    { 23  ;   ;Post Code           ;Code20        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code"
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code" WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidatePostCode(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=Post Code }
+    { 24  ;   ;County              ;Text30        ;CaptionML=ENU=County }
+    { 25  ;   ;VAT Bus. Posting Group;Code10      ;TableRelation="VAT Business Posting Group";
+                                                   CaptionML=ENU=VAT Bus. Posting Group }
+    { 26  ;   ;Type                ;Option        ;OptionCaptionML=ENU=Person,Company;
+                                                   OptionString=Person,Company;
+                                                   Description=Person/Company }
+    { 27  ;   ;Customer Category   ;Option        ;CaptionML=ENU=Applicant Category;
+                                                   OptionCaptionML=ENU=,Author,Producer/Publisher,Licensee/Assignee;
+                                                   OptionString=,Author,Producer/Publisher,Licensee/Assignee;
+                                                   Description=Customer/Author/Publisher/Licensee }
+    { 28  ;   ;Customer Type       ;Option        ;CaptionML=ENU=Applicant Type;
+                                                   OptionCaptionML=ENU=Customer,Copyright Applicant;
+                                                   OptionString=Customer,Copyright Applicant;
+                                                   Description=Customer/Applicant }
+    { 29  ;   ;Title               ;Code20        ;TableRelation=Salutation.Code }
+    { 30  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Pending,Approved;
+                                                   OptionString=Open,Pending,Approved }
+    { 31  ;   ;Captured by         ;Code30         }
+    { 32  ;   ;Created             ;Boolean        }
+    { 33  ;   ;Registration Date   ;Date           }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSeriesMgt@1000 : Codeunit 396;
+      CopyrightSetup@1001 : Record 56019;
+      SalesSetup@1024 : Record 311;
+      CommentLine@1023 : Record 97;
+      SalesOrderLine@1022 : Record 37;
+      CustBankAcc@1021 : Record 287;
+      ShipToAddr@1020 : Record 222;
+      PostCode@1019 : Record 225;
+      GenBusPostingGrp@1018 : Record 250;
+      ShippingAgentService@1017 : Record 5790;
+      ItemCrossReference@1016 : Record 5717;
+      RMSetup@1015 : Record 5079;
+      SalesPrice@1014 : Record 7002;
+      SalesLineDisc@1013 : Record 7004;
+      SalesPrepmtPct@1012 : Record 459;
+      ServContract@1011 : Record 5965;
+      ServHeader@1010 : Record 5900;
+      ServiceItem@1009 : Record 5940;
+      PaymentToleranceMgt@1008 : Codeunit 426;
+      MoveEntries@1006 : Codeunit 361;
+      UpdateContFromCust@1005 : Codeunit 5056;
+      DimMgt@1004 : Codeunit 408;
+      ApprovalsMgmt@1003 : Codeunit 1535;
+      InsertFromContact@1002 : Boolean;
+      Individuals@1007 : TextConst 'ENG=Individuals';
+
+    BEGIN
+    END.
+  }
+}
+

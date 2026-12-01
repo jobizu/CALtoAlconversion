@@ -1,0 +1,92 @@
+OBJECT Table 56201 Quarterly Appraisal
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/27/17;
+    Time=[ 9:57:40 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF No = '' THEN
+               BEGIN
+                 HumanResSetup.GET();
+                 HumanResSetup.TESTFIELD("Quarterly Appraisal Nos.");
+                 NoSeriesMgt.InitSeries(HumanResSetup."Quarterly Appraisal Nos.",xRec."No. Series",0D,No,"No. Series");
+               END;
+
+               "Time Created" := TIME;
+               "Date created" := TODAY;
+               "Created By" := USERID;
+
+               Usersetup.GET("Created By");
+               "Employee No" := Usersetup."Employee No.";
+               "Employee Name" := Usersetup."Employee Name";
+               ApproverUSerID := Usersetup."Approver ID";
+
+               EmployeeRec.GET("Employee No");
+               "Global Dimension 1 Code" := EmployeeRec."Global Dimension 1 Code";
+
+               EmployeeRec1.RESET;
+               EmployeeRec1.SETRANGE("User ID",ApproverUSerID);
+               IF EmployeeRec1.FIND('-') THEN
+               BEGIN
+                 "Supervisor Code" := EmployeeRec1."No.";
+                 "Supervisor Designation" := EmployeeRec1."Job Title";
+                 "Supervisor Name" := EmployeeRec1.FullName;
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20        ;Editable=No }
+    { 2   ;   ;Date created        ;Date          ;Editable=No }
+    { 3   ;   ;Time Created        ;Time          ;Editable=No }
+    { 4   ;   ;Created By          ;Code100       ;Editable=No }
+    { 5   ;   ;Employee No         ;Code20        ;TableRelation=Employee.No. }
+    { 6   ;   ;Employee Name       ;Text250        }
+    { 7   ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionClass='1,1,1' }
+    { 8   ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionClass='1,1,2' }
+    { 9   ;   ;Quarter             ;Option        ;OptionCaptionML=ENU=" ,Quarter 1,Quarter 2,Quarter 3,Quarter 4";
+                                                   OptionString=[ ,Quarter 1,Quarter 2,Quarter 3,Quarter 4] }
+    { 10  ;   ;Financial Year      ;Code20        ;TableRelation="Appraisal  Period" }
+    { 11  ;   ;Overall Quartely score;Decimal     ;Editable=No }
+    { 12  ;   ;Additional Assignment;BLOB          }
+    { 13  ;   ;Remarks             ;BLOB           }
+    { 14  ;   ;Supervisor Code     ;Code10         }
+    { 15  ;   ;Supervisor Name     ;Text250        }
+    { 16  ;   ;Supervisor Designation;Text250      }
+    { 17  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Sent to supervisior,Completed,Rejected;
+                                                   OptionString=Open,Sent to supervisior,Completed,Rejected }
+    { 18  ;   ;No. Series          ;Code20        ;TableRelation="No. Series";
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Employee@1003 : Record 5200;
+      HumanResSetup@1002 : Record 5218;
+      NoSeriesMgt@1001 : Codeunit 396;
+      Usersetup@1000 : Record 91;
+      EmployeeRec@1004 : Record 5200;
+      ApproverUSerID@1005 : Code[100];
+      EmployeeRec1@1006 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

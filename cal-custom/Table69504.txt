@@ -1,0 +1,260 @@
+OBJECT Table 69504 General Equiries.
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/04/19;
+    Time=10:56:59 AM;
+    Modified=Yes;
+    Version List=CRM V1.0(Dynasoft);
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF No = '' THEN BEGIN
+                 SalesSetup.GET;
+                 SalesSetup.TESTFIELD(SalesSetup."Crm logs Nos");
+                 NoSeriesMgt.InitSeries(SalesSetup."Crm logs Nos",xRec."No. Series",0D,No,"No. Series");
+               END;
+
+               "Captured By":=USERID;
+               "Captured On":=TODAY;
+
+               ObjUser.RESET;
+               ObjUser.SETRANGE(ObjUser."User Name",USERID);
+               IF ObjUser.FINDSET THEN BEGIN
+                // "Lead Region":=ObjUser."Branch Code";
+                 END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20        ;OnValidate=BEGIN
+                                                                IF No <> xRec.No THEN BEGIN
+                                                                  SalesSetup.GET;
+                                                                  NoSeriesMgt.TestManual(SalesSetup."Crm logs Nos");
+                                                                  "No. Series" := '';
+                                                                END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Member No           ;Code20        ;TableRelation=Customer.No.;
+                                                   OnValidate=BEGIN
+
+
+                                                                  ObjCust.RESET;
+                                                                  ObjCust.SETRANGE(ObjCust."No.","Member No");
+                                                                    IF ObjCust.FIND('-') THEN BEGIN
+                                                                       ObjCust.CALCFIELDS(ObjCust.Balance);
+                                                                       "Member Name":=ObjCust.Name;
+                                                                      END;
+                                                              END;
+
+                                                   CaptionML=ENU=Customer No }
+    { 3   ;   ;Member Name         ;Code60         }
+    { 4   ;   ;Payroll No          ;Code20         }
+    { 5   ;   ;Loan Balance        ;Decimal        }
+    { 6   ;   ;Current Deposits    ;Decimal        }
+    { 7   ;   ;Holiday Savings     ;Decimal        }
+    { 8   ;   ;Description         ;Text250        }
+    { 9   ;   ;Status              ;Option        ;OptionCaptionML=ENU=" ,New,Pending,Resolved";
+                                                   OptionString=[ ,New,Pending,Resolved];
+                                                   Description=[ ,New,Pending,Resolved] }
+    { 10  ;   ;ID No               ;Code20         }
+    { 11  ;   ;Phone No            ;Code30         }
+    { 12  ;   ;Passport No         ;Code30         }
+    { 13  ;   ;Email               ;Text60         }
+    { 14  ;   ;Gender              ;Option        ;OptionCaptionML=ENU=" ,Male,Female";
+                                                   OptionString=[ ,Male,Female];
+                                                   Description=Male,Female }
+    { 15  ;   ;Query Code          ;Code20        ;TableRelation=Customer;
+                                                   OnValidate=BEGIN
+                                                                IF "Calling As"="Calling As"::"As Employer" THEN BEGIN
+                                                                PRD.RESET;
+                                                                 PRD.SETRANGE(PRD."No.","Query Code");
+                                                                 IF PRD.FIND('-')THEN BEGIN
+                                                                "Company No":=PRD."No.";
+                                                                "Company Name":=PRD.Name;
+                                                                "Company Address":=PRD.Address;
+                                                                "Company Email":=PRD."E-Mail";
+                                                                "Company postal code":=PRD."Post Code";
+                                                                "Company Telephone":=PRD."Phone No.";
+                                                                END;
+                                                                END;
+                                                              END;
+                                                               }
+    { 16  ;   ;Share Capital       ;Decimal        }
+    { 17  ;   ;Source              ;Code20        ;Description=BOSA,FOSA }
+    { 18  ;   ;No. Series          ;Code20        ;TableRelation="No. Series";
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 19  ;   ;Application User    ;Code20         }
+    { 20  ;   ;Application Date    ;Date           }
+    { 21  ;   ;Application Time    ;Time           }
+    { 22  ;   ;Receive User        ;Code20         }
+    { 23  ;   ;Receive date        ;Date           }
+    { 24  ;   ;Receive Time        ;Time           }
+    { 25  ;   ;Resolved User       ;Code50         }
+    { 26  ;   ;Resolved Date       ;Date           }
+    { 27  ;   ;Resolved Time       ;Time           }
+    { 28  ;   ;Caller Reffered To  ;Code50        ;TableRelation=User."User Name";
+                                                   OnValidate=VAR
+                                                                UserMgt@1102755000 : Codeunit 418;
+                                                              BEGIN
+                                                                UserMgt.ValidateUserID("Caller Reffered To");
+
+                                                                ObjUsers.RESET;
+                                                                ObjUsers.SETRANGE(ObjUsers."User Name",USERID);
+                                                                IF ObjUsers.FINDSET THEN BEGIN
+                                                                  "Escalated User Email":=ObjUsers."Contact Email";
+                                                                  END;
+                                                              END;
+
+                                                   OnLookup=VAR
+                                                              UserMgt@1102755000 : Codeunit 418;
+                                                            BEGIN
+                                                              UserMgt.LookupUserID("Caller Reffered To");
+                                                            END;
+                                                             }
+    { 29  ;   ;Received From       ;Code20         }
+    { 30  ;   ;Calling As          ;Option        ;OptionCaptionML=ENU=" ,As Member,As Employer,As Non Member,As Others";
+                                                   OptionString=[ ,As Member,As Employer,As Non Member,As Others] }
+    { 31  ;   ;Contact Mode        ;Option        ;OptionCaptionML=ENU=" ,Physical,Phone Call,E-Mail,Letter";
+                                                   OptionString=[ ,Physical,Phone Call,E-Mail,Letter] }
+    { 32  ;   ;Calling For         ;Option        ;OptionCaptionML=ENU=" ,Enquiry,Request,Appreciation,Complaint,Criticism,Payment,Receipt,Loan Form,Housing";
+                                                   OptionString=[ ,Enquiry,Request,Appreciation,Complaint,Criticism,Payment,Receipt,Loan Form,Housing] }
+    { 33  ;   ;Date Sent           ;Date           }
+    { 34  ;   ;Time Sent           ;Time           }
+    { 35  ;   ;Sent By             ;Code50        ;Description=//surestep crm }
+    { 36  ;   ;Employer Cases types;Option        ;OptionCaptionML=ENU=" ,Receipt,Checkoff Advice,Refunds";
+                                                   OptionString=[ ,Receipt,Checkoff Advice,Refunds] }
+    { 68027;  ;ID No.              ;Code50        ;OnValidate=BEGIN
+                                                                {IF "ID No."<>'' THEN BEGIN
+                                                                Cust.RESET;
+                                                                Cust.SETRANGE(Cust."ID No.","ID No.");
+                                                                Cust.SETRANGE(Cust."Customer Type",Cust."Customer Type"::Member);
+                                                                IF Cust.FIND('-') THEN BEGIN
+                                                                IF Cust."No." <> "No." THEN
+                                                                   ERROR('ID No. already exists');
+                                                                END;
+                                                                END;
+
+
+
+                                                                Vend2.RESET;
+                                                                Vend2.SETRANGE(Vend2."Creditor Type",Vend2."Creditor Type"::Account);
+                                                                Vend2.SETRANGE(Vend2."Staff No","Payroll/Staff No");
+                                                                IF Vend2.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                Vend2."ID No.":="ID No.";
+                                                                Vend2.MODIFY;
+                                                                UNTIL Vend2.NEXT = 0;
+                                                                END;
+                                                                    }
+                                                              END;
+
+                                                   Description=//surestep crm }
+    { 68028;  ;Address             ;Code50        ;Description=//surestep crm }
+    { 68029;  ;City                ;Code50        ;Description=//surestep crm }
+    { 68030;  ;Company No          ;Code50        ;Description=//surestep crm }
+    { 68031;  ;Company Name        ;Code50        ;Description=//surestep crm }
+    { 68032;  ;First Name          ;Code30        ;Description=//surestep crm }
+    { 68033;  ;SurName             ;Code30        ;Description=//surestep crm }
+    { 68034;  ;Last Name           ;Code30        ;Description=//surestep crm }
+    { 68035;  ;Country/Region Code ;Code30        ;Description=//surestep crm }
+    { 68036;  ;Salesperson Code    ;Code30        ;Description=//surestep crm }
+    { 68037;  ;User comment        ;Text250       ;Description=//surestep crm }
+    { 68038;  ;Fosa account        ;Code30         }
+    { 68039;  ;Loan No             ;Code20        ;OnValidate=BEGIN
+                                                                {IF Loans.GET("Loan No") THEN BEGIN
+                                                                  Loans.CALCFIELDS(Loans."Outstanding Balance");
+                                                                  "Loan Balance":=Loans."Outstanding Balance";
+                                                                  MESSAGE('Loan balance is %1',"Loan Balance");
+                                                                  END;}
+                                                              END;
+                                                               }
+    { 68040;  ;Type of Cases       ;Option        ;OptionCaptionML=ENU=" ,Fosa Account,Loan,Member savings,Membership Withdrawal,Atm card,Payment/Receipt/Advice";
+                                                   OptionString=[ ,Fosa Account,Loan,Member savings,Membership Withdrawal,Atm card,Payment/Receipt/Advice] }
+    { 68041;  ;Available Current Balance;Decimal   }
+    { 68042;  ;Send                ;Boolean        }
+    { 68043;  ;Company Address     ;Code50         }
+    { 68044;  ;Company postal code ;Code20        ;TableRelation="Post Code" }
+    { 68045;  ;Company Telephone   ;Code15        ;ExtendedDatatype=Phone No. }
+    { 68046;  ;Company Email       ;Text30        ;ExtendedDatatype=E-Mail }
+    { 68047;  ;Company website     ;Text30        ;ExtendedDatatype=URL }
+    { 68121;  ;Employment Info     ;Option        ;OptionCaptionML=ENU=" ,Employed,Self-Employed,Contracting,Others";
+                                                   OptionString=[ ,Employed,Self-Employed,Contracting,Others] }
+    { 68123;  ;Others Details      ;Text30         }
+    { 69167;  ;Employment Terms    ;Option        ;OptionCaptionML=ENU=" ,Permanent,Casual";
+                                                   OptionString=[ ,Permanent,Casual] }
+    { 69168;  ;Employer Type       ;Option        ;OptionCaptionML=ENU=" ,Employed,Business";
+                                                   OptionString=[ ,Employed,Business] }
+    { 69174;  ;Employer Address    ;Code20         }
+    { 69175;  ;Date of Employment  ;Date           }
+    { 69176;  ;Position Held       ;Code20         }
+    { 69177;  ;Expected Monthly Income;Decimal     }
+    { 69178;  ;Nature Of Business  ;Option        ;OptionCaptionML=ENU=Sole Proprietorship, Partnership;
+                                                   OptionString=Sole Proprietorship, Partnership }
+    { 69179;  ;Industry            ;Code20         }
+    { 69180;  ;Business Name       ;Code20         }
+    { 69181;  ;Physical Business Location;Code20   }
+    { 69182;  ;Year of Commence    ;Date           }
+    { 69183;  ;Employer Code       ;Code20        ;OnValidate=BEGIN
+                                                                {IF ObjEmployers.GET("Employer Code") THEN BEGIN
+                                                                  "Employer Name":=ObjEmployers.Description;
+                                                                  END;}
+                                                              END;
+                                                               }
+    { 69184;  ;Employer Name       ;Code50         }
+    { 69185;  ;Terms of Employment ;Option        ;OptionString=[ ,Permanent,Contract,Casual] }
+    { 69186;  ;Occupation          ;Text50         }
+    { 69187;  ;Department          ;Code20         }
+    { 69188;  ;Referee Member No   ;Code20        ;TableRelation=Customer.No.;
+                                                   OnValidate=BEGIN
+                                                                {IF Cust.GET("Referee Member No") THEN BEGIN
+                                                                  "Referee Name":=Cust.Name;
+                                                                  "Referee Mobile Phone No":=Cust."Mobile Phone No";
+                                                                  "Referee ID No":=Cust."ID No.";
+                                                                  END;
+                                                                  }
+                                                              END;
+
+                                                   CaptionML=ENU=Referee Customer No }
+    { 69189;  ;Referee Name        ;Code40        ;Editable=No }
+    { 69190;  ;Referee ID No       ;Code20        ;Editable=No }
+    { 69191;  ;Referee Mobile Phone No;Code20     ;Editable=No }
+    { 69192;  ;Lead Status         ;Option        ;OptionCaptionML=ENU=Open,Converted to Opportunity,Closed;
+                                                   OptionString=Open,Converted to Opportunity,Closed }
+    { 69193;  ;Captured By         ;Code50         }
+    { 69194;  ;Captured On         ;Date           }
+    { 69195;  ;Lead Region         ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=FILTER(2)) }
+    { 69196;  ;Physical Meeting Location;Text40    }
+    { 69198;  ;Date of Escalation  ;Date           }
+    { 69199;  ;Time of Escalation  ;Time           }
+    { 69200;  ;Date Resolved       ;Date           }
+    { 69201;  ;Time Resolved       ;Time           }
+    { 69202;  ;Escalated User Email;Text50         }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      SalesSetup@1000000007 : Record 69503;
+      NoSeriesMgt@1000000006 : Codeunit 396;
+      Cust@1000000003 : Record 18;
+      UserMgt@1000000001 : Codeunit 5700;
+      PRD@1000000000 : Record 18;
+      ObjUser@1001 : Record 2000000120;
+      ObjCust@1002 : Record 18;
+      ObjUsers@1003 : Record 2000000120;
+
+    BEGIN
+    END.
+  }
+}
+

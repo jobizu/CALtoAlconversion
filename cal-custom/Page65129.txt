@@ -1,0 +1,262 @@
+OBJECT Page 65129 Cost Reimbursement Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/03/19;
+    Time=11:05:44 AM;
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table65042;
+    PageType=Card;
+    OnNewRecord=BEGIN
+                  "Project Type":="Project Type"::"Time & Material";
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 21      ;0   ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 20      ;1   ;ActionGroup;
+                      CaptionML=ENU=&Job;
+                      Image=Job }
+      { 19      ;2   ;Action    ;
+                      Name=Approvals;
+                      Promoted=Yes;
+                      Image=Approval;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                  ApprovalsMgmt.OpenApprovalEntriesPage(RECORDID);
+                               END;
+                                }
+      { 18      ;2   ;Action    ;
+                      Name=Send Approval Request;
+                      Promoted=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category5;
+                      OnAction=VAR
+                                 ApprovalMgt@1000000000 : Codeunit 1535;
+                               BEGIN
+                                 TESTFIELD("Approval Status","Approval Status"::Open);//status must be open.
+                                 {TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                  IF ApprovalsMgmt.CheckGFAApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendGFAForApproval(Rec);}
+                               END;
+                                }
+      { 17      ;2   ;Action    ;
+                      Name=Cancel Approval Request;
+                      Promoted=Yes;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                 TESTFIELD("Approval Status","Approval Status"::"Pending Approval");//status must be open.
+                                 {TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                 ApprovalsMgmt.OnCancelGFAApprovalRequest(Rec);}
+                               END;
+                                }
+      { 7       ;2   ;Separator  }
+      { 26      ;2   ;Action    ;
+                      Name=Suggest Billing Lines;
+                      Promoted=Yes;
+                      Image=SuggestLines;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 JobLedgerEntry.RESET;
+                                 JobLedgerEntry.SETRANGE("Job No.","Project ID");
+                                 JobLedgerEntry.SETRANGE("Entry Type",JobLedgerEntry."Entry Type"::Usage);
+                                 IF JobLedgerEntry.FIND('-') THEN BEGIN
+                                   REPEAT
+                                      BillableLines.INIT;
+                                      BillableLines."Project Billable ID":="Project Billable ID";
+                                      BillableLines."Line Number":=FnGetLastLineNo()+1;
+                                      BillableLines."Job No.":=JobLedgerEntry."Job No.";
+                                      BillableLines."Job Task No.":=JobLedgerEntry."Job Task No.";
+                                      BillableLines."Project Type":=BillableLines."Project Type"::"Time & Material";
+                                      BillableLines."Original Line Type":= BillableLines."Original Line Type"::Budget;
+                                      BillableLines."Original Type":=BillableLines."Original Type"::Resource;
+                                      BillableLines."Billing Line Type":=BillableLines."Billing Line Type"::Billable;
+                                      BillableLines."Billing Type":= BillableLines."Billing Type"::"G/L Account";
+                                      BillableLines.Qty:=JobLedgerEntry.Quantity;
+                                      BillableLines."Unit Price":=JobLedgerEntry."Total Cost";
+                                      BillableLines."Unit Price (LCY)":=JobLedgerEntry."Total Cost (LCY)";
+                                      BillableLines."Billing Price":=JobLedgerEntry."Total Cost";
+                                      BillableLines."Billing Price(LCY)":=JobLedgerEntry."Total Cost (LCY)";
+                                      BillableLines."Original Description":=JobLedgerEntry.Description;
+                                      BillableLines.INSERT(TRUE);
+                                     UNTIL JobLedgerEntry.NEXT=0;
+                                   END;
+                                  MESSAGE('Billing lines populated successfully');
+                               END;
+                                }
+      { 16      ;2   ;Action    ;
+                      Name=Post Billable;
+                      CaptionML=ENU=Post Billable;
+                      Promoted=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+
+                                 LineN:=0;
+                                 BillableLines.RESET;
+                                 BillableLines.SETRANGE("Project Billable ID","Project Billable ID");
+                                 BillableLines.SETRANGE("Job No.","Project ID");
+                                 //BillableLines.SETRANGE(Transferred,FALSE);
+                                 IF BillableLines.FIND('-') THEN BEGIN
+                                   REPEAT
+                                     BillableLines.TESTFIELD(Qty);
+                                     BillableLines.TESTFIELD("No.");
+                                     BillableLines.TESTFIELD("Billing Price");
+                                     BillableLines.TESTFIELD("Billing Price(LCY)");
+
+                                     JobPlanningLines.INIT;
+                                     JobPlanningLines."Line No.":=FnGetLastjbLineNo()+1;
+                                     JobPlanningLines."Job No.":=BillableLines."Job No.";
+                                     JobPlanningLines."Job Task No.":=BillableLines."Job Task No.";
+                                     JobPlanningLines.Type:=BillableLines."Billing Type";
+                                     JobPlanningLines."No.":=BillableLines."No.";
+                                     JobPlanningLines.VALIDATE( JobPlanningLines."No.");
+                                     JobPlanningLines."Document No.":="Project Billable ID";
+                                     JobPlanningLines.Quantity:=BillableLines.Qty;
+                                     JobPlanningLines.VALIDATE( JobPlanningLines.Quantity);
+                                     JobPlanningLines."Line Type":=JobPlanningLines."Line Type"::Billable;
+                                     JobPlanningLines."Unit Price":=BillableLines."Billing Price";
+                                     JobPlanningLines."Unit Price (LCY)":=BillableLines."Billing Price(LCY)";
+                                     JobPlanningLines."Job Budget Templates":=BillableLines."Job Budget Templates";
+                                     JobPlanningLines.Description:=BillableLines."Billing Description";
+                                     JobPlanningLines.INSERT(TRUE);
+                                     //BillableLines.Transferred:=TRUE;
+                                   UNTIL BillableLines.NEXT=0;
+                                   END;
+
+                                   MESSAGE('Billing Posted Successfully');
+                               END;
+                                }
+      { 25      ;1   ;ActionGroup;
+                      CaptionML=ENU=&Job;
+                      Image=Job }
+      { 24      ;1   ;ActionGroup;
+                      Name=Research Project }
+      { 23      ;2   ;Action    ;
+                      Name=MilestonesLines;
+                      ShortCutKey=Shift+Ctrl+P;
+                      CaptionML=ENU=Milestone Lines;
+                      ToolTipML=ENU=View all planning lines for the job. You use this window to plan what items, resources, and general ledger expenses that you expect to use on a job (Budget) or you can specify what you actually agreed with your customer that he should pay for the job (Billable).;
+                      ApplicationArea=#Jobs;
+                      Promoted=Yes;
+                      Image=JobLines;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 MilestoneLine@1001 : Record 65045;
+                                 MilestoneLines@1000 : Page 65127;
+                               BEGIN
+                                 TESTFIELD("Project ID");
+                                 MilestoneLine.FILTERGROUP(2);
+                                 MilestoneLine.SETRANGE("Project No","Project ID");
+                                 MilestoneLine.FILTERGROUP(0);
+                                 //MilestoneLines.SetJobTaskNoVisible(TRUE);
+                                 MilestoneLines.SETTABLEVIEW(MilestoneLine);
+                                 MilestoneLines.EDITABLE := TRUE;
+                                 MilestoneLines.RUN;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Project Billable ID";
+                Editable=false }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="Project Type";
+                Editable=False }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Project ID" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Financial Year Code" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Approval Status" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Currency Code" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="External Document No." }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Created By";
+                Editable=false }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Created On";
+                Editable=false }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Total billable Amount";
+                Editable=false }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Total billable Amount(LCY)";
+                Editable=false }
+
+    { 15  ;1   ;Part      ;
+                SubPageLink=Project Billable ID=FIELD(Project Billable ID),
+                            Project Type=FIELD(Project Type),
+                            Job No.=FIELD(Project ID);
+                PagePartID=Page65130;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      ApprovalsMgmt@1000 : Codeunit 1535;
+      LineN@1001 : Integer;
+      BillableLines@1002 : Record 65046;
+      JobPlanningLines@1003 : Record 1003;
+      JobLedgerEntry@1004 : Record 169;
+
+    LOCAL PROCEDURE FnGetLastLineNo@3() LineNumber : Integer;
+    VAR
+      Billable@1000 : Record 65046;
+    BEGIN
+      Billable.RESET;
+      IF Billable.FIND('+') THEN
+      LineNumber:=Billable."Line Number"
+      ELSE
+       LineNumber:=1;
+      EXIT(LineNumber);
+    END;
+
+    LOCAL PROCEDURE FnGetLastjbLineNo@1() LineN : Integer;
+    VAR
+      JBBillable@1000 : Record 1003;
+    BEGIN
+      JBBillable.RESET;
+      IF JBBillable.FIND('+') THEN
+      LineN:=JBBillable."Line No."
+      ELSE
+       LineN:=1;
+      EXIT(LineN);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

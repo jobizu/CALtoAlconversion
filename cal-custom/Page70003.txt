@@ -1,0 +1,138 @@
+OBJECT Page 70003 Fiscal Year Categories
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/04/20;
+    Time=12:32:16 PM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70003;
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000010;1 ;ActionGroup;
+                      CaptionML=ENU=Pre-Qualified Suppliers }
+      { 1000000011;2 ;Action    ;
+                      CaptionML=ENU=List;
+                      RunObject=Page 70001;
+                      RunPageLink=Fiscal Year=FIELD(Fiscal Year),
+                                  Category=FIELD(Category) }
+      { 1000000002;2 ;Action    ;
+                      Name=Generate Prequalification;
+                      OnAction=BEGIN
+
+                                 Prequalification.RUNMODAL;
+                                 CLEAR(Prequalification);
+                               END;
+                                }
+      { 1000000004;2 ;Action    ;
+                      Name=Copy Prequalified Suppliers;
+                      OnAction=BEGIN
+
+                                 PrequalifiedSuppliers.RUNMODAL;
+                                 CLEAR(PrequalifiedSuppliers);
+                               END;
+                                }
+      { 1       ;2   ;Action    ;
+                      Name=Load Prequlified Suppliers;
+                      OnAction=VAR
+                                 Vend@1000 : Record 23;
+                               BEGIN
+                                 Vend.RESET;
+                                 Vend.SETFILTER("Supplier Category",'<>%1','');
+                                 IF Vend.FINDSET THEN BEGIN
+                                   REPEAT
+                                 //TESTFIELD("Company PIN No");
+                                   //MESSAGE('Test %1',vend."No.");
+                                 Prequalifiedlist.RESET;
+                                 Prequalifiedlist.SETRANGE("Vendor No",Vend."No.");
+                                 Prequalifiedlist.SETRANGE(Category,Vend."Supplier Category");
+                                 Prequalifiedlist.SETRANGE("Fiscal Year",'2020/2021');
+                                 Prequalifiedlist.SETRANGE(Name,Vend.Name);
+                                 IF Prequalifiedlist.FINDSET =FALSE THEN BEGIN
+
+                                 {Vendor.RESET;
+                                 Vendor.SETRANGE("PIN Number",Prequalifiedlist."Company PIN No");
+                                 IF Vendor.FINDSET THEN
+                                   ERROR('The supplier %1 has already been created',Vendor."No.");}
+
+                                 Prequalifiedlist.INIT;
+                                 Prequalifiedlist."Fiscal Year":='2020/2021';
+                                 Prequalifiedlist."Vendor No":=Vend."No.";
+                                 Prequalifiedlist.Name:=Vend.Name;
+                                 Prequalifiedlist."Physical Address":=Vend.Address;
+                                 Prequalifiedlist."Postal Address":=Vend."Address 2";
+                                 Prequalifiedlist."E-mail":=Vend."E-Mail";
+                                 Prequalifiedlist."Telephone No":=Vend."Phone No.";
+                                 Prequalifiedlist."Mobile No":=Vend."Telex No.";
+                                 Prequalifiedlist."Contact Person":=Vend.Contact;
+                                 Prequalifiedlist."KBA Bank Code":=Vend."KBA Code";
+                                 Prequalifiedlist."KBA Branch Code":=Vend."KBA Branch Code";
+                                 Prequalifiedlist."Bank account No":=Vend."Our Account No.";
+                                 Prequalifiedlist."Vendor Type":=Vend."Vendor Type";
+                                 Prequalifiedlist."VAT Registration No":=Vend."VAT Registration No.";
+                                 Prequalifiedlist."Maximum Order Amount":=Vend."Maximum Order Amount";
+                                 Prequalifiedlist."Minimum Order Amount":=Vend."Minimum Order Amount";
+                                 Prequalifiedlist."Maximum Order Quantity":=Vend."Maximum Order Quantity";
+                                 Prequalifiedlist."Minimum Order Quantity":=Vend."Minimum Order Quantity";
+                                 Prequalifiedlist."Company PIN No":=Vend."PIN Number";
+                                 Prequalifiedlist.Category:=Vend."Supplier Category";
+                                 Prequalifiedlist."Pre Qualified":=TRUE;
+                                 //MESSAGE('Test %1',vend."No.");
+                                 {IF CategoryRec.GET(Prequalifiedlist.Category) THEN
+                                 BEGIN
+                                 Vend."Gen. Bus. Posting Group":=CategoryRec."Gen. Bus. Posting Group";
+                                 Vend."VAT Bus. Posting Group":=CategoryRec."VAT Bus. Posting Group";
+                                 Vend."Vendor Posting Group":=CategoryRec."Vendor Posting Group";
+                                 END;}
+                                 Prequalifiedlist.INSERT(TRUE);
+
+                                 END;
+                                 UNTIL Vend.NEXT=0;
+                                 END;
+                                 {
+                                 Prequalifiedlist."Vendor No":=Vend."No.";
+                                 Prequalifiedlist.MODIFY;
+                                 MESSAGE('Supplier %1 has been created succesfully',Vend."No.")}
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                GroupType=Repeater }
+
+    { 1000000001;2;Field  ;
+                SourceExpr="Fiscal Year" }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Category }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Category Name" }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="No of Prequalified Suppliers" }
+
+  }
+  CODE
+  {
+    VAR
+      Prequalification@1000000000 : Report 70007;
+      PrequalifiedSuppliers@1000000001 : Report 70001;
+      Prequalifiedlist@1001 : Record 70001;
+
+    BEGIN
+    END.
+  }
+}
+

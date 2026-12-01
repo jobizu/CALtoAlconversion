@@ -1,0 +1,206 @@
+OBJECT Page 69225 Training Evaluation Page
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/13/19;
+    Time=12:36:52 PM;
+    Modified=Yes;
+    Version List=Training Management V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table69224;
+    PageType=Card;
+    OnModifyRecord=BEGIN
+                     IF Submitted=TRUE THEN
+                     ERROR('You cannot modify a submitted evaluation')
+                   END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000011;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000012;1 ;Action    ;
+                      CaptionML=ENU=Load Evaluation Sections;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      PromotedIsBig=Yes;
+                      Image=Journal;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                  //DELETE LINES IF EXISTS;
+                                  EvaluationLines.RESET;
+                                  EvaluationLines.SETRANGE(EvaluationLines."Document No.",No);
+                                  IF EvaluationLines.FIND('-') THEN EvaluationLines.DELETEALL;
+
+                                   EvaluationAreas.RESET;
+                                   EvaluationAreas.SETRANGE(EvaluationAreas.Type,EvaluationAreas.Type::"Training Evaluation");
+                                   EvaluationAreas.SETCURRENTKEY(EvaluationAreas.Code);
+                                   EvaluationAreas.FIND('-');
+
+                                     REPEAT
+                                           EvaluationLines."Document No." := No;
+                                           EvaluationLines."Evaluation Area" := EvaluationAreas.Description;
+                                           EvaluationLines.INSERT;
+                                     UNTIL EvaluationAreas.NEXT = 0;
+                               END;
+                                }
+      { 1000000021;1 ;Action    ;
+                      Name=Submit;
+                      Promoted=Yes;
+                      Image=SendTo;
+                      OnAction=BEGIN
+                                 IF CONFIRM('Are you sure you want to submit this evaluation?')=FALSE THEN
+                                 EXIT ELSE
+                                 Submitted:=TRUE;
+                                 MODIFY
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr=No }
+
+    { 1000000019;2;Field  ;
+                SourceExpr="Emp No." }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Name;
+                Editable=FALSE }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Department Code" }
+
+    { 1000000018;2;Field  ;
+                SourceExpr="Department Name";
+                Editable=FALSE }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Training Code";
+                TableRelation="Training Needs" }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Training Description";
+                Editable=FALSE }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Start Date";
+                Editable=FALSE }
+
+    { 1000000014;2;Field  ;
+                SourceExpr="End Date";
+                Editable=FALSE }
+
+    { 19  ;1   ;Group     ;
+                Name=Training;
+                GroupType=Group }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Training Objectives Achieved?" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr=Objectives }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Any Challenge Encountered?" }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr=Challenges }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Training Gaps Adressed?" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Training Gaps" }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Course content" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Presentation match" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Topics delivered as stated" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Material Relevance" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Adequate training aids" }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="What did you Learn";
+                MultiLine=Yes }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="What did you not undestand";
+                MultiLine=Yes }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr="Give suggestions" }
+
+    { 1000000015;2;Field  ;
+                SourceExpr=Comments;
+                MultiLine=Yes }
+
+    { 20  ;1   ;Group     ;
+                Name=Facilitators;
+                GroupType=Group }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Knowledge and adherence" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Preparation for each class" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Communicated material" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Responded well" }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Positive rapport" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Comments About the Facilitator" }
+
+    { 1000000010;1;Part   ;
+                SubPageLink=Document No.=FIELD(No);
+                PagePartID=Page69226;
+                Visible=FALSE;
+                PartType=Page }
+
+    { 1000000007;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000008;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 1000000009;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      EvaluationAreas@1000000000 : Record 69201;
+      EvaluationLines@1000000001 : Record 69225;
+
+    BEGIN
+    END.
+  }
+}
+

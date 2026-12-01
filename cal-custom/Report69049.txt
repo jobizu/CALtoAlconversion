@@ -1,0 +1,733 @@
+OBJECT Report 69049 Send PDF Payslips
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/20/21;
+    Time=[ 6:15:47 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnPreReport=BEGIN
+                  PayPeriodtext:=Employee.GETFILTER("Pay Period Filter");
+                    EVALUATE(PayrollMonth,FORMAT(PayPeriodtext));
+                    PayrollMonthText:=FORMAT(PayrollMonth,1,4);
+                    PayPeriod.GET(PayrollMonth);
+                    IF PayPeriod."Pay Date"=0D THEN
+                    ERROR('Please specify Pay date on Pay period setup!!');
+
+                  //MESSAGE('%1',PayrollMonthText);
+                END;
+
+  }
+  DATASET
+  {
+    { 1000000013;;DataItem;                  ;
+               DataItemTable=Table5200;
+               OnAfterGetRecord=BEGIN
+                                  IF Employee."Send Payslip By E-mail?"=TRUE THEN BEGIN
+
+                                    CompInfo.GET;
+                                    HRSetup.GET;
+
+
+
+                                  FileDirectory :=  'C:\DOCS\';
+                                  //FileName := 'example.pdf';
+                                  //FileName := 'Payslip'+Employee."No."+FORMAT(TODAY, 0, '_<Day,2>_<Month,2>_<Year,2>')+'.pdf';
+                                  //FileName := 'Payslip_'+Employee."No."+FORMAT(PayPeriod."Pay Date", 0, '_<Day,2>_<Month,2>_<Year,2>')+'.pdf';
+
+                                  FileName := 'Payslip_'+Employee."No."+'_'+UPPERCASE(FORMAT(PayrollMonth,0,'<month text> <year4>'))+'.pdf';
+                                  //Window.OPEN('processing');
+                                  Window.OPEN('PROCESSING EMPLOYEE ######################1##');
+                                    Window.UPDATE(1,Employee."No."+'-'+Employee."First Name"+' '+Employee."Last Name");
+
+                                  WindowisOpen := TRUE;
+                                  IF FileName = '' THEN
+                                    ERROR('Please specify what the file should be saved as');
+
+                                  //
+                                  // PDFCreator.cStart('/NoProcessingAtStartup',TRUE);
+                                   Emp.RESET;
+                                   ///Emp.SETRANGE(Emp."No.",Employee."No.");
+                                   //Emp.SETRANGE(Emp."Pay Period Filter",Employee."Pay Period Filter");
+                                   Emp.SETFILTER(Emp."No.",Employee."No.");
+                                   Emp.SETFILTER(Emp."Pay Period Filter",FORMAT(Employee.GETFILTER("Pay Period Filter")));
+                                   REPORT.SAVEASPDF(69027,FileDirectory+FileName,Emp);
+
+
+
+
+                                  IF EXISTS(FileDirectory+FileName) THEN BEGIN
+                                      //   MESSAGE('Nimeiona!!!');
+                                  Counter:=Counter+1;
+
+
+                                  //Create message
+
+                                  //IF UserSetup.GET(USERID) THEN
+                                  //SenderAddress:=UserSetup."E-Mail";
+                                  IF HRSetup."HR E-mail Address"='' THEN
+                                    ERROR('Please specify HR email address under HR setup page!!');
+                                  SenderAddress:=HRSetup."HR E-mail Address";;
+                                  CustEmail:=Employee."Company E-Mail";
+                                  //MESSAGE('Wow');
+                                  cu400.CreateMessage(CompInfo.Name,SenderAddress,
+                                  CustEmail,'Payslip==>'+'Employee No : '+Employee."No."+'-'+UPPERCASE(FORMAT(PayrollMonth,0,'<month text> <year4>')),
+                                  'Dear '+Employee."First Name"+',<BR><BR>'+
+                                  'Please find attached your payslip for '+UPPERCASE(FORMAT(PayrollMonth,0,'<month text> <year4>'))+'.<BR>'+
+                                  'Kindly use Acrobat Reader Version 6.0 or above to open the attachment.<BR><BR>',TRUE);
+
+
+
+                                  cu400.AppendBody(
+                                  '<BR><BR>Kind Regards,'+
+                                  '<BR><BR>HR Department.<BR>');
+
+
+                                  cu400.AppendBody('<BR>'+CompInfo.Name);
+
+                                  //cu400.AddAttachment('Payslip',FileDirectory+FileName);
+                                  cu400.AddAttachment(FileDirectory+FileName,FileName);
+                                  //cu400.AddCC('ericmuchoki@kksecurity.com');
+                                  //cu400.AddBCC('johnmacharia@kksecurity.com');
+                                  //Send email
+                                  cu400.Send;
+                                  //MESSAGE('sent');
+                                  SendingDate:=TODAY;
+                                  SendingTime:=TIME;
+
+
+
+                                  //record sending details
+
+
+
+                                  DocLog.INIT;
+                                  DocLog."Entry No":=0;
+                                  DocLog."Customer No":=Employee."No.";
+                                  DocLog."E-mailed To":=Employee."E-Mail";
+                                  DocLog.Date:=SendingDate;
+                                  DocLog."Document Type":=DocLog."Document Type"::Payslip;
+                                  DocLog."File Extension":=FileDirectory+FileName;
+                                  DocLog.Time:=SendingTime;
+                                  DocLog."S/no":=Counter;
+                                  DocLog."Profit Centre":=Employee."Global Dimension 1 Code";
+                                  DocLog."Branch code":=Employee."Global Dimension 2 Code";
+                                  DocLog."Sender ID":=USERID;
+                                  DocLog.INSERT(TRUE);
+
+
+                                  //END ELSE
+
+                                  //CurrReport.SKIP;
+                                  //SLEEP(1000);
+                                  IF EXISTS(FileDirectory+FileName) THEN
+                                  ERASE(FileDirectory+FileName);
+                                  FileDirectory := '';
+                                  FileName := '';
+
+
+
+
+
+
+                                   SLEEP(1000);
+                                   Window.CLOSE;
+
+                                  END ELSE
+                                  CurrReport.SKIP;
+
+
+
+                                  END ELSE
+                                  CurrReport.SKIP;
+                                END;
+
+               ReqFilterFields=No.,Pay Period Filter }
+
+    { 1000000000;1;Column;No_Employee        ;
+               SourceExpr=Employee."No." }
+
+    { 1000000001;1;Column;FirstName_Employee ;
+               SourceExpr=Employee."First Name" }
+
+    { 1000000002;1;Column;MiddleName_Employee;
+               SourceExpr=Employee."Middle Name" }
+
+    { 1000000003;1;Column;LastName_Employee  ;
+               SourceExpr=Employee."Last Name" }
+
+    { 1000000004;1;Column;Counter            ;
+               SourceExpr=Counter }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      LastFieldNo@1000000000 : Integer;
+      FooterPrinted@1000000001 : Boolean;
+      FileDirectory@1000000011 : Text[100];
+      FileName@1000000010 : Text[100];
+      ReportID@1000000009 : Integer;
+      Object@1000000008 : Record 2000000001;
+      Window@1000000006 : Dialog;
+      RunOnceFile@1000000005 : Text[1000];
+      TimeOut@1000000004 : Integer;
+      Customer2@1000000002 : Record 18;
+      Cust@1000000012 : Record 18;
+      cr@1000000017 : Integer;
+      lf@1000000016 : Integer;
+      EmailBody@1000000015 : ARRAY [2] OF Text[30];
+      BodyText@1000000014 : Text[250];
+      mymail@1000000013 : Codeunit 397;
+      DefaultPrinter@1000000021 : Text[200];
+      WindowisOpen@1000000019 : Boolean;
+      FileDialog@1000000018 : Codeunit 412;
+      SendingDate@1000000020 : Date;
+      SendingTime@1000000025 : Time;
+      Counter@1000000026 : Integer;
+      cu400@1000000027 : Codeunit 400;
+      DocLog@1000000028 : Record 50004;
+      BranchName@1000000029 : Code[80];
+      DimValue@1000000030 : Record 349;
+      SenderAddress@1000000031 : Text[100];
+      CustEmail@1000000032 : Text[100];
+      UserSetup@1000000033 : Record 91;
+      HRSetup@1000000007 : Record 5218;
+      Customer_Statements_Sent_By_E_mailCaptionLbl@1000869948 : TextConst 'ENU=Customer Statements Sent By E-mail';
+      CurrReport_PAGENOCaptionLbl@1000897509 : TextConst 'ENU=Page';
+      CUST_NO_CaptionLbl@1000718341 : TextConst 'ENU=CUST NO.';
+      CUSTOMER_NAMECaptionLbl@1000033015 : TextConst 'ENU=CUSTOMER NAME';
+      BRANCHCaptionLbl@1000406432 : TextConst 'ENU=BRANCH';
+      DATECaptionLbl@1000247641 : TextConst 'ENU=DATE';
+      TIMECaptionLbl@1000124547 : TextConst 'ENU=TIME';
+      S_NO_CaptionLbl@1000380195 : TextConst 'ENU=S/NO.';
+      Emp@1000000034 : Record 5200;
+      PayrollMonth@1000000035 : Date;
+      PayrollMonthText@1000000003 : Text[30];
+      PayPeriodtext@1000000036 : Text;
+      PayPeriod@1000000037 : Record 69000;
+      CompInfo@1000000022 : Record 79;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+    <?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="DataSource">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString />
+      </ConnectionProperties>
+      <rd:SecurityType>None</rd:SecurityType>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="DataSet_Result">
+      <Query>
+        <DataSourceName>DataSource</DataSourceName>
+        <CommandText />
+      </Query>
+      <Fields>
+        <Field Name="No_Employee">
+          <DataField>No_Employee</DataField>
+        </Field>
+        <Field Name="FirstName_Employee">
+          <DataField>FirstName_Employee</DataField>
+        </Field>
+        <Field Name="MiddleName_Employee">
+          <DataField>MiddleName_Employee</DataField>
+        </Field>
+        <Field Name="LastName_Employee">
+          <DataField>LastName_Employee</DataField>
+        </Field>
+        <Field Name="Counter">
+          <DataField>Counter</DataField>
+        </Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <ReportItems>
+          <Tablix Name="Tablix1">
+            <TablixBody>
+              <TablixColumns>
+                <TablixColumn>
+                  <Width>1.83854cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>2.5cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>2.5cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>2.5cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>2.5cm</Width>
+                </TablixColumn>
+              </TablixColumns>
+              <TablixRows>
+                <TablixRow>
+                  <Height>0.6cm</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox2">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Counter</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox2</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox1">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Employee No</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox1</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox3">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>First Name</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox3</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox5">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Middle Name</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox5</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox7">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Last Name </Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox7</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.52062cm</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Counter">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Counter.Value</Value>
+                                  <Style>
+                                    <FontFamily>maiandra GD</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Counter</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="No_Employee">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!No_Employee.Value</Value>
+                                  <Style>
+                                    <FontFamily>maiandra GD</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>No_Employee</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="FirstName_Employee">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!FirstName_Employee.Value</Value>
+                                  <Style>
+                                    <FontFamily>maiandra GD</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>FirstName_Employee</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="MiddleName_Employee">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!MiddleName_Employee.Value</Value>
+                                  <Style>
+                                    <FontFamily>maiandra GD</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>MiddleName_Employee</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="LastName_Employee">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!LastName_Employee.Value</Value>
+                                  <Style>
+                                    <FontFamily>maiandra GD</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>LastName_Employee</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+            <TablixColumnHierarchy>
+              <TablixMembers>
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+              </TablixMembers>
+            </TablixColumnHierarchy>
+            <TablixRowHierarchy>
+              <TablixMembers>
+                <TablixMember>
+                  <KeepWithGroup>After</KeepWithGroup>
+                </TablixMember>
+                <TablixMember>
+                  <Group Name="Details" />
+                </TablixMember>
+              </TablixMembers>
+            </TablixRowHierarchy>
+            <DataSetName>DataSet_Result</DataSetName>
+            <Top>0.26274cm</Top>
+            <Left>2.37808cm</Left>
+            <Height>1.12062cm</Height>
+            <Width>11.83854cm</Width>
+            <Style>
+              <Border>
+                <Style>None</Style>
+              </Border>
+            </Style>
+          </Tablix>
+        </ReportItems>
+        <Height>2.115cm</Height>
+        <Style />
+      </Body>
+      <Width>18.75cm</Width>
+      <Page>
+        <PageHeader>
+          <Height>1.692cm</Height>
+          <PrintOnFirstPage>true</PrintOnFirstPage>
+          <PrintOnLastPage>true</PrintOnLastPage>
+          <Style />
+        </PageHeader>
+        <PageHeight>29.7cm</PageHeight>
+        <PageWidth>21.55cm</PageWidth>
+        <LeftMargin>2.1cm</LeftMargin>
+        <RightMargin>0cm</RightMargin>
+        <TopMargin>2cm</TopMargin>
+        <BottomMargin>2cm</BottomMargin>
+        <Style />
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <Code>Public Function BlankZero(ByVal Value As Decimal)
+    if Value = 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankPos(ByVal Value As Decimal)
+    if Value &gt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankZeroAndPos(ByVal Value As Decimal)
+    if Value &gt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNeg(ByVal Value As Decimal)
+    if Value &lt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNegAndZero(ByVal Value As Decimal)
+    if Value &lt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+</Code>
+  <Language>=User!Language</Language>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
+  <rd:ReportUnitType>Cm</rd:ReportUnitType>
+</Report>
+    END_OF_RDLDATA
+  }
+}
+

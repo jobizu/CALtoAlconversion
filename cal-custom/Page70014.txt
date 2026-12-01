@@ -1,0 +1,362 @@
+OBJECT Page 70014 Requisition Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/07/19;
+    Time=12:27:32 PM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70019;
+    PageType=Card;
+    OnOpenPage=BEGIN
+                    {
+                     SETRANGE("Raised by",USERID);
+
+                    IF UserSetup.GET(USERID) THEN
+                    BEGIN
+
+                    IF UserSetup."Approver ID"=USERID THEN
+                    SETRANGE("Raised by");
+                    ApprovalTemplate.RESET;
+                    ApprovalTemplate.SETRANGE(ApprovalTemplate."Table ID",DATABASE::"Requisition Header1");
+                    ApprovalTemplate.SETRANGE(ApprovalTemplate.Enabled,TRUE);
+                    IF ApprovalTemplate.FIND('-') THEN
+                    BEGIN
+                    AdditionalApprovers.RESET;
+                    AdditionalApprovers.SETRANGE(AdditionalApprovers."Approval Code",ApprovalTemplate."Approval Code");
+                    AdditionalApprovers.SETRANGE(AdditionalApprovers."Approver ID",USERID);
+                    IF AdditionalApprovers.FIND('+') THEN
+                    SETRANGE("Raised by");
+                    END;
+                    IF ApprovalSetup.GET THEN
+                    IF ApprovalSetup."Approval Administrator"=USERID THEN
+                    SETRANGE("Raised by");
+
+
+                    ApprovalTemplate.RESET;
+                    ApprovalTemplate.SETRANGE(ApprovalTemplate."Table ID",DATABASE::"Requisition Header1");
+                    ApprovalTemplate.SETRANGE(ApprovalTemplate.Enabled,TRUE);
+                    IF ApprovalTemplate.FIND('-') THEN
+                    BEGIN
+                    AdditionalApprovers.RESET;
+                    AdditionalApprovers.SETRANGE(AdditionalApprovers."Approval Code",ApprovalTemplate."Approval Code");
+                    IF AdditionalApprovers.FIND('-') THEN
+                    REPEAT
+
+                     UserSetupRec.RESET;
+                     UserSetupRec.SETRANGE(UserSetupRec.Substitute,AdditionalApprovers."Approver ID");
+                     IF UserSetupRec.FIND('-') THEN
+                     SETRANGE("Raised by");
+                    UNTIL AdditionalApprovers.NEXT=0;
+
+                    END;
+
+
+
+
+                    END;
+                  }
+               END;
+
+    OnNewRecord=BEGIN
+                  "Requisition Type":="Requisition Type"::"Purchase Requisition";
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000011;1 ;ActionGroup;
+                      CaptionML=ENU=Requisition }
+      { 1000000012;2 ;Action    ;
+                      CaptionML=ENU=Send Approval Request;
+                      Image=SendApprovalRequest;
+                      OnAction=BEGIN
+
+                                 IF UserSetup.GET(USERID) THEN
+                                 IF "Employee Code"<>UserSetup."Employee No." THEN BEGIN
+                                    MESSAGE('You can only send for approval the document that you prepared');
+                                    EXIT;
+                                 END;
+                                 ReqLines.RESET;
+                                 ReqLines.SETRANGE(ReqLines."Requisition No","No.");
+                                 IF ReqLines.FIND('-') THEN BEGIN
+                                     ReqLines.TESTFIELD(ReqLines.No);
+                                 END ELSE
+                                 ERROR('Requisition Lines must be provided');
+                                 //IF ApprovalMgt.SendPurchaseReqApprovalRequest(Rec) THEN;
+                               END;
+                                }
+      { 1000000021;2 ;Action    ;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      OnAction=BEGIN
+                                   //IF ApprovalMgt.CancelPurchaseApprovalRRequest(Rec,TRUE,TRUE) THEN;
+                               END;
+                                }
+      { 1000000023;2 ;Action    ;
+                      CaptionML=ENU=Archive;
+                      OnAction=BEGIN
+                                       Archive();
+                               END;
+                                }
+      { 5       ;2   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category5;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1000 : Page 1173;
+                                 RecRef@1001 : RecordRef;
+                               BEGIN
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;
+                               END;
+                                }
+      { 1000000028;1 ;ActionGroup;
+                      CaptionML=ENU=&Attachments;
+                      Visible=FALSE }
+      { 1000000025;2 ;Action    ;
+                      ShortCutKey=Return;
+                      CaptionML=ENU=Open;
+                      OnAction=VAR
+                                 InteractTemplLanguage@1001 : Record 5103;
+                               BEGIN
+                                 IF InteractTemplLanguage.GET("No.","Language Code (Default)") THEN
+                                   InteractTemplLanguage.OpenAttachment;
+                               END;
+                                }
+      { 1000000026;2 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Create;
+                      OnAction=VAR
+                                 InteractTemplLanguage@1001 : Record 5103;
+                               BEGIN
+                                 IF NOT InteractTemplLanguage.GET("No.","Language Code (Default)") THEN BEGIN
+                                   InteractTemplLanguage.INIT;
+                                   InteractTemplLanguage."Interaction Template Code" := "No.";
+                                   InteractTemplLanguage."Language Code" := "Language Code (Default)";
+                                   InteractTemplLanguage.Description := Reason;
+                                 END;
+                                 InteractTemplLanguage.CreateAttachment;
+                                 CurrPage.UPDATE;
+                                 Attachment:=Attachment::Yes;
+                                 MODIFY;
+                               END;
+                                }
+      { 1000000018;2 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Copy &from;
+                      OnAction=VAR
+                                 InteractTemplLanguage@1001 : Record 5103;
+                               BEGIN
+                                 IF NOT InteractTemplLanguage.GET("No.","Language Code (Default)") THEN BEGIN
+                                   InteractTemplLanguage.INIT;
+                                   InteractTemplLanguage."Interaction Template Code" :="No.";
+                                   InteractTemplLanguage."Language Code" := "Language Code (Default)";
+                                   InteractTemplLanguage.Description := Reason;
+                                   InteractTemplLanguage.INSERT;
+                                   COMMIT;
+                                 END;
+                                 InteractTemplLanguage.CopyFromAttachment;
+                                 CurrPage.UPDATE;
+                                 Attachment:=Attachment::Yes;
+                                 MODIFY;
+                               END;
+                                }
+      { 1000000022;2 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Import;
+                      OnAction=VAR
+                                 InteractTemplLanguage@1001 : Record 5103;
+                               BEGIN
+                                 IF NOT InteractTemplLanguage.GET("No.","Language Code (Default)") THEN BEGIN
+                                   InteractTemplLanguage.INIT;
+                                   InteractTemplLanguage."Interaction Template Code" := "No.";
+                                   InteractTemplLanguage."Language Code" := "Language Code (Default)";
+                                   InteractTemplLanguage.Description := Reason;
+                                   InteractTemplLanguage.INSERT;
+                                 END;
+                                 InteractTemplLanguage.ImportAttachment;
+                                 CurrPage.UPDATE;
+                                 Attachment:=Attachment::Yes;
+                                 MODIFY;
+                               END;
+                                }
+      { 1000000014;2 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=E&xport;
+                      OnAction=VAR
+                                 InteractTemplLanguage@1001 : Record 5103;
+                               BEGIN
+                                 IF InteractTemplLanguage.GET("No.","Language Code (Default)") THEN
+                                   InteractTemplLanguage.ExportAttachment;
+                               END;
+                                }
+      { 1000000015;2 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Remove;
+                      OnAction=VAR
+                                 InteractTemplLanguage@1001 : Record 5103;
+                               BEGIN
+                                 IF InteractTemplLanguage.GET("No.","Language Code (Default)") THEN BEGIN
+                                   InteractTemplLanguage.RemoveAttachment(TRUE);
+                                   Attachment:=Attachment::No;
+                                   MODIFY;
+                                 END;
+                               END;
+                                }
+      { 1900000004;0 ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000024;1 ;Action    ;
+                      CaptionML=ENU=Print Requisition With Extended Description;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 RESET;
+                                 SETFILTER("No.","No.");
+                                 REPORT.RUN(51511008,TRUE,TRUE,Rec);
+                                 RESET;
+                               END;
+                                }
+      { 1000000019;1 ;Action    ;
+                      CaptionML=ENU=Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 RESET;
+                                 SETFILTER("No.","No.");
+                                 REPORT.RUN(51511003,TRUE,TRUE,Rec);
+                                 RESET;
+                               END;
+                                }
+      { 7       ;1   ;Action    ;
+                      CaptionML=ENU=Mandatory Requirements;
+                      RunObject=Page 70022;
+                      RunPageLink=Tender No=FIELD(No.);
+                      Promoted=Yes;
+                      PromotedCategory=Process }
+      { 6       ;1   ;Action    ;
+                      CaptionML=ENU=Technical Specifications;
+                      RunObject=Page 70024;
+                      RunPageLink=Requisition No=FIELD(No.);
+                      Promoted=Yes;
+                      PromotedCategory=Process }
+      { 8       ;1   ;Action    ;
+                      CaptionML=ENU=Import Lines;
+                      OnAction=BEGIN
+                                  ReqLinex.GetRec(Rec);
+                                  ReqLinex.RUN;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                CaptionML=ENU=General }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="No.";
+                Editable=FALSE }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Employee Code";
+                Editable=[TRUE ] }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Employee Name";
+                Editable=FALSE }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Date of Use" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr=Reason }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Global Dimension 1 Code";
+                Visible=FALSE;
+                Enabled=FALSE;
+                Editable=TRUE }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Global Dimension 2 Code";
+                Visible=FALSE;
+                Enabled=FALSE;
+                Editable=TRUE }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Currency Code" }
+
+    { 1000000001;2;Field  ;
+                SourceExpr=Status;
+                Editable=TRUE }
+
+    { 1000000020;2;Field  ;
+                SourceExpr="No of Approvals";
+                Editable=FALSE }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Procurement Plan" }
+
+    { 4   ;2   ;Field     ;
+                Name=<Total>;
+                CaptionML=ENU=Total;
+                SourceExpr=Total }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr=Supplier;
+                Visible=FALSE }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Purchase Type";
+                Visible=FALSE }
+
+    { 1000000016;1;Part   ;
+                SubPageLink=Requisition No=FIELD(No.);
+                PagePartID=Page70015 }
+
+  }
+  CODE
+  {
+    VAR
+      ApprovalMgt@1000000000 : Codeunit 1535;
+      UserSetup@1000000003 : Record 91;
+      UserSetupRec@1000000005 : Record 91;
+      Trash@1000000006 : Record 70019;
+      ReqLines@1000 : Record 70020;
+      ReqLinex@1001 : XMLport 70000;
+
+    PROCEDURE Archive@1000000000();
+    BEGIN
+
+      IF Rec.Status=Rec.Status::Open THEN
+      BEGIN
+      Trash.RESET;
+      Trash.SETRANGE(Trash. "No.",Rec."No.");
+      Rec.Status:=Rec.Status::Archived;
+      Rec."Document Type":=Rec."Document Type"::"Purchase Requisition";
+      MODIFY;
+      MESSAGE('The Purchase Requisition has been Archived');
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

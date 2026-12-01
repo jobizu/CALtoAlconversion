@@ -1,0 +1,134 @@
+OBJECT Page 57025 Imprest Surrenders
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/27/26;
+    Time=10:43:23 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table57000;
+    SourceTableView=WHERE(Payment Type=CONST(Surrender),
+                          Status=FILTER(Open|Pending Approval),
+                          Document Type=CONST(Surrender),
+                          Archive Document=CONST(No));
+    PageType=List;
+    CardPageID=Imprest Surrender;
+    OnOpenPage=BEGIN
+                 IF UserSetup.GET(USERID) THEN BEGIN
+                 IF UserSetup."post surrender" =FALSE THEN
+                 SETRANGE("Created By",USERID);
+                 END;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       IF UserSetup.GET(USERID) THEN BEGIN
+                       IF UserSetup."post surrender" =FALSE THEN
+                       SETRANGE("Created By",USERID);
+                       END;
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Imprest Type":="Imprest Type"::"Project Imprest";
+                  "Payment Type":="Payment Type"::Surrender;
+                  "Document Type":="Document Type"::Surrender;
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000017;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000018;1 ;Action    ;
+                      Name=Print;
+                      Promoted=Yes;
+                      Image=Report;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+                                 RESET;
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(57002,TRUE,TRUE);
+                                 RESET;
+                               END;
+                                }
+      { 1       ;1   ;Action    ;
+                      Name=Archieve Document;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=AddAction;
+                      PromotedCategory=Process;
+                      PromotedOnly=Yes;
+                      OnAction=BEGIN
+                                 IF CONFIRM('Are you sure you want to Archieve this Document??',FALSE) =TRUE THEN BEGIN
+                                   "Archive Document":=TRUE;
+                                   MODIFY;
+                                   MESSAGE('Action Complete!');
+                                   END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No." }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Account No." }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Account Name" }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Imprest Amount" }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Created By" }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Account Type" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Imprest Memo No" }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Reference No." }
+
+    { 1000000014;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000015;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000016;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      UserSetup@1000000000 : Record 91;
+
+    BEGIN
+    END.
+  }
+}
+

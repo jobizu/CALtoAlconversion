@@ -1,0 +1,511 @@
+OBJECT Codeunit 50010 portal
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/06/26;
+    Time=[ 1:22:23 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnRun=BEGIN
+
+            //fnDeleteTestID('29501445');
+            //fnLogin('DIR0001', '1234');
+            //MESSAGE(FnMeetConfStatus('MEETING_043', 'DIR0001'));
+            //MESSAGE(FORMAT(fnCountBoardMeetings('SFB')))
+            //GetItemImage('DIR0010');
+            MESSAGE(FORMAT(fnMeetingsToday()));
+            //generateDirectorPayslip('DIR0001', 080119D)
+            //MESSAGE(FnGenerateP9('DIR0001', 010118D, 121219D));
+            //MESSAGE(generateMeetingResolutions('MEET_0011'));
+          END;
+
+  }
+  CODE
+  {
+    VAR
+      objCustomer@1000 : Record 18;
+      objCopyright@1001 : Record 56022;
+      objNoSeriesLine@1002 : Record 309;
+      objNoSeries@1003 : Record 308;
+      objPortalUser@1004 : Record 56900;
+      obj@1005 : BigText;
+      objInstream@1006 : InStream;
+      objOutstream@1007 : OutStream;
+      objText@1008 : Text;
+      objValidation@1009 : Record 56901;
+      objServiceItems@1010 : Record 5940;
+      Authentication@1011 : Record 56047;
+      objVendor@1012 : Record 23;
+      objCommittee@1013 : Record 55000;
+      objCommMembers@1014 : Record 55001;
+      objVoters@1015 : Record 55007;
+      objVoteItems@1016 : Record 55006;
+      objContact@1017 : Record 5050;
+      objLanguage@1019 : Record 8;
+      Leg@1034 : BigText;
+      LegInstr@1033 : InStream;
+      LegOutStr@1032 : OutStream;
+      LegText@1031 : Text;
+      fileManager@1035 : Codeunit 419;
+      tempBlob@1036 : Record 99008535;
+      successful@1038 : Boolean;
+      salesHeader@1040 : Record 36;
+      salesLines@1041 : Record 37;
+      SMTPMailSet@1044 : Record 409;
+      Notification1@1045 : Codeunit 400;
+      FILESPATH@1046 : TextConst 'ENU=\\41.89.63.253\Downloads\';
+      IMAGEPATH@1047 : TextConst 'ENU=\\41.89.63.253\images\';
+      objVendors@1048 : Record 23;
+      objBoardMeetings@1018 : Record 55012;
+      objBoardMeetingsAttendance@1020 : Record 55009;
+      objBoardComments@1021 : Record 55010;
+      objCommiteeMeeting@1022 : Record 55002;
+      objBlogPost@1023 : Record 55015;
+      objBlogReply@1024 : Record 55016;
+
+    PROCEDURE Testconnection@2();
+    BEGIN
+    END;
+
+    [External]
+    PROCEDURE fnLogin@5(customerNumber@1000 : Text[30];password@1001 : Text) status : Text;
+    VAR
+      iExists@1003 : Boolean;
+    BEGIN
+      //status := 'danger*Customer does not exist';
+      objPortalUser.RESET;
+      objPortalUser.SETRANGE(objPortalUser."customer No", customerNumber);
+      IF objPortalUser.FIND('-') THEN BEGIN
+      //the user exists on portal user tables
+       IF objPortalUser.Password = password THEN BEGIN
+        status := 'success*Login';
+          //for Debug testing
+          MESSAGE(status);
+          //for Debug testing
+          END ELSE BEGIN
+             status := 'danger*Wrong password!';
+            //for Debug testing
+            MESSAGE(status);
+            //for Debug testing
+          END
+        END
+          ELSE BEGIN
+             status := 'danger*Username does not exist!';
+            //for Debug testing
+            MESSAGE(status);
+            //for Debug testing
+        END;
+        EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE generateDirectorPayslip@13(director@1000 : Code[10];payperiod@1001 : Date) status : Text;
+    BEGIN
+       IF objVendor.GET(director) THEN BEGIN
+          objVendor.RESET;
+          objVendor.SETRANGE("No.",director );
+          IF objVendor.FINDFIRST THEN BEGIN
+          objVendor.SETRANGE("Pay Period Filter", payperiod);
+            IF FILE.EXISTS(FILESPATH+FORMAT(director)+'.pdf') THEN
+              FILE.ERASE(FILESPATH+FORMAT(director)+'.pdf');
+              REPORT.SAVEASPDF(89033,FILESPATH+director+'.pdf' ,objVendor);
+              status:='success*Downloads\'+director+'.pdf';
+          END
+        END ELSE BEGIN
+       status:='danger*The director number does not exist';
+      END;
+      MESSAGE(FORMAT(status));
+    END;
+
+    [External]
+    PROCEDURE forgotPass@34(registrationNo@1000 : Code[10]) status : Text;
+    VAR
+      email@1001 : Text;
+    BEGIN
+      objContact.RESET;
+      objContact.SETRANGE(objContact."Company No.", registrationNo);
+      IF objContact.FIND('-') THEN BEGIN
+        email:= objContact."E-Mail";
+        IF email = '' THEN BEGIN
+          status:= 'danger*The customer does not have a valid email address';
+          END ELSE BEGIN
+            status:='success*Reseting your password*'+email;
+            END;
+        END ELSE BEGIN
+          status:= 'danger*Customer with the specified id/registration number does not exist';
+          END;
+          EXIT(status);
+    END;
+
+    [External]
+    PROCEDURE changePassword@33(customerNo@1000 : Code[10];currentPassword@1001 : Text;newPassword@1002 : Text;confirmNewPassword@1003 : Text) status : Text;
+    BEGIN
+      status:='danger*user not found';
+      objPortalUser.RESET;
+      objPortalUser.SETRANGE(objPortalUser."customer No", customerNo);
+      IF objPortalUser.FIND('-') THEN BEGIN
+        IF objPortalUser.Password = currentPassword THEN BEGIN
+          IF newPassword = confirmNewPassword THEN BEGIN
+            objPortalUser.Password:= newPassword;
+           IF objPortalUser.MODIFY THEN  BEGIN
+             status:='success*Your password was successfully changed';
+             END ELSE BEGIN
+               status:='danger*Your password could not be reset';
+               END;
+            END ELSE BEGIN
+              status:='danger*New password and confirm new password do not match';
+              END;
+          END ELSE BEGIN
+            status:='danger*Wrong current password';
+            END;
+        END ELSE BEGIN
+          status:='danger*The specified customer does not exist';
+          END;
+    END;
+
+    PROCEDURE fnIForgotMyPassword@41(CustomerNo@1000 : Code[50];ResetPasswordIs@1001 : Text[50]) status : Text;
+    BEGIN
+      status:='danger*Account not found!';
+      objPortalUser.RESET;
+      objPortalUser.SETRANGE(objPortalUser."customer No", CustomerNo);
+      IF objPortalUser.FIND('-') THEN
+        BEGIN
+          objPortalUser.Password:= ResetPasswordIs;
+          IF objPortalUser.MODIFY THEN
+            BEGIN
+            status:='success*Your password was successfully changed, Kindly check your Email for the new password!';
+            END
+          ELSE BEGIN
+            status:='danger*Your password could not be reset';
+          END;
+        END
+        ELSE BEGIN
+          //When the user exists in customer table but not a portal user
+            objCustomer.RESET;
+            objCustomer.SETRANGE(objCustomer."ID. No.", CustomerNo);
+            IF objCustomer.FIND('-') THEN
+              BEGIN
+                    objPortalUser."customer No" := CustomerNo;
+                    objPortalUser.validated:= TRUE;
+                    objPortalUser.changedPassword :=0;
+                    IF objPortalUser.INSERT(TRUE) THEN
+                      BEGIN
+                      status:= 'success* You account password has been set. Please click <a href="Login.aspx"> here</a> to login';
+                      END
+                    ELSE BEGIN
+                    status:='danger*Unknown Error Occured while resetting password, contact Admin!';
+                    END
+               END
+               ELSE BEGIN
+                  status:='danger*Unknown Error Occured, kindly conduct System Admin!';
+               END
+        END;
+    END;
+
+    [External]
+    PROCEDURE GetItemImage@36(custNo@1000 : Code[50]) photo : Text;
+    BEGIN
+      photo:='avatar.png';
+      objVendors.RESET;
+      objVendors.SETRANGE(objVendors."No.", custNo);
+      IF objVendors.FINDSET THEN BEGIN
+        objVendors.Image.EXPORTFILE(IMAGEPATH+custNo+'.png');
+        IF FILE.EXISTS(IMAGEPATH+custNo+'.png') THEN
+          photo:=custNo+'.png';
+        MESSAGE('photo saved to '+IMAGEPATH);
+        END;
+    END;
+
+    [External]
+    PROCEDURE fnRegisterBoard@1(idNumber@1000 : Code[30]) status : Text;
+    BEGIN
+       objVendor.RESET;
+          objVendor.SETRANGE(objVendor.Id, idNumber);
+          IF objVendor.FIND('-') THEN BEGIN
+            //user is a director but not in portal users table
+            //check user has email
+            IF objVendor."E-Mail" = '' THEN BEGIN
+               status := 'danger*Your account does not have a valid email address. Please contact the head office to have your details captured in the system';
+            END
+            ELSE BEGIN
+              //create account in portal users
+              objPortalUser.INIT;
+              objPortalUser."customer No" := idNumber;
+              objPortalUser.validated:= FALSE;
+               objPortalUser.changedPassword :=0;
+               objPortalUser.usertype:=1;
+              IF objPortalUser.INSERT THEN BEGIN
+                //send mail with activation link
+                 status := 'success*Board';
+                 //for Debug testing
+                  MESSAGE(status);
+                  //for Debug testing
+
+               END
+               ELSE BEGIN
+               status := 'danger*Your account could not be created. Please try again later';
+
+              //for Debug testing
+              MESSAGE(status);
+              //for Debug testing
+              END
+           END
+      END;
+    END;
+
+    [External]
+    PROCEDURE fnMeetingsToday@9() countMeetings : Integer;
+    BEGIN
+      objBoardMeetings.RESET;
+      objBoardMeetings.SETRANGE("Start date", TODAY);
+      IF objBoardMeetings.FIND('-') THEN
+        BEGIN
+          countMeetings:=objBoardMeetings.COUNT;
+         // MESSAGE(FORMAT(countMeetings));
+          END
+      ELSE BEGIN
+        countMeetings:=0;
+      //MESSAGE(FORMAT(countMeetings));
+      END;
+      EXIT(countMeetings);
+    END;
+
+    [External]
+    PROCEDURE FnInsertComment@3(meetingCode@1000 : Code[30];directorNo@1001 : Code[30];commentText@1002 : Text) isInserted : Text;
+    BEGIN
+      objBoardComments.INIT;
+      objBoardComments."Meeting Code":=meetingCode;
+      objBoardComments."Member No":=directorNo;
+      objBoardComments.Comment:=commentText;
+      objBoardComments."Date Created":= TODAY;
+      objBoardComments."Time Created":=TIME;
+
+      IF objBoardComments.INSERT=TRUE THEN
+      BEGIN
+      isInserted:='success*Your Comment saved successfully!';
+      END
+      ELSE BEGIN
+      isInserted:='danger*Error occured, comment could not be saved!';
+      END
+    END;
+
+    [External]
+    PROCEDURE generateMeetingResolutions@6(meetingCode@1000 : Code[20]) status : Text;
+    BEGIN
+      objBoardMeetings.RESET;
+      objBoardMeetings.SETRANGE(No, meetingCode);
+      IF objBoardMeetings.FINDFIRST THEN BEGIN
+        IF FILE.EXISTS(FILESPATH+'\Resolutions\'+FORMAT(meetingCode)+'.pdf') THEN
+          FILE.ERASE(FILESPATH+'\Resolutions\'+FORMAT(meetingCode)+'.pdf');
+          REPORT.SAVEASPDF(56004,FILESPATH+'\Resolutions\'+meetingCode+'.pdf');
+          status:='success*Downloads\Resolutions\'+meetingCode+'.pdf';
+      END
+      ELSE BEGIN
+      status:='danger*The meeting does not exist';
+      END;
+      MESSAGE(FORMAT(status));
+    END;
+
+    [External]
+    PROCEDURE FnGenerateP9@10(dirNumber@1000 : Code[20];startDate@1001 : Date;endDate@1002 : Date) status : Text;
+    BEGIN
+        objVendor.RESET;
+        objVendor.SETRANGE(objVendor."No.", dirNumber);
+        IF objVendor.FINDSET THEN BEGIN
+           objVendor.SETFILTER("Date Filter", FORMAT(FORMAT(startDate)  +'..'+ FORMAT(endDate)));
+
+            IF FILE.EXISTS(FILESPATH+'\P9\'+dirNumber+'.pdf') THEN BEGIN
+              FILE.ERASE(FILESPATH+'\P9\'+dirNumber+'.pdf');
+              REPORT.SAVEASPDF(69021, FILESPATH+'\P9\'+dirNumber+'.pdf',objVendor);
+              status:='success*Downloads\P9\'+dirNumber+'.pdf';
+            END
+            ELSE BEGIN
+               status:='danger*Error generating P9 Report!';
+            END
+        END
+        ELSE  BEGIN
+          status:='danger*Director number not found!';
+       END;
+    END;
+
+    [External]
+    PROCEDURE generateCommitteeResolutions@4(meetingCode@1000 : Code[20]) status : Text;
+    BEGIN
+      objCommiteeMeeting.RESET;
+      objCommiteeMeeting.SETRANGE(No, meetingCode);
+      IF objCommiteeMeeting.FINDFIRST THEN BEGIN
+        IF FILE.EXISTS(FILESPATH+'\Resolutions\'+FORMAT(meetingCode)+'.pdf') THEN
+          FILE.ERASE(FILESPATH+'\Resolutions\'+FORMAT(meetingCode)+'.pdf');
+          REPORT.SAVEASPDF(56004,FILESPATH+'\Resolutions\'+meetingCode+'.pdf');
+          status:='success*Downloads\Resolutions\'+meetingCode+'.pdf';
+      END
+      ELSE BEGIN
+      status:='danger*The meeting does not exist';
+      END;
+      MESSAGE(FORMAT(status));
+    END;
+
+    [External]
+    PROCEDURE FnInsertBlog@12(blogTitle@1000 : Text[250];blogBody@1001 : Text[250];dirNo@1002 : Code[20];dirName@1003 : Text) insertStatus : Text;
+    BEGIN
+      objBlogPost.RESET;
+      objBlogPost.SETRANGE("Blog Title", blogTitle);
+      IF objBlogPost.FIND('+') THEN BEGIN
+        insertStatus:= 'danger*The forum Title already exists, kindly reply on it!';
+        END
+         ELSE BEGIN
+          objBlogPost.INIT;
+           objBlogPost."Blog Title":=blogTitle;
+           objBlogPost."Blog Body":=blogBody;
+           objBlogPost."Created ByDirNo":=dirNo;
+           objBlogPost."Created ByDirName":=dirName;
+           objBlogPost."Date Created":=TODAY;
+           objBlogPost."Time Created":=TIME;
+
+          IF objBlogPost.INSERT = TRUE THEN
+          BEGIN
+           insertStatus:='success*Forum created successfully, kindly follow up on replies';
+          END ELSE
+          BEGIN
+           insertStatus:='danger*Error occured, forum could not be created!';
+          END
+        END
+    END;
+
+    [External]
+    PROCEDURE FnInsertBlogReply@8(blogReply@1000 : Text[250];dirNo@1002 : Code[20];dirName@1003 : Text;blogId@1004 : Integer) insertStatus : Text;
+    BEGIN
+      objBlogReply.INIT;
+      objBlogReply.BlogIdCode:=blogId;
+      objBlogReply."Blog Reply":=blogReply;
+      objBlogReply."Replier DirNo":=dirNo;
+      objBlogReply."Replier Name":=dirName;
+      objBlogReply."Date Replied":=TODAY;
+      objBlogReply."Time Replied":=TIME;
+
+      IF objBlogReply.INSERT = TRUE THEN
+      BEGIN
+      insertStatus:='success*Your reply successfully send';
+      END ELSE
+      BEGIN
+      insertStatus:='danger*Error occured, reply could not be created!';
+      END
+    END;
+
+    [External]
+    PROCEDURE FnResetPassword@18(dirNo@1000 : Code[30];newPassword@1001 : Text) passChangestatus : Text;
+    BEGIN
+      objPortalUser.RESET;
+      objPortalUser.SETRANGE("customer No", dirNo);
+
+      IF objPortalUser.FINDSET THEN BEGIN
+        objPortalUser.Password:=newPassword;
+        IF objPortalUser.MODIFY(TRUE) THEN
+          BEGIN
+            passChangestatus:='success*Your password was reset and sent to your email, kindly check your email!';
+            END
+          ELSE BEGIN
+             passChangestatus:='danger*Error changing Password!';
+          END
+      END
+      ELSE BEGIN
+        passChangestatus:='danger*That director number does not exist';
+      END
+    END;
+
+    [External]
+    PROCEDURE FnConfirmMeeting@7(meetingNo@1000 : Code[30];dirNo@1001 : Code[30];confirmStatus@1002 : Option) statusConfirmed : Text;
+    BEGIN
+      objBoardMeetingsAttendance.RESET;
+      objBoardMeetingsAttendance.SETRANGE("Meeting Code", meetingNo);
+      objBoardMeetingsAttendance.SETRANGE("Member No", dirNo);
+
+      IF objBoardMeetingsAttendance.FINDSET THEN
+        BEGIN
+          objBoardMeetingsAttendance."Attendance Confirmation":=confirmStatus;
+          IF objBoardMeetingsAttendance.MODIFY THEN
+            BEGIN
+              statusConfirmed:= 'success*Successfully reacted to the meeting confirmation!';
+              END
+            ELSE BEGIN
+              statusConfirmed:= 'danger*Unknown error occured, could not save your confirmation!';
+              END
+        END
+      ELSE BEGIN
+        statusConfirmed:= 'danger*Meeting not found!';
+      END
+    END;
+
+    [External]
+    PROCEDURE FnMeetConfStatus@16(meetCode@1000 : Code[30];dirCode@1001 : Code[30]) confirmationStatus : Text;
+    BEGIN
+      objBoardMeetingsAttendance.RESET;
+      objBoardMeetingsAttendance.SETRANGE("Meeting Code", meetCode);
+      objBoardMeetingsAttendance.SETRANGE("Member No", dirCode);
+
+      IF objBoardMeetingsAttendance.FINDSET THEN
+        BEGIN
+        confirmationStatus:= FORMAT(objBoardMeetingsAttendance."Attendance Confirmation");
+        END
+      ELSE BEGIN
+        confirmationStatus:= 'Not found!';
+      END
+    END;
+
+    [External]
+    PROCEDURE fnCountBoardMeetings@21(meetingCode@1000 : Code[30]) meetCount : Integer;
+    BEGIN
+      objBoardMeetings.RESET;
+      objBoardMeetings.SETRANGE("Meeting group Code", meetingCode);
+      objBoardMeetings.SETRANGE(Status,objBoardMeetings.Status::Completed);
+
+      IF objBoardMeetings.FINDSET THEN
+        BEGIN
+          meetCount:= objBoardMeetings.COUNT;
+          END
+      ELSE BEGIN
+        meetCount:=0;
+        END
+    END;
+
+    [External]
+    PROCEDURE fnCountCommitteeMeetings@22(meetingCode@1000 : Code[30]) meetCount : Integer;
+    BEGIN
+      objCommiteeMeeting.RESET;
+      objCommiteeMeeting.SETRANGE("Meeting group Code", meetingCode);
+      objCommiteeMeeting.SETRANGE(Status,objCommiteeMeeting.Status::Completed);
+
+      IF objCommiteeMeeting.FINDSET THEN
+        BEGIN
+          meetCount:= objCommiteeMeeting.COUNT;
+          END
+      ELSE BEGIN
+        meetCount:=0;
+      END
+    END;
+
+    [External]
+    PROCEDURE fInsertBoardAgendaComment@11(applicationNo@1000 : Code[50];agendanNo@1002 : Code[30];Comment@1003 : Text[50]) status : Text[100];
+    VAR
+      agendaLines@1001 : Record 90002;
+    BEGIN
+      agendaLines.RESET;
+      agendaLines.SETRANGE("Board Meeting No",applicationNo);
+      agendaLines.SETRANGE("Agenda No",agendanNo);
+      IF agendaLines.FINDFIRST THEN BEGIN
+        agendaLines.Comments:=Comment;
+        IF agendaLines.MODIFY(TRUE) THEN BEGIN
+          status:='success*Your Comment saved successfully!';
+          END ELSE
+          status:='danger*danger*Error occured, comment could not be saved!';
+         END
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

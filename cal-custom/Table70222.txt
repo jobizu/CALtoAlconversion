@@ -1,0 +1,95 @@
+OBJECT Table 70222 Bid Security Closure Voucher
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/18/20;
+    Time=12:51:48 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Document No"='' THEN BEGIN
+               ProcurementSetup.GET;
+               IF "Document Type"="Document Type"::"Claim/Forfeiture" THEN BEGIN
+               ProcurementSetup.TESTFIELD("Bid Security Claim Nos");
+               NoMgt.InitSeries(ProcurementSetup."Bid Security Claim Nos",xRec."No. Series",0D,"Document No","No. Series");
+               END;
+               IF "Document Type"="Document Type"::"Released/Returned" THEN BEGIN
+               ProcurementSetup.TESTFIELD("Bid Security Returned Nos");
+               NoMgt.InitSeries(ProcurementSetup."Bid Security Returned Nos",xRec."No. Series",0D,"Document No","No. Series");
+               END;
+
+               END;
+
+               "Created By":=USERID;
+               "Created Date":=TODAY;
+               "Created Time":=TIME;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No         ;Code20        ;OnValidate=BEGIN
+
+
+                                                                IF "Document No"<>'' THEN
+                                                                  BEGIN
+                                                                    IF "Document Type"="Document Type"::"Claim/Forfeiture" THEN BEGIN
+                                                                    ProcurementSetup.TESTFIELD("Bid Security Claim Nos");
+                                                                    NoMgt.TestManual(ProcurementSetup."Bid Security Claim Nos");
+                                                                    END;
+                                                                    IF "Document Type"="Document Type"::"Released/Returned" THEN BEGIN
+                                                                    ProcurementSetup.TESTFIELD("Bid Security Returned Nos");
+                                                                    NoMgt.TestManual(ProcurementSetup."Bid Security Returned Nos");
+                                                                    END;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Claim/Forfeiture,Released/Returned;
+                                                   OptionString=Claim/Forfeiture,Released/Returned }
+    { 3   ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified }
+    { 4   ;   ;IFS Code            ;Code20        ;TableRelation="Standard Purchase Code".Code;
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Description         ;Text100       ;DataClassification=ToBeClassified }
+    { 6   ;   ;Tender Name         ;Text100       ;DataClassification=ToBeClassified }
+    { 7   ;   ;Closed Securities Total Value;Decimal;
+                                                   FieldClass=FlowField;
+                                                   CaptionML=ENU=Closed Securities Total Value (LCY);
+                                                   Description=Closed Securities Total Value (LCY) }
+    { 8   ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released }
+    { 9   ;   ;No. Series          ;Code10        ;DataClassification=ToBeClassified }
+    { 10  ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 11  ;   ;Created Date        ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 12  ;   ;Created Time        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 13  ;   ;Posted              ;Boolean       ;DataClassification=ToBeClassified }
+    { 14  ;   ;Posted By           ;Code30        ;DataClassification=ToBeClassified }
+    { 15  ;   ;Posted Date         ;Date          ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Document No                             ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1002 : Record 70060;
+      NoMgt@1001 : Codeunit 396;
+      IFS@1000 : Record 173;
+
+    BEGIN
+    END.
+  }
+}
+

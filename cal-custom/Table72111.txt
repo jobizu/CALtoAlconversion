@@ -1,0 +1,271 @@
+OBJECT Table 72111 Road Inventory
+{
+  OBJECT-PROPERTIES
+  {
+    Date=01/03/22;
+    Time=[ 2:51:56 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Road Code"='' THEN BEGIN
+                   RoadManagementSetup.GET();
+                   RoadManagementSetup.TESTFIELD("KeRRA Road Code Nos");
+                   NoSeriesManagement.InitSeries(RoadManagementSetup."KeRRA Road Code Nos",xRec."No. Series",TODAY,"Road Code","No. Series");
+                 END;
+             END;
+
+    LookupPageID=Page72148;
+    DrillDownPageID=Page72148;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Road Code           ;Code20        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Link Name           ;Text250       ;DataClassification=ToBeClassified }
+    { 3   ;   ;Road Class ID       ;Code20        ;TableRelation=Table72004.Field1;
+                                                   OnValidate=BEGIN
+                                                                RoadClass.RESET;
+                                                                RoadClass.SETRANGE(RoadClass."Road Class ID","Road Class ID");
+                                                                IF RoadClass.FINDSET THEN
+                                                                 "Desired Road Reserve Width(M)":=RoadClass."Desired Road Reserve Width (M)";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Road Category       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,National Trunk Road,National Secondary Road,County Road, Urban Road,KWS Road, Special Purpose Road, Unclassified Road";
+                                                   OptionString=[ ,National Trunk Road,National Secondary Road,County Road, Urban Road,KWS Road, Special Purpose Road, Unclassified Road] }
+    { 5   ;   ;Carriageway Type    ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Single,Dual";
+                                                   OptionString=[ ,Single,Dual] }
+    { 6   ;   ;Primary County ID   ;Code30        ;TableRelation=County1.Code;
+                                                   DataClassification=ToBeClassified }
+    { 7   ;   ;Primary Region ID   ;Code30        ;TableRelation="Responsibility Center".Code WHERE (Operating Unit Type=FILTER(Region));
+                                                   DataClassification=ToBeClassified }
+    { 8   ;   ;Start Chainage(KM)  ;Decimal       ;OnValidate=BEGIN
+                                                                IF "Start Chainage(KM)"< 0 THEN
+                                                                ERROR('Value cannot be negative');
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   DecimalPlaces=10:10 }
+    { 9   ;   ;End Chainage(KM)    ;Decimal       ;OnValidate=BEGIN
+                                                                IF "End Chainage(KM)" < 0 THEN
+                                                                  ERROR('Value cannot be negative');
+
+                                                                IF "End Chainage(KM)" < "Start Chainage(KM)" THEN
+                                                                  ERROR('End chainage should be greater than start chainage');
+
+                                                                IF "End Chainage(KM)" > 0 THEN
+                                                                  "Gazetted Road Length (KMs)":="End Chainage(KM)"-"Start Chainage(KM)";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   DecimalPlaces=10:10 }
+    { 10  ;   ;Gazetted Road Length (KMs);Decimal ;DataClassification=ToBeClassified;
+                                                   DecimalPlaces=20:20 }
+    { 11  ;   ;No. of Road Sections;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Road Section" WHERE (Road Code=FIELD(Road Code)));
+                                                   Editable=No }
+    { 12  ;   ;Total Section Length (KMs);Decimal ;DataClassification=ToBeClassified;
+                                                   DecimalPlaces=10:10 }
+    { 13  ;   ;General Road Surface Condition;Option;
+                                                   DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Excellent,Good,Poor,Very Poor,Fair";
+                                                   OptionString=[ ,Excellent,Good,Poor,Very Poor,Fair] }
+    { 14  ;   ;Start Point Longitude;Decimal      ;DataClassification=ToBeClassified;
+                                                   DecimalPlaces=10:10 }
+    { 15  ;   ;Start Point Latitude;Decimal       ;DataClassification=ToBeClassified;
+                                                   DecimalPlaces=10:10 }
+    { 16  ;   ;End Point Longitude ;Decimal       ;DataClassification=ToBeClassified;
+                                                   DecimalPlaces=10:10 }
+    { 17  ;   ;End Point Latitude  ;Decimal       ;DataClassification=ToBeClassified;
+                                                   DecimalPlaces=10:10 }
+    { 18  ;   ;Paved Road Length (Km);Decimal     ;DataClassification=ToBeClassified;
+                                                   DecimalPlaces=10:10 }
+    { 19  ;   ;Paved Road Length % ;Decimal       ;DataClassification=ToBeClassified;
+                                                   DecimalPlaces=10:10 }
+    { 20  ;   ;Unpaved Road Length %;Decimal      ;DataClassification=ToBeClassified;
+                                                   DecimalPlaces=10:10 }
+    { 21  ;   ;Original Road Agency;Code20        ;TableRelation=Table72088.Field1 WHERE (Field12=FILTER(Yes));
+                                                   DataClassification=ToBeClassified }
+    { 22  ;   ;Blocked             ;Boolean       ;DataClassification=ToBeClassified }
+    { 23  ;   ;Last Road Condition Survey ID;Code20;
+                                                   DataClassification=ToBeClassified }
+    { 24  ;   ;Last Road Cond. Survey Date;Date   ;DataClassification=ToBeClassified;
+                                                   Description=Last Road Condition Survey Date }
+    { 25  ;   ;No. of Awarded Contracts;Integer   ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Purchase Header" WHERE (Document Type=FILTER(Blanket Order),
+                                                                                              Contract Status=FILTER(Signed),
+                                                                                              Planned Commencement Date=FIELD(Road Code)));
+                                                   Editable=No }
+    { 26  ;   ;No. of Planned Road Projects;Integer;
+                                                   FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Field70027=FIELD(Road Code),
+                                                                                Status=FILTER(Planning)));
+                                                   Editable=No }
+    { 27  ;   ;No. of Ongoing Road Projects;Integer;
+                                                   FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Field70027=FIELD(Road Code),
+                                                                                Status=FILTER(Open)));
+                                                   Editable=No }
+    { 28  ;   ;No. of Completed Road Projects;Integer;
+                                                   FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Field70027=FIELD(Road Code),
+                                                                                Status=FILTER(Completed)));
+                                                   Editable=No }
+    { 29  ;   ;Budget (Total Cost) ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Job Planning Line"."Total Cost (LCY)" WHERE (Line Type=FILTER(Budget),
+                                                                                                                 Field72000=FIELD(Road Code)));
+                                                   Editable=No }
+    { 30  ;   ;Actual (Total Cost) ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Job Ledger Entry"."Total Cost (LCY)" WHERE (Entry Type=FILTER(Usage),
+                                                                                                                Field72000=FIELD(Road Code)));
+                                                   Editable=No }
+    { 31  ;   ;No. of Res. Land Acq. W_orders;Integer;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=No. of Res. Land Acq. W_orders }
+    { 32  ;   ;No. of Roadside Devpt Apps;Integer ;DataClassification=ToBeClassified;
+                                                   Description=No. of Pending Roadside Devpt Apps }
+    { 33  ;   ;No. of Enchmt Stop W_orders;Integer;DataClassification=ToBeClassified;
+                                                   Description=No. of Enchmt Stop W_orders }
+    { 34  ;   ;No. of Axle Load Inspections;Integer;
+                                                   DataClassification=ToBeClassified }
+    { 35  ;   ;No. of Axle Load Exempt Prmts;Integer;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=No. of Axle Load Exempt Prmts }
+    { 36  ;   ;No. of Filed Road Misuse Inc.;Integer;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=No. of Filed Road Misuse Inc. }
+    { 37  ;   ;Total No. of Fatalities;Integer    ;DataClassification=ToBeClassified }
+    { 38  ;   ;Old Data            ;Boolean       ;DataClassification=ToBeClassified }
+    { 39  ;   ;Surface Type        ;Code20        ;TableRelation=Table72006.Field1;
+                                                   DataClassification=ToBeClassified }
+    { 40  ;   ;KeRRA Road Code     ;Text200       ;DataClassification=ToBeClassified }
+    { 41  ;   ;Web GIS URL         ;Text100       ;DataClassification=ToBeClassified }
+    { 42  ;   ;No. of Feasibility Studies;Integer ;DataClassification=ToBeClassified }
+    { 43  ;   ;No. of Environmental Studies;Integer;
+                                                   DataClassification=ToBeClassified }
+    { 44  ;   ;No. of Topographic Surveys;Integer ;DataClassification=ToBeClassified }
+    { 45  ;   ;No. of Traffic Census reports;Integer;
+                                                   DataClassification=ToBeClassified }
+    { 46  ;   ;No. of Road Safety Audits;Integer  ;DataClassification=ToBeClassified }
+    { 47  ;   ;No. of Works Purchase Req;Integer  ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. of Works Purchase Requisitions;
+                                                   Description=No. of Works Purchase Req }
+    { 48  ;   ;No. of Tender Invitations;Integer  ;DataClassification=ToBeClassified }
+    { 49  ;   ;Total Contract Value;Decimal       ;DataClassification=ToBeClassified }
+    { 50  ;   ;Planned Construction Proj;Integer  ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Status=CONST(Planning),
+                                                                                Field70064=CONST(2),
+                                                                                Field70027=FIELD(Road Code)));
+                                                   CaptionML=ENU=Planned Construction Projects;
+                                                   Description=Planned Construction Projects;
+                                                   Editable=No }
+    { 51  ;   ;Ongoing Construction Proj;Integer  ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Status=CONST(Open),
+                                                                                Field70064=CONST(2),
+                                                                                Field70027=FIELD(Road Code)));
+                                                   CaptionML=ENU=Ongoing Construction Projects;
+                                                   Description=Ongoing Construction Projects;
+                                                   Editable=No }
+    { 52  ;   ;Completed Construction Proj;Integer;FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Status=CONST(Completed),
+                                                                                Field70064=CONST(2),
+                                                                                Field70027=FIELD(Road Code)));
+                                                   CaptionML=ENU=Completed Construction Projects;
+                                                   Description=Completed Construction Projects;
+                                                   Editable=No }
+    { 53  ;   ;Construction Budget ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Job Planning Line"."Total Cost (LCY)" WHERE (Line Type=CONST(Budget),
+                                                                                                                 Field72005=CONST(2),
+                                                                                                                 Field72000=FIELD(Road Code)));
+                                                   CaptionML=ENU=Construction Budget (Total Cost);
+                                                   Description=Construction Budget (Total Cost);
+                                                   Editable=No }
+    { 54  ;   ;Construction Actual ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Job Ledger Entry"."Total Cost (LCY)" WHERE (Entry Type=CONST(Usage),
+                                                                                                                Test=CONST(2),
+                                                                                                                Field72000=FIELD(Road Code)));
+                                                   CaptionML=ENU=Construction Actual (Total Cost);
+                                                   Description=Construction Actual (Total Cost);
+                                                   Editable=No }
+    { 55  ;   ;Planned Maintenance Proj;Integer   ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Status=CONST(Planning),
+                                                                                Field70064=CONST(3),
+                                                                                Field70027=FIELD(Road Code)));
+                                                   CaptionML=ENU=Planned Maintenance Projects;
+                                                   Description=Planned Maintenance Projects;
+                                                   Editable=No }
+    { 56  ;   ;Ongoing Maintenance Proj;Integer   ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Status=CONST(Open),
+                                                                                Field70064=CONST(3),
+                                                                                Field70027=FIELD(Road Code)));
+                                                   CaptionML=ENU=Ongoing Maintenance Projects;
+                                                   Description=Ongoing Maintenance Projects;
+                                                   Editable=No }
+    { 57  ;   ;Completed Maintenance Proj;Integer ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Job WHERE (Status=CONST(Completed),
+                                                                                Field70064=CONST(3),
+                                                                                Field70027=FIELD(Road Code)));
+                                                   CaptionML=ENU=Completed Maintenance Projects;
+                                                   Description=Completed Maintenance Projects;
+                                                   Editable=No }
+    { 58  ;   ;Maintenance Budget  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Job Planning Line"."Total Cost (LCY)" WHERE (Line Type=CONST(Budget),
+                                                                                                                 Field72005=CONST(2),
+                                                                                                                 Field72000=FIELD(Road Code)));
+                                                   CaptionML=ENU=Maintenance Budget (Total Cost);
+                                                   Description=Maintenance Budget (Total Cost);
+                                                   Editable=No }
+    { 59  ;   ;Maintenance Actual  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Job Ledger Entry"."Total Cost (LCY)" WHERE (Entry Type=CONST(Usage),
+                                                                                                                Test=CONST(3),
+                                                                                                                Field72000=FIELD(Road Code)));
+                                                   CaptionML=ENU=Maintenance Actual (Total Cost);
+                                                   Description=Maintenance Actual (Total Cost);
+                                                   Editable=No }
+    { 60  ;   ;Road Valuation      ;Decimal       ;DataClassification=ToBeClassified }
+    { 61  ;   ;Layer               ;Text250       ;DataClassification=ToBeClassified }
+    { 62  ;   ;Material            ;Text250       ;DataClassification=ToBeClassified }
+    { 63  ;   ;Chainage Description;Text250       ;DataClassification=ToBeClassified }
+    { 64  ;   ;KeRRA Road Reference Code;Code100  ;DataClassification=ToBeClassified }
+    { 65  ;   ;No. of App Roadside Devpt Apps;Integer;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=No. of Approved Roadside Devpt Apps }
+    { 66  ;   ;No. of Rej Roadside Devpt Apps;Integer;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=No. of Rejected Roadside Devpt Apps }
+    { 67  ;   ;Desired Road Reserve Width(M);Decimal;
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 68  ;   ;Authenti Road Reserve Width(M);Decimal;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Authentic Road Reserve Width(M) }
+    { 69  ;   ;Actual Road Reserve Width(M);Decimal;
+                                                   DataClassification=ToBeClassified }
+    { 70  ;   ;No. Series          ;Code20        ;DataClassification=ToBeClassified }
+    { 71  ;   ;Start Chainage Name ;Text100       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Road Code                               ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Road Code,Link Name,Road Class ID,Primary County ID,Start Chainage(KM),End Chainage(KM) }
+    { 2   ;Brick               ;Road Code,Link Name,Road Class ID,Primary County ID,Start Chainage(KM),End Chainage(KM) }
+  }
+  CODE
+  {
+    VAR
+      RoadClass@1000 : Record 72004;
+      RoadManagementSetup@1001 : Record 72102;
+      NoSeriesManagement@1002 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

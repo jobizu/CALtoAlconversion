@@ -1,0 +1,67 @@
+OBJECT Table 55013 Board Resolutions Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/19/24;
+    Time=[ 3:39:14 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Resolution No." = '' THEN BEGIN
+                 CashMgt.GET;
+                 CashMgt.TESTFIELD(CashMgt."Resolutions Nos");
+                 NoSeriesMgt.InitSeries(CashMgt."Resolutions Nos",xRec."No.Series",0D,"Resolution No.","No.Series");
+               END;
+
+               "Created By":=USERID;
+               Date:=TODAY;
+               Time:=Time;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Resolution No.      ;Code20        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Meeting Group       ;Code50        ;TableRelation="Board Committees1";
+                                                   OnValidate=BEGIN
+                                                                Committees1.GET("Meeting Group");
+                                                                "Meeting Group Name":=Committees1.Description;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Meeting Group Name  ;Text200       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Description         ;Text250       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified }
+    { 6   ;   ;Date                ;Date          ;DataClassification=ToBeClassified }
+    { 7   ;   ;Time                ;Time          ;DataClassification=ToBeClassified }
+    { 8   ;   ;No.Series           ;Code20        ;DataClassification=ToBeClassified }
+    { 9   ;   ;Meeting Ref No.     ;Code20        ;TableRelation="Board Meetings1";
+                                                   DataClassification=ToBeClassified }
+    { 10  ;   ;Type of Meeting     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Full Board,Special Full Board";
+                                                   OptionString=[ ,Full Board,Special Full Board] }
+  }
+  KEYS
+  {
+    {    ;Resolution No.                          ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;Title               ;Meeting Ref No.                          }
+  }
+  CODE
+  {
+    VAR
+      Committees1@1000 : Record 55011;
+      PurchSetup@1002 : Record 312;
+      NoSeriesMgt@1001 : Codeunit 396;
+      CashMgt@1003 : Record 57004;
+
+    BEGIN
+    END.
+  }
+}
+

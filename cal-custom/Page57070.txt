@@ -1,0 +1,207 @@
+OBJECT Page 57070 Posted Warrant Voucher
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/12/22;
+    Time=10:47:19 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    ModifyAllowed=No;
+    SourceTable=Table57000;
+    PageType=Card;
+    OnNewRecord=BEGIN
+                  "Payment Type":="Payment Type"::"Warrant Voucher";
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 23      ;    ;ActionContainer;
+                      Name=New;
+                      ActionContainerType=NewDocumentItems }
+      { 29      ;1   ;ActionGroup;
+                      CaptionML=[ENU=Payment Voucher;
+                                 ESM=&Pedido;
+                                 FRC=C&ommande;
+                                 ENC=O&rder];
+                      Image=Order }
+      { 28      ;2   ;Action    ;
+                      CaptionML=[ENU=Co&mments;
+                                 ESM=C&omentarios;
+                                 FRC=Co&mmentaires;
+                                 ENC=Co&mments];
+                      RunObject=Page 124;
+                      RunPageLink=Table Name=CONST(56000),
+                                  No.=FIELD(No.);
+                      Image=ViewComments }
+      { 33      ;2   ;Action    ;
+                      Name=Dimensions;
+                      AccessByPermission=TableData 348=R;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      ToolTipML=ENU=View or edit dimensions, such as area, project, or department, that you can assign to sales and purchase documents to distribute costs and analyze transaction history.;
+                      ApplicationArea=#Dimensions;
+                      Promoted=Yes;
+                      Enabled="No." <> '';
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 26      ;1   ;ActionGroup;
+                      CaptionML=ENU=P&osting;
+                      Image=Post }
+      { 25      ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Visible=True;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+                                 // IF Status<>Status::Released THEN
+                                 // ERROR(Txt0001);
+                                 // IF Status=Status::Released THEN BEGIN
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(57012,TRUE,TRUE,Rec)
+                               END;
+                                }
+      { 24      ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Print Bank Schedule;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+                                 RESET;
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(57013,TRUE,FALSE,Rec)
+                               END;
+                                }
+      { 32      ;2   ;Action    ;
+                      Name=Recreate Surrender Lines;
+                      OnAction=BEGIN
+                                 IF CONFIRM('Are you sure you want to recreate Surrender lines?',TRUE) THEN BEGIN
+                                   PaymentsRec.RESET;
+                                   PaymentsRec.SETRANGE("Imprest Memo No","Imprest Memo No");
+                                   PaymentsRec.SETRANGE("Payment Type",PaymentsRec."Payment Type"::Surrender);
+                                   IF PaymentsRec.FINDSET THEN
+                                     ERROR('Kindly confirm surrender Number %1 the surrenders exists',PaymentsRec."No.");
+                                   PaymentPost.CreateSurrender("Imprest Memo No","Cheque No");
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="No." }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr=Date }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Pay Mode" }
+
+    { 5   ;2   ;Field     ;
+                CaptionML=ENU=Transaction No.;
+                SourceExpr="Cheque No" }
+
+    { 6   ;2   ;Field     ;
+                CaptionML=ENU=Transaction Date;
+                SourceExpr="Cheque Date" }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr="Posting Date" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Imprest Memo No" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Payment Narration" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Paying Bank Account" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Department Name" }
+
+    { 21  ;2   ;Field     ;
+                CaptionML=ENU=Source of Funds;
+                SourceExpr="Project Name" }
+
+    { 31  ;2   ;Field     ;
+                SourceExpr="Imprest Voucher Amount";
+                Editable=false }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr=Job;
+                Editable=FALSE }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Job Task No";
+                Editable=FALSE }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Job Name";
+                Editable=FALSE }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Job Task Name" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Job Task Budget";
+                Editable=FALSE }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Job Task Remaining Amount";
+                Editable=FALSE }
+
+    { 17  ;1   ;Part      ;
+                SubPageLink=No=FIELD(No.);
+                PagePartID=Page57071;
+                PartType=Page }
+
+    { 20  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 19  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 18  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      UserSetup@1000 : Record 91;
+      Text001@1001 : TextConst 'ENU=Kindly consult the System administrator to give you the relevant permissions';
+      PaymentPost@1002 : Codeunit 57000;
+      PaymentsPosting@1003 : Codeunit 57000;
+      PaymentsRec@1004 : Record 57000;
+
+    BEGIN
+    END.
+  }
+}
+

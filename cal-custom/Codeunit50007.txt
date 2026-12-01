@@ -1,0 +1,494 @@
+OBJECT Codeunit 50007 Requisition Management
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/14/19;
+    Time=[ 1:17:29 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnRun=BEGIN
+          END;
+
+  }
+  CODE
+  {
+    VAR
+      GLSetup@1000000003 : Record 98;
+      SalesSetup@1000000002 : Record 311;
+      PurchSetup@1000000001 : Record 312;
+      InvenSetup@1000000000 : Record 313;
+      Err100@1000000047 : TextConst 'ENU=The Requisition Fulfilment Item Journal andTtemplate must be defined in Purchases & Payables Setup';
+      Err200@1000000048 : TextConst 'ENU=The No. series for the Item Journal %1 and %2 must be defined!';
+      Err300@1000000049 : TextConst 'ENU=The To & From locations must be defined';
+      SNText01@1000000044 : TextConst 'ENU=There are no purchase review documents to process.  Please select the appropriate Decision and enter Target No. to process documents.;FRA=Il n''y a pas de documents de r‚vision des achats … traiter..  Veuillez s‚lectionner la ®ÿD‚cisionÿ¯ appropri‚e et saisir le Nø cible pour traiter les documents.;ESM=No hay documentos de revisi¢n de compras que procesar. Seleccione la decisi¢n apropiada y capture el n£m. de objetivo para procesar los documentos.;PTG=Nõo existem documentos de revisõo de compra para processamento.  Por favor seleccione a Decisõo apropriada e introduza o N§ de Alvo para processar documentos.;ENC=There are no purchase review documents to process.  Please select the appropriate Decision and enter Target No. to process documents.';
+      SNText02@1000000043 : TextConst 'ENU=No line were eligible for posting encumbrances - check line statuses.;FRA=Aucune ligne ne permet la comptabilisation des charges- v‚rifier les statuts de ligne.;ESM=No hubo l¡neas seleccionadas para contabilizar grav menes Æ verificar los estatus de las l¡neas.;PTG=Nenhumas linhas eram eleg¡veis para contabilizar hipotecas - verifique estados de linhas.;ENC=No line were eligible for posting encumbrances - check line statuses.';
+      SNText03@1000000042 : TextConst 'ENU=The Purchase Order %1 you are appending to does not exist.;FRA=La commande %1 que vous joigniez n''existe pas.;ESM=El orden de compra %1 a la que anexa no existe.;PTG=A Ordem de Compra %1 que est  a anexar nõo existe.;ENC=The Purchase Order %1 you are appending to does not exist.';
+      SNText04@1000000041 : TextConst 'ENU=You cannot cancel a %1 purchase line.;FRA=Vous ne pouvez pas annuler une ligne d''achat %1.;ESM=No puede cancelar una compra en l¡nea %1.;PTG=Nao pode cancelar uma linha de compra %1.;ENC=You cannot cancel a %1 purchase line.';
+      SNText05@1000000040 : TextConst 'ENU=Advanced Budgeting is not licensed or activated in Source Codes.;FRA="Pas de licence ou d''activation dans les codes source pour le ®ÿBudget avanc‚ÿ¯ ";ESM=El presupuesto avanzado no tiene autorizaci¢n ni activaci¢n de C¢digos de fuentes.;PTG=O Adiantamento de Or‡amento nõo est  licenciado nem activado nos C¢digos Fonte.;ENC=Advanced Budgeting is not licensed or activated in Source Codes.';
+      SNText06@1000000039 : TextConst 'ENU=You cannot cancel a submitted for approval purchase line, Document %1 Line %2.;FRA=Vous ne pouvez pas annuler une ligne d''achat envoy‚e pour approbation, Document %1 ligne %2.;ESM=No puede cancelar una l¡nea de compra sometida a aprobaci¢n, Documento %1 L¡nea %2.;PTG=Nao pode cancelar uma linha de compra submetida a aprova‡õo, Documento %1 Linha %2.;ENC=You cannot cancel a submitted for approval purchase line, Document %1 Line %2.';
+      SNText07@1000000038 : TextConst 'ENU=Reversed Requisition Fulfillment & Canceled line, Document %1 Line %2.;FRA=R‚alisation de demande invers‚e et ligne annul‚e, document %1, ligne %2.;ESM=Realizaci¢n de requisici¢n revertida y l¡nea cancelada, Documento %1 L¡nea %2.;PTG=Linha de Preenchimento & Cancelada da Requisi‡õo Revertida, Documento %1 Linha %2.;ENC=Reversed Requisition Fulfillment & Canceled line, Document %1 Line %2.';
+      SNText08@1000000037 : TextConst 'ENU=Use Delete instead of Cancel Line for purchase line, Document %1 Line %2.;FRA=Utiliser ®ÿSupprimerÿ¯ plut“t que ®ÿAnnuler la ligneÿ¯ pour une ligne d''achat, document %1 , ligne %2.;ESM=Usar eliminar en lugar de cancelar l¡nea para la l¡nea de compra, documento %1 l¡nea %2.;PTG=Use Anular em substitui‡õo de Cancelar Linha para a linha de compra, Documento %1 Linha %2.;ENC=Use Delete instead of Cancel Line for purchase line, Document %1 Line %2.';
+      SNText09@1000000036 : TextConst 'ENU=You cannot cancel a new purchase line, Document %1 Line %2 - Delete Line instead.;FRA=Vous ne pouvez pas annuler une nouvelle ligne d''achat, Document %1 ligne %2 - supprimez plut“t cette ligne.;ESM=No puede cancelar una nueva l¡nea de compra, Documento %1 L¡nea %2 Æ Suprima la l¡nea.;PTG=Nao pode cancelar uma nova linha de compra, Documento %1 Linha %2 - Anule a Linha em vez disso.;ENC=You cannot cancel a new purchase line, Document %1 Line %2 - Delete Line instead.';
+      SNText10@1000000035 : TextConst 'ENU=Commitment Posting is not activated.;FRA=La comptabilisation des engagements n''est pas activ‚e.;ESM=Registro de compromiso no est  activado.;PTG=Nõo est  activada a Contabiliza‡õo de Obriga‡ùes.;ENC=Commitment Posting is not activated.';
+      SNText11@1000000034 : TextConst 'ENU=Encumbrance Posting is not activated.;FRA=La validation des charges n''est pas activ‚e.;ESM=No est  activado el registro del gravamen.;PTG=A Contabiliza‡õo de Hipoteca nõo est  activada.;ENC=Encumbrance Posting is not activated.';
+      SNText12@1000000033 : TextConst 'ENU=There are no lines with status New and an Amount to check.;FRA=Il n''y a pas de lignes avec le statut ®ÿNouveauÿ¯ et un montant … v‚rifier.;ESM=No hay l¡neas con estatus nuevo ni una cantidad que revisar.;PTG=Nõo existem linhas com Novo estado e um Montante para verificar.;ENC=There are no lines with status New and an Amount to check.';
+      SNText13@1000000032 : TextConst 'ENU=Nothing to Submit.;FRA=Rien … envoyer.;ESM=Nada por enviar.;PTG=Nada para Submeter.;ENC=Nothing to Submit.';
+      SNText14@1000000031 : TextConst 'ENU=Requisition %1 has submitted lines - cannot be deleted.;FRA=La demande %1 a des lignes envoy‚es - ne peuvent pas ˆtre supprim‚es.;ESM=La requisici¢n %1 tiene l¡neas enviadas- no se puede borrar.;PTG=A Requisi‡õo %1 apresentou linhas - nõo pode ser anulada.;ENC=Requisition %1 has submitted lines - cannot be deleted.';
+      SNText15@1000000030 : TextConst 'ENU=There is nothing to cancel for Line %1.  Delete line instead.;FRA=Il n''y a rien … annuler sur la ligne %1. Supprimez plut“t la ligne.;ESM=No hay nada que cancelar de la l¡nea %1. Elimine la l¡nea.;PTG=Nõo existe nada para cancelar para a Linha %1.  Anule a linha em alternativa.;ENC=There is nothing to cancel for Line %1.  Delete line instead.';
+      SNText16@1000000029 : TextConst 'ENU=You cannot cancel a Requisition %1 Line %2 that is %3.;FRA=Vous ne pouvez pas annuler une demande %1 ligne %2 qui soit %3.;ESM=No puede cancelar una Requisici¢n %1 L¡nea %2 que es %3.;PTG=Nao pode cancelar uma Requisi‡õo %1 Linha %2 que seja %3.;ENC=You cannot cancel a Requisition %1 Line %2 that is %3.';
+      SNText17@1000000028 : TextConst 'ENU=You cannot cancel a Deposit %1 Line %2 that is %3.;FRA=Vous ne pouvez pas annuler un d‚p“t %1 ligne %2 qui soit %3.;ESM=No puede cancelar una L¡nea %2 de un Dep¢sito %1 que es %3.;PTG=Nao pode cancelar um Dep¢sito %1 Linha %2 que seja %3.;ENC=You cannot cancel a Deposit %1 Line %2 that is %3.';
+      SNText18@1000000027 : TextConst 'ENU=There are no lines to check.;FRA=Il n''y a pas de lignes … v‚rifier.;ESM=No hay l¡neas que revisar.;PTG=Nõo existem linhas para verificar.;ENC=There are no lines to check.';
+      SNText19@1000000026 : TextConst 'ENU=There are no lines to cancel.;FRA=Il n''y a pas de lignes … annuler.;ESM=No hay l¡neas que cancelar.;PTG=Nõo existem linhas para cancelar.;ENC=There are no lines to cancel.';
+      SNText20@1000000025 : TextConst 'ENU=There are outstanding Orders that must be fully Invoiced or Canceled first.;FRA=Il y a des commandes en suspens qui doivent ˆtre d''abord totalement factur‚es ou annul‚es.;ESM=Hay ¢rdenes pendientes que primero se deben facturar o cancelar en su totalidad.;PTG=Existem Ordens pendentes que devem ser totalmente Facturadas ou canceladas primeiro.;ENC=There are outstanding Orders that must be fully Invoiced or Canceled first.';
+      SNText21@1000000024 : TextConst 'ENU=Should Blanket Order %1, Line No. %2 be re-encumbered?;FRA=La commande ouverte %1, ligne Nø %2, devrait-elle ˆtre re-grev‚eÿ?;ESM=¨Se debe gravar de nuevo la orden abierta %1, l¡nea n£m. %2?;PTG="Dever  a Ordem Aberta %1, Linha N§ %2 ser re-hipotecada? ";ENC=Should Blanket Order %1, Line No. %2 be re-encumbered?';
+      SNText22@1000000023 : TextConst 'ENU="Blanket Order Status %1 is not valid ";FRA=L''‚tat de la commande ouverte %1 n''est pas valide;ESM=El estado de la orden abierta %1 no es v lida;PTG=Estado de Encomenda Aberta %1 nõo ‚ v lido;ENC=Blanket Order Status %1 is not valid';
+      SNText23@1000000022 : TextConst 'ENU=The line has been submitted for approval.  Confirm cancellation?;FRA=La ligne a ‚t‚ envoy‚e pour approbation.  Confirmer l''annulationÿ?;ESM=La l¡nea fue presentada para su aprobaci¢n. ¨Confirma la cancelaci¢n?;PTG=A linha foi submetida para aprova‡õo.  Confirma cancelamento?;ENC=The line has been submitted for approval.  Confirm cancellation?';
+      SNText24@1000000021 : TextConst 'ENU=Cancel Line has been stopped.  Document %1 Line %2.;FRA=L''annulation de ligne a ‚t‚ stopp‚..  Document %1 ligne %2.;ESM=Se detuvo Cancelar l¡nea. Documento %1 l¡nea %2.;PTG=Cancelar Linha parou. Documento %1 Linha %2.;ENC=Cancel Line has been stopped.  Document %1 Line %2.';
+      SNText25@1000000020 : TextConst 'ENU="Posting is not allowed for proposed Vendors.  Vendor No.=%1.";FRA="Comptabilisation non autoris‚e pour les vendeurs propos‚s.  Vendeur Nø = %1.";ESM="No se permite la contabilizaci¢n de proveedores propuestos.  Proveedor n£m.=%1.";PTG="A Contabiliza‡õo nõo ‚ permitida para Fornecedores propostos.  N§ de Fornecedor=%1";ENC="Posting is not allowed for proposed Vendors.  Vendor No.=%1."';
+      SNText26@1000000019 : TextConst 'ENU="Processing is not allowed for proposed Vendors.  Vendor No.=%1.";FRA="Le traitement n''est pas autoris‚ pour les vendeurs propos‚s.  Vendeur Nø = %1.";ESM="No se permite el procesamiento de los proveedores propuestos.  Proveedor n£m.=%1.";PTG="O Processamento nõo ‚ permitido para Fornecedores Propostos.  N§ de Fornecedor=%1.";ENC="Processing is not allowed for proposed Vendors.  Vendor No.=%1."';
+      SNText27@1000000018 : TextConst 'ENU=No lines were eligible for posting commitments - check line statuses.;FRA=Aucune ligne ne permet la comptabilisation des engagements - v‚rifier les statuts de ligne.;ESM=No hubo l¡neas seleccionadas para contabilizar compromisos Æ verificar los estatus de las l¡neas.;PTG=Nenhumas linhas foram eleg¡veis para contabilizar compromissos - verifique estados de linhas.;ENC=No lines were eligible for posting commitments - check line statuses.';
+      SNText28@1000000017 : TextConst 'ENU="Purchase tolerance check failed.  Document No.=%1, Line No.=%2.";FRA="La v‚rification de la tol‚rance d''achat a ‚chou‚.  Document Nø = %1, ligne Nø = %2.";ESM="La revisi¢n de la tolerancia de compra fall¢. Documento n£m.=%1, L¡nea n£m.=%2.";PTG="Verifica‡õo de tolerƒncia de compra falhou. N§ de Documento=%1, N§ de Linha=%2.";ENC="Purchase tolerance check failed.  Document No.=%1, Line No.=%2."';
+      SNText29@1000000016 : TextConst 'ENU=Reclassification not permitted for document %1, line %2.;FRA=Reclassification interdite pour le document %1, ligne %2.;ESM=Reclasificaci¢n no permitida para este documento %1, l¡nea %2.;PTG=Reclassifica‡õo nõo permitida para documento %1, linha %2.;ENC=Reclassification not permitted for document %1, line %2.';
+      SNText30@1000000015 : TextConst 'ENU=Status must be Approval Pending, Transfer Budget Pending or Disapproved.;FRA=Le statut doit ˆtre ®ÿEn attente d''approbationÿ¯, ®ÿEn attente de virement budg‚taireÿ¯ ou ®ÿD‚sapprouv‚ÿ¯;ESM=El estatus debe ser Pendiente de aprobaci¢n, pendiente de transferencia presupuestaria o desaprobado(a).;PTG=O Estado deve ser Pendente de Aprova‡õo, Pendente de Or‡amento de Transferˆncia ou Nõo Aprovado.;ENC=Status must be Approval Pending, Transfer Budget Pending or Disapproved.';
+      SNText31@1000000014 : TextConst 'ENU=There are no lines to reset.;FRA=Il n''y a pas de lignes … r‚initialiser.;ESM=No hay l¡neas que reprogramar.;PTG=Nõo existem linhas para reconfigurar.;ENC=There are no lines to reset.';
+      SNText32@1000000013 : TextConst 'ENU=You cannot cancel a new sales line, Document %1 Line %2 - Delete Line instead.;FRA=Vous ne pouvez pas annuler une nouvelle ligne de ventes, Document %1 ligne %2 - supprimez plut“t cette ligne.;ESM=No puede cancelar una nueva l¡nea de venta, Documento %1 L¡nea %2 - Suprima la l¡nea.;PTG=Nao pode cancelar uma nova linha de vendas, Documento %1 Linha %2 - Anule a Linha em vez disso.;ENC=You cannot cancel a new sales line, Document %1 Line %2 - Delete Line instead.';
+      SNText33@1000000012 : TextConst 'ENU=You cannot cancel a %1 sales line.;FRA=Vous ne pouvez pas annuler une ligne de ventes %1.;ESM=No puede cancelar una l¡nea de ventas %1.;PTG=Nao pode cancelar uma linha de vendas %1.;ENC=You cannot cancel a %1 sales line.';
+      SNText34@1000000011 : TextConst 'ENU=There are %1 failed validations.  Preview Distributions to resolve.;FRA=Il y a eu %1 validations en ‚chec.  Pr‚visualiser les distributions … r‚soudre.;ESM=Hay %1 validaciones fallidas. Previsualice Distribuciones por resolver.;PTG=Existem %1 de valida‡ùes falhadas.  Pr‚-visualize Distribui‡ùes para solucionar.;ENC=There are %1 failed validations.  Preview Distributions to resolve.';
+      SNText36@1000000010 : TextConst 'ENU=The document has been submitted for approval.  Confirm cancellation?;ENC=The document has been submitted for approval.  Confirm cancellation?';
+      SNText37@1000000009 : TextConst 'ENU=Cancel Document has been stopped.  %1 %2.;ENC=Cancel Document has been stopped.  %1 %2.';
+      SNText38@1000000008 : TextConst 'ENU=You cannot reset document a %1 %2 that is %3 %4.;ENC=There is nothing to cancel for %1 %2.';
+      SNText39@1000000007 : TextConst 'ENU=You cannot cancel a %1 %2 that is %3 %4.;ENC=You cannot cancel a Requisition %1 Line %2 that is %3.';
+      CommitmentDescription@1000000006 : TextConst 'ENU=Reserve for Commitments;FRA=R‚server pour les engagements;ESM=Reserva para obligaciones;PTG=Reservar para Compromissos;ENC=Reserve for Commitments';
+      EncumbranceDescription@1000000005 : TextConst 'ENU=Reserve for Encumbrances;FRA=R‚serve pour les charges;ESM=Reserva para grav menes;PTG=Reservar para Hipotecas;ENC=Reserve for Encumbrances';
+      ConversionDescription@1000000004 : TextConst 'ENU=Conversion of  %1 to %2.;FRA=Conversion de  %1 en %2.;ESM=Conversi¢n de %1 a %2.;PTG=Conversõo de %1 para %2.;ENC=Conversion of  %1 to %2.';
+      Window@1000000046 : Dialog;
+      LineNo@1000000045 : Integer;
+      Options@1000 : Record 312;
+      DimMgt@1001 : Codeunit 408;
+      PurchReleaseDocs@1004 : Codeunit 415;
+      Committment@1002 : Codeunit 70000;
+
+    PROCEDURE RequisitionReview@50(VAR TempRequisitionLine@1102602000 : Record 39);
+    VAR
+      RequisitionLine@1102602002 : Record 39;
+      UserSetup@1102602001 : Record 91;
+      PurchaseHeader@1102602006 : Record 38;
+      LineNo@1102602004 : Integer;
+      LastVendorProcessed@1102602005 : Code[20];
+      DocNo@1102602003 : Code[20];
+      LastReqDocNoProcessed@1102602007 : Code[20];
+    BEGIN
+      PurchSetup.GET;
+      WITH RequisitionLine DO BEGIN
+        SETCURRENTKEY("Document Type","Document No.","Line No.");
+        COPYFILTERS(TempRequisitionLine);
+        //CALCFIELDS("Requisition Status");
+        SETRANGE(Select2,TRUE);
+        SETFILTER("Buy-from Vendor No.",'<>%1','');
+        SETFILTER(Decision,'<>%1',Decision::Order);
+        SETFILTER(Quantity,'<>0');
+
+        UserSetup.GET(USERID);
+        {
+        IF NOT FINDFIRST() THEN BEGIN
+          MESSAGE(SNText01);
+          EXIT;
+        END;
+        }
+        Window.OPEN('#1#################################\\' +
+                    'Processing Purchase Doc #2######################\' +
+                    'New Vendor No.          #3######################\' +
+                    'Detail Line No.         #4######################');
+
+        //Create New Purchase Quote
+        LineNo := 0;
+        LastVendorProcessed := '';
+        LastReqDocNoProcessed := '';
+        DocNo := '';
+        SETRANGE(Decision,Decision::Order);
+        IF FINDSET(TRUE,FALSE) THEN BEGIN
+          Window.UPDATE(1, Decision);
+          REPEAT
+            CreateNewPurchaseDocument(RequisitionLine, PurchaseHeader."Document Type"::Order, DocNo, LineNo,
+                                      LastVendorProcessed, LastReqDocNoProcessed);
+            Decision := Decision::Order;
+            "Buy-from Vendor No." := '';
+            //"Previous Status" := Status;
+            //Status := Status::"5";
+            MODIFY;
+
+          UNTIL NEXT = 0;
+        END;
+
+        Window.CLOSE;
+      END;
+    END;
+
+    PROCEDURE CreateNewPurchaseDocument@1000000000(VAR RequisitionLine@1000000006 : Record 39;DocumentType@1000000005 : 'Quote,Order,,,Blanket Order';VAR DocumentNo@1000000004 : Code[20];VAR LineNo@1000000003 : Integer;VAR LastVendorProcessed@1000000002 : Code[20];VAR LastReqDocNoProcessed@1000000001 : Code[20]);
+    VAR
+      PurchaseHeader@1000000012 : Record 38;
+      PurchaseLine@1000000011 : Record 39;
+      RequisitionHeader@1000000010 : Record 38;
+      Vendor@1000000000 : Record 23;
+      PRN@1000 : Record 38;
+    BEGIN
+      WITH PurchaseHeader DO BEGIN
+        IF LastVendorProcessed = RequisitionLine."Buy-from Vendor No." THEN BEGIN
+          LineNo := LineNo + 10000;
+          GET(DocumentType,DocumentNo);
+
+        END ELSE BEGIN
+          IF Vendor.GET(RequisitionLine."Buy-from Vendor No.") THEN
+
+          PurchSetup.GET;
+          INIT;
+          "Document Type" := "Document Type"::Order;
+          "PO Type" := RequisitionLine."PO Type";
+          "Vendor Order No.":=RequisitionLine."Document No.";
+           PurchaseHeader."Purchase Requisition No." := RequisitionLine."Document No.";
+          INSERT(TRUE);
+          VALIDATE("No.");
+          VALIDATE("Buy-from Vendor No.",RequisitionLine."Buy-from Vendor No.");
+          //VALIDATE("Purchaser Code",RequisitionLine."Purchaser Code");
+          VALIDATE(PurchaseHeader."Posting Date",TODAY);
+          VALIDATE(PurchaseHeader."Document Date",TODAY);
+          //RequisitionHeader.GET(RequisitionLine."Document No.");
+          VALIDATE("Shortcut Dimension 1 Code", RequisitionLine."Shortcut Dimension 1 Code");
+          VALIDATE("Shortcut Dimension 2 Code", RequisitionLine."Shortcut Dimension 2 Code");
+          //VALIDATE("Shortcut Dimension 3 Code", RequisitionLine."Shortcut Dimension Code");
+          //Do the Other Dimensions
+          //Other Dimensions
+          VALIDATE(PurchaseHeader."Dimension Set ID",RequisitionLine."Dimension Set ID");
+          IF RequisitionHeader."Sell-to Customer No." <> '' THEN BEGIN
+            VALIDATE("Sell-to Customer No.",RequisitionHeader."Sell-to Customer No.");
+            VALIDATE("Ship-to Code",RequisitionHeader."Ship-to Code");
+          END;
+          IF RequisitionLine."Location Code" <> '' THEN
+            VALIDATE("Location Code",RequisitionLine."Location Code");
+          "Prices Including VAT" := RequisitionHeader."Prices Including VAT";
+          VALIDATE(PurchaseHeader."Currency Code",RequisitionLine."Currency Code");
+          MODIFY;
+          // added by daudi decommit prn
+        PRN.RESET;
+        PRN.SETRANGE("No.",RequisitionLine."Document No.");
+        IF PRN.FINDSET THEN
+        Committment.ReverseLPOCommittment(PRN);
+       Committment.LPOCommittment(PurchaseHeader);
+
+          Window.UPDATE(2,STRSUBSTNO('%1 %2', "Document Type", "No."));
+          Window.UPDATE(3,FORMAT(RequisitionLine."Buy-from Vendor No."));
+          LastVendorProcessed := RequisitionLine."Buy-from Vendor No.";
+          LineNo := 10000;
+        END;
+
+        PurchaseLine.INIT;
+        PurchaseLine.VALIDATE(PurchaseLine."Document Type",PurchaseHeader."Document Type");
+        PurchaseLine.VALIDATE(PurchaseLine."Document No.",PurchaseHeader."No.");
+        PurchaseLine.VALIDATE(PurchaseLine.Type,RequisitionLine.Type);
+
+        DocumentNo := "No.";
+
+
+
+        RequisitionLineTOPurchaseLine(PurchaseLine,RequisitionLine,LineNo,FALSE);
+          PurchaseLine.VALIDATE("Direct Unit Cost",RequisitionLine."Direct Unit Cost");
+        IF LastReqDocNoProcessed <> RequisitionLine."Document No." THEN BEGIN
+          //RequisitionCommentCopy(RequisitionLine."Document No.",DocumentType,DocumentNo);
+          IF ISSERVICETIER THEN BEGIN
+            COPYLINKS(RequisitionHeader);
+          END;
+          LastReqDocNoProcessed := RequisitionLine."Document No.";
+        END;
+      END;
+
+      Window.UPDATE(4,PurchaseLine."Line No.");
+      PurchaseLine.INSERT(TRUE);
+
+      //RequisitionLine."Document No." := PurchaseLine."Document No.";
+      //RequisitionLine."Line No." := PurchaseLine."Line No.";
+      //RequisitionLine.Processed:=TRUE;
+      //RequisitionLine."Action Date" := WORKDATE;
+      //RequisitionLine.MODIFY;
+    END;
+
+    PROCEDURE RequisitionLineTOPurchaseLine@1102602004(VAR PurchaseLine@1102602001 : Record 39;RequisitionLine@1102602000 : Record 39;LineNo@1102602003 : Integer;AppendToOrder@1102602004 : Boolean);
+    VAR
+      PurchaseHeader@1102602002 : Record 38;
+      CurrExchRate@1102634000 : Record 330;
+      Committments@1000 : Codeunit 70000;
+    BEGIN
+      PurchaseHeader.GET(PurchaseLine."Document Type",PurchaseLine."Document No.");
+
+      WITH PurchaseLine DO BEGIN
+        INIT;
+        "Document Type" := PurchaseHeader."Document Type";
+        "Document No." := PurchaseHeader."No.";
+        "Line No." := LineNo;
+        IF NOT AppendToOrder THEN
+          VALIDATE("Buy-from Vendor No.",RequisitionLine."Buy-from Vendor No.");
+        //**
+        VALIDATE(Type,RequisitionLine.Type);
+        VALIDATE("No.",RequisitionLine."No.");
+        IF Type = Type::Item THEN
+          VALIDATE("Location Code",RequisitionLine."Location Code");
+        "Expected Receipt Date" := RequisitionLine."Expected Receipt Date";
+        Description := RequisitionLine.Description;
+        "Description 2" := RequisitionLine."Description 2";
+        //budget committments
+        "Procurement Plan":=RequisitionLine."Procurement Plan";
+        "Procurement Plan Item":=RequisitionLine."Procurement Plan Item";
+
+
+
+
+
+
+        "Vote Item":=RequisitionLine."Vote Item";
+        "Vote Amount":=RequisitionLine."Vote Amount";
+        "Budget Commitments":=RequisitionLine."Budget Commitments";
+        "Actual To Date":=RequisitionLine."Actual To Date";
+        "Available Funds":=RequisitionLine."Available Funds";
+        "Available Funds":=RequisitionLine."Available Funds";
+        //"Last Issued By":=RequisitionLine.Narration;
+        VALIDATE("Unit of Measure Code",RequisitionLine."Unit of Measure Code");
+        IF RequisitionLine."Approved Unit Cost"<>0 THEN
+        VALIDATE("Direct Unit Cost",RequisitionLine."Approved Unit Cost")
+        ELSE
+          VALIDATE("Direct Unit Cost",RequisitionLine."Direct Unit Cost");
+        VALIDATE(Quantity,RequisitionLine.Quantity);
+        //IF PurchaseHeader."Currency Code" = RequisitionLine."Currency Code" THEN
+        BEGIN
+          VALIDATE("Direct Unit Cost",RequisitionLine."Direct Unit Cost");
+          VALIDATE("Line Discount %",RequisitionLine."Line Discount %");
+          VALIDATE("Currency Code",RequisitionLine."Currency Code");
+        END ;
+        //ELSE BEGIN
+           //VALIDATE("Currency Code",PurchaseHeader."Currency Code");
+           //PurchaseLine.VALIDATE("Direct Unit Cost",
+            // CurrExchRate.ExchangeAmtFCYToFCY(PurchaseHeader."Posting Date",RequisitionLine."Currency Code",
+                                              //PurchaseHeader."Currency Code",RequisitionLine."Direct Unit Cost"));
+          //VALIDATE("Line Discount %",RequisitionLine."Line Discount %");
+        //END;
+        VALIDATE("Shortcut Dimension 2 Code", RequisitionLine."Shortcut Dimension 2 Code");
+        VALIDATE("Job No.",RequisitionLine."Job No.");
+        VALIDATE("Transaction Type",RequisitionLine."Transaction Type");
+        VALIDATE("Tax Group Code",RequisitionLine."Tax Group Code");
+        IF Type = Type::Item THEN VALIDATE("Variant Code",RequisitionLine."Variant Code");
+        "Unit of Measure Code" := RequisitionLine."Unit of Measure";
+        "Gen. Bus. Posting Group" := RequisitionLine."Gen. Bus. Posting Group";
+        "Gen. Prod. Posting Group" := RequisitionLine."Gen. Prod. Posting Group";
+
+      END;
+    END;
+
+    PROCEDURE CreateDim@1000000005(DocLine@1012 : Record 39;Type1@1000 : Integer;No1@1001 : Code[20];Type2@1002 : Integer;No2@1003 : Code[20];Type3@1004 : Integer;No3@1005 : Code[20];Type4@1006 : Integer;No4@1007 : Code[20];Type5@1008 : Integer;No5@1009 : Code[20]);
+    VAR
+      TableID@1010 : ARRAY [10] OF Integer;
+      No@1011 : ARRAY [10] OF Code[20];
+    BEGIN
+      {
+      Options.GET;
+      Options.TESTFIELD(Options."Journal Source Code");
+      TableID[1] := Type1;
+      No[1] := No1;
+      TableID[2] := Type2;
+      No[2] := No2;
+      TableID[3] := Type3;
+      No[3] := No3;
+      TableID[4] := Type4;
+      No[4] := No4;
+      TableID[5] := Type5;
+      No[5] := No5;
+      DocLine."Dimension Set ID" :=
+        DimMgt.GetDefaultDimID(
+          TableID,No,Options."Journal Source Code",DocLine."Shortcut Dimension 1 Code",DocLine."Shortcut Dimension 2 Code",0,0);
+      }
+    END;
+
+    PROCEDURE ChangeDocHeaderStatus@1(DocHeaderNo@1000 : Code[20]);
+    VAR
+      DocHeader@1001 : Record 38;
+      DocLines@1002 : Record 39;
+      DocFullyProcessed@1003 : Boolean;
+    BEGIN
+      //DocFullyProcessed := TRUE;
+
+      DocLines.RESET;
+      DocLines.SETRANGE(DocLines.Select2,TRUE);
+      DocLines.SETRANGE(DocLines."Document No.",DocHeaderNo);
+      IF DocLines.FIND('-') THEN
+      BEGIN
+        REPEAT
+          MESSAGE('%1',DocHeaderNo);
+          DocLines."Ordered by":=USERID;
+          DocLines."Order Creation date":=TODAY;
+          DocLines."Order Creation Time":=TIME;
+          DocLines.Ordered:=TRUE;
+          DocLines.Select2 := FALSE;
+        UNTIL DocLines.NEXT = 0;
+      END;
+    END;
+
+    PROCEDURE MaintanceReview@4(VAR TempRequisitionLine@1102602000 : Record 59005);
+    VAR
+      RequisitionLine@1102602002 : Record 59005;
+      UserSetup@1102602001 : Record 91;
+      PurchaseHeader@1102602006 : Record 38;
+      LineNo@1102602004 : Integer;
+      LastVendorProcessed@1102602005 : Code[20];
+      DocNo@1102602003 : Code[20];
+      LastReqDocNoProcessed@1102602007 : Code[20];
+    BEGIN
+      PurchSetup.GET;
+      WITH RequisitionLine DO BEGIN
+        SETCURRENTKEY("Requisition No");
+        COPYFILTERS(TempRequisitionLine);
+        UserSetup.GET(USERID);
+
+        Window.OPEN('#1#################################\\' +
+                    'Processing Purchase Doc #2######################\' +
+                    'New Vendor No.          #3######################\' +
+                    'Detail Line No.         #4######################');
+
+        //Create New Purchase Quote
+        LineNo := 0;
+        LastVendorProcessed := '';
+        LastReqDocNoProcessed := '';
+        DocNo := '';
+        //SETRANGE(Decision,Decision::Order);
+        IF FINDSET(TRUE,FALSE) THEN BEGIN
+          //Window.UPDATE(1, Decision);
+          REPEAT
+            CreateNewPurchaseDocumentM(RequisitionLine, PurchaseHeader."Document Type"::Order, DocNo, LineNo,
+                                      LastVendorProcessed, LastReqDocNoProcessed);
+
+
+            MODIFY;
+
+          UNTIL NEXT = 0;
+        END;
+
+        Window.CLOSE;
+      END;
+    END;
+
+    PROCEDURE CreateNewPurchaseDocumentM@3(VAR RequisitionLine@1000000006 : Record 59005;DocumentType@1000000005 : 'Quote,Order,,,Blanket Order';VAR DocumentNo@1000000004 : Code[20];VAR LineNo@1000000003 : Integer;VAR LastVendorProcessed@1000000002 : Code[20];VAR LastReqDocNoProcessed@1000000001 : Code[20]);
+    VAR
+      PurchaseHeader@1000000012 : Record 38;
+      PurchaseLine@1000000011 : Record 39;
+      RequisitionHeader@1000000010 : Record 38;
+      Vendor@1000000000 : Record 23;
+    BEGIN
+      WITH PurchaseHeader DO BEGIN
+        IF LastVendorProcessed = RequisitionLine."Vendor(Dealer)" THEN BEGIN
+          LineNo := LineNo + 10000;
+          GET(DocumentType,DocumentNo);
+
+        END ELSE BEGIN
+          IF Vendor.GET(RequisitionLine."Vendor(Dealer)") THEN
+
+          PurchSetup.GET;
+          INIT;
+          "Document Type" := "Document Type"::Order;
+          "PO Type" := "PO Type"::LSO;
+          "Vendor Order No.":=RequisitionLine."Requisition No";
+           PurchaseHeader."Purchase Requisition No." := RequisitionLine."Requisition No";
+          INSERT(TRUE);
+          VALIDATE("No.");
+          VALIDATE("Buy-from Vendor No.",RequisitionLine."Vendor(Dealer)");
+          //VALIDATE("Purchaser Code",RequisitionLine."Purchaser Code");
+          VALIDATE(PurchaseHeader."Posting Date",TODAY);
+          VALIDATE(PurchaseHeader."Document Date",TODAY);
+          //RequisitionHeader.GET(RequisitionLine."Document No.");
+          //VALIDATE("Shortcut Dimension 1 Code", RequisitionLine."Shortcut Dimension 1 Code"); Ask
+          //VALIDATE("Shortcut Dimension 2 Code", RequisitionLine."Shortcut Dimension 2 Code");Ask
+          //VALIDATE("Shortcut Dimension 3 Code", RequisitionLine."Shortcut Dimension Code");
+          //Do the Other Dimensions
+          //Other Dimensions
+          //VALIDATE(PurchaseHeader."Dimension Set ID",RequisitionLine."Dimension Set ID");Ask
+          IF RequisitionHeader."Sell-to Customer No." <> '' THEN BEGIN
+            VALIDATE("Sell-to Customer No.",RequisitionHeader."Sell-to Customer No.");
+            VALIDATE("Ship-to Code",RequisitionHeader."Ship-to Code");
+          END;
+
+          MODIFY;
+
+          Window.UPDATE(2,STRSUBSTNO('%1 %2', "Document Type", "No."));
+          Window.UPDATE(3,FORMAT(RequisitionLine."Vendor(Dealer)"));
+          LastVendorProcessed := RequisitionLine."Vendor(Dealer)";
+          LineNo := 10000;
+        END;
+
+        PurchaseLine.INIT;
+        PurchaseLine.VALIDATE(PurchaseLine."Document Type",PurchaseHeader."Document Type");
+        PurchaseLine.VALIDATE(PurchaseLine."Document No.",PurchaseHeader."No.");
+        //PurchaseLine.VALIDATE(PurchaseLine.Type,RequisitionLine.Type);
+
+        DocumentNo := "No.";
+        MaintananceTOPurchaseLine(PurchaseLine,RequisitionLine,LineNo,FALSE);
+          //PurchaseLine.VALIDATE("Direct Unit Cost",RequisitionLine."Direct Unit Cost");
+        IF LastReqDocNoProcessed <> RequisitionLine."Requisition No" THEN BEGIN
+          //RequisitionCommentCopy(RequisitionLine."Document No.",DocumentType,DocumentNo);
+          IF ISSERVICETIER THEN BEGIN
+            COPYLINKS(RequisitionHeader);
+          END;
+          LastReqDocNoProcessed := RequisitionLine."Requisition No";
+        END;
+      END;
+
+      Window.UPDATE(4,PurchaseLine."Line No.");
+      PurchaseLine.INSERT(TRUE);
+      //RequisitionLine."Document No." := PurchaseLine."Document No.";
+      //RequisitionLine."Line No." := PurchaseLine."Line No.";
+      //RequisitionLine.Processed:=TRUE;
+      //RequisitionLine."Action Date" := WORKDATE;
+      //RequisitionLine.MODIFY;
+    END;
+
+    PROCEDURE MaintananceTOPurchaseLine@2(VAR PurchaseLine@1102602001 : Record 39;RequisitionLine@1102602000 : Record 59005;LineNo@1102602003 : Integer;AppendToOrder@1102602004 : Boolean);
+    VAR
+      PurchaseHeader@1102602002 : Record 38;
+      CurrExchRate@1102634000 : Record 330;
+    BEGIN
+      PurchaseHeader.GET(PurchaseLine."Document Type",PurchaseLine."Document No.");
+
+      WITH PurchaseLine DO BEGIN
+
+        INIT;
+        "Document Type" := PurchaseHeader."Document Type";
+        "Document No." := PurchaseHeader."No.";
+        "Line No." := LineNo;
+        IF NOT AppendToOrder THEN
+        Type := Type::"G/L Account";
+        "No." := RequisitionLine."G/L Account";
+        VALIDATE("No.");
+        "Expected Receipt Date" := TODAY;
+
+        Description := RequisitionLine."G/L Account Name";
+        "Description 2" := RequisitionLine.Description;
+
+        Quantity := 1;
+        //ELSE BEGIN
+           //VALIDATE("Currency Code",PurchaseHeader."Currency Code");
+           //PurchaseLine.VALIDATE("Direct Unit Cost",
+            // CurrExchRate.ExchangeAmtFCYToFCY(PurchaseHeader."Posting Date",RequisitionLine."Currency Code",
+                                              //PurchaseHeader."Currency Code",RequisitionLine."Direct Unit Cost"));
+          //VALIDATE("Line Discount %",RequisitionLine."Line Discount %");
+        //END;
+        //VALIDATE("Shortcut Dimension 2 Code", RequisitionLine."Shortcut Dimension 2 Code");Ask
+        {
+         venRec.RESET;
+        venRec.GET("Buy-from Vendor No.");
+        "Gen. Bus. Posting Group" := venRec."Gen. Bus. Posting Group";
+        }
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

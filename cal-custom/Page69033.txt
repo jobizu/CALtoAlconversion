@@ -1,0 +1,305 @@
+OBJECT Page 69033 Approved Salary Voucher
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/16/19;
+    Time=12:52:07 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table69030;
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 IF Status=Status::Released THEN
+                   //CurrPage.EDITABLE:=FALSE
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       IF Status=Status::Released THEN
+                         //urrPage.EDITABLE:=FALSE
+                     END;
+
+    OnAfterGetCurrRecord=BEGIN
+                           IF Status=Status::Released THEN
+                             //CurrPage.EDITABLE:=FALSE
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 15      ;    ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 16      ;1   ;ActionGroup }
+      { 17      ;2   ;Action    ;
+                      Name=Run Payroll;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Recalculate;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 emp@1000 : Record 5200;
+                               BEGIN
+                                 //CurrPage.SETSELECTIONFILTER(FORMAT("Payroll Period"));
+                                 //REPORT.RUNMODAL(69004,TRUE,FALSE,REC);
+
+
+                                 emp.SETFILTER(emp."Pay Period Filter",FORMAT("Payroll Period"));
+                                 REPORT.RUN(69004,TRUE,TRUE,emp);
+                                 REPORT.RUN(69007,TRUE,TRUE,emp)
+
+                                 {
+                                 Assignmat.RESET;
+                                 Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Payment);
+                                 Assignmat.SETRANGE(Assignmat."Payroll Period","Payroll Period");
+                                 IF Assignmat.FIND('-') THEN BEGIN
+                                  REPEAT
+                                    LineNo:=LineNo+1000;
+                                    PayrollLines."Line No":=LineNo;
+                                    PayrollLines."Payroll Header":="No.";
+                                    PayrollLines."Payroll Group":=Assignmat."Posting Group Filter";
+                                    PayrollLines."Annuitant Name":=Assignmat."First Name"+' '+Assignmat."Last Name"+' '+Assignmat."Middle Name";
+                                    //PayrollLines."Basic Arrears":=Assignmat."Basic Pay Arrears";
+                                    PayrollLines."Basic Pension":=Assignmat."Basic Pay";
+                                    PayrollLines."Gross Pay":=Assignmat.Amount;
+                                    PayrollLines.Netpay:=Assignmat.Amount;
+                                    PayrollLines.Wtax:=Assignmat.Amount;
+                                    PayrollLines."Annuitant No":=Assignmat."Employee No";
+                                    PayrollLines."Payroll Period":="Payroll Period";
+                                    PayrollLines.INSERT;
+                                  UNTIL Assignmat.NEXT=0;
+                                 END;
+                                 }
+                               END;
+                                }
+      { 18      ;2   ;Action    ;
+                      Name=Master Roll;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Report;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+                                 emp.SETFILTER(emp."Pay Period Filter",FORMAT("Payroll Period"));
+                                 REPORT.RUN(69032,TRUE,TRUE,emp)
+                               END;
+                                }
+      { 1000000000;2 ;Action    ;
+                      Name=Payroll Cost Analysis;
+                      CaptionML=ENU=" Payroll Cost Analysis";
+                      RunObject=Report 69056;
+                      OnAction=BEGIN
+                                 emp.SETFILTER(emp."Pay Period Filter",FORMAT("Payroll Period"));
+                                 REPORT.RUN(69055,TRUE,TRUE,emp)
+                               END;
+                                }
+      { 19      ;2   ;Action    ;
+                      Name=Post Payroll;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Post;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 // IF Status<>Status::Approved THEN
+                                 //   ERROR('Payroll Must be fully approved first before Posting');
+
+                                 PayPeriod.SETFILTER(PayPeriod."Starting Date",FORMAT("Payroll Period"));
+                                 REPORT.RUN(69008,TRUE,TRUE,PayPeriod);
+
+                                 DocNumber:='PAYROLL'+FORMAT(DATE2DMY("Payroll Period", 2))+FORMAT(DATE2DMY("Payroll Period", 3));
+                                 GLEntry.RESET;
+                                 GLEntry.SETRANGE(GLEntry."Document No.",DocNumber);
+                                 GLEntry.SETRANGE(GLEntry.Reversed,FALSE);
+                                 IF GLEntry.FINDFIRST THEN BEGIN
+                                 Posted:=TRUE;
+                                 "Posted By":=USERID;
+                                 "Date Created":=TODAY;
+                                 "Time Posted":=TIME;
+                                 MODIFY;
+
+
+                                 END;
+                               END;
+                                }
+      { 20      ;2   ;Action    ;
+                      Name=EFT Export;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=report2;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+                                 emp.SETFILTER(emp."Pay Period Filter",FORMAT("Payroll Period"));
+                                 REPORT.RUN(69005,TRUE,TRUE,emp)
+                               END;
+                                }
+      { 1000000002;1 ;ActionGroup;
+                      CaptionML=ENU=Print;
+                      Image=Print }
+      { 1000000001;2 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(69001,TRUE,TRUE,Rec)
+                               END;
+                                }
+      { 29      ;2   ;Separator  }
+      { 28      ;2   ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+                                   ApprovalEntries.Setfilters(DATABASE::"Payroll Header",19,"No.");
+                                   ApprovalEntries.RUN;
+                               END;
+                                }
+      { 27      ;2   ;Action    ;
+                      Name=Re-Open;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=ReOpen;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //OpenDoc.ReopenPayroll(Rec)
+                               END;
+                                }
+      { 26      ;1   ;ActionGroup }
+      { 24      ;2   ;Action    ;
+                      CaptionML=ENU=&Navigate;
+                      Promoted=Yes;
+                      Image=Navigate;
+                      PromotedCategory=Process;
+                      Scope=Repeater;
+                      OnAction=BEGIN
+                                 Navigate.SetDoc("Payroll Period","No.");
+                                 Navigate.RUN;
+                               END;
+                                }
+      { 23      ;2   ;Action    ;
+                      Name=General Ledger Entries;
+                      RunObject=Page 20;
+                      RunPageLink=Document No.=FIELD(No.),
+                                  Posting Date=FIELD(Payroll Period);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=LedgerBook;
+                      PromotedCategory=Process }
+      { 22      ;2   ;Action    ;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      RunObject=Page 540;
+                      RunPageLink=No.=FIELD(No.);
+                      Image=Dimensions }
+      { 21      ;2   ;Action    ;
+                      CaptionML=ENU=Co&mments;
+                      RunObject=Page 124;
+                      Image=ViewComments }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="No." }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Document Date";
+                Editable=FALsE }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Payroll Period" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Gross Pay" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Net Pay" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Total Deductions" }
+
+    { 33  ;2   ;Field     ;
+                SourceExpr="Global Dimension 1 Code" }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Department Name" }
+
+    { 34  ;2   ;Field     ;
+                SourceExpr="Global Dimension 2 Code" }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Project Name" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr=Posted }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr=Status }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="Created By";
+                Editable=FALSE }
+
+    { 35  ;2   ;Field     ;
+                SourceExpr="Date Created";
+                Editable=FALSE }
+
+    { 36  ;2   ;Field     ;
+                SourceExpr="Time Created";
+                Editable=FALSE }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Posted By";
+                Visible=FALSE;
+                Editable=FALSE }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Time Posted";
+                Visible=FALSE;
+                Editable=FALSE }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 14  ;1   ;Part      ;
+                SubPageLink=Payroll Header=FIELD(No.);
+                PagePartID=Page69030;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      emp@1000 : Record 5200;
+      Assignmat@1001 : Record 69009;
+      PayrollLines@1002 : Record 69027;
+      LineNo@1003 : Integer;
+      OpenApprovalEntriesExist@1009 : Boolean INDATASET;
+      ApprovalsMgmt@1008 : Codeunit 1535;
+      Navigate@1007 : Page 344;
+      Post@1005 : Boolean;
+      GenLedgerSetup@1004 : Record 98;
+      DocumentType@1010 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Sclaims,Imprest Memo,Payment Voucher,Petty Cash, Imprest,Imprest Surrender,Payroll,Store Requisition,Purchase Requisition,Leave Application,Bank Transfer,Transport Requisition';
+      PayPeriod@1011 : Record 69000;
+      DocNumber@1012 : Text;
+      GLEntry@1013 : Record 17;
+
+    BEGIN
+    END.
+  }
+}
+

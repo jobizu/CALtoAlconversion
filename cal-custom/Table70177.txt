@@ -1,0 +1,92 @@
+OBJECT Table 70177 Bid Opening Tender Committee
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/01/20;
+    Time=[ 2:39:03 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No.        ;Code20        ;TableRelation="Bid Opening Register".Code;
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Line No             ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Appointed Bid Opening Com;Code30   ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Appointed Bid Opening Committee;
+                                                   Description=Appointed Bid Opening Committee }
+    { 4   ;   ;Role Type           ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Member,Chairperson,Secretary,Consultant;
+                                                   OptionString=Member,Chairperson,Secretary,Consultant }
+    { 5   ;   ;Member No.          ;Code30        ;TableRelation=Resource.No.;
+                                                   OnValidate=BEGIN
+                                                                Resources.GET;
+                                                                Resources.SETRANGE("No.","Member No.");
+                                                                IF Resources.FINDSET THEN BEGIN
+                                                                  "Member Name":=Resources.Name;
+                                                                  Emp.RESET;
+                                                                  Emp.SETRANGE("No.","Member No.");
+                                                                  IF Emp.FINDSET THEN BEGIN
+                                                                    "Staff  No.":=Emp."No.";
+                                                                    END;
+
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Linked to Resource Table (This shall support definition of both staff and non-staff (e.g. Experts and Consultants) who form the committee }
+    { 6   ;   ;Member Name         ;Text60        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 7   ;   ;Designation         ;Text60        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 8   ;   ;ID/Passport No      ;Code30        ;DataClassification=ToBeClassified }
+    { 9   ;   ;Tax Registration (PIN) No.;Code30  ;DataClassification=ToBeClassified }
+    { 10  ;   ;Email               ;Text80        ;DataClassification=ToBeClassified }
+    { 11  ;   ;Telephone No.       ;Text50        ;DataClassification=ToBeClassified }
+    { 12  ;   ;Staff  No.          ;Code20        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                Emp.RESET;
+                                                                  Emp.SETRANGE("No.","Staff  No.");
+                                                                  IF Emp.FINDSET THEN BEGIN
+                                                                    Emp.CALCFIELDS("Job Title");
+                                                                    Designation:=Emp."Job Title";
+                                                                    "ID/Passport No":=Emp."ID Number";
+                                                                    "Tax Registration (PIN) No.":=Emp."P.I.N";
+                                                                    END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;IFS Code            ;Code20        ;TableRelation="Standard Purchase Code".Code;
+                                                   DataClassification=ToBeClassified }
+    { 30  ;   ;Opening Person 1    ;Code60        ;DataClassification=ToBeClassified }
+    { 31  ;   ;Opening Person 2    ;Code60        ;DataClassification=ToBeClassified }
+    { 32  ;   ;Opening Person 3    ;Code60        ;DataClassification=ToBeClassified }
+    { 33  ;   ;Nominated Bid Opening;Option       ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Member 1,Member 2 ,Member 3,Member 4";
+                                                   OptionString=[ ,Member 1,Member 2 ,Member 3,Member 4] }
+    { 35  ;   ;Opening Person 4    ;Code60        ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Document No.,Line No                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1001 : Record 70060;
+      NoMgt@1000 : Codeunit 396;
+      Resources@1002 : Record 156;
+      Emp@1003 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

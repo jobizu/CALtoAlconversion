@@ -1,0 +1,97 @@
+OBJECT Table 65033 Effort & Payroll Matrix
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/30/19;
+    Time=11:40:34 AM;
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Project No          ;Code50        ;TableRelation=Job WHERE (Document Type=CONST(Project));
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Task No             ;Code50        ;TableRelation="Job Task"."Job Task No." WHERE (Job No.=FIELD(Project No));
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Resource ID         ;Code50        ;TableRelation="Project Research Team"."Researcher ID" WHERE (Default Payment Mentod=CONST(Payroll));
+                                                   OnValidate=BEGIN
+                                                                IF Resource.GET("Resource ID") THEN BEGIN
+                                                                   "Emp No":=Resource."Employee No";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Employee No         ;Code50        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Resource."Employee No" WHERE (No.=FIELD(Resource ID)));
+                                                   Editable=No }
+    { 5   ;   ;Employee Name       ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Resource."Employee Name" WHERE (No.=FIELD(Resource ID)));
+                                                   Editable=No }
+    { 6   ;   ;Project Position    ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Project Research Team"."Primary Role" WHERE (Researcher ID=FIELD(Resource ID)));
+                                                   Editable=No }
+    { 7   ;   ;FTE Effort (%)      ;Decimal       ;DataClassification=ToBeClassified }
+    { 8   ;   ;Project Invoice Currency Code;Code50;
+                                                   FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Job."Invoice Currency Code" WHERE (No.=FIELD(Project No)));
+                                                   Editable=No }
+    { 9   ;   ;Payroll Earning Code;Code50        ;TableRelation=EarningsX;
+                                                   OnValidate=BEGIN
+                                                                IF EarningX.GET("Payroll Earning Code") THEN BEGIN
+                                                                   "Earning Description":=EarningX.Description;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 10  ;   ;Earning Description ;Code100       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 11  ;   ;FTE Annual Earning Amount;Decimal  ;OnValidate=BEGIN
+                                                                "Monthly Earned Amount":=ROUND("FTE Annual Earning Amount"/12,0.01,'=');
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 12  ;   ;FTE Annual Earning Amount(LCY);Decimal;
+                                                   OnValidate=BEGIN
+                                                                "Monthly Earned Amount(LCY)":=ROUND("FTE Annual Earning Amount(LCY)"/12,0.01,'=');
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;Monthly Earned Amount;Decimal      ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 14  ;   ;Monthly Earned Amount(LCY);Decimal ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 15  ;   ;Starting Pay Period ;Date          ;TableRelation="Payroll PeriodX" WHERE (Closed=CONST(No));
+                                                   DataClassification=ToBeClassified }
+    { 16  ;   ;Ending Pay Period   ;Date          ;TableRelation="Payroll PeriodX" WHERE (Closed=CONST(No));
+                                                   DataClassification=ToBeClassified }
+    { 17  ;   ;Last Payroll Run Period;Date       ;FieldClass=FlowField;
+                                                   CalcFormula=Max("Assignment Matrix-X"."Payroll Period");
+                                                   Editable=No }
+    { 18  ;   ;Total Posted Earnin(LCY);Decimal   ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Assignment Matrix-X".Amount WHERE (Employee No=FIELD(Emp No),
+                                                                                                       Code=FIELD(Payroll Earning Code)));
+                                                   Editable=No }
+    { 19  ;   ;Blocked             ;Boolean       ;DataClassification=ToBeClassified }
+    { 20  ;   ;Emp No              ;Code10        ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Project No,Task No,Resource ID          ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      EarningX@1000 : Record 69005;
+      Resource@1001 : Record 156;
+
+    BEGIN
+    END.
+  }
+}
+

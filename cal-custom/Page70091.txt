@@ -1,0 +1,841 @@
+OBJECT Page 70091 RFP Award Card_
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/17/19;
+    Time=[ 8:00:26 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table70002;
+    SourceTableView=WHERE(Process Type=CONST(RFP),
+                          Status=FILTER(<>Pending Approval));
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 seetechnical:=FALSE;
+                 IF "Technical started?"=TRUE THEN BEGIN
+                     seetechnical:=TRUE;
+                 END;;
+               END;
+
+    OnNewRecord=BEGIN
+                      "Process Type":="Process Type"::RFP;
+                END;
+
+    OnInsertRecord=BEGIN
+                         "Process Type":="Process Type"::RFP;
+                   END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000017;1 ;ActionGroup;
+                      CaptionML=ENU=Request for Quotation }
+      { 1000000019;2 ;Action    ;
+                      CaptionML=ENU=Request for Proposal;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      PromotedIsBig=Yes;
+                      Image=Replan;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 Text0000@1000 : TextConst 'ENU=Are you sure you want to Request for Quoation for record No %1';
+                               BEGIN
+                                 IF CONFIRM(Text0000,TRUE,No) THEN BEGIN
+
+                                 RequestForProposal;
+
+                                 END;
+                               END;
+                                }
+      { 1000000006;2 ;Action    ;
+                      Name=Evaluators;
+                      CaptionML=ENU=Add Evaluators;
+                      RunObject=Page 70083;
+                      RunPageLink=tenderno=FIELD(No);
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=BusinessRelation;
+                      PromotedCategory=Process }
+      { 1000000004;2 ;Action    ;
+                      Name=<Send Approval Request>;
+                      CaptionML=ENU=Send Approval Request;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //====================================================================================
+                                   reqlist.RESET;
+                                   reqlist.SETFILTER(reqlist."No.","Requisition No");
+                                   IF reqlist.FINDSET THEN BEGIN
+                                      requser:=reqlist."Requestor ID";
+
+                                      Usersetuprec.RESET;
+                                      Usersetuprec.GET(requser);
+                                      useremail1:=Usersetuprec."E-Mail";
+
+                                      approvatemprec.RESET;
+                                      approvatemprec.SETFILTER(approvatemprec."Document No.",'%1',"Requisition No");
+                                      approvatemprec.SETFILTER(approvatemprec."Sequence No.",'%1',2);
+                                      IF approvatemprec.FINDSET THEN BEGIN
+                                          Approveruser:=approvatemprec."Approver ID";
+
+                                           Usersetuprec.RESET;
+                                           Usersetuprec.GET(Approveruser);
+                                           useremail2:=Usersetuprec."E-Mail";
+
+                                          //====================================================================
+                                          smtprec.RESET;
+                                          smtprec.GET;
+
+                                          mailheader:='RE: RFQ NO:  '+No;
+                                          mailbody:='Dear Sir/Madam<br><br>';
+                                          mailbody:=mailbody+'Please Find Attached RFQ Document(s) for your review.<br><br>Kindly submit any comments on the same within 24 hours.<br><br>';
+                                          mailbody:=mailbody+'If you do not submit any Comments within 24 hours the Procurement Process will Continue.<br<br>';
+                                          mailbody:=mailbody+'<br><br><i>This E-mail is sent to you because you Approved or Raised the Requisition No: <b>'+ reqlist."No." +'</b> Which formed the basis of creating this RFQ Document</i><br><br>';
+                                          mailbody:=mailbody+'Kind Regards<br><br>';
+
+                                          smtpcu.CreateMessage('RFQ Team',smtprec."User ID",useremail1,mailheader,mailbody,TRUE);
+
+                                          docrec.RESET;
+                                          docrec.SETFILTER(docrec."No.",No);
+                                          IF docrec.FINDSET THEN REPEAT
+                                             smtpcu.AddAttachment(docrec.Export(TRUE),'');
+                                          UNTIL docrec.NEXT=0;
+
+                                          smtpcu.AddCC(useremail2+';Erickdaudi1@gmail.com');
+                                          smtpcu.Send();
+
+
+                                           //=====================================put on queue=================
+                                           {schedulerec.RESET;
+                                           schedulerec.SETFILTER(schedulerec."Document No",No);
+                                           IF schedulerec.FINDSET THEN BEGIN
+                                              schedulerec.DELETEALL;
+                                           END;
+                                           schedulerec.RESET;
+                                           schedulerec.INIT;
+                                           schedulerec."Document No":=No;
+                                           schedulerec.Date:=CALCDATE('1D',TODAY);
+                                           schedulerec.time:= TIME;
+                                           schedulerec.INSERT;}
+
+                                           MESSAGE('Email sent & Job Queue Entries setup successfully...');
+                                          //====================================================================
+                                      END;
+                                   END;
+                                 //====================================================================================
+                                 //ApprovalMgt.SendProcApprovalRequestRFP(Rec);
+                               END;
+                                }
+      { 1       ;2   ;Action    ;
+                      CaptionML=ENU=Cancel Approval Request;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      PromotedIsBig=Yes;
+                      Image=Cancel;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //IF ApprovalMgt.CancelProcApprovalRequest(Rec,TRUE,TRUE) THEN;
+                               END;
+                                }
+      { 19      ;2   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1001 : Page 1173;
+                                 RecRef@1000 : RecordRef;
+                               BEGIN
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;
+                               END;
+                                }
+      { 20      ;2   ;Action    ;
+                      Name=Start Mandatory Evaluation;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=Migration;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                                          //=======================================================
+                                                            //RFPREC.RESET;
+                                                            //RFPREC.GET("Ref No.");
+                                                            //IF RFPREC."Minutes Path"='' THEN BEGIN
+                                                            //   ERROR('Please Attach Minutes First!!!');
+                                                            //END;
+                                                          //======================================================
+                                                          Biddersrec.RESET;
+                                                          Biddersrec.SETFILTER(Biddersrec."Ref No.",No);
+                                                          IF Biddersrec.FINDSET THEN REPEAT
+                                                             Biddersrec."visible?":=TRUE;
+                                                             Biddersrec.MODIFY;
+                                                          UNTIL Biddersrec.NEXT=0;
+                                                          //====================================================Mandatory Evaluation....
+                                                               MandatoryReq.RESET;
+                                                               MandatoryReq.SETRANGE(MandatoryReq."RFP No.",No);
+                                                               MandatoryReq.SETRANGE(MandatoryReq."Evaluation Type",MandatoryReq."Evaluation Type"::Mandatory);
+                                                               IF MandatoryReq.FIND('-') THEN        REPEAT
+                                                                     Biddersrec.RESET;
+                                                                     Biddersrec.SETFILTER(Biddersrec."Ref No.",No);
+                                                                     IF Biddersrec.FINDSET THEN REPEAT
+
+                                                                           BidderMandatory.RESET;
+                                                                           BidderMandatory.SETFILTER(BidderMandatory."Tender No",No);
+                                                                           BidderMandatory.SETFILTER(BidderMandatory."Company Name",Biddersrec.Name);
+                                                                           BidderMandatory.SETFILTER(BidderMandatory.Specification, MandatoryReq.Description);
+                                                                           IF BidderMandatory.FINDSET THEN BEGIN
+                                                                              BidderMandatory.DELETE;
+                                                                           END;
+                                                                        //================================================================
+                                                                          evaluatorsrec.RESET;
+                                                                          evaluatorsrec.SETFILTER(evaluatorsrec.tenderno,No);
+                                                                          IF evaluatorsrec.FINDSET THEN BEGIN
+                                                                             IF evaluatorsrec."Evaluator 1"<>'' THEN BEGIN
+                                                                                   BidderMandatory.RESET;
+                                                                                   BidderMandatory.INIT;
+                                                                                   BidderMandatory."Tender No":=No;
+                                                                                   BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                   BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                   BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 1";
+                                                                                   BidderMandatory.INSERT;
+                                                                              END;
+                                                                             IF evaluatorsrec."Evaluator 2"<>'' THEN BEGIN
+                                                                                   BidderMandatory.RESET;
+                                                                                   BidderMandatory.INIT;
+                                                                                   BidderMandatory."Tender No":=No;
+                                                                                   BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                   BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                   BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 2";
+                                                                                   BidderMandatory.INSERT;
+                                                                              END;
+                                                                             IF evaluatorsrec."Evaluator 3"<>'' THEN BEGIN
+                                                                                   BidderMandatory.RESET;
+                                                                                   BidderMandatory.INIT;
+                                                                                   BidderMandatory."Tender No":=No;
+                                                                                   BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                   BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                   BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 3";
+                                                                                   BidderMandatory.INSERT;
+                                                                              END;
+                                                                             IF evaluatorsrec."Evaluator 4"<>'' THEN BEGIN
+                                                                                   BidderMandatory.RESET;
+                                                                                   BidderMandatory.INIT;
+                                                                                   BidderMandatory."Tender No":=No;
+                                                                                   BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                   BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                   BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 4";
+                                                                                   BidderMandatory.INSERT;
+                                                                              END;
+                                                                             IF evaluatorsrec."Evaluator 5"<>'' THEN BEGIN
+                                                                                   BidderMandatory.RESET;
+                                                                                   BidderMandatory.INIT;
+                                                                                   BidderMandatory."Tender No":=No;
+                                                                                   BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                   BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                   BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 5";
+                                                                                   BidderMandatory.INSERT;
+                                                                              END;
+                                                                             IF evaluatorsrec."Evaluator 6"<>'' THEN BEGIN
+                                                                                   BidderMandatory.RESET;
+                                                                                   BidderMandatory.INIT;
+                                                                                   BidderMandatory."Tender No":=No;
+                                                                                   BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                   BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                   BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 6";
+                                                                                   BidderMandatory.INSERT;
+                                                                              END;
+                                                                             IF evaluatorsrec."Evaluator 7"<>'' THEN BEGIN
+                                                                                   BidderMandatory.RESET;
+                                                                                   BidderMandatory.INIT;
+                                                                                   BidderMandatory."Tender No":=No;
+                                                                                   BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                   BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                   BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 7";
+                                                                                   BidderMandatory.INSERT;
+                                                                              END;
+                                                                             IF evaluatorsrec."Evaluator 8"<>'' THEN BEGIN
+                                                                                   BidderMandatory.RESET;
+                                                                                   BidderMandatory.INIT;
+                                                                                   BidderMandatory."Tender No":=No;
+                                                                                   BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                   BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                   BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 8";
+                                                                                   BidderMandatory.INSERT;
+                                                                              END;
+
+                                                                           END;
+                                                                          //==============================================================
+                                                                     UNTIL Biddersrec.NEXT=0;
+                                                               UNTIL MandatoryReq.NEXT=0;
+                                                               MESSAGE('Mandatory Evaluation can begin...');
+                                                          //============================================================================
+                               END;
+                                }
+      { 18      ;2   ;Action    ;
+                      Name=Mandatory Evaluation Window;
+                      RunObject=Page 70084;
+                      RunPageLink=Tender No=FIELD(No);
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=Evaluate;
+                      PromotedCategory=Process }
+      { 17      ;2   ;Action    ;
+                      Name=Technical Evaluation Window;
+                      RunObject=Page 70085;
+                      RunPageLink=Tender No=FIELD(No);
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=TaskList;
+                      PromotedCategory=Process }
+      { 16      ;2   ;Action    ;
+                      Name=View Evaluation Report;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 reportrec@1000 : Record 70021;
+                               BEGIN
+                                   reportrec.RESET;
+                                   reportrec.SETFILTER(reportrec."Tender No",No);
+                                   IF reportrec.FINDSET THEN BEGIN
+                                      REPORT.RUN(70008, TRUE, FALSE, reportrec);
+                                   END;
+                               END;
+                                }
+      { 25      ;2   ;Action    ;
+                      Name=Bid Winner;
+                      RunObject=Page 70086;
+                      RunPageLink=Ref No.=FIELD(No),
+                                  Failed Mandatory=CONST(No);
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=Salutation;
+                      PromotedCategory=Process }
+      { 26      ;2   ;Action    ;
+                      Name=Proceed to Award;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=SalutationFormula;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 conftxt:=CONFIRM('Are you sure you want to Proceed to Award level?');
+                                 IF FORMAT(conftxt)='Yes' THEN BEGIN
+                                    docrec.RESET;
+                                    docrec.SETFILTER(docrec."No.",No);
+                                    IF NOT docrec.FINDSET THEN BEGIN
+                                       ERROR('You cannot Proceed to Award Without Attaching Minutes!!!');
+                                    END;
+                                    Procrec.RESET;
+                                    Procrec.GET(No);
+                                    Procrec."Award Started":=TRUE;
+                                    Procrec.MODIFY;
+                                    CurrPage.CLOSE;
+                                 END;
+                               END;
+                                }
+      { 27      ;2   ;Action    ;
+                      Name=Attach Agenda/Minutes;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 filecu@1000 : Codeunit 419;
+                               BEGIN
+                                 FileName:=filecu.OpenFileDialog('Select RFP Minutes Document','RFP Minutes Document','');
+                                 Docno:=No;
+                                 Docno := CONVERTSTR(No, '/', '_');
+                                 IF FileName<>'' THEN BEGIN
+                                    minutesafterproceedtoaward:= FileName;
+                                 END;
+                               END;
+                                }
+      { 28      ;2   ;Action    ;
+                      Name=Award;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=Salutation;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 conftxt:=CONFIRM('Are you sure you want to Proceed to Award the Selected Bidder?');
+                                 IF FORMAT(conftxt)='Yes' THEN BEGIN
+                                    IF minutesafterproceedtoaward='' THEN BEGIN
+                                       ERROR('You cannot Proceed to Award Without Attaching Minutes or Agendas!!!');
+                                    END;
+                                    Procrec.RESET;
+                                    Procrec.GET(No);
+                                    Procrec."Awarded?":=TRUE;
+                                    Procrec.MODIFY;
+                                    CurrPage.CLOSE;
+                                    MESSAGE('Proceed to Award Menu...');
+                                 END;
+                               END;
+                                }
+      { 29      ;2   ;Action    ;
+                      Name=See All Bidders;
+                      RunObject=Page 70028;
+                      RunPageLink=Ref No.=FIELD(No);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SalutationFormula;
+                      PromotedCategory=Process }
+      { 30      ;2   ;Action    ;
+                      Name=Email Bidders;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Email;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 bodytxt@1000 : Text;
+                                 headertxt@1001 : Text;
+                                 bodytxt2@1002 : Text;
+                               BEGIN
+                                 conftxt:=CONFIRM('Are you sure you want to Send Bidders Email?');
+                                 IF FORMAT(conftxt)='Yes' THEN BEGIN
+
+                                         Biddersrec.RESET;
+                                         Biddersrec.SETFILTER(Biddersrec."Recommended Winner",'%1',TRUE);
+                                         Biddersrec.SETFILTER(Biddersrec."Ref No.",'%1',No);
+                                         IF Biddersrec.FINDSET THEN BEGIN
+                                            headertxt:='NEMA RFP NO: '+No;
+                                            Biddersrec.TESTFIELD(Biddersrec."E-mail");
+                                            Biddersrec.TESTFIELD(Biddersrec."Contact Person");
+                                            Biddersrec.TESTFIELD(Biddersrec.Name);
+                                            bodytxt:='Dear '+Biddersrec."Contact Person"+'<br><br>';
+                                           // mailsetup.RESET;
+                                            //mailsetup.GET;
+                                            //bodytxt2 := STRSUBSTNO(mailsetup."Success Bidder Email", No);
+                                            bodytxt2 := STRSUBSTNO('Daudierick1@gmail.com', No);
+                                            bodytxt:=bodytxt+bodytxt2;
+
+                                            smtpbiddersrec.GET;
+                                            smtpbidders.CreateMessage('NEMA',smtpbiddersrec."User ID",Biddersrec."E-mail",headertxt,bodytxt,TRUE);
+                                            smtpbidders.Send;
+
+                                         END;
+                                         Biddersrec.RESET;
+                                         Biddersrec.SETFILTER(Biddersrec."Recommended Winner",'%1',FALSE);
+                                         Biddersrec.SETFILTER(Biddersrec."Ref No.",'%1',No);
+                                         IF Biddersrec.FINDSET THEN REPEAT
+                                            headertxt:='NEMA RFP NO: '+No;
+                                            Biddersrec.TESTFIELD(Biddersrec."E-mail");
+                                            Biddersrec.TESTFIELD(Biddersrec."Contact Person");
+                                            Biddersrec.TESTFIELD(Biddersrec.Name);
+                                            bodytxt:='Dear '+Biddersrec."Contact Person"+'<br><br>';
+                                            //mailsetup.RESET;
+                                            //mailsetup.GET;
+                                            //bodytxt2 := STRSUBSTNO(mailsetup."Regret Bidder Email", No);
+                                             bodytxt2 := STRSUBSTNO('Daudierick1@gmail.com', No);
+                                            bodytxt:=bodytxt+bodytxt2;
+
+                                            smtpbiddersrec.GET;
+                                            smtpbidders.CreateMessage('NEMA',smtpbiddersrec."User ID",Biddersrec."E-mail",headertxt,bodytxt,TRUE);
+                                            smtpbidders.Send;
+
+                                         UNTIL Biddersrec.NEXT=0;
+
+                                         MESSAGE('Emails Sent...');
+                                 END;
+                               END;
+                                }
+      { 31      ;2   ;Action    ;
+                      Name=Generate LPO/ Contract;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=ContractPayment;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 Dlg@1000 : Dialog;
+                                 optionselected@1001 : Integer;
+                                 Contractrec@1002 : Record 70029;
+                                 conftxt2@1003 : Boolean;
+                                 NoSeriesMgt@1005 : Codeunit 396;
+                                 PSetup@1004 : Record 312;
+                                 rfplines7@1006 : Record 70014;
+                               BEGIN
+                                 TESTFIELD("Select Bidder Vendor No");
+                                 IF "LPO Generated"=TRUE THEN BEGIN
+                                     ERROR('Function already Run for this Document!!!');
+                                 END;
+                                 conftxt:=CONFIRM('Are you sure you want to Generate LPos or Contracts?');
+                                 IF FORMAT(conftxt)='Yes' THEN BEGIN
+                                    optionselected:=DIALOG.STRMENU('LPO,Contract',1,'Do you want to Generate LPO or a Contract?');
+                                    IF optionselected=2 THEN BEGIN
+                                       Contractrec.INIT;
+                                       Contractrec.Code:='';
+                                       PSetup.GET;
+                                       PSetup.TESTFIELD("Contract Nos");
+                                       NoSeriesMgt.InitSeries(PSetup."Contract Nos",xRec."No. Series",0D,Contractrec.Code,"No. Series");
+
+                                       Contractrec.Date:=TODAY;
+                                       Contractrec."User Id":=USERID;
+                                       Contractrec."Contract Description":=Title;
+                                       Contractrec."Tender No":=No;
+                                       Contractrec.Supplier:="Select Bidder Vendor No";
+                                       Contractrec.INSERT;
+                                       conftxt2:=CONFIRM('Contract Created. Would you want to Open It?');
+                                       IF FORMAT(conftxt2)='Yes' THEN BEGIN
+                                          PAGE.RUN(70052,Contractrec);
+                                       END;
+                                    END;
+                                    IF optionselected=1 THEN BEGIN
+                                       rfplines7.RESET;
+                                       rfplines7.SETFILTER(rfplines7."Requisition No",No);
+                                       rfplines7.FINDSET;
+                                       CreatePurchaseOrderFromRFP(Rec,rfplines7);
+                                       CurrPage.CLOSE;
+                                    END;
+
+                                   "LPO Generated":=TRUE;
+
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                CaptionML=ENU=General }
+
+    { 1000000001;2;Field  ;
+                SourceExpr=No }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Title }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Requisition No";
+                TableRelation="Purchase Line" WHERE (Committed=FILTER(No),
+                                                     Process Type=FILTER(RFP)) }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Procurement Plan No" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Procurement Method" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Creation Date" }
+
+    { 15  ;2   ;Field     ;
+                CaptionML=ENU=Proposal Type;
+                SourceExpr="Tender Type" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="User ID" }
+
+    { 1000000020;2;Field  ;
+                SourceExpr="Supplier Category" }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Document No" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Issued Date" }
+
+    { 6   ;2   ;Field     ;
+                CaptionML=ENU=Proposal Closing Date;
+                SourceExpr="Tender Closing Date" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Validity Period" }
+
+    { 13  ;2   ;Field     ;
+                CaptionML=ENU=Proposal Opening Date;
+                SourceExpr="Tender Opening Date" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Extended Date" }
+
+    { 4   ;2   ;Field     ;
+                CaptionML=ENU=Proposal Status;
+                SourceExpr="Tender Status" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="No of Tender Documents" }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Generate Multiple LPO" }
+
+    { 8   ;2   ;Field     ;
+                CaptionML=ENU=Proposal Amount;
+                SourceExpr="Tender Amount" }
+
+    { 7   ;2   ;Field     ;
+                CaptionML=ENU=Proposal Committee;
+                SourceExpr="Tender Committee" }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="Technical Score" }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr="Financial Score";
+                Editable=false }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Approval Status";
+                Editable=FALSE }
+
+    { 32  ;2   ;Field     ;
+                SourceExpr="Successful Bidder";
+                Visible=true;
+                Editable=false }
+
+    { 33  ;2   ;Field     ;
+                SourceExpr="Select Bidder Vendor No" }
+
+    { 34  ;2   ;Field     ;
+                SourceExpr="Selected Bidder Name";
+                Editable=false }
+
+  }
+  CODE
+  {
+    VAR
+      FileDirectory@1000000009 : Text[100];
+      FileName@1000000008 : Text[500];
+      ReportID@1000000007 : Integer;
+      Object@1000000006 : Record 2000000001;
+      Window@1000000004 : Dialog;
+      RunOnceFile@1000000003 : Text[1000];
+      TimeOut@1000000002 : Integer;
+      Customer@1000000001 : Record 18;
+      Customer2@1000000000 : Record 18;
+      SupplierSelect@1000000010 : Record 70015;
+      SupplierSelect2@1000000011 : Record 70015;
+      Mail@1000000012 : Codeunit 397;
+      MailSent@1000000013 : Boolean;
+      PrequalifiedSupRec@1000000014 : Record 70001;
+      Subject@1000000015 : Text[250];
+      Body@1000000016 : Text[250];
+      CCName@1000000017 : Text[30];
+      ApprovalMgt@1000 : Codeunit 1535;
+      CompInfo@1001 : Record 79;
+      Usersetuprec@1002 : Record 91;
+      approvatemprec@1003 : Record 454;
+      payablesetuprec@1004 : Record 312;
+      reqlist@1005 : Record 39;
+      requser@1006 : Code[20];
+      Approveruser@1007 : Code[20];
+      smtpcu@1008 : Codeunit 400;
+      mailheader@1009 : Text;
+      mailbody@1010 : Text;
+      smtprec@1011 : Record 409;
+      docrec@1012 : Record 1173;
+      useremail1@1013 : Text;
+      useremail2@1014 : Text;
+      schedulerec@1015 : Record 471;
+      currentdatetime@1016 : DateTime;
+      Docno@1017 : Text;
+      MandatoryReq@1022 : Record 70040;
+      BidderMandatory@1021 : Record 70021;
+      Biddersrec@1020 : Record 70018;
+      ans@1019 : Boolean;
+      RFPREC@1018 : Record 70002;
+      evaluatorsrec@1023 : Record 70041;
+      seetechnical@1024 : Boolean;
+      conftxt@1025 : Boolean;
+      Procrec@1026 : Record 70002;
+      smtpbidders@1027 : Codeunit 400;
+      smtpbiddersrec@1028 : Record 409;
+      Text001@1030 : TextConst 'ENU=LPO No: %1 has been Created...';
+
+    PROCEDURE RequestForProposal@1000000000();
+    VAR
+      UserSetup@1000 : Record 91;
+      Emp@1001 : Record 5200;
+      SenderName@1002 : Text;
+      SenderAddress@1003 : Text;
+      Recipients@1004 : Text;
+      SMTPMail@1005 : Codeunit 400;
+      ProcurementReqRef@1006 : RecordRef;
+      SearchString@1007 : Text;
+      RecLink@1008 : Record 2000000068;
+      FileMangement@1009 : Codeunit 419;
+      NoSuppliers@1010 : Integer;
+    BEGIN
+      ReportID :=70002;
+      NoSuppliers:=0;
+
+      SupplierSelect.RESET;
+      SupplierSelect.SETRANGE("Reference No.",No);
+      SupplierSelect.SETRANGE(Invited,TRUE);
+      IF SupplierSelect.FIND('-') THEN BEGIN
+
+      Window.OPEN('processing Supplier ######################1##');
+      Object.GET(Object.Type::Report,'',ReportID);
+
+      CompInfo.GET;
+      SenderAddress:=CompInfo."Administrator Email";
+      SenderName:=CompInfo.Name;//Emp."First Name"+' '+Emp."Middle Name"+' '+Emp."Last Name";
+
+      REPEAT
+
+      Subject:='REQUEST FOR QUOTATION '+SupplierSelect."Reference No.";
+      Body:='Please find attached Quotation';
+
+      IF UserSetup.GET(USERID) THEN
+      BEGIN
+
+      PrequalifiedSupRec.RESET;
+      PrequalifiedSupRec.SETRANGE(PrequalifiedSupRec.Name,SupplierSelect."Supplier Name");
+      IF  PrequalifiedSupRec.FIND('-') THEN
+      Recipients:=PrequalifiedSupRec."E-mail";
+
+      NoSuppliers:=NoSuppliers+1;
+      SMTPMail.CreateMessage(SenderName,SenderAddress,Recipients,Subject,Body,TRUE);
+
+      REPORT.SAVEASPDF(REPORT::"Request for Quotation",FileName,SupplierSelect);
+      FileName:=FileMangement.ServerTempFileName('.pdf');
+      SMTPMail.AddAttachment(FileName,'');
+
+      SMTPMail.Send();
+      END;
+
+      UNTIL SupplierSelect.NEXT = 0;
+
+      MESSAGE('RFP Successfully Sent to %1 Suppliers',NoSuppliers);
+
+      Window.CLOSE;
+      END ELSE ERROR('There are no Suppliers Selected!');
+    END;
+
+    PROCEDURE CreatePurchaseOrderFromRFP@1(VAR PurchaseRec@1000 : Record 70002;VAR RFPLINES@1016 : Record 70014);
+    VAR
+      Empl@1012 : Record 5200;
+      PurchSetup@1011 : Record 312;
+      NoSeriesMgt@1010 : Codeunit 396;
+      UsersRec@1009 : Record 91;
+      PurchLine@1008 : Record 70030;
+      Vend@1007 : Record 23;
+      PurchaseHeader@1006 : Record 38;
+      PurchaseLine@1005 : Record 39;
+      PurchaseRecLine@1004 : Record 70030;
+      ProcReq@1003 : Record 70002;
+      ProcReq1@1002 : Record 70002;
+      ProcReqLines@1001 : Record 70014;
+      Contractlines2@1013 : Record 70031;
+      LineNo@1014 : Integer;
+      reqheader@1015 : Record 38;
+      reqlines@1017 : Record 39;
+    BEGIN
+      //error('...%1..%2',Contractlines."Contract No",PurchaseRec.Code);
+      WITH PurchaseRec DO BEGIN
+
+      {IF Ordered THEN
+      ERROR('An LPO has already been generated for requisition No %1',PurchaseRec."No.");}
+
+      {IF PurchaseRec."Supplier Code" = '' THEN
+      ERROR(Text000);}
+
+      {PurchaseRecLine.RESET;
+      PurchaseRecLine.SETRANGE(PurchaseRecLine."Contract Header",PurchaseRec.Code);
+      IF PurchaseRecLine.FIND('-') THEN BEGIN}
+
+      //Purchase Header
+      PurchaseHeader.INIT;
+      PurchaseHeader."Document Type":=PurchaseHeader."Document Type"::Order;
+      PurchaseHeader."No.":='';
+      PurchaseHeader."Buy-from Vendor No.":="Select Bidder Vendor No";
+      PurchaseHeader.VALIDATE(PurchaseHeader."Buy-from Vendor No.");
+      IF Vend.GET(PurchaseRecLine.Supplier) THEN
+      PurchaseHeader."Supplier Type":=Vend."Supplier Type 1";
+      PurchaseHeader."Posting Date":=TODAY;
+      PurchaseHeader.VALIDATE("Posting Date");
+      PurchaseHeader."Requisition No":=No;
+      //PurchaseHeader."Contract No":=Code;
+      //IF NOT PurchaseHeader.GET(PurchaseHeader."No.") THEN
+      PurchaseHeader.INSERT(TRUE);
+      END;
+
+
+      RFPLINES.RESET;
+      RFPLINES.SETFILTER(RFPLINES."Requisition No",No);
+      IF RFPLINES.FINDSET THEN REPEAT
+              // message('...%1',Contractlines2.Descriptison);
+              //Purchase Lines
+              LineNo:=LineNo+1000;
+              //PurchaseLine.RESET;
+              //PurchaseLine.SETRANGE(PurchaseLine."Document Type",PurchaseLine."Document Type"::Order);
+              //PurchaseLine.SETRANGE(PurchaseLine."Document No.",PurchaseHeader."No.");
+              //PurchaseLine.SETRANGE(PurchaseLine."Line No.",PurchaseRecLine."Line No");
+              //PurchaseLine.SETRANGE(PurchaseLine."Buy-from Vendor No.",Supplier);
+              //IF NOT PurchaseLine.FINDFIRST THEN BEGIN
+              PurchaseLine.INIT;
+              PurchaseLine."Document Type":=PurchaseLine."Document Type"::Order;
+              PurchaseLine."Document No.":=PurchaseHeader."No.";
+              PurchaseLine."Line No.":=LineNo;//PurchaseLine.VALIDATE(PurchaseLine."No.");
+              PurchaseLine."Buy-from Vendor No.":="Select Bidder Vendor No";
+              PurchaseLine.Type:=PurchaseLine.Type::"G/L Account";
+              PurchaseLine."No.":=RFPLINES.No;
+              PurchaseLine.VALIDATE("No.");
+              PurchaseLine.Description:=RFPLINES.Description;
+              PurchaseLine.Quantity:=RFPLINES.Quantity;
+              PurchaseLine.VALIDATE(PurchaseLine.Quantity);
+              PurchaseLine."Unit of Measure Code":='NO';
+              PurchaseLine.VALIDATE("Unit of Measure Code");
+              PurchaseLine.Quantity:=RFPLINES.Quantity;;
+              PurchaseLine."Direct Unit Cost":=RFPLINES."Unit Price";
+              PurchaseLine.VALIDATE(PurchaseLine."Direct Unit Cost");
+              //PurchaseLine."Location Code":='';
+              //PurchaseLine."Contract No":=Code;
+              IF reqheader.GET("Requisition No") THEN BEGIN
+                 reqlines.RESET;
+                 reqlines.SETFILTER(reqlines."Requisition No",reqheader."No.");
+                 IF reqlines.FINDSET THEN BEGIN
+                    PurchaseLine."Activity Type":=reqlines."Activity Type";
+                    PurchaseLine.Activity:=reqlines.Activity;
+                    PurchaseLine."Current Budget":=reqlines."Current Budget";
+                 END;
+              END;
+              PurchaseLine."Shortcut Dimension 1 Code":="Global Dimension 1 Code";
+              PurchaseLine."Shortcut Dimension 2 Code":="Global Dimension 2 Code";
+              IF NOT PurchaseLine.GET(PurchaseLine."Document Type"::Order,PurchaseHeader."No.",PurchaseLine."Line No.") THEN
+              PurchaseLine.INSERT(TRUE);
+              //END;
+         UNTIL RFPLINES.NEXT = 0;
+      //CODEUNIT.RUN(CODEUNIT::"Purch.-Quote to Order",PurchaseHeader);
+      //END;
+
+      MESSAGE(Text001,PurchaseHeader."No.");
+
+      //PurchaseRec.Ordered:=TRUE;
+      PurchaseRec.MODIFY;
+
+      //END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

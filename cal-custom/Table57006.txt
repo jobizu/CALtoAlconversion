@@ -1,0 +1,1447 @@
+OBJECT Table 57006 PV Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/05/26;
+    Time=[ 3:03:23 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               {PVHeader.RESET;
+               PVHeader.SETRANGE(PVHeader."Payment Type","Standing Imprest Type");
+                 "Account Type":="Account Type"::"Bank Account";}
+                 //IF PVHeader:=PVHeader."Payment Type":}
+
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20        ;TableRelation=Payments }
+    { 2   ;   ;Line No             ;Integer       ;AutoIncrement=Yes }
+    { 3   ;   ;Date                ;Date           }
+    { 4   ;   ;Account Type        ;Option        ;OptionCaptionML=ENU=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner,Employee;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner,Employee }
+    { 5   ;   ;Account No          ;Code20        ;TableRelation=IF (Account Type=CONST(G/L Account)) "G/L Account"
+                                                                 ELSE IF (Account Type=CONST(Fixed Asset)) "Fixed Asset"
+                                                                 ELSE IF (Account Type=CONST(Customer)) Customer
+                                                                 ELSE IF (Account Type=CONST(Bank Account)) "Bank Account"
+                                                                 ELSE IF (Account Type=CONST(Vendor)) Vendor
+                                                                 ELSE IF (Account Type=CONST(Employee)) Employee;
+                                                   OnValidate=BEGIN
+
+                                                                CASE "Account Type" OF
+                                                                 "Account Type"::"G/L Account":
+                                                                    BEGIN
+                                                                     GLAccount.GET("Account No");
+                                                                     GLAccount.TESTFIELD("Direct Posting",TRUE);
+                                                                     "Account Name":=GLAccount.Name;
+                                                                    END;
+                                                                 "Account Type"::Vendor:
+                                                                   BEGIN
+                                                                   IF Vendor.GET("Account No") THEN;
+                                                                    "Account Name":=Vendor.Name;
+                                                                   END;
+                                                                  "Account Type"::Customer:
+                                                                    BEGIN
+                                                                    IF Customer.GET("Account No") THEN;
+                                                                     "Account Name":=Customer.Name;
+                                                                    END;
+                                                                  "Account Type"::"Bank Account":
+                                                                     BEGIN
+                                                                       Bank.GET("Account No");
+                                                                       "Account Name":=Bank.Name;
+                                                                     END;
+                                                                  "Account Type"::"Fixed Asset":
+                                                                    BEGIN
+                                                                      FixedAsset.GET("Account No");
+                                                                      "Account Name":=FixedAsset.Description;
+                                                                    END;
+
+                                                                  "Account Type"::Employee:
+                                                                    BEGIN
+                                                                      Employee.GET("Account No");
+                                                                      "Account Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
+                                                                    END;
+                                                                END;
+                                                                VALIDATE(Amount);
+
+                                                                //added on 23/05/17
+                                                                //add the payee and on behalf of to be the account name
+                                                                PVHeader.RESET;
+                                                                PVHeader.SETRANGE(PVHeader."No.",No);
+                                                                IF PVHeader.FIND('-') THEN
+                                                                BEGIN
+                                                                  PVHeader.Payee := "Account Name";
+                                                                  PVHeader."On behalf of" := "Account Name";
+                                                                  PVHeader.MODIFY;
+                                                                END;
+                                                              END;
+
+                                                   Editable=Yes }
+    { 6   ;   ;Account Name        ;Text100        }
+    { 7   ;   ;Description         ;Text150        }
+    { 8   ;   ;Amount              ;Decimal       ;OnValidate=VAR
+                                                                GLAccount@1000000009 : Record 15;
+                                                                GenLedSetup@1000000008 : Record 98;
+                                                                BudgetAmount@1000000007 : Decimal;
+                                                                Expenses@1000000006 : Decimal;
+                                                                BudgetAvailable@1000000005 : Decimal;
+                                                                Committments@1000000004 : Record 57007;
+                                                                CommittedAmount@1000000003 : Decimal;
+                                                                CommitmentEntries@1000000002 : Record 57007;
+                                                                PVHeader@1000000001 : Record 57000;
+                                                                TotalCommittedAmount@1000000000 : Decimal;
+                                                                EmployeePGroups@1000 : Record 69021;
+                                                              BEGIN
+                                                                GetPaymentHeader;
+
+                                                                PVHeader.RESET;
+                                                                PVHeader.SETRANGE(PVHeader."No.",No);
+                                                                IF PVHeader.FINDSET THEN BEGIN
+
+                                                                IF PVHeader."Currency Code" <> '' THEN BEGIN
+                                                                  PVHeader.TESTFIELD("Currency Factor");
+                                                                  GenLedSetup.GET;
+                                                                  CashMgt.GET;
+                                                                  "Amount (LCY)":=
+                                                                    ROUND(
+                                                                      CurrExchRate.ExchangeAmtFCYToLCY(
+                                                                        GetDate,PVHeader."Currency Code",
+                                                                        Amount,PVHeader."Currency Factor"),
+                                                                      GenLedSetup."Inv. Rounding Precision (LCY)");
+                                                                END ELSE
+                                                                "Amount (LCY)" :=PaymentRounding(Amount);
+                                                                END;
+                                                                CalculateTax();
+
+                                                                //get the committments
+                                                                IF "Applies to Doc. No" = '' THEN BEGIN
+                                                                   "Net Amount":=0;
+                                                                   //Amount:=0;
+                                                                //   "Vote Item" := '';
+                                                                "Available Funds":=0;
+                                                                 Commitments:=0;
+                                                                 "Actual to Date":=0;
+                                                                 "Vote Amount." := 0;
+                                                                END;
+                                                                VendorLedgerEntry.RESET;
+                                                                VendorLedgerEntry.SETRANGE("Document No.","Applies to Doc. No");
+                                                                VendorLedgerEntry.SETRANGE("Vendor No.","Account No");
+                                                                IF VendorLedgerEntry.FINDSET THEN BEGIN
+                                                                  IF VendorLedgerEntry."Document Type" = VendorLedgerEntry."Document Type"::" " THEN BEGIN
+
+                                                                             //get committments
+
+                                                                              bcommitments.SETRANGE("Account No.","Vote Item");
+                                                                              bcommitments.SETRANGE("Budget Name",CashMgt."Current Budget");
+                                                                              IF bcommitments.FINDSET THEN
+                                                                                BEGIN
+                                                                                bcommitments.CALCFIELDS("Commited Amount Orders","Commited Amount PRN","Commited Amount Imprest");
+                                                                                Commitments:=(bcommitments."Committment Amount"+bcommitments."Commited Amount Orders"+bcommitments."Commited Amount PRN"+bcommitments."Commited Amount Imprest");
+                                                                                END;
+                                                                            //get the budget
+                                                                            IF CSetups.GET THEN BEGIN
+                                                                              GLBudgetEntry.RESET;
+                                                                            GLBudgetEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                            GLBudgetEntry.SETRANGE("Budget Name",CSetups."Current Budget");
+                                                                            GLBudgetEntry.CALCSUMS(GLBudgetEntry.Amount);
+                                                                            "Vote Amount." := GLBudgetEntry.Amount;
+                                                                            "Vote Amount":=GLBudgetEntry.Amount;
+                                                                             END;
+                                                                           //get the actual
+                                                                            CSetups.GET;
+                                                                            gEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                            gEntry.SETFILTER(gEntry."Posting Date",'%1..%2',CSetups."Current Budget Start Date",CSetups."Current Budget End Date");
+                                                                             IF gEntry.FINDSET THEN
+                                                                               BEGIN
+                                                                                 REPEAT
+                                                                                 actualAmount:=actualAmount+ABS(gEntry.Amount);
+                                                                                 UNTIL gEntry.NEXT=0;
+                                                                               END;
+                                                                               "Actual to Date":=actualAmount;
+                                                                           Commitments:=Amount;
+                                                                           "Available Funds":="Vote Amount."-"Actual to Date";
+
+                                                                          END;
+                                                                          //when document type is defined
+                                                                          IF VendorLedgerEntry."Document Type" = VendorLedgerEntry."Document Type"::Invoice THEN BEGIN
+                                                                                  pInvoice.SETRANGE("Document No.","Applies to Doc. No");
+                                                                                  pInvoice.SETRANGE("Buy-from Vendor No.","Account No");
+                                                                                  IF pInvoice.FINDSET THEN
+                                                                                  BEGIN
+                                                                                  IF pInvoice.Type=pInvoice.Type::"G/L Account" THEN  BEGIN
+                                                                                    "Vote Item":=pInvoice."No.";
+                                                                                  END;
+                                                                                  IF pInvoice.Type=pInvoice.Type::"Fixed Asset" THEN  BEGIN
+                                                                                    FixedAsset.GET(pInvoice."No.");
+                                                                                    FixedAsset.RESET;
+                                                                                    FixedAsset.SETRANGE("No.",pInvoice."No.");
+                                                                                    IF FixedAsset.FINDSET THEN BEGIN
+                                                                                    FixedAsset.CALCFIELDS(FixedAsset."Vote Item");
+                                                                                    "Vote Item":=FixedAsset."Vote Item";
+                                                                                    END;
+                                                                                  END;
+                                                                                  IF pInvoice.Type=pInvoice.Type::Item THEN  BEGIN
+                                                                                    IF Item.GET(pInvoice."No.") THEN BEGIN
+                                                                                      GeneralPostingSetup.RESET;
+                                                                                      GeneralPostingSetup.SETRANGE("Gen. Prod. Posting Group",Item."Gen. Prod. Posting Group");
+                                                                                      IF GeneralPostingSetup.FINDFIRST THEN BEGIN
+                                                                                        "Vote Item":=GeneralPostingSetup."Purch. Account";
+                                                                                        END ;
+                                                                                        END;
+
+                                                                                  END;
+                                                                                  END;
+                                                                             //get committments
+
+                                                                              bcommitments.SETRANGE("Account No.","Vote Item");
+                                                                              bcommitments.SETRANGE("Budget Name",CashMgt."Current Budget");
+                                                                              IF bcommitments.FINDSET THEN
+                                                                                BEGIN
+                                                                                bcommitments.CALCFIELDS("Commited Amount Orders","Commited Amount PRN","Commited Amount Imprest");
+                                                                                CommitAmnt:=(bcommitments."Committment Amount"+bcommitments."Commited Amount Orders"+bcommitments."Commited Amount PRN"+bcommitments."Commited Amount Imprest");
+                                                                                END;
+                                                                            //get the budget
+                                                                            IF CSetups.GET THEN BEGIN
+                                                                              GLBudgetEntry.RESET;
+                                                                            GLBudgetEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                            GLBudgetEntry.SETRANGE("Budget Name",CSetups."Current Budget");
+                                                                            GLBudgetEntry.CALCSUMS(GLBudgetEntry.Amount);
+                                                                            "Vote Amount." := GLBudgetEntry.Amount;
+                                                                             END;
+                                                                           //get the actual
+                                                                            CSetups.GET;
+                                                                            gEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                            gEntry.SETFILTER(gEntry."Posting Date",'%1..%2',CSetups."Current Budget Start Date",CSetups."Current Budget End Date");
+                                                                             IF gEntry.FINDSET THEN
+                                                                               BEGIN
+                                                                                 REPEAT
+                                                                                 actualAmount:=actualAmount+ABS(gEntry.Amount);
+                                                                                 UNTIL gEntry.NEXT=0;
+                                                                               END;
+                                                                               "Actual to Date":=actualAmount;
+                                                                           Commitments:=Amount;
+                                                                           "Available Funds":="Vote Amount."-"Actual to Date";
+
+                                                                          END;
+                                                                      END;
+
+                                                                 {CASE "Account Type" OF
+                                                                  "Account Type"::Employee:
+                                                                    BEGIN
+                                                                  Commitments:=0;
+                                                                bcommitments.RESET;
+                                                                bcommitments.SETRANGE("Account No.","Vote Item");
+                                                                IF bcommitments.FINDSET THEN
+                                                                BEGIN
+                                                                bcommitments.CALCFIELDS("Commited Amount Orders","Commited Amount PRN","Commited Amount Imprest");
+                                                                Commitments:=(bcommitments."Commited Amount Orders"+bcommitments."Commited Amount PRN"+bcommitments."Commited Amount Imprest"+bcommitments."Committment Amount"+Amount);
+
+                                                                END;
+                                                                MESSAGE('Commitements %1',FORMAT(Commitments));
+
+                                                                //Get The Vote Amount
+
+                                                                  CSetups.GET();
+                                                                  VoteAmount:=0;
+                                                                  GLBudgetEntry.RESET;
+                                                                  GLBudgetEntry.SETCURRENTKEY("G/L Account No.","Budget Name");
+                                                                  GLBudgetEntry.SETRANGE(GLBudgetEntry."G/L Account No.","Vote Item");
+                                                                  GLBudgetEntry.SETRANGE(GLBudgetEntry."Budget Name",CSetups."Current Budget");
+                                                                  IF GLBudgetEntry.FINDSET THEN BEGIN
+                                                                  REPEAT
+                                                                    VoteAmount := VoteAmount+GLBudgetEntry.Amount;
+                                                                  UNTIL GLBudgetEntry.NEXT=0;
+
+                                                                  MESSAGE('Vote Amount %1',FORMAT(VoteAmount));
+                                                                  END;
+                                                                  "Vote Amount":=VoteAmount;
+
+
+
+                                                                  actualAmount:=0;
+                                                                  cSetup.GET;
+                                                                  gEntry.RESET;
+                                                                  gEntry.SETRANGE(gEntry."G/L Account No.","Vote Item");
+                                                                  gEntry.SETFILTER(gEntry."Posting Date",'%1..%2',CashMgt."Current Budget Start Date",CashMgt."Current Budget End Date");
+                                                                  IF gEntry.FINDSET THEN
+                                                                  BEGIN
+                                                                    REPEAT
+                                                                      actualAmount:=actualAmount+ABS(gEntry.Amount);
+                                                                    UNTIL gEntry.NEXT=0;
+                                                                   END;
+                                                                  MESSAGE('Actual Amount %1',FORMAT(actualAmount));
+                                                                  "Actual to Date":=actualAmount;
+                                                                  Commitments := Commitments + Amount;
+                                                                  // "Available Funds":="Vote Amount"-actualAmount-Commitments;
+                                                                  "Available Funds":="Vote Amount"-ABS("Actual to Date");
+
+                                                                END;
+                                                                  }
+                                                              END;
+
+                                                   Editable=Yes }
+    { 9   ;   ;Posted              ;Boolean       ;Editable=No }
+    { 10  ;   ;Posted Date         ;Date           }
+    { 11  ;   ;Posted Time         ;Time           }
+    { 12  ;   ;Shortcut Dimension 1 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+
+                                                                ValidateShortcutDimCode(1,"Shortcut Dimension 1 Code");
+                                                              END;
+
+                                                   CaptionClass='1,1,1' }
+    { 13  ;   ;Shortcut Dimension 2 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(2,"Shortcut Dimension 2 Code");
+                                                              END;
+
+                                                   CaptionClass='1,1,2' }
+    { 14  ;   ;Applies to Doc. No  ;Code20        ;OnValidate=BEGIN
+                                                                VALIDATE(Amount);
+                                                              END;
+
+                                                   OnLookup=VAR
+                                                              Vendor@1000 : Record 23;
+                                                              EmployeePGroups@1001 : Record 69021;
+                                                            BEGIN
+                                                              //Machira
+                                                              "Applies to Doc. No" :='';
+                                                               // VATAmount:=0;
+                                                               //"W/TAmount":=0;
+                                                               Amnt:=0;
+                                                              CASE "Account Type" OF
+                                                              "Account Type"::Customer:
+                                                              BEGIN
+                                                               CustLedger.RESET;
+                                                               CustLedger.SETCURRENTKEY(CustLedger."Customer No.",Open,"Document No.");
+                                                               CustLedger.SETRANGE(CustLedger."Customer No.","Account No");
+                                                               CustLedger.SETRANGE(Open,TRUE);
+                                                               CustLedger.CALCFIELDS(CustLedger.Amount);
+                                                              IF PAGE.RUNMODAL(25,CustLedger) = ACTION::LookupOK THEN BEGIN
+
+                                                              IF CustLedger."Applies-to ID"<>'' THEN BEGIN
+                                                               CustLedger1.RESET;
+                                                               CustLedger1.SETCURRENTKEY(CustLedger1."Customer No.",Open,"Applies-to ID");
+                                                               CustLedger1.SETRANGE(CustLedger1."Customer No.","Account No");
+                                                               CustLedger1.SETRANGE(Open,TRUE);
+                                                               CustLedger1.SETRANGE("Applies-to ID",CustLedger."Applies-to ID");
+                                                               IF CustLedger1.FIND('-') THEN BEGIN
+                                                                 REPEAT
+                                                                   CustLedger1.CALCFIELDS(CustLedger1.Amount);
+                                                                   Amnt:=Amnt+ABS(CustLedger1.Amount);
+                                                                 UNTIL CustLedger1.NEXT=0;
+                                                                END;
+
+                                                              IF Amnt<>Amnt THEN
+                                                               //ERROR('Amount is not equal to the amount applied on the application PAGE');
+                                                               IF Amount =0 THEN
+                                                               Amount:=Amnt;
+                                                               VALIDATE(Amount);
+                                                               "Applies to Doc. No":=CustLedger."Document No.";
+                                                               //Insert VAT where applicable
+                                                              //VATEntry.RESET;
+                                                              //VATEntry.SETRANGE("Transaction No.",VendLedger."Transaction No.");
+                                                               //IF VATEntry.FIND('-') THEN
+                                                                 //"VAT Code":=VATEntry."VAT Prod. Posting Group";
+                                                              //
+
+                                                              END ELSE BEGIN
+                                                              IF Amount<>ABS(CustLedger.Amount) THEN
+                                                              CustLedger.CALCFIELDS(CustLedger."Remaining Amount");
+                                                               IF Amount=0 THEN
+                                                              Amount:=ABS(CustLedger."Remaining Amount");
+                                                              VALIDATE(Amount);
+                                                              "Applies to Doc. No":=CustLedger."Document No.";
+                                                              //"External Document No.":=CustLedger."External Document No.";
+                                                               //Insert VAT where applicable
+                                                              {
+                                                              VATEntry.RESET;
+                                                              VATEntry.SETRANGE("Transaction No.",VendLedger."Transaction No.");
+                                                               IF VATEntry.FIND('-') THEN
+                                                                 "VAT Code":=VATEntry."VAT Prod. Posting Group";
+                                                              }
+
+                                                              END;
+                                                              END;
+                                                              VALIDATE(Amount);
+                                                              END;
+
+                                                              "Account Type"::Vendor:
+                                                              BEGIN
+                                                               //CHECK IF VENDOR PAYROLL
+                                                               CSetups.GET;
+                                                                Vendor.RESET;
+                                                                Vendor.SETRANGE("No.","Account No");
+                                                                IF Vendor.FINDFIRST THEN BEGIN
+                                                                  IF Vendor."Vendor Type"=Vendor."Vendor Type"::Payroll THEN
+                                                                    BEGIN
+                                                                      EmployeePGroups.RESET;
+                                                                      EmployeePGroups.SETRANGE("G/L Account",Vendor."No.");
+                                                                      IF EmployeePGroups.FINDFIRST THEN  BEGIN
+
+                                                                      "Vote Item":=EmployeePGroups."Vote Item";
+                                                                      VALIDATE("Vote Item");
+                                                                    END;
+                                                                    END;END;
+                                                               VendLedger.RESET;
+                                                               VendLedger.SETCURRENTKEY(VendLedger."Vendor No.",Open,"Document No.");
+                                                               VendLedger.SETRANGE(VendLedger."Vendor No.","Account No");
+                                                               VendLedger.SETRANGE(Open,TRUE);
+                                                               VendLedger.CALCFIELDS("Remaining Amount");
+                                                               VendLedger.CALCFIELDS("Remaining Amt. (LCY)");
+                                                              IF PAGE.RUNMODAL(29,VendLedger) = ACTION::LookupOK THEN BEGIN
+
+                                                              IF VendLedger."Applies-to ID"<>'' THEN BEGIN
+                                                               VendLedger1.RESET;
+                                                               VendLedger1.SETCURRENTKEY(VendLedger1."Vendor No.",Open,"Applies-to ID");
+                                                               VendLedger1.SETRANGE(VendLedger1."Vendor No.","Account No");
+                                                               VendLedger1.SETRANGE(Open,TRUE);
+                                                               VendLedger1.SETRANGE(VendLedger1."Applies-to ID",VendLedger."Applies-to ID");
+                                                               IF VendLedger1.FIND('-') THEN BEGIN
+                                                                 REPEAT
+                                                                   VendLedger1.CALCFIELDS(VendLedger1."Remaining Amount");
+                                                                   VendLedger1.CALCFIELDS("Remaining Amt. (LCY)");
+                                                                   //NetAmount:=NetAmount+ABS(VendLedger1."Remaining Amount");
+
+                                                                 UNTIL VendLedger1.NEXT=0;
+                                                                END;
+
+
+
+                                                              IF Amount<>Amount THEN
+                                                               //ERROR('Amount is not equal to the amount applied on the application form');
+                                                                IF Amount=0 THEN
+                                                               "Amount (LCY)":="Amount (LCY)";
+
+                                                               VALIDATE(Amount);
+                                                              "Applies to Doc. No":=VendLedger."Document No.";
+                                                               //"External Document No.":=VendLedger."External Document No.";
+
+                                                               //Insert VAT where applicable
+                                                               {
+                                                              VATEntry.RESET;
+                                                              VATEntry.SETRANGE("Transaction No.",VendLedger."Transaction No.");
+                                                               IF VATEntry.FIND('-') THEN
+                                                                 "VAT Code":=VATEntry."VAT Prod. Posting Group";
+                                                              //
+                                                              }
+                                                              END ELSE BEGIN
+                                                              IF Amount<>ABS(VendLedger."Remaining Amount") THEN
+                                                              VendLedger.CALCFIELDS(VendLedger."Remaining Amount");
+                                                              VendLedger.CALCFIELDS(VendLedger."Remaining Amt. (LCY)");
+                                                               IF Amount=0 THEN
+                                                               BEGIN
+                                                                 IF "Currency Code" = '' THEN
+                                                                 BEGIN
+                                                                  Amount:=ABS(VendLedger."Remaining Amt. (LCY)");
+                                                                 END ELSE
+                                                                 BEGIN
+                                                                  Amount:=ABS(VendLedger."Remaining Amount");
+                                                                 END;
+                                                                END;
+
+                                                              VALIDATE(Amount);
+                                                              "Applies to Doc. No":=VendLedger."Document No.";
+                                                               //"External Document No.":=VendLedger."External Document No.";
+                                                               "Dimension Set ID" := VendLedger."Dimension Set ID";//added 13/02/2017
+                                                               VALIDATE("Dimension Set ID");
+                                                               //MESSAGE('%1',"Dimension Set ID");
+
+                                                               //Insert VAT where applicable
+                                                               {
+                                                              VATEntry.RESET;
+                                                              VATEntry.SETRANGE("Transaction No.",VendLedger."Transaction No.");
+                                                               IF VATEntry.FIND('-') THEN
+                                                                 "VAT Code":=VATEntry."VAT Prod. Posting Group";
+                                                              //
+                                                              }
+                                                              END;
+                                                              END;
+                                                              //"Total Amount":=ABS(VendLedger."Remaining Amount");
+                                                              IF "Currency Code" = '' THEN
+                                                              BEGIN
+                                                              Amount:=ABS(VendLedger."Remaining Amt. (LCY)");
+                                                              END ELSE
+                                                              BEGIN
+                                                              Amount:=ABS(VendLedger."Remaining Amount");
+                                                              END;
+                                                               //Insert VAT where applicable
+                                                               {
+                                                              VATEntry.RESET;
+                                                              VATEntry.SETRANGE("Transaction No.",VendLedger."Transaction No.");
+                                                               IF VATEntry.FIND('-') THEN
+                                                                 "VAT Code":=VATEntry."VAT Prod. Posting Group";
+                                                              //
+                                                              }
+                                                              VALIDATE(Amount);
+                                                              END;
+                                                              END;
+                                                              //end Machira
+
+                                                              CASE "Account Type" OF
+                                                              "Account Type"::Employee:
+                                                              BEGIN
+                                                              CSetups.GET;
+                                                                Employee.RESET;
+                                                                Employee.SETRANGE(Employee."No.","Account No");
+                                                                IF Employee.FINDFIRST THEN BEGIN
+                                                                      EmployeePGroups.RESET;
+                                                                      EmployeePGroups.SETRANGE(EmployeePGroups."Posting Group",Employee."Employee Posting Group");
+                                                                      IF EmployeePGroups.FINDFIRST THEN  BEGIN
+                                                                       "Vote Item":=EmployeePGroups."Vote Item";
+                                                                       VALIDATE("Vote Item");
+                                                                    END;
+                                                                    END;
+                                                                    END;
+                                                                    END;
+                                                            END;
+                                                             }
+    { 15  ;   ;VAT Code            ;Code20        ;TableRelation="Tariff Codes1".Code WHERE (Type=CONST(VAT));
+                                                   OnValidate=BEGIN
+                                                                //VALIDATE(Amount);
+                                                                 CalculateTax();
+                                                              END;
+                                                               }
+    { 16  ;   ;W/Tax Code          ;Code20        ;TableRelation=IF (Account Type=CONST(Vendor)) "Tariff Codes1".Code WHERE (Type=CONST(W/Tax));
+                                                   OnValidate=BEGIN
+                                                                //VALIDATE(Amount);
+
+
+                                                                      CalculateTax();
+                                                              END;
+                                                               }
+    { 17  ;   ;Retention Code1     ;Code20        ;TableRelation="VAT Product Posting Group";
+                                                   OnValidate=BEGIN
+
+                                                                      CalculateTax();
+                                                              END;
+                                                               }
+    { 18  ;   ;VAT Amount          ;Decimal        }
+    { 19  ;   ;W/Tax Amount        ;Decimal       ;DecimalPlaces=0:2 }
+    { 20  ;   ;Retention Amount1   ;Decimal       ;OnValidate=BEGIN
+                                                                //VALIDATE(Amount)
+
+                                                                  // VALIDATE("Net Amount");
+                                                              END;
+                                                               }
+    { 21  ;   ;Net Amount          ;Decimal       ;OnValidate=BEGIN
+                                                                "Net Amount":=ROUND(Amount-"W/Tax Amount"-"Proc. Levy 0.03% Amount"-"VAT Withheld Amount"-"Retention  Amount"-"Advance Recovery",0.1,'=');
+                                                                //"Net Amount":=(Amount-"W/Tax Amount"-"VAT Withheld Amount"-"Retention  Amount"-"Advance Recovery");
+                                                                "Remaining Amount":="Net Amount";
+                                                                "Amount Paid":=0.0;
+                                                              END;
+
+                                                   DecimalPlaces=5:5 }
+    { 22  ;   ;W/T VAT Code        ;Code20        ;TableRelation=IF (Account Type=CONST(Vendor)) "Tariff Codes1".Code WHERE (Type=CONST(W/Tax));
+                                                   OnValidate=BEGIN
+                                                                //VALIDATE(Amount);
+                                                              END;
+                                                               }
+    { 23  ;   ;W/T VAT Amount      ;Decimal        }
+    { 24  ;   ;Type                ;Code20        ;TableRelation="Receipts and Payment Types1".Code WHERE (Type=FILTER(Payment));
+                                                   OnValidate=VAR
+                                                                TarrifCode@1102756000 : Record 57015;
+                                                              BEGIN
+                                                                "Account No":='';
+                                                                "Account Name":='';
+                                                                //Remarks:='';
+                                                                RecPayTypes.RESET;
+                                                                RecPayTypes.SETRANGE(RecPayTypes.Code,Type);
+                                                                RecPayTypes.SETRANGE(RecPayTypes.Type,RecPayTypes.Type::Payment);
+
+                                                                IF RecPayTypes.FIND('-') THEN
+                                                                  BEGIN
+                                                                    Grouping:=RecPayTypes."Default Grouping";
+                                                                //    "Require Surrender":=RecPayTypes."Pending Voucher";
+                                                                //    "Payment Reference":=RecPayTypes."Payment Reference";
+                                                                     "Budgetary Control A/C":=RecPayTypes."Direct Expense";
+
+                                                                    IF RecPayTypes."VAT Chargeable"=RecPayTypes."VAT Chargeable"::Yes THEN
+                                                                      BEGIN
+                                                                        "VAT Code":=RecPayTypes."VAT Code";
+                                                                        IF TarrifCode.GET("VAT Code") THEN
+                                                                          "VAT Rate":=TarrifCode.Percentage;
+                                                                      END;
+                                                                    IF RecPayTypes."Withholding Tax Chargeable"=RecPayTypes."Withholding Tax Chargeable"::Yes THEN
+                                                                      BEGIN
+                                                                       "W/Tax Code":=RecPayTypes."Withholding Tax Code";
+                                                                        IF TarrifCode.GET("W/Tax Code") THEN
+                                                                          "W/Tax Rate":=TarrifCode.Percentage;
+
+                                                                      END;
+
+                                                                     ////
+                                                                    IF RecPayTypes."VAT Chargeable"=RecPayTypes."VAT Chargeable"::Yes THEN
+                                                                      BEGIN
+                                                                       "VAT Withheld Code":=RecPayTypes."VAT Withheld Code";
+                                                                        IF TarrifCode.GET("VAT Withheld Code") THEN
+                                                                          "VAT Six % Rate":=TarrifCode.Percentage;
+                                                                      END;
+
+                                                                     ////
+
+
+                                                                    IF  RecPayTypes."Calculate Retention"=RecPayTypes."Calculate Retention"::Yes THEN
+                                                                      BEGIN
+                                                                        "Retention Code":=RecPayTypes."Retention Code";
+                                                                        IF TarrifCode.GET("Retention Code") THEN
+                                                                           "Retention Rate":=TarrifCode.Percentage;
+
+                                                                      END;
+
+                                                                  END;
+
+                                                                IF RecPayTypes.FIND('-') THEN
+                                                                  BEGIN
+                                                                    "Account Type":=RecPayTypes."Account Type";
+                                                                    VALIDATE("Account Type");
+                                                                    "Transaction Name":=RecPayTypes.Description;
+                                                                     "Budgetary Control A/C":=RecPayTypes."Direct Expense";
+                                                                      IF RecPayTypes."Account Type"=RecPayTypes."Account Type"::"G/L Account" THEN
+                                                                        BEGIN
+                                                                          RecPayTypes.TESTFIELD(RecPayTypes."G/L Account");
+                                                                          "Account No":=RecPayTypes."G/L Account";
+                                                                          VALIDATE("Account No");
+                                                                        END;
+
+                                                                //Banks
+                                                                IF RecPayTypes."Account Type"=RecPayTypes."Account Type"::"Bank Account" THEN
+                                                                  BEGIN
+                                                                    //"Account No":=RecPayTypes."Bank Account";
+                                                                     VALIDATE("Account No");
+                                                                  END;
+
+                                                                IF RecPayTypes."Account Type"=RecPayTypes."Account Type"::Customer THEN
+                                                                  BEGIN
+                                                                    "Account No":=RecPayTypes."Account no";
+                                                                    VALIDATE("Account No");
+                                                                    END;
+                                                                    END;
+                                                                PHead.RESET;
+                                                                PHead.SETRANGE(PHead."No.",No);
+                                                                IF PHead.FINDFIRST THEN
+                                                                  BEGIN
+                                                                    Date:=PHead.Date;
+                                                                  //  PHead.TESTFIELD("Responsibility Center");
+                                                                    {
+                                                                    "Shortcut Dimension 1 Code":=PHead."Shortcut Dimension 1 Code";
+                                                                     VALIDATE("Shortcut Dimension 1 Code");
+                                                                    "Shortcut Dimension 2 Code":=PHead."Shortcut Dimension 2 Code";
+                                                                    VALIDATE("Shortcut Dimension 2 Code");
+                                                                    }
+                                                                    "Dimension Set ID":=PHead."Dimension Set ID";
+                                                                    //currency "Currency Code":=PHead."Currency Code";
+                                                                    //"Currency Factor":=PHead."Currency Factor";
+                                                                    "Payment Type":=PHead."Payment Type";
+                                                                  END;
+
+
+                                                                IF TransType.GET(Type) THEN BEGIN
+                                                                   "Account Type":=TransType."Account Type";
+                                                                   "Account No":=TransType."G/L Account";
+                                                                   VALIDATE("Account No");
+                                                                   "Account Name":=TransType."Transation Remarks";
+                                                                   END;
+                                                                VALIDATE(Amount);
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 25  ;   ;Transaction Name    ;Text100        }
+    { 37  ;   ;Grouping            ;Code20        ;TableRelation="Vendor Posting Group".Code }
+    { 38  ;   ;Payment Type        ;Option        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Payments."Payment Type" WHERE (No.=FIELD(No)));
+                                                   OptionCaptionML=ENU=Payment Voucher,Imprest,Staff Claim,Imprest Surrender,Petty Cash,Bank Transfer,Petty Cash Surrender,Surrender;
+                                                   OptionString=Payment Voucher,Imprest,Staff Claim,Imprest Surrender,Petty Cash,Bank Transfer,Petty Cash Surrender,Surrender }
+    { 39  ;   ;Bank Type           ;Option        ;OptionString=Normal,Petty Cash }
+    { 40  ;   ;PV Type             ;Option        ;OptionString=Normal,Other }
+    { 73  ;   ;VAT Rate            ;Decimal       ;OnValidate=BEGIN
+                                                                {"VAT Amount":=(Amount * 100);
+                                                                "VAT Amount":=Amount-("VAT Amount"/(100 + "VAT Rate"));}
+                                                              END;
+                                                               }
+    { 74  ;   ;Amount With VAT     ;Decimal        }
+    { 79  ;   ;Budgetary Control A/C;Boolean       }
+    { 83  ;   ;Committed           ;Boolean        }
+    { 85  ;   ;NetAmount LCY       ;Decimal        }
+    { 86  ;   ;Applies-to Doc. Type;Option        ;CaptionML=ENU=Applies-to Doc. Type;
+                                                   OptionCaptionML=ENU=" ,Payment,Invoice,Credit Memo,Finance Charge Memo,Reminder,Refund";
+                                                   OptionString=[ ,Payment,Invoice,Credit Memo,Finance Charge Memo,Reminder,Refund] }
+    { 87  ;   ;Applies-to Doc. No. ;Code20        ;OnValidate=BEGIN
+                                                                VALIDATE(Amount);
+                                                              END;
+
+                                                   OnLookup=VAR
+                                                              VendLedgEntry@1102756003 : Record 25;
+                                                              ApplyVendEntries@1102756002 : Page 233;
+                                                              PayToVendorNo@1102756001 : Code[20];
+                                                              OK@1102756000 : Boolean;
+                                                              Text000@1102756004 : TextConst 'ENU=You must specify %1 or %2.';
+                                                            BEGIN
+                                                              //CODEUNIT.RUN(CODEUNIT::"Payment Voucher Apply",Rec);
+                                                              {
+                                                              IF (Rec."Account Type"<>Rec."Account Type"::Customer) AND (Rec."Account Type"<>Rec."Account Type"::Vendor) THEN
+                                                                  ERROR('You cannot apply to %1',"Account Type");
+
+                                                              WITH Rec DO BEGIN
+                                                                Amount:=0;
+                                                                VALIDATE(Amount);
+                                                                PayToVendorNo := "Account No." ;
+                                                                VendLedgEntry.SETCURRENTKEY("Vendor No.",Open);
+                                                                VendLedgEntry.SETRANGE("Vendor No.",PayToVendorNo);
+                                                                VendLedgEntry.SETRANGE(Open,TRUE);
+                                                                IF "Applies-to ID" = '' THEN
+                                                                  "Applies-to ID" := No;
+                                                                IF "Applies-to ID" = '' THEN
+                                                                  ERROR(
+                                                                    Text000,
+                                                                    FIELDCAPTION(No),FIELDCAPTION("Applies-to ID"));
+                                                                //ApplyVendEntries."SetPVLine-Delete"(PVLine,PVLine.FIELDNO("Applies-to ID"));
+                                                                ApplyVendEntries.SetPVLine(Rec,VendLedgEntry,Rec.FIELDNO("Applies-to ID"));
+                                                                ApplyVendEntries.SETRECORD(VendLedgEntry);
+                                                                ApplyVendEntries.SETTABLEVIEW(VendLedgEntry);
+                                                                ApplyVendEntries.LOOKUPMODE(TRUE);
+                                                                OK := ApplyVendEntries.RUNMODAL = ACTION::LookupOK;
+                                                                CLEAR(ApplyVendEntries);
+                                                                IF NOT OK THEN
+                                                                  EXIT;
+                                                                VendLedgEntry.RESET;
+                                                                VendLedgEntry.SETCURRENTKEY("Vendor No.",Open);
+                                                                VendLedgEntry.SETRANGE("Vendor No.",PayToVendorNo);
+                                                                VendLedgEntry.SETRANGE(Open,TRUE);
+                                                                VendLedgEntry.SETRANGE("Applies-to ID","Applies-to ID");
+                                                                IF VendLedgEntry.FIND('-') THEN BEGIN
+                                                                  "Applies-to Doc. Type" := 0;
+                                                                  "Applies-to Doc. No." := '';
+                                                                END ELSE
+                                                                  "Applies-to ID" := '';
+                                                              END;
+
+                                                              //Calculate  Total To Apply
+                                                                VendLedgEntry.RESET;
+                                                                VendLedgEntry.SETCURRENTKEY("Vendor No.",Open,"Applies-to ID");
+                                                                VendLedgEntry.SETRANGE("Vendor No.",PayToVendorNo);
+                                                                VendLedgEntry.SETRANGE(Open,TRUE);
+                                                                VendLedgEntry.SETRANGE("Applies-to ID","Applies-to ID");
+                                                                IF VendLedgEntry.FIND('-') THEN BEGIN
+                                                                      VendLedgEntry.CALCSUMS("Amount to Apply");
+                                                                      Amount:=ABS(VendLedgEntry."Amount to Apply");
+                                                                      VALIDATE(Amount);
+                                                                END;
+
+                                                              }
+                                                            END;
+
+                                                   CaptionML=ENU=Applies-to Doc. No. }
+    { 88  ;   ;Applies-to ID       ;Code20        ;OnValidate=VAR
+                                                                TempVendLedgEntry@1000 : Record 25;
+                                                              BEGIN
+                                                                {
+                                                                //IF "Applies-to ID" <> '' THEN
+                                                                //  TESTFIELD("Bal. Account No.",'');
+                                                                IF ("Applies-to ID" <> xRec."Applies-to ID") AND (xRec."Applies-to ID" <> '') THEN BEGIN
+                                                                  VendLedgEntry.SETCURRENTKEY("Vendor No.",Open);
+                                                                  VendLedgEntry.SETRANGE("Vendor No.","Account No.");
+                                                                  VendLedgEntry.SETRANGE(Open,TRUE);
+                                                                  VendLedgEntry.SETRANGE("Applies-to ID",xRec."Applies-to ID");
+                                                                  IF VendLedgEntry.FINDFIRST THEN
+                                                                    VendEntrySetApplID.SetApplId(VendLedgEntry,TempVendLedgEntry,0,0,'');
+                                                                  VendLedgEntry.RESET;
+                                                                END;
+                                                                }
+                                                              END;
+
+                                                   CaptionML=ENU=Applies-to ID }
+    { 90  ;   ;Retention Code      ;Code20        ;TableRelation="Tariff Codes1".Code WHERE (Type=CONST(Retention));
+                                                   OnValidate=BEGIN
+                                                                  //CalculateTax();
+                                                              END;
+                                                               }
+    { 91  ;   ;Retention  Amount   ;Decimal       ;OnValidate=BEGIN
+                                                                "Net Amount":=Amount-"W/Tax Amount"-"VAT Withheld Amount"-"Retention  Amount"-"Advance Recovery";
+                                                              END;
+                                                               }
+    { 92  ;   ;Retention Rate      ;Decimal        }
+    { 93  ;   ;W/Tax Rate          ;Decimal        }
+    { 95  ;   ;Currency Code       ;Code20        ;TableRelation=Currency.Code;
+                                                   OnValidate=BEGIN
+                                                                //IF NOT (CurrFieldNo IN [0,FIELDNO("Posting Date")]) OR ("Currency Code" <> xRec."Currency Code") THEN
+                                                                  //TestStatusOpen;
+                                                                {IF (CurrFieldNo <> FIELDNO("Currency Code")) AND ("Currency Code" = xRec."Currency Code") THEN
+                                                                  UpdateCurrencyFactor
+                                                                ELSE
+                                                                  IF "Currency Code" <> xRec."Currency Code" THEN
+                                                                    UpdateCurrencyFactor
+                                                                  ELSE
+                                                                    IF "Currency Code" <> '' THEN BEGIN
+                                                                      UpdateCurrencyFactor;
+                                                                      IF "Currency Factor" <> xRec."Currency Factor" THEN
+                                                                        ConfirmUpdateCurrencyFactor;
+                                                                    END;}
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 480 ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   OnLookup=BEGIN
+                                                              ShowDimensions;
+                                                            END;
+
+                                                   CaptionML=[ENU=Dimension Set ID;
+                                                              ESM=Dimension Set ID;
+                                                              FRC=Dimension Set ID;
+                                                              ENC=Dimension Set ID];
+                                                   Editable=No }
+    { 50000;  ;Gl Balance          ;Decimal       ;FieldClass=Normal }
+    { 50003;  ;VAT Withheld Amount ;Decimal       ;OnValidate=BEGIN
+                                                                //"VAT Withheld Amount":="VAT Amount"*0.06;
+                                                              END;
+                                                               }
+    { 50004;  ;VAT Withheld Code   ;Code20        ;TableRelation="Tariff Codes1".Code WHERE (Type=CONST(VAT)) }
+    { 50005;  ;VAT Six % Rate      ;Decimal        }
+    { 50006;  ;Advance Recovery    ;Decimal       ;OnValidate=BEGIN
+                                                                "Net Amount":=Amount-"W/Tax Amount"-"VAT Withheld Amount"-"Retention  Amount"-"Advance Recovery";
+                                                              END;
+                                                               }
+    { 50007;  ;Total Net Pay       ;Decimal        }
+    { 50008;  ;Job Task No.        ;Code20        ;TableRelation="Job Task"."Job Task No." WHERE (Job No.=FIELD(Shortcut Dimension 2 Code)) }
+    { 50009;  ;Project Description ;Text250       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Job.Description WHERE (No.=FIELD(Shortcut Dimension 2 Code))) }
+    { 50010;  ;Claim Doc No.       ;Code20        ;TableRelation=Payments.No. WHERE (Payment Type=FILTER(Staff Claim),
+                                                                                     Account No.=FIELD(Account No),
+                                                                                     Status=CONST(Released),
+                                                                                     Posted=CONST(Yes));
+                                                   OnValidate=BEGIN
+                                                                sclaims.RESET;
+                                                                sclaims.SETRANGE(sclaims."No.","Claim Doc No.");
+                                                                 IF sclaims.FINDFIRST THEN
+                                                                 sclaims.CALCFIELDS(sclaims."Total Amount");
+                                                                 Amount:=sclaims."Total Amount";
+                                                                 VALIDATE(Amount);
+                                                                 sclaims."Used Claim":=TRUE;
+                                                                 sclaims.MODIFY;
+                                                              END;
+                                                               }
+    { 50011;  ;Amount Paid         ;Decimal       ;OnValidate=BEGIN
+                                                                TESTFIELD(Status,Status::Released);
+                                                                IF "Amount Paid">"Net Amount" THEN
+                                                                  ERROR(Text001,No);
+                                                                IF "Remaining Amount"=0 THEN
+                                                                BEGIN
+                                                                "Remaining Amount":="Net Amount"-"Amount Paid";
+                                                                END
+                                                                ELSE
+                                                                BEGIN
+                                                                "Remaining Amount":="Remaining Amount"-"Amount Paid";
+                                                                 IF "Remaining Amount"<0 THEN
+                                                                   ERROR(Text002,No);
+                                                                 END;
+                                                              END;
+
+                                                   Description=Fields Added By David To cater for part payment of the Payment Vouchers }
+    { 50012;  ;Remaining Amount    ;Decimal        }
+    { 50013;  ;Part Payment        ;Boolean        }
+    { 50014;  ;Status              ;Option        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Payments.Status WHERE (No.=FIELD(No)));
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Pending Prepayment,Released,Rejected,,Closed;
+                                                   OptionString=Open,Pending Approval,Pending Prepayment,Released,Rejected,,Closed }
+    { 50015;  ;Date Paid           ;Date          ;Description=End of Field Added }
+    { 50016;  ;No. Posted          ;Integer        }
+    { 50017;  ;Paying Bank Account ;Code20        ;TableRelation="Bank Account" }
+    { 50018;  ;Bank Name           ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Bank Account".Name WHERE (No.=FIELD(Paying Bank Account)));
+                                                   Editable=No }
+    { 50019;  ;Document Type       ;Option        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Payments."Document Type" WHERE (No.=FIELD(No)));
+                                                   OptionCaptionML=ENU=Payment Voucher,Petty Cash,Imprest,Imprest Surrender,Bank Transfer,Surrender;
+                                                   OptionString=Payment Voucher,Petty Cash,Imprest,Imprest Surrender,Bank Transfer,Surrender }
+    { 50020;  ;Vote Item           ;Code20        ;TableRelation="G/L Account".No.;
+                                                   OnValidate=BEGIN
+                                                                //Get Committed Amount
+                                                                CSetups.GET();
+                                                                CASE "Account Type" OF
+                                                                  "Account Type"::Employee:
+                                                                    BEGIN
+                                                                  Commitments:=0;
+                                                                bcommitments.RESET;
+                                                                bcommitments.SETRANGE("Account No.","Vote Item");
+                                                                bcommitments.SETRANGE("Budget Name",CSetups."Current Budget");
+                                                                bcommitments.SETRANGE("Budget Start Date",CSetups."Current Budget Start Date");
+                                                                IF bcommitments.FINDSET THEN
+                                                                BEGIN
+                                                                bcommitments.CALCFIELDS("Commited Amount Orders","Commited Amount PRN","Commited Amount Imprest");
+                                                                Commitments:=(bcommitments."Commited Amount Orders"+bcommitments."Commited Amount PRN"+bcommitments."Commited Amount Imprest"+bcommitments."Committment Amount"+Amount);
+
+                                                                END;
+                                                                //MESSAGE('Commitements %1',FORMAT(Commitments));
+
+                                                                //Get The Vote Amount
+
+                                                                  CSetups.GET();
+                                                                 VoteAmount:=0;
+                                                                  GLBudgetEntry.RESET;
+                                                                  GLBudgetEntry.SETRANGE(GLBudgetEntry."G/L Account No.","Vote Item");
+                                                                  GLBudgetEntry.SETRANGE(GLBudgetEntry."Budget Name",CSetups."Current Budget");
+                                                                  GLBudgetEntry.SETFILTER(GLBudgetEntry."Date Filter",'%1..%2',CSetups."Current Budget Start Date",CSetups."Current Budget End Date");
+                                                                  IF GLBudgetEntry.FINDSET THEN
+                                                                  BEGIN
+                                                                      REPEAT
+                                                                       VoteAmount+=ABS(GLBudgetEntry.Amount);
+                                                                      UNTIL GLBudgetEntry.NEXT=0;
+                                                                      "Vote Amount":=VoteAmount;
+                                                                      "Vote Amount.":=VoteAmount;
+                                                                     // MESSAGE('Vote Amount %1',VoteAmount);
+                                                                 END;
+
+
+
+                                                                  actualAmount:=0;
+                                                                  cSetup.GET;
+                                                                  gEntry.RESET;
+                                                                  gEntry.SETRANGE(gEntry."G/L Account No.","Vote Item");
+                                                                  gEntry.SETFILTER(gEntry."Posting Date",'%1..%2',CashMgt."Current Budget Start Date",CashMgt."Current Budget End Date");
+                                                                  IF gEntry.FINDSET THEN
+                                                                  BEGIN
+                                                                    REPEAT
+                                                                      actualAmount:=actualAmount+ABS(gEntry.Amount);
+                                                                    UNTIL gEntry.NEXT=0;
+                                                                      //MESSAGE('Actual Amount %1',FORMAT(actualAmount));
+
+                                                                   END;
+
+
+                                                                END;
+                                                                  END;
+                                                                  //"Vote Amount":=VoteAmount;
+                                                                  //"Vote Amount.":=VoteAmount;
+                                                                  "Actual to Date":=actualAmount;
+                                                                   Commitments := Commitments + Amount;
+                                                                  "Available Funds":="Vote Amount"-ABS("Actual to Date");
+
+
+                                                                VendorLedgerEntry.RESET;
+                                                                VendorLedgerEntry.SETRANGE("Document No.","Applies to Doc. No");
+                                                                VendorLedgerEntry.SETRANGE("Vendor No.","Account No");
+                                                                IF VendorLedgerEntry.FINDSET THEN BEGIN
+                                                                  IF VendorLedgerEntry."Document Type" = VendorLedgerEntry."Document Type"::Invoice THEN BEGIN
+                                                                  pInvoice.SETRANGE("Document No.","Applies to Doc. No");
+                                                                  pInvoice.SETRANGE("Buy-from Vendor No.","Account No");
+                                                                  IF pInvoice.FINDSET THEN
+                                                                    BEGIN
+                                                                    IF pInvoice.Type=pInvoice.Type::"G/L Account" THEN
+                                                                      BEGIN
+                                                                     // "Vote Item":=pInvoice."No.";
+                                                                      bcommitments.SETRANGE("Account No.", "Vote Item");
+                                                                      IF bcommitments.FINDSET THEN
+                                                                        BEGIN
+                                                                        bcommitments.CALCFIELDS("Commited Amount Orders","Commited Amount PRN","Commited Amount Imprest");
+                                                                        Commitments:=(bcommitments."Commited Amount Orders"+bcommitments."Commited Amount PRN"+bcommitments."Commited Amount Imprest");
+                                                                        //MESSAGE('%1',Commitments)
+                                                                        //"Vote Amount":=bcommitments."Budgeted Amount";
+
+                                                                        END;
+                                                                          IF CSetups.GET() THEN BEGIN
+                                                                            GLBudgetEntry.RESET;
+                                                                            GLBudgetEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                            GLBudgetEntry.SETRANGE("Budget Name",CSetups."Current Budget");
+                                                                            GLBudgetEntry.CALCSUMS(GLBudgetEntry.Amount);
+                                                                            "Vote Amount." := GLBudgetEntry.Amount;
+
+                                                                            "Vote Amount" := GLBudgetEntry.Amount;
+                                                                          END;
+                                                                        //2.0 Get Actual Amounts from g/l entries
+                                                                            gEntry.RESET;
+                                                                            actualAmount:=0;
+                                                                            cSetup.GET;
+                                                                            gEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                            gEntry.SETFILTER(gEntry."Posting Date",'%1..%2',CashMgt."Current Budget Start Date",CashMgt."Current Budget End Date");
+                                                                             IF gEntry.FINDSET THEN
+                                                                               BEGIN
+                                                                                 REPEAT
+                                                                                 actualAmount:=actualAmount+ABS(gEntry.Amount);
+                                                                                 UNTIL gEntry.NEXT=0;
+                                                                               END;
+                                                                               "Actual to Date":=actualAmount;
+                                                                               Commitments := Commitments + Amount;
+                                                                               //"Available Funds":="Vote Amount"-actualAmount-Commitments;
+                                                                               //Testing
+                                                                               "Available Funds":="Vote Amount"-"Actual to Date";
+
+                                                                      END
+                                                                      ELSE
+                                                                      IF pInvoice.Type=pInvoice.Type::Item THEN
+                                                                        BEGIN
+                                                                          IF Item.GET("Vote Item") THEN BEGIN
+                                                                            GeneralPostingSetup.RESET;
+                                                                            GeneralPostingSetup.SETRANGE("Gen. Prod. Posting Group",Item."Gen. Prod. Posting Group");
+                                                                            IF GeneralPostingSetup.FINDFIRST THEN BEGIN
+                                                                              //"Vote Item":=GeneralPostingSetup."Purch. Account";
+                                                                               IF CSetups.GET() THEN BEGIN
+                                                                                  GLBudgetEntry.RESET;
+                                                                                  GLBudgetEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                                  GLBudgetEntry.SETRANGE("Budget Name",CSetups."Current Budget");
+                                                                                  GLBudgetEntry.CALCSUMS(GLBudgetEntry.Amount);
+                                                                                  "Vote Amount." := GLBudgetEntry.Amount;
+                                                                                  "Vote Amount" := GLBudgetEntry.Amount;
+                                                                                  // MESSAGE('%1',"Vote Amount.")
+                                                                                END;
+                                                                            END;
+                                                                          END;
+                                                                          {
+                                                                          IF Vendor.GET(VendorLedgerEntry."Vendor No.") THEN BEGIN
+                                                                            IF VendorPGroup.GET(Vendor."Vendor Posting Group") THEN BEGIN
+                                                                              // "Vote Item" := VendorPGroup."Payables Account";
+                                                                                  IF CSetups.GET() THEN BEGIN
+                                                                                    GLBudgetEntry.RESET;
+                                                                                    GLBudgetEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                                    GLBudgetEntry.SETRANGE("Budget Name",CSetups."Current Budget");
+                                                                                    GLBudgetEntry.CALCSUMS(GLBudgetEntry.Amount);
+                                                                                    "Vote Amount." := GLBudgetEntry.Amount;
+                                                                                    "Vote Amount" := GLBudgetEntry.Amount;
+                                                                                    MESSAGE('%1',"Vote Amount.")
+                                                                                  END;
+                                                                            END;
+                                                                          END;
+                                                                          }
+                                                                          bcommitments.SETRANGE("Account No.","Vote Item");
+                                                                          IF bcommitments.FINDSET THEN
+                                                                            BEGIN
+                                                                            bcommitments.CALCFIELDS("Commited Amount Orders","Commited Amount PRN","Commited Amount Imprest");
+                                                                            Commitments:=(bcommitments."Commited Amount Orders"+bcommitments."Commited Amount PRN"+bcommitments."Commited Amount Imprest");
+
+                                                                            END;
+
+                                                                            //2.0 Get Actual Amounts from g/l entries
+                                                                                gEntry.RESET;
+                                                                                actualAmount:=0;
+                                                                                cSetup.GET;
+                                                                                gEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                                gEntry.SETFILTER(gEntry."Posting Date",'%1..%2',CashMgt."Current Budget Start Date",CashMgt."Current Budget End Date");
+                                                                                 IF gEntry.FINDSET THEN
+                                                                                   BEGIN
+                                                                                     REPEAT
+                                                                                     actualAmount:=actualAmount+ABS(gEntry.Amount);
+                                                                                     UNTIL gEntry.NEXT=0;
+                                                                                   END;
+                                                                               "Actual to Date":=actualAmount;
+                                                                               Commitments := Commitments + Amount;
+                                                                              // "Available Funds":="Vote Amount"-actualAmount-Commitments;
+                                                                              "Available Funds":="Vote Amount"-"Actual to Date";
+
+                                                                    END
+                                                                    ELSE IF pInvoice.Type=pInvoice.Type::"Fixed Asset" THEN
+                                                                      BEGIN
+                                                                        FixedAsset.GET(pInvoice."No.");
+                                                                        FixedAsset.RESET;
+                                                                        FixedAsset.SETRANGE("No.","Vote Item");
+                                                                        IF FixedAsset.FINDSET THEN BEGIN
+                                                                          FixedAsset.CALCFIELDS(FixedAsset."Vote Item");
+                                                                        //"Vote Item":=FixedAsset."Vote Item";
+                                                                          END;
+
+                                                                        bcommitments.SETRANGE("Account No.","Vote Item");
+                                                                        IF bcommitments.FINDSET THEN
+                                                                        BEGIN
+                                                                        bcommitments.CALCFIELDS("Commited Amount Orders","Commited Amount PRN","Commited Amount Imprest");
+                                                                        Commitments:=(bcommitments."Commited Amount Orders"+bcommitments."Commited Amount PRN"+bcommitments."Commited Amount Imprest");
+                                                                        //MESSAGE('%1',Commitments)
+                                                                        END;
+                                                                         IF CSetups.GET() THEN BEGIN
+                                                                            GLBudgetEntry.RESET;
+                                                                            GLBudgetEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                            GLBudgetEntry.SETRANGE("Budget Name",CSetups."Current Budget");
+                                                                            GLBudgetEntry.CALCSUMS(GLBudgetEntry.Amount);
+                                                                            "Vote Amount." := GLBudgetEntry.Amount;
+                                                                            "Vote Amount" := GLBudgetEntry.Amount;
+                                                                          END;
+                                                                        //2.0 Get Actual Amounts from g/l entries
+                                                                        //actualAmount:=0;
+
+                                                                            gEntry.RESET;
+                                                                            actualAmount:=0;
+                                                                            cSetup.GET;
+                                                                            gEntry.SETRANGE("G/L Account No.",FixedAsset."Vote Item");
+                                                                            gEntry.SETFILTER(gEntry."Posting Date",'%1..%2',cSetup."Leave Posting Period[FROM]",cSetup."Leave Posting Period[TO]");
+                                                                             IF gEntry.FINDSET THEN
+                                                                               BEGIN
+                                                                                 REPEAT
+                                                                                 actualAmount:=actualAmount+ABS(gEntry.Amount);
+                                                                                   MESSAGE('%1',actualAmount);
+                                                                                 UNTIL gEntry.NEXT=0;
+                                                                               END;
+                                                                             "Actual to Date":=actualAmount;
+                                                                               Commitments := Commitments + Amount;
+                                                                              // "Available Funds":="Vote Amount"-actualAmount-Commitments;
+                                                                               "Available Funds":="Vote Amount"-"Actual to Date";
+                                                                        END;
+                                                                  END;
+                                                                  END ELSE IF VendorLedgerEntry."Document Type" = VendorLedgerEntry."Document Type"::" " THEN BEGIN
+                                                                    //Add Budget information -KLM
+                                                                    IF Vendor.GET(VendorLedgerEntry."Vendor No.") THEN BEGIN
+                                                                      IF VendorPGroup.GET(Vendor."Vendor Posting Group") THEN BEGIN
+
+                                                                         bcommitments.SETRANGE("Account No.",VendorPGroup."Payables Account");
+                                                                         IF bcommitments.FINDSET THEN BEGIN
+
+                                                                            bcommitments.CALCFIELDS("Commited Amount Orders","Commited Amount PRN","Commited Amount Imprest");
+                                                                            Commitments:=(bcommitments."Commited Amount Orders"+bcommitments."Commited Amount PRN"+bcommitments."Commited Amount Imprest");
+                                                                          //MESSAGE('%1',Commitments)
+                                                                         END;
+                                                                       IF CSetups.GET() THEN BEGIN
+                                                                            GLBudgetEntry.RESET;
+                                                                            GLBudgetEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                            GLBudgetEntry.SETRANGE("Budget Name",CSetups."Current Budget");
+                                                                            GLBudgetEntry.CALCSUMS(GLBudgetEntry.Amount);
+                                                                            "Vote Amount." := GLBudgetEntry.Amount;
+
+                                                                          END;
+                                                                        //2.0 Get Actual Amounts from g/l entries
+                                                                         gEntry.RESET;
+                                                                         actualAmount:=0;
+                                                                         cSetup.GET;
+                                                                         gEntry.SETRANGE("G/L Account No.",VendorPGroup."Payables Account");
+                                                                         gEntry.SETFILTER(gEntry."Posting Date",'%1..%2',CashMgt."Current Budget Start Date",CashMgt."Current Budget End Date");
+                                                                         IF gEntry.FINDSET THEN
+                                                                         BEGIN
+                                                                            REPEAT
+                                                                              actualAmount:=actualAmount+ABS(gEntry.Amount);
+                                                                            UNTIL gEntry.NEXT=0;
+                                                                         END;
+                                                                         "Actual to Date":=actualAmount;
+                                                                          Commitments := Commitments + Amount;
+                                                                         // "Available Funds":="Vote Amount"-actualAmount-Commitments;
+                                                                          "Available Funds":="Vote Amount"-"Actual to Date";
+                                                                      END;
+                                                                    END;
+                                                                    END;
+                                                                    END;
+
+                                                                //Get Committed Amount
+                                                                //bcommitments.RESET;
+                                                                {Commitments:=0;
+                                                                bcommitments.SETRANGE("Account No.","Vote Item");
+                                                                IF bcommitments.FINDSET THEN
+                                                                BEGIN
+                                                                bcommitments.CALCFIELDS("Commited Amount Orders","Commited Amount PRN","Commited Amount Imprest");
+                                                                Commitments:=(bcommitments."Commited Amount Orders"+bcommitments."Commited Amount PRN"+bcommitments."Commited Amount Imprest"+bcommitments."Committment Amount"+Amount);
+                                                                END;
+                                                                MESSAGE('Commitements %1',FORMAT(Commitments));
+
+                                                                //Get The Vote Amount
+
+                                                                  CSetups.GET();
+                                                                 "Vote Amount":=0;
+                                                                  GLBudgetEntry.RESET;
+                                                                  GLBudgetEntry.SETCURRENTKEY("G/L Account No.","Budget Name");
+                                                                  GLBudgetEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                  GLBudgetEntry.SETRANGE("Budget Name",CSetups."Current Budget");
+                                                                  GLBudgetEntry.CALCSUMS(GLBudgetEntry.Amount);
+                                                                  "Vote Amount." := GLBudgetEntry.Amount;
+                                                                  MODIFY();
+                                                                  MESSAGE('Vote Amount %1',FORMAT("Vote Amount"));
+
+
+
+                                                                  actualAmount:=0;
+                                                                  cSetup.GET;
+                                                                  gEntry.RESET;
+                                                                  gEntry.SETRANGE("G/L Account No.","Vote Item");
+                                                                  gEntry.SETFILTER(gEntry."Posting Date",'%1..%2',CashMgt."Current Budget Start Date",CashMgt."Current Budget End Date");
+                                                                  IF gEntry.FINDSET THEN
+                                                                  BEGIN
+                                                                    REPEAT
+                                                                      actualAmount:=actualAmount+ABS(gEntry.Amount);
+                                                                    UNTIL gEntry.NEXT=0;
+                                                                    MESSAGE('Actual Amount %1',FORMAT(actualAmount));
+                                                                  END;
+                                                                  MESSAGE('Actual Amount %1',FORMAT(actualAmount));
+                                                                  "Actual to Date":=actualAmount;
+                                                                  Commitments := Commitments + Amount;
+                                                                  // "Available Funds":="Vote Amount"-actualAmount-Commitments;
+                                                                  "Available Funds":="Vote Amount"-ABS("Actual to Date");
+                                                                  MODIFY();}
+                                                              END;
+                                                               }
+    { 50021;  ;Vote Amount         ;Decimal       ;FieldClass=Normal;
+                                                   Editable=No }
+    { 50022;  ;Actual to Date      ;Decimal       ;Editable=No }
+    { 50023;  ;Commitments         ;Decimal       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 50024;  ;Vote Item Desc.     ;Text200       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("G/L Account".Name WHERE (No.=FIELD(Vote Item)));
+                                                   Editable=No }
+    { 50025;  ;Available Funds     ;Decimal       ;Editable=No }
+    { 50026;  ;Type of Expense     ;Code50        ;TableRelation="Receipts and Payment Types1" WHERE (Appear on Imprest?=FILTER(Yes));
+                                                   OnValidate=BEGIN
+                                                                tExpense.RESET;
+                                                                tExpense.SETRANGE(Code,"Type of Expense");
+                                                                IF tExpense.FINDSET THEN
+                                                                  BEGIN
+                                                                    "Account Type":="Account Type"::"G/L Account";
+                                                                    "Vote Item":=tExpense."G/L Account";
+                                                                    "Account No":=tExpense."G/L Account";
+                                                                    VALIDATE("Account No");
+
+                                                                    gEntry.RESET;
+                                                                          actualAmount:=0;
+                                                                          cSetup.GET;
+                                                                          bcommitments.RESET;
+                                                                          gEntry.SETRANGE("G/L Account No.",tExpense."G/L Account");
+                                                                          gEntry.SETFILTER(gEntry."Posting Date",'%1..%2',cSetup."Leave Posting Period[FROM]",cSetup."Leave Posting Period[TO]");
+                                                                           IF gEntry.FINDSET THEN
+                                                                             BEGIN
+                                                                               REPEAT
+                                                                               actualAmount:=actualAmount+ABS(gEntry.Amount);
+                                                                               UNTIL gEntry.NEXT=0;
+                                                                             END;
+
+                                                                             "Actual to Date":=actualAmount;
+
+                                                                             bcommitments.SETRANGE("Account No.","Vote Item");
+                                                                             IF bcommitments.FINDSET THEN
+                                                                               BEGIN
+                                                                              "Vote Amount":=bcommitments."Budgeted Amount";
+                                                                               //"Vote Amount.":=bcommitments."Budgeted Amount";
+                                                                              bcommitments.CALCFIELDS("Commited Amount Imprest","Commited Amount Orders","Commited Amount PRN");
+                                                                              Commitments:=(bcommitments."Commited Amount Imprest"+bcommitments."Commited Amount Orders"+bcommitments."Commited Amount PRN");
+                                                                              "Available Funds":="Vote Amount"-actualAmount-(bcommitments."Commited Amount Imprest"+bcommitments."Commited Amount Orders"+bcommitments."Commited Amount PRN");
+                                                                              END;
+                                                                            END ;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 50027;  ;Reference No        ;Code50        ;DataClassification=ToBeClassified }
+    { 50028;  ;Vote Amount.        ;Decimal       ;DataClassification=ToBeClassified }
+    { 50029;  ;Amount (LCY)        ;Decimal       ;DataClassification=ToBeClassified }
+    { 50030;  ;Amount1             ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("PV Lines"."Amount (LCY)" WHERE (No=FIELD(No))) }
+    { 70036;  ;Proc. Levy 0.03% Amount;Decimal    ;DataClassification=ToBeClassified }
+    { 70037;  ;Proc. Levy 0.03%  Code;Code10      ;TableRelation=IF (Account Type=CONST(Vendor)) "Tariff Codes1".Code WHERE (Type=CONST(W/Tax));
+                                                   OnValidate=BEGIN
+                                                                VALIDATE(Amount);
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No,Line No                              ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GLAccount@1000000019 : Record 15;
+      Customer@1000000018 : Record 18;
+      Vendor@1000000017 : Record 23;
+      Bank@1000000016 : Record 270;
+      FixedAsset@1000000015 : Record 5600;
+      VATAmount@1000000013 : Decimal;
+      "W/TAmount"@1000000012 : Decimal;
+      RetAmount@1000000011 : Decimal;
+      NetAmount@1000000010 : Decimal;
+      VATSetup@1000000009 : Record 325;
+      CustLedger@1000000008 : Record 21;
+      CustLedger1@1000000007 : Record 21;
+      VendLedger@1000000006 : Record 25;
+      VendLedger1@1000000005 : Record 25;
+      Amt@1000000004 : Decimal;
+      CSetups@1000000003 : Record 57004;
+      Direction@1000000002 : Text[30];
+      WTVATAmount@1000000001 : Decimal;
+      VATSetup2@1000000000 : Record 325;
+      VATEntry@1000 : Record 254;
+      DimMgt@1000000020 : Codeunit 408;
+      DimValue@1000000014 : Record 349;
+      RecPayTypes@1000000021 : Record 57014;
+      PHead@1000000022 : Record 57000;
+      TransType@1000000023 : Record 57014;
+      sclaims@1000000024 : Record 57000;
+      CashMgt@1000000025 : Record 57004;
+      Text001@1000000026 : TextConst 'ENU=Amount Paid For document No. %1 Cannot be more than The Net Amount. Kindly Check.';
+      Text002@1000000027 : TextConst 'ENU=Remaining Amount in document No. %1 Cannot be less than 0. Please verify that you have correctly specified the Amount paid.';
+      PVHeader@1001 : Record 57000;
+      pInvoice@1002 : Record 123;
+      bcommitments@1003 : Record 57021;
+      Item@1004 : Record 27;
+      cSetup@1007 : Record 5218;
+      gEntry@1006 : Record 17;
+      actualAmount@1005 : Decimal;
+      tExpense@1014 : Record 57014;
+      fAsset@1013 : Record 5600;
+      PVLines@1008 : Record 57006;
+      VendorPGroup@1009 : Record 93;
+      VendorLedgerEntry@1010 : Record 25;
+      GLBudgetEntry@1011 : Record 96;
+      GeneralPostingSetup@1012 : Record 252;
+      Currency@1015 : Record 4;
+      CurrExchRate@1016 : Record 330;
+      EmployeePGroups@1017 : Record 69021;
+      Amnt@1018 : Decimal;
+      CommitAmnt@1019 : Decimal;
+      Employee@1020 : Record 5200;
+      EmployeePostingGroupX@1021 : Record 69007;
+      VoteAmount@1022 : Decimal;
+      ProcLevyAmount@1023 : Decimal;
+
+    [External]
+    PROCEDURE ValidateShortcutDimCode@19(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    VAR
+      OldDimSetID@1005 : Integer;
+    BEGIN
+
+
+      OldDimSetID := "Dimension Set ID";
+      DimMgt.ValidateShortcutDimValues(FieldNumber,ShortcutDimCode,"Dimension Set ID");
+      IF No<> '' THEN
+        MODIFY;
+
+      IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+        MODIFY;
+        //IF SalesLinesExist THEN
+          //UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;
+    END;
+
+    PROCEDURE GetCurrency@1000000000();
+    BEGIN
+    END;
+
+    PROCEDURE ShowDimensions@25();
+    BEGIN
+      {
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet("Dimension Set ID",STRSUBSTNO('%1 %2 %3',"Payment Type","No.","Line No."));
+      //VerifyItemLineDim;
+      DimMgt.UpdateGlobalDimFromDimSetID("Dimension Set ID","Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
+      }
+    END;
+
+    PROCEDURE CalculateTax@1102756000();
+    VAR
+      CalculationType@1102756000 : 'VAT,W/Tax,Retention';
+      TotalTax@1102756002 : Decimal;
+      TaxCalc@1000000000 : Codeunit 57004;
+    BEGIN
+          "Proc. Levy 0.03% Amount":=0; "VAT Amount":=0;"W/Tax Amount":=0; "Retention  Amount":=0;TotalTax:=0; "Net Amount":=0;ProcLevyAmount:=0;
+        IF Amount <>0 THEN BEGIN
+          IF "VAT Rate"<>0 THEN BEGIN
+            "VAT Amount":=ROUND(TaxCalc.CalculateTax(Rec,CalculationType::VAT),0.1, '=');
+            //"VAT Amount":=(TaxCalc.CalculateTax(Rec,CalculationType::VAT));
+           //TotalTax:=(TotalTax+"VAT Amount");//...commented to allow rounding-Fred
+           TotalTax:=ROUND(TotalTax+"VAT Amount",0.1, '=');
+                 ProcLevyAmount:=Rec.Amount-((Rec.Amount*16)/116);
+             IF "Proc. Levy 0.03%  Code"='PROC. LEVY' THEN BEGIN
+          "Proc. Levy 0.03% Amount":=ROUND(((ProcLevyAmount*0.03)/100),0.1,'=');;
+            END;
+          END;
+
+          IF "VAT Rate"=0 THEN BEGIN
+             IF "Proc. Levy 0.03%  Code"='PROC. LEVY' THEN BEGIN
+               "Proc. Levy 0.03% Amount":=ROUND(((Rec.Amount*0.03)/100),0.1,'=');
+            END;
+            END;
+
+          IF "W/Tax Rate"<>0 THEN BEGIN
+          "W/Tax Amount":=TaxCalc.CalculateTax(Rec,CalculationType::"W/Tax");
+           TotalTax:=TotalTax+ "W/Tax Amount"
+          END;
+
+
+          IF "Retention Rate"<>0 THEN BEGIN
+           "Retention  Amount":=TaxCalc.CalculateTax(Rec,CalculationType::Retention);
+           TotalTax:=TotalTax+"Retention  Amount"
+          END;
+        END;
+
+
+
+
+            "VAT Withheld Amount":=0;
+         IF "VAT Six % Rate"<>0 THEN BEGIN
+           //"VAT Withheld Amount":=(Amount-"VAT Amount")*("VAT Six % Rate")/100;
+           "VAT Withheld Amount":=ROUND((Amount-"VAT Amount")*("VAT Six % Rate")/100, 0.1, '=');
+
+           /// "VAT Withheld Amount":=0;
+
+          {IF Amount <>0 THEN BEGIN
+          IF "VAT Rate"<>0 THEN BEGIN
+           "VAT Withheld Amount":=(Amount-"VAT Amount")*0.06;
+          END;
+          END;}
+          END;
+
+        // "Net Amount":= Amount-"W/Tax Amount"-"VAT Withheld Amount"-"Retention  Amount"-"Advance Recovery";
+        // VALIDATE("Net Amount");
+         "Net Amount":= ROUND(Amount-"W/Tax Amount"-"Proc. Levy 0.03% Amount"-"VAT Withheld Amount"-"Retention  Amount"-"Advance Recovery",0.1,'=');
+         VALIDATE("Net Amount");
+    END;
+
+    LOCAL PROCEDURE GetPaymentHeader@1();
+    BEGIN
+      TESTFIELD(No);
+        PVHeader.GET(No);
+        IF PVHeader."Currency Code" = '' THEN
+          Currency.InitRoundingPrecision
+        ELSE BEGIN
+          PVHeader.TESTFIELD("Currency Factor");
+          Currency.GET(PVHeader."Currency Code");
+          Currency.TESTFIELD("Amount Rounding Precision");
+        END;
+
+
+      OnAfterGetPaymentsHeader(Rec,PVHeader);
+    END;
+
+    LOCAL PROCEDURE OnAfterGetPaymentsHeader@2(PVLines@1000 : Record 57006;PaymentHeader@1001 : Record 57000);
+    BEGIN
+    END;
+
+    LOCAL PROCEDURE GetDate@4() : Date;
+    BEGIN
+      GetPaymentHeader;
+
+      IF PVHeader.Date <> 0D THEN
+       EXIT(PVHeader.Date);
+      EXIT(WORKDATE);
+    END;
+
+    LOCAL PROCEDURE PaymentRounding@5(VAR Amount@1000 : Decimal) AmountRounding : Decimal;
+    VAR
+      GeneralLedgerSetup@1001 : Record 98;
+    BEGIN
+      GeneralLedgerSetup.GET;
+          IF GeneralLedgerSetup."Amount Rounding Precision"=0 THEN
+             ERROR('You must specify the rounding precision under HR setup');
+
+        IF GeneralLedgerSetup."Inv. Rounding Type (LCY)"=GeneralLedgerSetup."Inv. Rounding Type (LCY)"::Nearest THEN
+          AmountRounding:=ROUND(Amount,GeneralLedgerSetup."Amount Rounding Precision",'=');
+
+        IF GeneralLedgerSetup."Inv. Rounding Type (LCY)"=GeneralLedgerSetup."Inv. Rounding Type (LCY)"::Up THEN
+          AmountRounding:=ROUND(Amount,GeneralLedgerSetup."Amount Rounding Precision",'>');
+
+        IF GeneralLedgerSetup."Inv. Rounding Type (LCY)"=GeneralLedgerSetup."Inv. Rounding Type (LCY)"::Down THEN
+          AmountRounding:=ROUND(Amount,GeneralLedgerSetup."Amount Rounding Precision",'<');
+          {AmountRounding:=ROUND(Amount,1,'=');}
+    END;
+
+    PROCEDURE FnGetVoteItem@3() : Code[20];
+    VAR
+      RPTypes@1001 : Record 57014;
+    BEGIN
+      RPTypes.RESET;
+      RPTypes.SETRANGE(RPTypes.Code,"Type of Expense");
+      IF RPTypes.FINDFIRST THEN
+        EXIT(RPTypes."G/L Account");
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

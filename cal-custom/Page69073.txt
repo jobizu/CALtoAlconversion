@@ -1,0 +1,350 @@
+OBJECT Page 69073 Posted Leave Applications
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/25/26;
+    Time=[ 3:25:37 PM];
+    Modified=Yes;
+    Version List=NAVW17.00;
+  }
+  PROPERTIES
+  {
+    Editable=No;
+    CaptionML=ENU=Posted Leave Applications;
+    SourceTable=Table69205;
+    SourceTableView=WHERE(Status=FILTER(Released));
+    PageType=List;
+    CardPageID=Posted Leave Applications;
+    OnInit=BEGIN
+             //
+           END;
+
+    OnOpenPage=VAR
+                 PurchasesPayablesSetup@1000 : Record 312;
+               BEGIN
+                 //SetSecurityFilterOnRespCenter;
+
+                 JobQueueActive := PurchasesPayablesSetup.JobQueueActive;
+
+                 //SETRANGE("Requester ID",USERID);
+               END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1102601026;1 ;ActionGroup;
+                      CaptionML=ENU=O&rder;
+                      Image=Order }
+      { 1102601035;2 ;Action    ;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      Promoted=No;
+                      PromotedIsBig=No;
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                               END;
+                                }
+      { 1102601036;2 ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=No;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+                                 ///ApprovalEntries.Setfilters(DATABASE::"Purchase Header","Document Type","No.");
+                                 {ApprovalEntries.Setfilters(DATABASE::"Purchase Header",14,"No.");
+                                 ApprovalEntries.RUN;}
+                               END;
+                                }
+      { 1102601030;2 ;Action    ;
+                      CaptionML=ENU=Co&mments;
+                      RunObject=Page 66;
+                      Image=ViewComments }
+      { 1900000004;0 ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 9       ;1   ;ActionGroup;
+                      CaptionML=ENU=General;
+                      Image=Print }
+      { 55      ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      RunObject=Report 69117;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+                               END;
+                                }
+      { 10      ;1   ;ActionGroup;
+                      CaptionML=ENU=Release;
+                      Image=ReleaseDoc }
+      { 1102601021;2 ;Action    ;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      Enabled=false;
+                      Image=ReleaseDoc;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 415;
+                               BEGIN
+                                 //ReleasePurchDoc.PerformManualRelease(Rec);
+                               END;
+                                }
+      { 1102601022;2 ;Action    ;
+                      CaptionML=ENU=Re&open;
+                      Enabled=false;
+                      Image=ReOpen;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1001 : Codeunit 415;
+                               BEGIN
+                                 //ReleasePurchDoc.PerformManualReopen(Rec);
+                               END;
+                                }
+      { 1102601023;2 ;Separator  }
+      { 1000000016;1 ;ActionGroup;
+                      CaptionML=ENU=Request Approval }
+      { 1000000014;2 ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=ENU=Send A&pproval Request;
+                      Promoted=Yes;
+                      Enabled=false;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 {IF ApprovalsMgmt.CheckPurchaseApprovalPossible(Rec) THEN
+                                   ApprovalsMgmt.OnSendPurchaseDocForApproval(Rec);}
+                               END;
+                                }
+      { 1000000006;2 ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      Promoted=Yes;
+                      Enabled=OpenApprovalEntriesExist;
+                      Image=Cancel;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 //ApprovalsMgmt.OnCancelPurchaseApprovalRequest(Rec);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                GroupType=Repeater }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Application Code" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Leave Type" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Days Applied" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Start Date" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Return Date" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Application Date" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr=Status }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr=Selected }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Current Balance" }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Dimension Set ID" }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="End Date" }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr="Total Taken" }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="E-mail Address" }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr="Entry No" }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="Start Date Filter" }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr="Cell Phone Number" }
+
+    { 24  ;2   ;Field     ;
+                SourceExpr="Request Leave Allowance" }
+
+    { 27  ;2   ;Field     ;
+                SourceExpr="Leave Allowance Entittlement" }
+
+    { 28  ;2   ;Field     ;
+                SourceExpr="Leave Allowance Amount" }
+
+    { 29  ;2   ;Field     ;
+                SourceExpr="Details of Examination" }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr="Date of Exam" }
+
+    { 31  ;2   ;Field     ;
+                SourceExpr=Reliever }
+
+    { 32  ;2   ;Field     ;
+                SourceExpr="Reliever Name" }
+
+    { 33  ;2   ;Field     ;
+                SourceExpr=Description;
+                Visible=false }
+
+    { 34  ;2   ;Field     ;
+                SourceExpr="Fax Number";
+                Visible=false }
+
+    { 35  ;2   ;Field     ;
+                SourceExpr="Number of Previous Attempts";
+                Visible=false }
+
+    { 36  ;2   ;Field     ;
+                SourceExpr="Job Tittle";
+                Visible=false }
+
+    { 37  ;2   ;Field     ;
+                SourceExpr="User ID" }
+
+    { 38  ;2   ;Field     ;
+                SourceExpr="Employee No" }
+
+    { 39  ;2   ;Field     ;
+                SourceExpr="Mobile Number" }
+
+    { 40  ;2   ;Field     ;
+                SourceExpr="Responsibility Center";
+                Visible=false }
+
+    { 41  ;2   ;Field     ;
+                SourceExpr="Approved days" }
+
+    { 45  ;2   ;Field     ;
+                SourceExpr=RelieverAddress }
+
+    { 46  ;2   ;Field     ;
+                SourceExpr=Grade }
+
+    { 47  ;2   ;Field     ;
+                SourceExpr=Reason }
+
+    { 48  ;2   ;Field     ;
+                SourceExpr=Department;
+                Visible=false }
+
+    { 49  ;2   ;Field     ;
+                SourceExpr=Posted }
+
+    { 50  ;2   ;Field     ;
+                SourceExpr="Employee Name" }
+
+    { 51  ;2   ;Field     ;
+                SourceExpr="Resumption Date" }
+
+    { 52  ;2   ;Field     ;
+                SourceExpr="Job ID" }
+
+    { 53  ;2   ;Field     ;
+                SourceExpr=Designation }
+
+    { 54  ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 1 Code" }
+
+    { 56  ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 2 Code";
+                Visible=false }
+
+    { 57  ;2   ;Field     ;
+                SourceExpr="Department Name" }
+
+    { 58  ;2   ;Field     ;
+                SourceExpr=HOD }
+
+    { 59  ;2   ;Field     ;
+                SourceExpr="Requester ID" }
+
+    { 60  ;2   ;Field     ;
+                SourceExpr="Department Code" }
+
+    { 61  ;2   ;Field     ;
+                SourceExpr="Directorate Code" }
+
+    { 62  ;2   ;Field     ;
+                SourceExpr=Division }
+
+    { 1900000007;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000018;1;Part   ;
+                Name=WorkflowStatus;
+                PagePartID=Page1528;
+                Visible=ShowWorkflowStatus;
+                Enabled=FALSE;
+                Editable=FALSE;
+                PartType=Page;
+                ShowFilter=No }
+
+    { 1900383207;1;Part   ;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 1905767507;1;Part   ;
+                Visible=TRUE;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      DimMgt@1000 : Codeunit 408;
+      ReportPrint@1102601001 : Codeunit 228;
+      DocPrint@1102601000 : Codeunit 229;
+      JobQueueActive@1003 : Boolean INDATASET;
+      OpenApprovalEntriesExistForCurrUser@1000000002 : Boolean;
+      OpenApprovalEntriesExist@1000000001 : Boolean;
+      ShowWorkflowStatus@1000000000 : Boolean;
+
+    LOCAL PROCEDURE SetControlAppearance@5();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      //JobQueueVisible := "Job Queue Status" = "Job Queue Status"::"Scheduled for Posting";
+      //HasIncomingDocument := "Incoming Document Entry No." <> 0;
+      //SetExtDocNoMandatoryCondition;
+      {OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);}
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,78 @@
+OBJECT Table 70118 Vendor Debarment Entry
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/22/20;
+    Time=[ 1:51:11 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V2;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Entry no            ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Source Voucher No.  ;Code30        ;DataClassification=ToBeClassified }
+    { 3   ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Debarment,Reinstatement;
+                                                   OptionString=Debarment,Reinstatement }
+    { 4   ;   ;Firm Name           ;Text80        ;DataClassification=ToBeClassified }
+    { 5   ;   ;Reason Code         ;Code30        ;TableRelation="Debarment Reason Code".Code;
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;Description         ;Text80        ;DataClassification=ToBeClassified }
+    { 7   ;   ;Ineligibility Start Date;Date      ;DataClassification=ToBeClassified;
+                                                   Description=Date available on Debarment Voucher;
+                                                   Editable=No }
+    { 8   ;   ;Ineligibility End Date;Date        ;DataClassification=ToBeClassified;
+                                                   Description=Date available on Debarment Voucher;
+                                                   Editable=No }
+    { 9   ;   ;Reinstatement Date  ;Date          ;DataClassification=ToBeClassified;
+                                                   Description=Date available on Reinstatement Voucher;
+                                                   Editable=No }
+    { 10  ;   ;Vendor No.          ;Code10        ;TableRelation=Vendor;
+                                                   OnValidate=BEGIN
+                                                                Vend.RESET;
+                                                                Vend.SETRANGE("No.","Vendor No.");
+                                                                IF Vend.FINDSET THEN BEGIN
+                                                                "Firm Name":=Vend.Name;
+                                                                "Tax Registration (PIN) No.":=Vend."VAT Registration No.";
+                                                                "Incorporation/Reg No.":=Vend."Incorporation Certificate No.";
+                                                                Address:=Vend.Address;
+                                                                "Address 2":=Vend."Address 2";
+                                                                "Country/Region Code":=Vend."Country/Region Code";
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Link to Vendor records, if the Vendor exists on our database }
+    { 11  ;   ;Tax Registration (PIN) No.;Code20  ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 12  ;   ;Incorporation/Reg No.;Code30       ;DataClassification=ToBeClassified }
+    { 13  ;   ;Address             ;Text300       ;CaptionML=ENU=Address }
+    { 14  ;   ;Address 2           ;Text300       ;CaptionML=ENU=Address 2 }
+    { 15  ;   ;Country/Region Code ;Code10        ;TableRelation=Country/Region;
+                                                   CaptionML=ENU=Country/Region Code }
+    { 16  ;   ;Blocked             ;Boolean       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Entry no,Source Voucher No.,Document Type;
+                                                   Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1000 : Record 70060;
+      NoMgt@1001 : Codeunit 396;
+      Vend@1002 : Record 23;
+
+    BEGIN
+    END.
+  }
+}
+

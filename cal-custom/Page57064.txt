@@ -1,0 +1,363 @@
+OBJECT Page 57064 Posted Bank Transfer
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/09/19;
+    Time=[ 5:31:38 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Editable=No;
+    DeleteAllowed=No;
+    SourceTable=Table57000;
+    SourceTableView=WHERE(Payment Type=CONST(Bank Transfer),
+                          Posted=CONST(Yes));
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 SetControlAppearance;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       SetControlAppearance;
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Payment Type":="Payment Type"::"Bank Transfer";
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000022;  ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000051;1 ;ActionGroup;
+                      CaptionML=[ENU=Payment Voucher;
+                                 ESM=&Pedido;
+                                 FRC=C&ommande;
+                                 ENC=O&rder];
+                      Image=Order }
+      { 1000000050;2 ;Action    ;
+                      CaptionML=[ENU=Co&mments;
+                                 ESM=C&omentarios;
+                                 FRC=Co&mmentaires;
+                                 ENC=Co&mments];
+                      RunObject=Page 124;
+                      RunPageLink=Table Name=CONST(56000),
+                                  No.=FIELD(No.);
+                      Image=ViewComments }
+      { 1000000049;2 ;Action    ;
+                      Name=Dimensions;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=[ENU=Dimensions;
+                                 ESM=Dimensiones;
+                                 FRC=Dimensions;
+                                 ENC=Dimensions];
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 1000000048;2 ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      PromotedCategory=New;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+
+                                 ApprovalEntries.Setfilters(DATABASE::Payments,7,"No.");
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+      { 1000000047;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000046;1 ;ActionGroup;
+                      CaptionML=[ENU=F&unctions;
+                                 ESM=Acci&ones;
+                                 FRC=F&onctions;
+                                 ENC=F&unctions];
+                      Image=Action }
+      { 1000000052;2 ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=[ENU=Send A&pproval Request;
+                                 ESM=Enviar solicitud a&probaci¢n;
+                                 FRC=Envoyer demande d'a&pprobation;
+                                 ENC=Send A&pproval Request];
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendPaymentsForApproval(Rec);
+                               END;
+                                }
+      { 1000000042;2 ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=[ENU=Cancel Approval Re&quest;
+                                 ESM=&Cancelar solicitud aprobaci¢n;
+                                 FRC=Annuler demande d'appro&bation;
+                                 ENC=Cancel Approval Re&quest];
+                      Promoted=Yes;
+                      Enabled=OpenApprovalEntriesExist;
+                      Image=Cancel;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
+                               END;
+                                }
+      { 1000000043;2 ;Separator  }
+      { 1000000041;1 ;ActionGroup;
+                      CaptionML=ENU=Print;
+                      Image=Print }
+      { 1000000040;2 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(57006,TRUE,TRUE,Rec)
+                               END;
+                                }
+      { 1000000039;1 ;ActionGroup;
+                      CaptionML=ENU=Release;
+                      Image=ReleaseDoc }
+      { 1000000038;2 ;Action    ;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      Image=ReleaseDoc;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 415;
+                               BEGIN
+                                 //ReleasePurchDoc.PerformManualRelease(Rec);
+                               END;
+                                }
+      { 1000000037;2 ;Action    ;
+                      CaptionML=ENU=Re&open;
+                      Image=ReOpen;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1001 : Codeunit 415;
+                               BEGIN
+                                 //ReleasePurchDoc.PerformManualReopen(Rec);
+                                   //ReleasePurchDoc.ReopenPV(Rec);
+                               END;
+                                }
+      { 1000000036;2 ;Separator  }
+      { 1000000035;1 ;ActionGroup;
+                      CaptionML=ENU=P&osting;
+                      Image=Post }
+      { 1000000034;2 ;Action    ;
+                      Name=Post;
+                      ShortCutKey=F9;
+                      CaptionML=ENU=P&ost;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=PostOrder;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //Post(CODEUNIT::"Sales-Post (Yes/No)");
+
+                                 //PVPost."Post Payment Voucher"(Rec);
+                                 PaymentsPost."Post Payment Voucher"(Rec);
+                               END;
+                                }
+      { 4       ;1   ;Action    ;
+                      CaptionML=ENU=&Navigate;
+                      Promoted=Yes;
+                      Image=Navigate;
+                      PromotedCategory=Process;
+                      Scope=Repeater;
+                      OnAction=VAR
+                                 Navigate@1002 : Page 344;
+                                 UserSetup@1001 : Record 91;
+                                 GL@1000 : Record 17;
+                               BEGIN
+                                 Navigate.SetDoc(Date,"No.");
+                                 Navigate.RUN;
+                               END;
+                                }
+      { 1       ;1   ;Action    ;
+                      Name=General Ledger Entries;
+                      RunObject=Page 20;
+                      RunPageLink=Document No.=FIELD(No.),
+                                  Posting Date=FIELD(Cheque Date);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=LedgerBook;
+                      PromotedCategory=Process }
+      { 2       ;1   ;Action    ;
+                      Name=ReverseTransaction;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Reverse Transaction;
+                      ToolTipML=ENU=Reverse a posted general ledger entry.;
+                      ApplicationArea=#Basic,#Suite;
+                      Image=ReverseRegister;
+                      Scope=Repeater;
+                      OnAction=VAR
+                                 ReversalEntry@1000 : Record 179;
+                                 GL@1001 : Record 17;
+                               BEGIN
+                                 //check if receipt is allocated
+
+
+                                 CLEAR(ReversalEntry);
+                                 CALCFIELDS(Reversed);
+                                 GL.RESET;
+                                 GL.SETRANGE("Document No.","No.");
+                                 IF GL.FINDSET THEN BEGIN
+                                 IF Reversed THEN
+                                   ReversalEntry.AlreadyReversedEntry(TABLECAPTION,GL."Entry No.");
+                                 {IF GL."Journal Batch Name" = '' THEN
+                                   ReversalEntry.TestFieldError;}
+                                 GL.TESTFIELD("Transaction No.");
+                                 ReversalEntry.ReverseTransaction(GL."Transaction No.")
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No.";
+                Editable=false }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date;
+                Editable=false }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Pay Mode";
+                Editable=false }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Cheque No";
+                Editable=false }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Cheque Date";
+                Editable=false }
+
+    { 1000000030;2;Field  ;
+                SourceExpr="Paying Bank Account";
+                Editable=false }
+
+    { 1000000033;2;Field  ;
+                SourceExpr="Bank Name";
+                Editable=false }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Payment Narration";
+                Editable=false }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Shortcut Dimension 1 Code";
+                Visible=false;
+                Editable=false }
+
+    { 1000000044;2;Field  ;
+                SourceExpr="Department Name";
+                Visible=false;
+                Editable=false }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Shortcut Dimension 2 Code";
+                Visible=false;
+                Editable=false }
+
+    { 1000000045;2;Field  ;
+                SourceExpr="Project Name";
+                Visible=false }
+
+    { 1000000023;2;Field  ;
+                SourceExpr="Shortcut Dimension 3 Code";
+                Visible=false;
+                Editable=false }
+
+    { 1000000053;2;Field  ;
+                SourceExpr="Unit  Name";
+                Visible=false }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Currency Code";
+                Editable=false }
+
+    { 1000000017;2;Field  ;
+                SourceExpr="Total Amount" }
+
+    { 1000000029;2;Field  ;
+                CaptionML=ENU=Total Net Amount LCY;
+                SourceExpr="Total Payment Amount LCY";
+                Visible=false }
+
+    { 1000000015;2;Field  ;
+                SourceExpr=Status;
+                Editable=false }
+
+    { 1000000055;2;Field  ;
+                SourceExpr="Posting Date" }
+
+    { 1000000014;2;Field  ;
+                SourceExpr=Posted }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Posted By" }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Posted Date";
+                Editable=false }
+
+    { 1000000021;1;Part   ;
+                SubPageLink=No=FIELD(No.);
+                PagePartID=Page57060;
+                Editable=false;
+                PartType=Page }
+
+    { 1000000018;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000019;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000020;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      ApprovalsMgmt@1000000000 : Codeunit 1535;
+      OpenApprovalEntriesExist@1000000001 : Boolean;
+      PaymentsPost@1000000002 : Codeunit 57000;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,234 @@
+OBJECT Table 69124 Training Needs
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/29/19;
+    Time=[ 2:29:12 PM];
+    Modified=Yes;
+    Version List=Training Management V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+                 HrSetup.GET;
+                 HrSetup.TESTFIELD(HrSetup."Training Need Nos.");
+                 IF "No."='' THEN
+                 NoSeriesMgt.InitSeries(HrSetup."Training Need Nos.",xRec."No. Series",0D,"No.","No. Series");
+               {
+               IF "Application Code" = '' THEN BEGIN
+                 HRSetup.GET;
+                 HRSetup.TESTFIELD(HRSetup."Leave Application Nos.");
+                 NoSeriesMgt.InitSeries(HRSetup."Leave Application Nos.",xRec."No series",0D,"Application Code","No series");
+               END;
+               }
+
+               "Time Created" := TIME;
+               "Date Created" := TODAY;
+               "Created By" := USERID;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20        ;OnValidate=BEGIN
+
+                                                                IF "No."<>xRec."No." THEN
+                                                                  BEGIN
+                                                                   NoSeriesMgt.TestManual(HrSetup."Training Need Nos.");
+                                                                  END;
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 2   ;   ;Description         ;Text200       ;CaptionML=ENU=Task That Require Performance Improvement }
+    { 3   ;   ;Start Date          ;Date           }
+    { 4   ;   ;End Date            ;Date           }
+    { 5   ;   ;Duration Units      ;Option        ;OptionString=Hours,Days,Weeks,Months,Years }
+    { 6   ;   ;Duration            ;Decimal        }
+    { 7   ;   ;Cost Of Training    ;Decimal       ;OnValidate=BEGIN
+                                                                IF Posted THEN BEGIN
+                                                                IF Duration <> xRec.Duration THEN BEGIN
+                                                                MESSAGE('%1','You cannot change the costs after posting');
+                                                                Duration := xRec.Duration;
+                                                                END
+                                                                END
+                                                              END;
+
+                                                   CaptionML=ENU=Agreed Estimated Cost }
+    { 8   ;   ;Location            ;Text100        }
+    { 9   ;   ;Qualification       ;Code30        ;TableRelation=Qualification.Code;
+                                                   NotBlank=Yes }
+    { 10  ;   ;Re-Assessment Date  ;Date           }
+    { 11  ;   ;Source              ;Code50        ;TableRelation="Training Source".Source;
+                                                   NotBlank=Yes }
+    { 12  ;   ;Need Source         ;Option        ;OptionCaptionML=ENU=Appraisal,Succesion,Training,Employee,Employee Skill Plan;
+                                                   OptionString=Appraisal,Succesion,Training,Employee,Employee Skill Plan }
+    { 13  ;   ;Provider            ;Code20        ;TableRelation=Vendor.No. }
+    { 14  ;   ;Post                ;Boolean        }
+    { 15  ;   ;Posted              ;Boolean       ;Editable=Yes }
+    { 16  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionClass='1,1,1' }
+    { 17  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionClass='1,1,2' }
+    { 18  ;   ;Closed              ;Boolean       ;Editable=No }
+    { 19  ;   ;Qualification Code  ;Code20        ;TableRelation=Qualification.Code WHERE (Code=FIELD(Qualification Type));
+                                                   OnValidate=BEGIN
+                                                                                    HRQualifications.SETRANGE(HRQualifications.Code,"Qualification Code");
+                                                                                    IF HRQualifications.FIND('-') THEN
+                                                                                    "Qualification Description":=HRQualifications.Description;
+                                                              END;
+                                                               }
+    { 20  ;   ;Qualification Type  ;Code30        ;TableRelation="HR Models".Code WHERE (Type=CONST(Qualification Type));
+                                                   NotBlank=Yes }
+    { 21  ;   ;Qualification Description;Text50    }
+    { 22  ;   ;Training Applicants ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Training Participants" WHERE (Training Code=FIELD(No.))) }
+    { 23  ;   ;Training Applicants (Passed);Integer;
+                                                   FieldClass=FlowField;
+                                                   CalcFormula=Count("Training Requests" WHERE (Course Title=FIELD(No.),
+                                                                                                Training Evaluation Results=CONST(Passed))) }
+    { 24  ;   ;Training Applicants (Failed);Integer;
+                                                   FieldClass=FlowField;
+                                                   CalcFormula=Count("Training Requests" WHERE (Course Title=FIELD(No.),
+                                                                                                Training Evaluation Results=CONST(Failed))) }
+    { 25  ;   ;Provider Name       ;Text50        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Vendor.Name WHERE (No.=FIELD(Provider))) }
+    { 26  ;   ;Job id              ;Code50        ;TableRelation="Company Jobs"."Job ID" }
+    { 27  ;   ;Responsibility Center;Code10       ;TableRelation="Responsibility Center".Code }
+    { 28  ;   ;Budget Controlled   ;Boolean        }
+    { 29  ;   ;G/L Account         ;Code10        ;TableRelation="G/L Account".No. WHERE (Expense Code=FIELD(Expense Code)) }
+    { 30  ;   ;G/L Account Name    ;Text50        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("G/L Account".Name WHERE (No.=FIELD(G/L Account))) }
+    { 31  ;   ;Expense Code        ;Code10         }
+    { 32  ;   ;Bondage Required    ;Boolean       ;OnValidate=BEGIN
+                                                                TESTFIELD("Start Date");
+                                                                TESTFIELD("End Date");
+
+                                                                CLEAR("Bondage Start Date");
+                                                                CLEAR("Bondage Duration");
+                                                                CLEAR("Bondage Release Date");
+
+                                                                IF "Bondage Required" THEN
+                                                                BEGIN
+                                                                    "Bondage Start Date":="End Date";
+                                                                    VALIDATE("Bondage Duration");
+                                                                END;
+                                                              END;
+                                                               }
+    { 33  ;   ;Status              ;Option        ;OptionString=New,Pending Approval,Approved,Rejected,Submitted }
+    { 34  ;   ;Currency Code       ;Code20        ;TableRelation=Currency.Code }
+    { 35  ;   ;Early Bonded Exit?  ;Boolean        }
+    { 36  ;   ;Bondage Start Date  ;Date          ;Editable=No }
+    { 37  ;   ;Bondage Duration    ;DateFormula   ;OnValidate=BEGIN
+                                                                "Bondage Release Date":=CALCDATE("Bondage Duration","Bondage Start Date");
+                                                              END;
+                                                               }
+    { 38  ;   ;Bondage Release Date;Date          ;Editable=No }
+    { 39  ;   ;Inclusive of Non Working Days;Boolean;
+                                                   OnValidate=BEGIN
+                                                                CalculateDate;
+                                                              END;
+                                                               }
+    { 40  ;No ;No. of Training Cost Items;Integer  }
+    { 41  ;   ;Total Cost          ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Training Cost".Cost WHERE (Training ID=FIELD(No.)));
+                                                   Editable=No }
+    { 43  ;   ;Department Code     ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2)) }
+    { 44  ;   ;No. Series          ;Code20        ;TableRelation="No. Series" }
+    { 45  ;   ;Committee           ;Code50        ;TableRelation=Committees.Code;
+                                                   OnValidate=BEGIN
+                                                                IF CommitteesRec.GET(Committee) THEN
+                                                                 "Committee Name" := CommitteesRec.Description;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 46  ;   ;Committee Verdict   ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Approved,Disapproved";
+                                                   OptionString=[ ,Approved,Disapproved] }
+    { 47  ;   ;Committee Name      ;Text250       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 48  ;   ;Updated By          ;Code100       ;DataClassification=ToBeClassified }
+    { 49  ;   ;Date Updated        ;Date          ;DataClassification=ToBeClassified }
+    { 50  ;   ;Time Updated        ;Time          ;DataClassification=ToBeClassified }
+    { 51  ;   ;Category Code       ;Code20        ;TableRelation="Training Need Categories".Code WHERE (Cadre=FILTER(No));
+                                                   OnValidate=BEGIN
+                                                                NeedCategories.RESET;
+                                                                NeedCategories.SETRANGE(Code,"Category Code");
+                                                                IF NeedCategories.FINDSET THEN
+                                                                BEGIN
+                                                                  "Category Description" := NeedCategories.Description;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 52  ;   ;Category Description;Text250       ;DataClassification=ToBeClassified }
+    { 53  ;   ;Cadre Code          ;Code20        ;TableRelation="Training Need Categories".Code WHERE (Cadre=FILTER(Yes));
+                                                   OnValidate=BEGIN
+                                                                NeedCategories.RESET;
+                                                                NeedCategories.SETRANGE(Code,"Cadre Code");
+                                                                IF NeedCategories.FINDSET THEN
+                                                                BEGIN
+                                                                  "Cadre Description" := NeedCategories.Description;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 54  ;   ;Cadre Description   ;Text250       ;DataClassification=ToBeClassified }
+    { 55  ;   ;No to be Trained    ;Decimal       ;DataClassification=ToBeClassified }
+    { 56  ;   ;Prioritized Training;Text250       ;DataClassification=ToBeClassified }
+    { 57  ;   ;Skill for Current Job;Text250      ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Skill for Current Job Performance }
+    { 58  ;   ;Skill for Career Progression;Text250;
+                                                   DataClassification=ToBeClassified }
+    { 59  ;   ;Training Dates      ;Text250       ;DataClassification=ToBeClassified }
+    { 60  ;   ;Type of Training    ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,In-house Training,External Training";
+                                                   OptionString=[ ,In-house Training,External Training] }
+    { 61  ;   ;Planned             ;Boolean       ;DataClassification=ToBeClassified }
+    { 62  ;   ;Planned By          ;Code100       ;DataClassification=ToBeClassified }
+    { 63  ;   ;Date Planned        ;Date          ;DataClassification=ToBeClassified }
+    { 64  ;   ;Time Planned        ;Time          ;DataClassification=ToBeClassified }
+    { 65  ;   ;Date Created        ;Date          ;DataClassification=ToBeClassified }
+    { 66  ;   ;Created By          ;Code100       ;DataClassification=ToBeClassified }
+    { 67  ;   ;Time Created        ;Time          ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Employee@1000000000 : Record 5200;
+      OK@1000000001 : Boolean;
+      NoSeriesMgt@1000000002 : Codeunit 396;
+      HrSetup@1000000003 : Record 5218;
+      Trainingneeds@1000000004 : Record 69124;
+      HRLeaveApp@1004 : Record 69205;
+      HRQualifications@1003 : Record 5202;
+      Vend@1002 : Record 23;
+      mDay@1001 : Integer;
+      Is_Empty@1000 : Boolean;
+      CommitteesRec@1005 : Record 69100;
+      NeedCategories@1006 : Record 69166;
+
+    PROCEDURE CalculateDate@1000000002();
+    VAR
+      HRDates@1000000000 : Codeunit 69003;
+    BEGIN
+      TESTFIELD("Start Date");
+
+      IF "Start Date" <> 0D THEN
+      BEGIN
+          "Re-Assessment Date":=0D;
+          "End Date":=CALCDATE(Duration,"Start Date");
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,70 @@
+OBJECT Table 65004 Research Center Infrastructure
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/29/19;
+    Time=[ 3:07:59 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF No = '' THEN BEGIN
+                 GrantsSetup.GET;
+                 GrantsSetup.TESTFIELD("Research Iinfrastructure Nos");
+                 NoSeriesMgt.InitSeries(GrantsSetup."Research Iinfrastructure Nos",xRec."No. Series",0D,No,"No. Series");
+               END;
+             END;
+
+    CaptionML=ENU=Research Center Infrastructure;
+    LookupPageID=Page65007;
+    DrillDownPageID=Page65007;
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code30        ;OnValidate=BEGIN
+                                                                IF No <> xRec.No THEN BEGIN
+                                                                   GrantsSetup.GET;
+                                                                  NoSeriesMgt.TestManual( GrantsSetup."Research Iinfrastructure Nos");
+                                                                  "No. Series" := '';
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Center Code         ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Department),
+                                                                                                Research Center?=CONST(Yes));
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Infrastructure Category;Code50     ;TableRelation="Research Infrust Categories";
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Description         ;Code100       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Ownership Type      ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Owned,Leased,Donation,Collaboration;
+                                                   OptionString=Owned,Leased,Donation,Collaboration }
+    { 6   ;   ;Fixed Asset No      ;Code30        ;TableRelation="Fixed Asset" WHERE (Research Center=FIELD(Center Code));
+                                                   DataClassification=ToBeClassified }
+    { 7   ;   ;External Refference No;Code50      ;DataClassification=ToBeClassified }
+    { 8   ;   ;Blocked             ;Boolean       ;DataClassification=ToBeClassified }
+    { 9   ;   ;No. Series          ;Code20        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;No,Center Code                          ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GrantsSetup@1000 : Record 65010;
+      NoSeriesMgt@1001 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,106 @@
+OBJECT Table 70018 Bidders
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/20/19;
+    Time=[ 4:43:55 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Ref No.             ;Code50        ;TableRelation="Procurement Request" }
+    { 2   ;   ;Name                ;Code100        }
+    { 3   ;   ;Physical Address    ;Text250        }
+    { 4   ;   ;Postal Address      ;Text250        }
+    { 5   ;   ;City                ;Code100        }
+    { 6   ;   ;E-mail              ;Text100        }
+    { 7   ;   ;Telephone No        ;Code100        }
+    { 8   ;   ;Mobile No           ;Code50         }
+    { 9   ;   ;Contact Person      ;Text50         }
+    { 10  ;   ;KBA Bank Code       ;Code50         }
+    { 11  ;   ;KBA Branch Code     ;Code3          }
+    { 12  ;   ;Bank account No     ;Code10         }
+    { 13  ;   ;Category            ;Code10         }
+    { 14  ;   ;Fiscal Year         ;Code10         }
+    { 15  ;   ;Selected            ;Boolean        }
+    { 16  ;   ;Pre Qualified       ;Boolean        }
+    { 17  ;   ;Tender Amount       ;Decimal        }
+    { 18  ;   ;Bid Security Amount ;Decimal        }
+    { 19  ;   ;No. of Copies Submitted;Decimal     }
+    { 20  ;   ;Bid Expiry Date     ;Date           }
+    { 21  ;   ;Proceed to Tech Evaluation;Boolean  }
+    { 22  ;   ;Fixed Asset No      ;Code20         }
+    { 23  ;   ;Cheque No           ;Code20         }
+    { 24  ;   ;Response            ;Option        ;OptionCaptionML=ENU=Offer,Regret,No Bid;
+                                                   OptionString=Offer,Regret,No Bid }
+    { 25  ;   ;Tender Doc Receipt Date;Date        }
+    { 26  ;   ;Receipt No.         ;Code20        ;TableRelation="Receipts Header1";
+                                                   NotBlank=Yes }
+    { 27  ;   ;Technical Marks Awarded;Decimal    ;DataClassification=ToBeClassified }
+    { 28  ;   ;Financial Marks Awarded;Decimal    ;DataClassification=ToBeClassified }
+    { 29  ;   ;Successful          ;Boolean       ;DataClassification=ToBeClassified }
+    { 30  ;   ;Supplier            ;Code30        ;TableRelation=Vendor WHERE (Vendor Posting Group=CONST(VENDORS));
+                                                   OnValidate=BEGIN
+                                                                vendorrec.RESET;
+                                                                vendorrec.GET(Supplier);
+                                                                Name:=vendorrec.Name;
+                                                                "E-mail":=vendorrec."E-Mail";
+                                                                "Physical Address":=vendorrec.Address;
+                                                                City:=vendorrec.City;
+                                                                "Telephone No" :=vendorrec."Phone No.";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 31  ;   ;visible?            ;Boolean       ;DataClassification=ToBeClassified }
+    { 32  ;   ;Failed Mandatory    ;Boolean       ;DataClassification=ToBeClassified }
+    { 33  ;   ;Quoted Amount       ;Decimal       ;DataClassification=ToBeClassified }
+    { 34  ;   ;Recommended Winner  ;Boolean       ;DataClassification=ToBeClassified }
+    { 35  ;   ;Vendor No           ;Code30        ;OnValidate=BEGIN
+                                                                 vendorrec.RESET;
+                                                                 vendorrec.SETRANGE(vendorrec."No.","Vendor No");
+                                                                 IF vendorrec.FIND('-') THEN BEGIN
+                                                                  "Mobile No":= vendorrec."Phone No.";
+                                                                  Category:=vendorrec.Category;
+                                                                  Name:=vendorrec.Name;
+                                                                 "Contact Person":=vendorrec.Contact;
+                                                                 "Bank account No":=vendorrec."Our Account No.";
+                                                                 "KBA Branch Code":=vendorrec."KBA Branch Code";
+                                                                 END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 36  ;   ;EntryNo             ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 37  ;   ;Contact No          ;Code30        ;OnValidate=BEGIN
+                                                                 contacts.RESET;
+                                                                 contacts.SETRANGE(contacts."No.","Vendor No" );
+                                                                 IF contacts.FINDSET THEN BEGIN
+                                                                  "Mobile No":= contacts."Phone No.";
+                                                                  Name:=contacts.Name;
+                                                                 END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Ref No.,E-mail                          ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      vendorrec@1000 : Record 23;
+      contacts@1001 : Record 5050;
+
+    BEGIN
+    END.
+  }
+}
+

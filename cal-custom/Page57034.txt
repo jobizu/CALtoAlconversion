@@ -1,0 +1,153 @@
+OBJECT Page 57034 Safari Team
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/17/19;
+    Time=[ 9:31:48 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table57009;
+    PageType=ListPart;
+    OnAfterGetRecord=BEGIN
+                       IF Type=Type::Machine THEN
+                         Show:=TRUE;
+
+                       editTransport:=FALSE;
+                       EditDays:=TRUE;
+
+
+                       IF ImprestMemo.GET(Rec."Imprest Memo No.") THEN BEGIN
+
+
+
+
+                       ApprovalEntry.RESET;
+                       ApprovalEntry.SETRANGE("Table ID",57008);
+                       //ApprovalEntry.SETRANGE("Document Type","Document Type"::im","Document Type"::"Imprest memo");
+                       ApprovalEntry.SETRANGE("Document No.",ImprestMemo."No.");
+                       ApprovalEntry.SETRANGE("Sequence No.",1);
+                       ApprovalEntry.SETRANGE(Status,ApprovalEntry.Status::Open);
+                       ApprovalEntry.SETFILTER("Approver ID",'<>%1',ApprovalEntry."Sender ID");
+
+                       IF ApprovalEntry.FINDFIRST THEN BEGIN
+                         editTransport:=TRUE;
+                         EditDays:=FALSE;
+                         MODIFY;
+
+                       //MESSAGE(ImprestMemo."No.");
+
+                       END;
+
+                       END;
+                     END;
+
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 1000000002;2;Field  ;
+                SourceExpr=Type;
+                Visible=false;
+                OnValidate=BEGIN
+                             IF Type=Type::Machine THEN
+                               Show:=TRUE;
+                           END;
+                            }
+
+    { 1000000005;2;Field  ;
+                CaptionML=ENU=Destination Town;
+                SourceExpr="Work Type" }
+
+    { 2   ;2   ;Field     ;
+                CaptionML=ENU=Vote Item;
+                SourceExpr="Type of Expense" }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="No." }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="Task No.";
+                Visible=FALSE }
+
+    { 1000000004;2;Field  ;
+                SourceExpr=Name;
+                Editable=false }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Unit of Measure" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Currency Code" }
+
+    { 1000000007;2;Field  ;
+                CaptionML=ENU=No. of Days;
+                SourceExpr="Time Period";
+                Enabled=true;
+                OnValidate=BEGIN
+                             //TESTFIELD("Task No.");
+                             TESTFIELD("No.");
+                           END;
+                            }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Direct Unit Cost";
+                Enabled=FALSE;
+                OnValidate=BEGIN
+                             CurrPage.UPDATE;
+                           END;
+                            }
+
+    { 1000000009;2;Field  ;
+                CaptionML=ENU=Total Daily Subsistence Allowance;
+                SourceExpr=Entitlement }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Transport Costs";
+                Visible=true;
+                Editable=true }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Total Entitlement" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="G/L Account" }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Outstanding Amount" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Tasks to Carry Out";
+                Visible=FALSE }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Expected Output";
+                Visible=FALSE }
+
+    { 1000000012;2;Field  ;
+                SourceExpr=Delivery;
+                Visible=FALSE }
+
+  }
+  CODE
+  {
+    VAR
+      Show@1000000000 : Boolean INDATASET;
+      editTransport@1000 : Boolean;
+      ApprovalEntry@1001 : Record 454;
+      ImprestMemo@1002 : Record 57008;
+      EditDays@1003 : Boolean;
+
+    BEGIN
+    END.
+  }
+}
+

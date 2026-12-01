@@ -1,0 +1,511 @@
+OBJECT Table 65021 Funding Opportunity
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/27/19;
+    Time=[ 4:15:23 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Call No." = '' THEN BEGIN
+                 GrantsSetup.GET;
+                 GrantsSetup.TESTFIELD("Grantor Nos");
+                 NoSeriesMgt.InitSeries(GrantsSetup."Grantor Nos",xRec."No. Series",0D,"Call No.","No. Series");
+               END;
+
+               "Document Date":=TODAY;
+               "Created By":=USERID;
+             END;
+
+    LookupPageID=Page65043;
+    DrillDownPageID=Page65043;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Call No.            ;Code30        ;OnValidate=BEGIN
+                                                                IF "Call No." <> xRec."Call No." THEN BEGIN
+                                                                   GrantsSetup.GET;
+                                                                  NoSeriesMgt.TestManual( GrantsSetup."Grantor Nos");
+                                                                  "No. Series" := '';
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Organization ID     ;Code30        ;TableRelation=Contact;
+                                                   OnValidate=BEGIN
+                                                                Contacts.RESET;
+                                                                Contacts.SETRANGE("No.","Organization ID");
+                                                                IF Contacts.FIND('-') THEN BEGIN
+                                                                  "Issuing Organization":=Contacts.Name;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Issuing Organization;Code200       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Call Type           ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Call For Proposals,Call For Application,Call for Concept Notes,Call For Nominations,Expression of Interest;
+                                                   OptionString=Call For Proposals,Call For Application,Call for Concept Notes,Call For Nominations,Expression of Interest }
+    { 5   ;   ;External Announcement No;Code150   ;DataClassification=ToBeClassified;
+                                                   Description=e.g. website }
+    { 6   ;   ;Release Date        ;Date          ;DataClassification=ToBeClassified;
+                                                   Description=when the call was published }
+    { 7   ;No ;Opening Date        ;Date          ;DataClassification=ToBeClassified;
+                                                   Description=Earliest submission date }
+    { 8   ;   ;Application Due Date;Date          ;DataClassification=ToBeClassified }
+    { 9   ;   ;Application date    ;Date          ;DataClassification=ToBeClassified;
+                                                   Description=changed from Earliest Start Date to  Application date }
+    { 10  ;   ;Expiration Date     ;Date          ;DataClassification=ToBeClassified }
+    { 11  ;   ;Home Page           ;Code100       ;DataClassification=ToBeClassified }
+    { 12  ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Closed;
+                                                   OptionString=Open,Closed }
+    { 13  ;   ;No. Series          ;Code20        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 14  ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified }
+    { 15  ;   ;Created By          ;Code100       ;DataClassification=ToBeClassified }
+    { 16  ;   ;Opportunity Amount  ;Decimal       ;OnValidate=BEGIN
+                                                                GetCurrency;
+                                                                IF "Currency Code" = '' THEN
+                                                                  "Opportunity Amount(LCY)" := "Opportunity Amount"
+                                                                ELSE
+                                                                   "Opportunity Amount(LCY)" := ROUND(
+                                                                      CurrExchRate.ExchangeAmtFCYToLCY(
+                                                                        "Posting Date","Currency Code",
+                                                                        "Opportunity Amount","Currency Factor"));
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 17  ;   ;Opportunity Amount(LCY);Decimal    ;DataClassification=ToBeClassified }
+    { 18  ;   ;Currency Code       ;Code100       ;TableRelation=Currency;
+                                                   OnValidate=BEGIN
+                                                                IF NOT (CurrFieldNo IN [0,FIELDNO("Posting Date")]) OR ("Currency Code" <> xRec."Currency Code") THEN
+                                                                  TESTFIELD(Status,Status::Open);
+                                                                IF (CurrFieldNo <> FIELDNO("Currency Code")) AND ("Currency Code" = xRec."Currency Code") THEN
+                                                                  UpdateCurrencyFactor
+                                                                ELSE
+                                                                  IF "Currency Code" <> xRec."Currency Code" THEN
+                                                                    UpdateCurrencyFactor
+                                                                  ELSE
+                                                                    IF "Currency Code" <> '' THEN BEGIN
+                                                                      UpdateCurrencyFactor;
+                                                                      IF "Currency Factor" <> xRec."Currency Factor" THEN
+                                                                        ConfirmUpdateCurrencyFactor;
+                                                                    END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 19  ;   ;Title Details       ;BLOB          ;DataClassification=ToBeClassified }
+    { 20  ;   ;Title               ;Text50        ;DataClassification=ToBeClassified }
+    { 21  ;   ;Grantor No          ;Code50        ;TableRelation=Customer WHERE (Funding Class=CONST(Grant));
+                                                   DataClassification=ToBeClassified }
+    { 22  ;   ;Posting Date        ;Date          ;OnValidate=BEGIN
+                                                                VALIDATE("Currency Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 23  ;   ;Currency Factor     ;Decimal       ;OnValidate=BEGIN
+                                                                IF "Currency Factor" <> xRec."Currency Factor" THEN
+                                                                  UpdateSalesLinesByFieldNo(FIELDNO("Currency Factor"),FALSE);
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 24  ;   ;Opportunity Status  ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Submitted,Received;
+                                                   OptionString=Open,Submitted,Received }
+    { 25  ;   ;Donor Type          ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=External,Internal;
+                                                   OptionString=External,Internal }
+    { 26  ;   ;Grant Type          ;Code10        ;TableRelation="Grant Types".Code;
+                                                   OnValidate=BEGIN
+                                                                IF GrantTypes.GET("Grant Type") THEN BEGIN
+                                                                  IF (GrantTypes.Type=GrantTypes.Type::External) THEN BEGIN
+                                                                      "Grant Class":="Grant Class"::External;
+                                                                    END;
+
+                                                                    IF (GrantTypes.Type=GrantTypes.Type::Internal) THEN BEGIN
+                                                                       "Grant Class":="Grant Class"::Internal;
+                                                                    END;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 27  ;   ;Grant Class         ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=External,Internal;
+                                                   OptionString=External,Internal }
+    { 28  ;   ;Project Duration    ;DateFormula   ;DataClassification=ToBeClassified }
+    { 95  ;   ;Additional-Currency Posting;Option ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Additional-Currency Posting;
+                                                   OptionCaptionML=ENU=None,Amount Only,Additional-Currency Amount Only;
+                                                   OptionString=None,Amount Only,Additional-Currency Amount Only;
+                                                   Editable=No }
+    { 98  ;   ;FA Add.-Currency Factor;Decimal    ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=FA Add.-Currency Factor;
+                                                   DecimalPlaces=0:15;
+                                                   MinValue=0 }
+  }
+  KEYS
+  {
+    {    ;Call No.                                ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GrantsSetup@1001 : Record 65010;
+      NoSeriesMgt@1000 : Codeunit 396;
+      Contacts@1002 : Record 5050;
+      CurrencyDate@1006 : Date;
+      CurrExchRate@1005 : Record 330;
+      Confirmed@1004 : Boolean;
+      HideValidationDialog@1003 : Boolean;
+      MissingExchangeRatesQst@1008 : TextConst '@@@=%1 - currency code, %2 - posting date;ENU=There are no exchange rates for currency %1 and date %2. Do you want to add them now? Otherwise, the last change you made will be reverted.';
+      Text021@1007 : TextConst 'ENU=Do you want to update the exchange rate?';
+      GrantTypes@1009 : Record 65017;
+      GLSetup@1011 : Record 98;
+      CurrencyCode@1010 : Code[10];
+      Currency@1012 : Record 4;
+      GLSetupRead@1013 : Boolean;
+
+    PROCEDURE SetWorkDescription@120(NewWorkDescription@1000 : Text);
+    VAR
+      TempBlob@1001 : TEMPORARY Record 99008535;
+    BEGIN
+      CLEAR("Title Details");
+      IF NewWorkDescription = '' THEN
+        EXIT;
+      TempBlob.Blob := "Title Details";
+      TempBlob.WriteAsText(NewWorkDescription,TEXTENCODING::Windows);
+      "Title Details" := TempBlob.Blob;
+      MODIFY;
+    END;
+
+    PROCEDURE GetWorkDescription@114() : Text;
+    VAR
+      TempBlob@1000 : TEMPORARY Record 99008535;
+      CR@1004 : Text[1];
+    BEGIN
+      CALCFIELDS("Title Details");
+      IF NOT "Title Details".HASVALUE THEN
+        EXIT('');
+      CR[1] := 10;
+      TempBlob.Blob := "Title Details";
+      EXIT(TempBlob.ReadAsText(CR,TEXTENCODING::Windows));
+    END;
+
+    LOCAL PROCEDURE UpdateCurrencyFactor@12();
+    VAR
+      UpdateCurrencyExchangeRates@1001 : Codeunit 1281;
+      Updated@1000 : Boolean;
+    BEGIN
+      OnBeforeUpdateCurrencyFactor(Rec,Updated);
+      IF Updated THEN
+        EXIT;
+
+      IF "Currency Code" <> '' THEN BEGIN
+        IF "Posting Date" <> 0D THEN
+          CurrencyDate := "Posting Date"
+        ELSE
+          CurrencyDate := WORKDATE;
+
+        IF UpdateCurrencyExchangeRates.ExchangeRatesForCurrencyExist(CurrencyDate,"Currency Code") THEN BEGIN
+          "Currency Factor" := CurrExchRate.ExchangeRate(CurrencyDate,"Currency Code");
+          IF "Currency Code" <> xRec."Currency Code" THEN
+            RecreateSalesLines(FIELDCAPTION("Currency Code"));
+        END ELSE BEGIN
+          IF CONFIRM(STRSUBSTNO(MissingExchangeRatesQst,"Currency Code",CurrencyDate)) THEN BEGIN
+            COMMIT;
+            UpdateCurrencyExchangeRates.OpenExchangeRatesPage("Currency Code");
+            UpdateCurrencyFactor;
+          END ELSE
+            RevertCurrencyCodeAndPostingDate;
+        END;
+      END ELSE
+        "Currency Factor" := 0;
+    END;
+
+    LOCAL PROCEDURE ConfirmUpdateCurrencyFactor@13();
+    BEGIN
+      IF GetHideValidationDialog THEN
+        Confirmed := TRUE
+      ELSE
+        Confirmed := CONFIRM(Text021,FALSE);
+      IF Confirmed THEN
+        VALIDATE("Currency Factor")
+      ELSE
+        "Currency Factor" := xRec."Currency Factor";
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnBeforeUpdateCurrencyFactor@153(VAR SalesHeader@1000 : Record 65021;VAR Updated@1001 : Boolean);
+    BEGIN
+    END;
+
+    LOCAL PROCEDURE RecreateSalesLines@4(ChangedFieldName@1000 : Text[100]);
+    VAR
+      TempSalesLine@1001 : TEMPORARY Record 37;
+      ItemChargeAssgntSales@1004 : Record 5809;
+      TempItemChargeAssgntSales@1003 : TEMPORARY Record 5809;
+      TempInteger@1006 : TEMPORARY Record 2000000026;
+      TempATOLink@1009 : TEMPORARY Record 904;
+      ATOLink@1010 : Record 904;
+      TransferExtendedText@1005 : Codeunit 378;
+      ExtendedTextAdded@1002 : Boolean;
+      ConfirmText@1007 : Text;
+    BEGIN
+      {IF SalesLinesExist THEN BEGIN
+        IF GetHideValidationDialog OR NOT GUIALLOWED THEN
+          Confirmed := TRUE
+        ELSE BEGIN
+          IF HasItemChargeAssignment THEN
+            ConfirmText := ResetItemChargeAssignMsg
+          ELSE
+            ConfirmText := RecreateSalesLinesMsg;
+          Confirmed := CONFIRM(ConfirmText,FALSE,ChangedFieldName);
+        END;
+
+        IF Confirmed THEN BEGIN
+          SalesLine.LOCKTABLE;
+          ItemChargeAssgntSales.LOCKTABLE;
+          ReservEntry.LOCKTABLE;
+          MODIFY;
+          OnBeforeRecreateSalesLines(Rec);
+          SalesLine.RESET;
+          SalesLine.SETRANGE("Document Type","Document Type");
+          SalesLine.SETRANGE("Document No.","No.");
+          IF SalesLine.FINDSET THEN BEGIN
+            TempReservEntry.DELETEALL;
+            RecreateReservEntryReqLine(TempSalesLine,TempATOLink,ATOLink);
+            TransferItemChargeAssgntSalesToTemp(ItemChargeAssgntSales,TempItemChargeAssgntSales);
+            SalesLine.DELETEALL(TRUE);
+            SalesLine.INIT;
+            SalesLine."Line No." := 0;
+            TempSalesLine.FINDSET;
+            ExtendedTextAdded := FALSE;
+            SalesLine.BlockDynamicTracking(TRUE);
+            REPEAT
+              IF TempSalesLine."Attached to Line No." = 0 THEN BEGIN
+                CreateSalesLine(TempSalesLine);
+                ExtendedTextAdded := FALSE;
+                OnAfterRecreateSalesLine(SalesLine,TempSalesLine);
+
+                IF SalesLine.Type = SalesLine.Type::Item THEN BEGIN
+                  ClearItemAssgntSalesFilter(TempItemChargeAssgntSales);
+                  TempItemChargeAssgntSales.SETRANGE("Applies-to Doc. Type",TempSalesLine."Document Type");
+                  TempItemChargeAssgntSales.SETRANGE("Applies-to Doc. No.",TempSalesLine."Document No.");
+                  TempItemChargeAssgntSales.SETRANGE("Applies-to Doc. Line No.",TempSalesLine."Line No.");
+                  IF TempItemChargeAssgntSales.FINDSET THEN
+                    REPEAT
+                      IF NOT TempItemChargeAssgntSales.MARK THEN BEGIN
+                        TempItemChargeAssgntSales."Applies-to Doc. Line No." := SalesLine."Line No.";
+                        TempItemChargeAssgntSales.Description := SalesLine.Description;
+                        TempItemChargeAssgntSales.MODIFY;
+                        TempItemChargeAssgntSales.MARK(TRUE);
+                      END;
+                    UNTIL TempItemChargeAssgntSales.NEXT = 0;
+                END;
+                IF SalesLine.Type = SalesLine.Type::"Charge (Item)" THEN BEGIN
+                  TempInteger.INIT;
+                  TempInteger.Number := SalesLine."Line No.";
+                  TempInteger.INSERT;
+                END;
+              END ELSE
+                IF NOT ExtendedTextAdded THEN BEGIN
+                  TransferExtendedText.SalesCheckIfAnyExtText(SalesLine,TRUE);
+                  TransferExtendedText.InsertSalesExtText(SalesLine);
+                  OnAfterTransferExtendedTextForSalesLineRecreation(SalesLine);
+
+                  SalesLine.FINDLAST;
+                  ExtendedTextAdded := TRUE;
+                END;
+              CopyReservEntryFromTemp(TempSalesLine,SalesLine."Line No.");
+              RecreateReqLine(TempSalesLine,SalesLine."Line No.",FALSE);
+              SynchronizeForReservations(SalesLine,TempSalesLine);
+
+              IF TempATOLink.AsmExistsForSalesLine(TempSalesLine) THEN BEGIN
+                ATOLink := TempATOLink;
+                ATOLink."Document Line No." := SalesLine."Line No.";
+                ATOLink.INSERT;
+                ATOLink.UpdateAsmFromSalesLineATOExist(SalesLine);
+                TempATOLink.DELETE;
+              END;
+            UNTIL TempSalesLine.NEXT = 0;
+
+            ClearItemAssgntSalesFilter(TempItemChargeAssgntSales);
+            TempSalesLine.SETRANGE(Type,SalesLine.Type::"Charge (Item)");
+            CreateItemChargeAssgntSales(ItemChargeAssgntSales,TempItemChargeAssgntSales,TempSalesLine,TempInteger);
+            TempSalesLine.SETRANGE(Type);
+            TempSalesLine.DELETEALL;
+            OnAfterDeleteAllTempSalesLines;
+            ClearItemAssgntSalesFilter(TempItemChargeAssgntSales);
+            TempItemChargeAssgntSales.DELETEALL;
+          END;
+        END ELSE
+          ERROR(
+            Text017,ChangedFieldName);
+      END;
+
+      SalesLine.BlockDynamicTracking(FALSE);
+      }
+    END;
+
+    LOCAL PROCEDURE RevertCurrencyCodeAndPostingDate@167();
+    BEGIN
+      "Currency Code" := xRec."Currency Code";
+      "Posting Date" := xRec."Posting Date";
+    END;
+
+    [External]
+    PROCEDURE GetHideValidationDialog@123() : Boolean;
+    VAR
+      IdentityManagement@1000 : Codeunit 9801;
+    BEGIN
+      EXIT(HideValidationDialog OR IdentityManagement.IsInvAppId);
+    END;
+
+    [External]
+    PROCEDURE UpdateSalesLinesByFieldNo@154(ChangedFieldNo@1000 : Integer;AskQuestion@1001 : Boolean);
+    VAR
+      Field@1006 : Record 2000000041;
+      JobTransferLine@1004 : Codeunit 1004;
+      PermissionManager@1003 : Codeunit 9002;
+      Question@1002 : Text[250];
+      NotRunningOnSaaS@1005 : Boolean;
+      IsHandled@1007 : Boolean;
+    BEGIN
+      {IF NOT SalesLinesExist THEN
+        EXIT;
+
+      IF NOT Field.GET(DATABASE::"Sales Header",ChangedFieldNo) THEN
+        Field.GET(DATABASE::"Sales Line",ChangedFieldNo);
+
+      NotRunningOnSaaS := TRUE;
+      CASE ChangedFieldNo OF
+        FIELDNO("Shipping Agent Code"),
+        FIELDNO("Shipping Agent Service Code"):
+          NotRunningOnSaaS := NOT PermissionManager.SoftwareAsAService;
+      END;
+      IF AskQuestion THEN BEGIN
+        Question := STRSUBSTNO(Text031,Field."Field Caption");
+        IF GUIALLOWED THEN
+          IF NotRunningOnSaaS THEN
+            IF DIALOG.CONFIRM(Question,TRUE) THEN
+              CASE ChangedFieldNo OF
+                FIELDNO("Shipment Date"),
+                FIELDNO("Shipping Agent Code"),
+                FIELDNO("Shipping Agent Service Code"),
+                FIELDNO("Shipping Time"),
+                FIELDNO("Requested Delivery Date"),
+                FIELDNO("Promised Delivery Date"),
+                FIELDNO("Outbound Whse. Handling Time"):
+                  ConfirmResvDateConflict;
+              END
+            ELSE
+              EXIT
+          ELSE
+            ConfirmResvDateConflict;
+      END;
+
+      SalesLine.LOCKTABLE;
+      MODIFY;
+
+      SalesLine.RESET;
+      SalesLine.SETRANGE("Document Type","Document Type");
+      SalesLine.SETRANGE("Document No.","No.");
+      IF SalesLine.FINDSET THEN
+        REPEAT
+          OnBeforeSalesLineByChangedFieldNo(SalesHeader,SalesLine,ChangedFieldNo,IsHandled);
+          IF NOT IsHandled THEN
+            CASE ChangedFieldNo OF
+              FIELDNO("Shipment Date"):
+                IF SalesLine."No." <> '' THEN
+                  SalesLine.VALIDATE("Shipment Date","Shipment Date");
+              FIELDNO("Currency Factor"):
+                IF SalesLine.Type <> SalesLine.Type::" " THEN BEGIN
+                  SalesLine.VALIDATE("Unit Price");
+                  SalesLine.VALIDATE("Unit Cost (LCY)");
+                  IF SalesLine."Job No." <> '' THEN
+                    JobTransferLine.FromSalesHeaderToPlanningLine(SalesLine,"Currency Factor");
+                END;
+              FIELDNO("Transaction Type"):
+                SalesLine.VALIDATE("Transaction Type","Transaction Type");
+              FIELDNO("Transport Method"):
+                SalesLine.VALIDATE("Transport Method","Transport Method");
+              FIELDNO("Exit Point"):
+                SalesLine.VALIDATE("Exit Point","Exit Point");
+              FIELDNO(Area):
+                SalesLine.VALIDATE(Area,Area);
+              FIELDNO("Transaction Specification"):
+                SalesLine.VALIDATE("Transaction Specification","Transaction Specification");
+              FIELDNO("Shipping Agent Code"):
+                SalesLine.VALIDATE("Shipping Agent Code","Shipping Agent Code");
+              FIELDNO("Shipping Agent Service Code"):
+                IF SalesLine."No." <> '' THEN
+                  SalesLine.VALIDATE("Shipping Agent Service Code","Shipping Agent Service Code");
+              FIELDNO("Shipping Time"):
+                IF SalesLine."No." <> '' THEN
+                  SalesLine.VALIDATE("Shipping Time","Shipping Time");
+              FIELDNO("Prepayment %"):
+                IF SalesLine."No." <> '' THEN
+                  SalesLine.VALIDATE("Prepayment %","Prepayment %");
+              FIELDNO("Requested Delivery Date"):
+                IF SalesLine."No." <> '' THEN
+                  SalesLine.VALIDATE("Requested Delivery Date","Requested Delivery Date");
+              FIELDNO("Promised Delivery Date"):
+                IF SalesLine."No." <> '' THEN
+                  SalesLine.VALIDATE("Promised Delivery Date","Promised Delivery Date");
+              FIELDNO("Outbound Whse. Handling Time"):
+                IF SalesLine."No." <> '' THEN
+                  SalesLine.VALIDATE("Outbound Whse. Handling Time","Outbound Whse. Handling Time");
+              SalesLine.FIELDNO("Deferral Code"):
+                IF SalesLine."No." <> '' THEN
+                  SalesLine.VALIDATE("Deferral Code");
+              ELSE
+                OnUpdateSalesLineByChangedFieldName(Rec,SalesLine,Field."Field Caption");
+            END;
+          SalesLineReserve.AssignForPlanning(SalesLine);
+          SalesLine.MODIFY(TRUE);
+        UNTIL SalesLine.NEXT = 0;
+        }
+    END;
+
+    LOCAL PROCEDURE GetCurrency@3();
+    BEGIN
+      IF "Additional-Currency Posting" =
+         "Additional-Currency Posting"::"Additional-Currency Amount Only"
+      THEN BEGIN
+        IF GLSetup."Additional Reporting Currency" = '' THEN
+          ReadGLSetup;
+        CurrencyCode := GLSetup."Additional Reporting Currency";
+      END ELSE
+        CurrencyCode := "Currency Code";
+
+      IF CurrencyCode = '' THEN BEGIN
+        CLEAR(Currency);
+        Currency.InitRoundingPrecision
+      END ELSE
+        IF CurrencyCode <> Currency.Code THEN BEGIN
+          Currency.GET(CurrencyCode);
+          Currency.TESTFIELD("Amount Rounding Precision");
+        END;
+    END;
+
+    LOCAL PROCEDURE ReadGLSetup@31();
+    BEGIN
+      IF NOT GLSetupRead THEN BEGIN
+        GLSetup.GET;
+        GLSetupRead := TRUE;
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

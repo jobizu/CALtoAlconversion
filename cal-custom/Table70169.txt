@@ -1,0 +1,107 @@
+OBJECT Table 70169 Bid_Contract Security Register
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/26/20;
+    Time=10:35:19 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Document Type;
+                                                   OptionCaptionML=ENU=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Store Requisition,Purchase Requisition,,,,,,IEC Materials;
+                                                   OptionString=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Store Requisition,Purchase Requisition,,,,,,IEC Materials }
+    { 2   ;   ;No.                 ;Code200       ;TableRelation="Purchase Header".No.;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. }
+    { 3   ;   ;Form of Security    ;Code100       ;TableRelation="IFS Securities"."Form of Security" WHERE (IFS Code=FIELD(IFS No),
+                                                                                                            Security Type=CONST(Bid/Tender Security));
+                                                   OnValidate=BEGIN
+                                                                IfsSecurity.RESET;
+                                                                IfsSecurity.SETRANGE("Form of Security","Form of Security");
+                                                                IF IfsSecurity.FINDSET THEN BEGIN
+                                                                  "Security Type":=IfsSecurity."Security Type";
+                                                                  Description:=IfsSecurity.Description;
+
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Form of Security;
+                                                   Description=Submitted Bid Security Form/Type }
+    { 4   ;   ;Vendor No.          ;Code100       ;TableRelation=Vendor;
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Security Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Bid/Tender Security,Performance/Contract Security,Advance Payment Security;
+                                                   OptionString=Bid/Tender Security,Performance/Contract Security,Advance Payment Security;
+                                                   Editable=No }
+    { 6   ;   ;Issuer Institution Type;Option     ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Bank,Insurance,Other Guarantor;
+                                                   OptionString=Bank,Insurance,Other Guarantor }
+    { 7   ;   ;Issuer/Guarantor Name;Text100      ;DataClassification=ToBeClassified }
+    { 8   ;   ;Issuer Registered Offices;Text50   ;DataClassification=ToBeClassified }
+    { 9   ;   ;Description         ;Text100       ;DataClassification=ToBeClassified }
+    { 10  ;   ;Security Amount (LCY);Decimal      ;OnValidate=BEGIN
+                                                                IfsSecurity.RESET;
+                                                                IfsSecurity.SETRANGE("IFS Code","IFS No");
+                                                                //IfsSecurity.SETRANGE("Form of Security","Form of Security");
+                                                                IfsSecurity.SETRANGE("Nature of Security",IfsSecurity."Nature of Security"::Monetary);
+                                                                IF IfsSecurity.FINDSET THEN BEGIN
+                                                                  //MESSAGE('%1',IfsSecurity."IFS Code");
+                                                                  IF "Security Amount (LCY)"< IfsSecurity."Security Amount (LCY)" THEN
+                                                                    ERROR('Bid security value is below defined minimum Security Amount %1 on the IFS Notice.',IfsSecurity."Security Amount (LCY)");
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 11  ;   ;Bid Security Effective Date;Date   ;DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Bid Security Validity Expiry Date;
+                                                   Description=Bid Security Validity Expiry Date }
+    { 12  ;   ;Bid Security Validity Expiry;Date  ;OnValidate=BEGIN
+                                                                IfsSecurity.RESET;
+                                                                IfsSecurity.SETRANGE("IFS Code","IFS No");
+                                                                //IfsSecurity.SETRANGE("Form of Security","Form of Security");
+                                                                IF IfsSecurity.FINDSET THEN BEGIN
+                                                                  IF "Bid Security Validity Expiry"< IfsSecurity."Bid Security Validity Expiry" THEN
+                                                                    ERROR('validity expiry date of the submitted bid/tender security should  match the requirements of the IFS Notice %1',IfsSecurity."Bid Security Validity Expiry");
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Bid Security Validity Expiry Date;
+                                                   Description=Bid Security Validity Expiry Date }
+    { 13  ;   ;Security ID         ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 14  ;   ;Security Closure Date;Date         ;DataClassification=ToBeClassified }
+    { 15  ;   ;Security Closure Voucher No.;Code100;
+                                                   DataClassification=ToBeClassified }
+    { 16  ;   ;Security Closure Type;Option       ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Claim/Forfeiture,Released/Returned;
+                                                   OptionString=Claim/Forfeiture,Released/Returned }
+    { 17  ;   ;Blocked             ;Boolean       ;DataClassification=ToBeClassified }
+    { 18  ;   ;IFS No              ;Code100       ;TableRelation="Standard Purchase Code".Code;
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Document Type,No.,IFS No,Vendor No.,Security ID;
+                                                   Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      IfsSecurity@1000 : Record 70144;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,185 @@
+OBJECT Page 59026 Fuel Requisition Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/22/19;
+    Time=[ 9:33:24 AM];
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table59005;
+    SourceTableView=WHERE(Type=FILTER(Fuel));
+    PageType=Card;
+    OnInsertRecord=BEGIN
+
+                       Type:=Type::Fuel;
+                       "Request Date":=TODAY;
+                       Status:=Status::Open;
+                         //IF FltUserSetup.GET(USERID) THEN BEGIN
+                            //FltUserSetup.TESTFIELD("User Department");
+                            "Prepared By":=USERID;
+                            //Department:=FltUserSetup."User Department";
+                         //END ELSE
+                          //ERROR(Text0001);
+                   END;
+
+    OnAfterGetCurrRecord=BEGIN
+                               updatecontrols
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000016;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000017;1 ;Action    ;
+                      Name=Send Approval Request;
+                      Promoted=Yes;
+                      Image=SendApprovalRequest;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000000000 : Codeunit 1535;
+                               BEGIN
+
+                                   //TESTFIELD("Vehicle Reg No");
+                                   TESTFIELD("Vendor(Dealer)");
+                                   TESTFIELD("Total Price of Fuel");
+                                   //ApprovalMgt.SendFuelMaintApprovalRequest(Rec);
+
+
+                                   {IF ApprovalsMgmt.CheckFuelReqApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendFuelReqForApproval(Rec);}
+                                   TESTFIELD(Status,Status::Open);
+                                   Status:=Status::Approved;
+                                   MODIFY;
+                                   MESSAGE('Document has been Approved Automatically');
+                               END;
+                                }
+      { 1000000003;1 ;Action    ;
+                      Name=Cancel Document;
+                      Promoted=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000000000 : Codeunit 1535;
+                               BEGIN
+                                          //ApprovalMgt.CancelFuelMaintApprovalRequest(Rec,TRUE,TRUE);
+
+                                 {
+                                 ApprovalsMgmt.OnCancelFuelReqApprovalRequest(Rec)
+                                 }
+                                 TESTFIELD(Status,Status::"Pending Approval");
+                                   Status:=Status::Open;
+                                   MODIFY;
+                                   MESSAGE('Approval Request has been cancelled');
+                               END;
+                                }
+      { 1000000007;1 ;Action    ;
+                      Name=Close Fuel Request;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=RegisteredDocs;
+                      OnAction=BEGIN
+                                 //TESTFIELD("Posted Invoice No");
+
+                                 IF CONFIRM('Are you sure you want to close this Fuel Request?',TRUE)=FALSE THEN BEGIN
+                                 EXIT
+                                 END ELSE
+                                 Status:=Status::Closed;
+                                 "Closed By":=USERID;
+                                 "Date Closed":=TODAY;
+                                  MODIFY;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Requisition No";
+                Editable=FALSE }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Vendor(Dealer)";
+                TableRelation=Vendor;
+                Editable=VendorEditable;
+                LookupPageID=Vendor List }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Vendor Name";
+                Editable=FALSE }
+
+    { 1000000006;2;Field  ;
+                CaptionML=ENU=Total Amount Requested;
+                SourceExpr="Total Price of Fuel";
+                Editable=TotalAmountEditable }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Request Date";
+                Editable=RequestDateEditable }
+
+    { 1000000010;2;Field  ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Prepared By";
+                Editable=FALSE }
+
+    { 1000000009;2;Field  ;
+                CaptionML=ENU=Posted Invoice No;
+                SourceExpr="Posted Invoice No";
+                Visible=FALSE;
+                Editable=chequeEditable }
+
+  }
+  CODE
+  {
+    VAR
+      VendorEditable@1000000000 : Boolean;
+      TotalAmountEditable@1000000001 : Boolean;
+      RequestDateEditable@1000000002 : Boolean;
+      chequeEditable@1000000003 : Boolean;
+
+    PROCEDURE updatecontrols@1000000000();
+    BEGIN
+           IF Status=Status::Open THEN BEGIN
+           VendorEditable:=TRUE;
+           TotalAmountEditable:=TRUE;
+           RequestDateEditable:=TRUE;
+           chequeEditable:=FALSE;
+       END ELSE
+        IF Status=Status::"Pending Approval" THEN BEGIN
+           VendorEditable:=FALSE;
+           TotalAmountEditable:=FALSE;
+           RequestDateEditable:=FALSE;
+           chequeEditable:=FALSE;
+
+             END ELSE
+          IF Status=Status::Approved THEN BEGIN
+           VendorEditable:=FALSE;
+           TotalAmountEditable:=FALSE;
+           RequestDateEditable:=FALSE;
+           chequeEditable:=TRUE;
+             END ELSE
+
+       IF Status=Status::Rejected THEN BEGIN
+           VendorEditable:=FALSE;
+           TotalAmountEditable:=FALSE;
+           RequestDateEditable:=FALSE;
+           chequeEditable:=FALSE;
+
+             END
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,138 @@
+OBJECT Table 69248 Claim Line1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/02/19;
+    Time=[ 4:02:59 PM];
+    Modified=Yes;
+    Version List=HR;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page51511283;
+    DrillDownPageID=Page51511283;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Claim No            ;Code20        ;OnValidate=BEGIN
+                                                                Claimheader.RESET;
+                                                                Claimheader.GET("Claim No");
+                                                                "Fiscal Year":=Claimheader."Fiscal Year";
+                                                              END;
+                                                               }
+    { 2   ;   ;Line No             ;Integer       ;AutoIncrement=Yes }
+    { 3   ;   ;Patient No          ;Text250       ;TableRelation="HR Employee Kin"."Other Names" WHERE (Employee Code=FIELD(Employee No));
+                                                   OnValidate=BEGIN
+                                                                  TESTFIELD("Visit Date");
+                                                                   MedSchemeLines.RESET;
+                                                                  MedSchemeLines.SETRANGE(MedSchemeLines."Employee Code","Employee No");
+                                                                  //MedSchemeLines.SETFILTER(MedSchemeLines."Line No.",'%1',Dependant);
+                                                                  IF MedSchemeLines.FIND('+') THEN
+                                                                  "Patient Name":=MedSchemeLines."Other Names"+' '+MedSchemeLines.SurName;
+                                                                  Relationship:=MedSchemeLines.Relationship;
+                                                              END;
+                                                               }
+    { 4   ;   ;Patient Name        ;Text80         }
+    { 5   ;   ;Hospital/Specialist ;Text250        }
+    { 6   ;   ;Invoice Number      ;Code20        ;OnValidate=BEGIN
+                                                                 claims.RESET;
+                                                                 claims.SETRANGE(claims."Claim No","Claim No");
+                                                                 claims.SETRANGE(claims."Employee No","Employee No");
+                                                                 IF claims.FIND('-') THEN BEGIN
+                                                                  IF claims."Invoice Number"="Invoice Number" THEN
+                                                                   ERROR('That Invoice number has already been captured!');
+                                                                 END;
+                                                              END;
+                                                               }
+    { 7   ;   ;Amount              ;Decimal       ;OnValidate=BEGIN
+                                                                 "Approved Amount":=Amount;
+                                                                 MedicalSheme.RESET;
+                                                                 MedicalSheme.SETRANGE(MedicalSheme."Employee No","Employee No");
+                                                                 MedicalSheme.SETRANGE("Fiscal Year","Fiscal Year");
+                                                                 IF MedicalSheme.FIND('+') THEN BEGIN
+                                                                   IF "Claim Type"="Claim Type"::"In Patient" THEN BEGIN
+                                                                      MedicalSheme.CALCFIELDS(MedicalSheme."In-Patient Claims",MedicalSheme."Out-Patient Claims");
+                                                                      IF Amount+MedicalSheme."In-Patient Claims">MedicalSheme."Entitlement -Inpatient"  THEN
+                                                                      MESSAGE('By Accepting this claim you will be exceed the in-patient limit');
+                                                                   END;
+                                                                   IF "Claim Type"="Claim Type"::"Out Patient" THEN BEGIN
+                                                                        IF Amount+MedicalSheme."Out-Patient Claims">MedicalSheme."Entitlement -OutPatient"  THEN
+                                                                        MESSAGE('By Accepting this claim you will be exceed the out-patient limit');
+                                                                   END;
+
+                                                                 END;
+                                                              END;
+                                                               }
+    { 8   ;   ;Approved Amount     ;Decimal        }
+    { 9   ;   ;Employee No         ;Code20        ;TableRelation=Employee WHERE (Status=FILTER(Active));
+                                                   OnValidate=BEGIN
+                                                                     IF emp.GET("Employee No") THEN
+                                                                     "Employee Name":=emp."First Name"+' '+emp."Middle Name"+' '+emp."Last Name";
+                                                              END;
+                                                               }
+    { 10  ;   ;Medical Scheme      ;Code20         }
+    { 11  ;   ;Status              ;Option        ;OptionString=[ ,Approved,Rejected,Part Payment] }
+    { 12  ;   ;Amount Spend (In-Patient);Decimal  ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Claim Line1"."Approved Amount" WHERE (Employee No=FIELD(Employee No),
+                                                                                                          Patient No=FIELD(Patient No),
+                                                                                                          Claim Type=CONST(In Patient))) }
+    { 13  ;   ;Amout Spend (Out-Patient);Decimal  ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Claim Line1"."Approved Amount" WHERE (Employee No=FIELD(Employee No),
+                                                                                                          Patient No=FIELD(Patient No),
+                                                                                                          Claim Type=CONST(Out Patient))) }
+    { 14  ;   ;Claim Type          ;Option        ;OptionCaptionML=ENU=" ,In Patient,Out Patient,Dental,Optical";
+                                                   OptionString=[ ,In Patient,Out Patient,Dental,Optical] }
+    { 15  ;   ;Balance (In-Patient);Decimal        }
+    { 16  ;   ;Balance (Out-Patient);Decimal       }
+    { 17  ;   ;Visit Date          ;Date          ;OnValidate=BEGIN
+                                                                 AccountingP.RESET;
+                                                                 AccountingP.SETRANGE(AccountingP."Starting Date",0D,"Visit Date");
+                                                                 AccountingP.SETRANGE(AccountingP."New Fiscal Year",TRUE);
+                                                                 IF AccountingP.FIND('+') THEN
+                                                                 "Policy Start Date":=AccountingP."Starting Date";
+                                                              END;
+                                                               }
+    { 18  ;   ;Employee Name       ;Text80         }
+    { 19  ;   ;Relationship        ;Code20        ;TableRelation=Relative }
+    { 21  ;   ;Policy Start Date   ;Date           }
+    { 22  ;   ;Commissioner Code   ;Code30        ;OnValidate=BEGIN
+                                                                  dimvalue.RESET;
+                                                                  IF dimvalue.GET('COMMISSIONERS',"Commissioner Code") THEN
+                                                                    "Commissioner Name":=dimvalue.Name;
+                                                              END;
+                                                               }
+    { 23  ;   ;Commissioner Name   ;Text50         }
+    { 24  ;   ;Settled             ;Boolean        }
+    { 25  ;   ;Cheque No           ;Code20         }
+    { 26  ;   ;Directorate         ;Code10         }
+    { 27  ;   ;Department          ;Code10         }
+    { 28  ;   ;Fiscal Year         ;Code40        ;TableRelation="G/L Budget Name" }
+    { 29  ;   ;Dependant           ;Text250       ;TableRelation="HR Employee Kin"."Other Names" WHERE (Employee Code=FIELD(Employee No));
+                                                   DataClassification=ToBeClassified }
+    { 30  ;   ;Mobile No.          ;Text30        ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Claim No,Line No                        ;Clustered=Yes }
+    {    ;Claim Type,Employee No,Patient No,Policy Start Date;
+                                                   SumIndexFields=Approved Amount,Amount }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      MedSchemeLines@1000000000 : Record 69036;
+      MedicalSheme@1000000001 : Record 69035;
+      AccountingP@1000000002 : Record 50;
+      emp@1000000003 : Record 5200;
+      claims@1000000004 : Record 69248;
+      dimvalue@1000000005 : Record 349;
+      Claimheader@1000 : Record 69247;
+
+    BEGIN
+    END.
+  }
+}
+

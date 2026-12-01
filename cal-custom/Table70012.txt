@@ -1,0 +1,85 @@
+OBJECT Table 70012 Procurement Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/25/26;
+    Time=12:29:50 PM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+
+               IF No = '' THEN BEGIN
+
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD("Procument Plan Nos");
+                 NoSeriesMgt.InitSeries(PurchSetup."Procument Plan Nos",xRec.No,0D,No,"No. Series");
+               END;
+               "Created By":=USERID;
+               "Time Created":=TIME;
+               "Date Created":=TODAY;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 2   ;   ;Start Date          ;Date          ;DataClassification=ToBeClassified }
+    { 3   ;   ;End Date            ;Date          ;DataClassification=ToBeClassified }
+    { 4   ;   ;Description         ;Text60        ;DataClassification=ToBeClassified }
+    { 5   ;   ;Created By          ;Code20        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 6   ;   ;Date Created        ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 7   ;   ;Time Created        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 8   ;   ;Department Filter   ;Code20        ;FieldClass=FlowFilter }
+    { 9   ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=New,Pending Approval,Approved,Rejected;
+                                                   OptionString=New,Pending Approval,Approved,Rejected }
+    { 10  ;   ;Budget Type         ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Approved,Revised,Sublimentary;
+                                                   OptionString=Approved,Revised,Sublimentary }
+    { 11  ;   ;Select              ;Boolean       ;DataClassification=ToBeClassified }
+    { 12  ;   ;Budget Plan Posted  ;Boolean       ;DataClassification=ToBeClassified }
+    { 13  ;   ;No. Series          ;Code20        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 14  ;   ;Echequer Job ID     ;Code20        ;TableRelation=Job.No.;
+                                                   DataClassification=ToBeClassified }
+    { 15  ;   ;Financial Year Code ;Code20        ;TableRelation="Financial Year Code";
+                                                   DataClassification=ToBeClassified }
+    { 16  ;   ;Archive Document    ;Boolean       ;OnValidate=BEGIN
+                                                                IF CONFIRM('Are you sure you want to archive this Procurement plan No '+ No +' ?')=TRUE THEN BEGIN
+                                                                  MESSAGE('Document archived successfully');
+                                                                  END;
+
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 17  ;   ;Archived By         ;Code100       ;DataClassification=ToBeClassified }
+    { 18  ;   ;Archived Date       ;Date          ;DataClassification=ToBeClassified }
+    { 19  ;   ;Archived Time       ;Time          ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      PurchSetup@1000 : Record 312;
+      NoSeriesMgt@1001 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,173 @@
+OBJECT Table 57002 Petty Cash Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/28/21;
+    Time=[ 1:05:01 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20         }
+    { 2   ;   ;Line No             ;Integer       ;AutoIncrement=Yes }
+    { 3   ;   ;Account Type        ;Option        ;OptionCaptionML=ENU=G/L Account,Customer,Vendor,Bank Account,Fixed Asset;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset }
+    { 4   ;   ;Account No          ;Code20        ;TableRelation=IF (Account Type=CONST(G/L Account)) "G/L Account"
+                                                                 ELSE IF (Account Type=CONST(Fixed Asset)) "Fixed Asset"
+                                                                 ELSE IF (Account Type=CONST(Customer)) Customer
+                                                                 ELSE IF (Account Type=CONST(Bank Account)) "Bank Account Ledger Entry"
+                                                                 ELSE IF (Account Type=CONST(Vendor)) Vendor;
+                                                   OnValidate=BEGIN
+                                                                CASE "Account Type" OF
+                                                                 "Account Type"::"G/L Account":
+                                                                    BEGIN
+                                                                     GLAccount.GET("Account No");
+                                                                     GLAccount.TESTFIELD("Direct Posting",TRUE);
+                                                                     "Account Name":=GLAccount.Name;
+                                                                    END;
+                                                                 "Account Type"::Vendor:
+                                                                   BEGIN
+                                                                    Vendor.GET("Account No");
+                                                                    "Account Name":=Vendor.Name;
+                                                                   END;
+                                                                  "Account Type"::Customer:
+                                                                    BEGIN
+                                                                     Customer.GET("Account No");
+                                                                     "Account Name":=Customer.Name;
+                                                                    END;
+                                                                  "Account Type"::"Bank Account":
+                                                                     BEGIN
+                                                                       Bank.GET("Account No");
+                                                                       "Account Name":=Bank.Name;
+                                                                     END;
+                                                                  "Account Type"::"Fixed Asset":
+                                                                    BEGIN
+                                                                      FixedAsset.GET("Account No");
+                                                                      "Account Name":=FixedAsset.Description;
+                                                                    END;
+                                                                END;
+                                                                VALIDATE(Amount);
+                                                              END;
+                                                               }
+    { 5   ;   ;Account Name        ;Text70         }
+    { 6   ;   ;Description         ;Text150        }
+    { 7   ;   ;Amount              ;Decimal       ;OnValidate=VAR
+                                                                GLAccount@1000000009 : Record 15;
+                                                                GenLedSetup@1000000008 : Record 98;
+                                                                BudgetAmount@1000000007 : Decimal;
+                                                                Expenses@1000000006 : Decimal;
+                                                                BudgetAvailable@1000000005 : Decimal;
+                                                                Committments@1000000004 : Record 57007;
+                                                                CommittedAmount@1000000003 : Decimal;
+                                                                CommitmentEntries@1000000002 : Record 57007;
+                                                                PettyCashHeader@1000000001 : Record 57000;
+                                                                TotalCommittedAmount@1000000000 : Decimal;
+                                                              BEGIN
+                                                                {
+                                                                            //Confirm the Amount to be issued does not exceed the budget and amount Committed
+                                                                        //Get Budget for the G/L
+                                                                   IF GLAccount.GET("Account No") THEN
+                                                                    IF GLAccount."Check Budget" THEN BEGIN
+                                                                        GenLedSetup.GET;
+                                                                        GLAccount.SETFILTER(GLAccount."Budget Filter",GenLedSetup."Current Budget");
+                                                                        GLAccount.SETRANGE(GLAccount."No.","Account No");
+                                                                       //Get budget amount avaliable
+                                                                       GLAccount.SETRANGE(GLAccount."Date Filter",GenLedSetup."Current Budget Start Date",GenLedSetup."Current Budget End Date");
+                                                                        IF GLAccount.FIND('-') THEN BEGIN
+                                                                         GLAccount.CALCFIELDS(GLAccount."Budgeted Amount",GLAccount."Net Change");
+                                                                         BudgetAmount:=GLAccount."Budgeted Amount";
+                                                                         Expenses:=GLAccount."Net Change";
+                                                                         BudgetAvailable:=GLAccount."Budgeted Amount"-GLAccount."Net Change";
+                                                                        END;
+                                                                     //Get committed Amount
+                                                                     CommittedAmount:=0;
+                                                                     CommitmentEntries.RESET;
+                                                                     CommitmentEntries.SETCURRENTKEY(CommitmentEntries.Account);
+                                                                     CommitmentEntries.SETRANGE(CommitmentEntries.Account,"Account No");
+
+                                                                      PettyCashHeader.RESET;
+                                                                      PettyCashHeader.SETRANGE(PettyCashHeader."No.",No);
+                                                                      IF PettyCashHeader.FIND('-')THEN BEGIN
+                                                                       IF PettyCashHeader.Date=0D THEN
+                                                                        ERROR('Please insert the Petty Cash date');
+                                                                        CommitmentEntries.SETRANGE(CommitmentEntries."Commitment Date",GenLedSetup."Current Budget Start Date",
+                                                                                                  PettyCashHeader.Date);
+                                                                        CommitmentEntries.CALCSUMS(CommitmentEntries."Committed Amount");
+                                                                        CommittedAmount:=CommitmentEntries."Committed Amount";
+
+                                                                        {IF LineBudget(No,"Account No.","Line No")THEN
+                                                                           MESSAGE('Line No %1 has been included in the Budget',"Line No")
+                                                                        ELSE}
+
+                                                                        IF Rec."Account Type" = "Account Type"::"G/L Account" THEN
+                                                                          IF CommittedAmount + Amount>BudgetAvailable THEN
+                                                                             ERROR('You have Exceeded Budget for G/L Account No %1 By %2 Budget Available %3 CommittedAmount %4'
+                                                                            ,"Account No",
+                                                                             ABS(BudgetAvailable - (CommittedAmount+Amount)),BudgetAvailable,CommittedAmount);
+
+                                                                      END;
+                                                                   END;
+                                                                }
+                                                              END;
+                                                               }
+    { 8   ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionClass='1,1,1' }
+    { 9   ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionClass='1,1,2' }
+    { 10  ;   ;Committed           ;Boolean        }
+    { 11  ;   ;Actual Spent        ;Decimal       ;OnValidate=BEGIN
+                                                                "Remaining Amount":=Amount-"Actual Spent"-"Cash Receipt Amount";
+                                                              END;
+                                                               }
+    { 12  ;   ;Cash Receipt Amount ;Decimal       ;OnValidate=BEGIN
+                                                                //VALIDATE("Actual Spent");
+                                                              END;
+                                                               }
+    { 13  ;   ;Remaining Amount    ;Decimal        }
+    { 14  ;   ;Receipt No.         ;Code20        ;TableRelation="Receipts Header1" WHERE (Fully Allocated=CONST(No),
+                                                                                           Fully Allocated Imprest=CONST(No),
+                                                                                           Posted=CONST(Yes));
+                                                   OnValidate=BEGIN
+                                                                ReceiptRec.RESET;
+                                                                ReceiptRec.SETRANGE("No.","Receipt No.");
+                                                                 IF ReceiptRec.FINDFIRST THEN
+                                                                   ReceiptRec.CALCFIELDS(Amount);
+                                                                "Cash Receipt Amount":=ReceiptRec.Amount;
+                                                                "Fully Allocated":=TRUE;
+                                                                //VALIDATE("Cash Receipt Amount");
+                                                              END;
+                                                               }
+    { 15  ;   ;Fully Allocated     ;Boolean        }
+    { 16  ;   ;Job Task No.        ;Code20         }
+    { 17  ;   ;Job No.             ;Code20         }
+    { 18  ;   ;Job Quantity        ;Decimal        }
+    { 19  ;   ;Entry No            ;Integer       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No,Line No,Entry No                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GLAccount@1000000006 : Record 15;
+      Customer@1000000005 : Record 18;
+      Vendor@1000000004 : Record 23;
+      Bank@1000000003 : Record 270;
+      FixedAsset@1000000002 : Record 5600;
+      CustLedger@1000000001 : Record 21;
+      CustLedger1@1000000000 : Record 21;
+      ReceiptRec@1000000007 : Record 56007;
+
+    BEGIN
+    END.
+  }
+}
+

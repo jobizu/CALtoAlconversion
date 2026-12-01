@@ -1,0 +1,307 @@
+OBJECT Page 59036 Maintenance Request
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/22/19;
+    Time=[ 9:45:15 AM];
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table59005;
+    PageType=Card;
+    OnInsertRecord=BEGIN
+                       Type:=Type::Maintenance;
+                       "Request Date":=TODAY;
+                         //IF FltUserSetup.GET(USERID) THEN BEGIN
+                            //FltUserSetup.TESTFIELD("User Department");
+                            "Prepared By":=USERID;
+                            Status:=Status::Open;
+                           // Department:=FltUserSetup."User Department";
+                         //END ELSE
+                          //ERROR(Text0001);
+                   END;
+
+    OnAfterGetCurrRecord=BEGIN
+                           updatecontrols
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000016;  ;ActionContainer;
+                      Name=Action;
+                      ActionContainerType=NewDocumentItems }
+      { 1000000017;1 ;Action    ;
+                      Name=Send Approval Request;
+                      Promoted=Yes;
+                      Image=Approval;
+                      OnAction=BEGIN
+                                 //ApprovalMgt.SendMaintApprovalRequest(Rec);
+                                 IF Status<>Status::Open THEN
+                                 ERROR('Status must be open');
+
+                                 {
+                                 IF ApprovalMgt.CheckFuelReqApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalMgt.OnSendFuelReqForApproval(Rec);
+                                 }
+
+                                 Status:=Status::Approved;
+                                 MODIFY;
+                                 MESSAGE('Approved successfully');
+                               END;
+                                }
+      { 1000000019;1 ;Action    ;
+                      Name=Cancel Approval Request;
+                      Promoted=Yes;
+                      Image=approval;
+                      OnAction=BEGIN
+                                    //ApprovalMgt.CancelMaintApprovalRequest(Rec,TRUE,TRUE);
+                                    {
+                                    ApprovalMgt.OnCancelFuelReqApprovalRequest(Rec)
+                                 }
+
+                                 Status:=Status::Cancelled;
+                                 MODIFY;
+                                 MESSAGE('Cancelled successfully');
+                               END;
+                                }
+      { 1       ;1   ;Action    ;
+                      Name=Close Maintenance Request.;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=RegisteredDocs;
+                      OnAction=BEGIN
+                                 TESTFIELD("Posted Invoice No");
+                                 IF "PO Created" = TRUE THEN
+                                 BEGIN
+                                   IF CONFIRM('Are you sure you want to close this Maintenance Request?',TRUE)=FALSE THEN BEGIN
+                                   EXIT
+                                   END ELSE
+                                   Status:=Status::Closed;
+                                   "Closed By":=USERID;
+                                   "Date Closed":=TODAY;
+                                    MODIFY;
+                                 END ELSE
+                                 ERROR('You cannot close the request until the LSO is created');
+                               END;
+                                }
+      { 8       ;1   ;Action    ;
+                      Name=Process LSO;
+                      Promoted=Yes;
+                      Image=Purchasing;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 IF Status = Status::Approved THEN
+                                 BEGIN
+                                   IF CONFIRM(Text004,FALSE) THEN
+                                   BEGIN
+                                     RequsitionManager.MaintanceReview(Rec);
+                                     "PO Created By" :=USERID;
+                                     "Date PO Created":=TODAY;
+                                     "PO Created" := TRUE;
+                                      MODIFY;
+                                     MESSAGE(Text005);
+                                   END;
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Requisition No";
+                Editable=FALSE }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 1 Code" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Department Name" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 2 Code" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Project Name" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 3 Code" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Unit  Name" }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Vehicle Reg No";
+                Editable=VehicleRegNoEditable }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Vendor(Dealer)";
+                Editable=vendorEditable;
+                LookupPageID=Vendor List }
+
+    { 1000000018;2;Field  ;
+                SourceExpr="Vendor Name";
+                Editable=false }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Odometer Reading" }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Request Date" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Date Taken for Maintenance";
+                Editable=DateofMaintenanceEditable }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Service Code" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Service Name" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="G/L Account" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="G/L Account Name" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Prepared By";
+                Editable=FALSE }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Closed By";
+                Visible=FALSE;
+                Editable=closedbyEditable;
+                LookupPageID=User Setup }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Date Closed";
+                Visible=FALSE;
+                Editable=DateclosedEditable }
+
+    { 1000000014;2;Field  ;
+                SourceExpr="Vendor Invoice No";
+                Visible=FALSE;
+                Editable=vendorInvoiceEditable;
+                LookupPageID=Purchase Invoices }
+
+    { 1000000015;2;Field  ;
+                CaptionML=ENU=Posted LSO;
+                SourceExpr="Posted Invoice No";
+                Visible=TRUE;
+                Editable=postedInvoiceEditable;
+                LookupPageID=Posted Purchase Invoice }
+
+  }
+  CODE
+  {
+    VAR
+      ApprovalMgt@1000000000 : Codeunit 1535;
+      VehicleRegNoEditable@1000000001 : Boolean;
+      vendorEditable@1000000002 : Boolean;
+      RequestDateEditable@1000000003 : Boolean;
+      DateofMaintenanceEditable@1000000004 : Boolean;
+      typeofmaintenanceEditable@1000000005 : Boolean;
+      chequenoEditable@1000000006 : Boolean;
+      closedbyEditable@1000000007 : Boolean;
+      DateclosedEditable@1000000008 : Boolean;
+      vendorInvoiceEditable@1000000009 : Boolean;
+      postedInvoiceEditable@1000000010 : Boolean;
+      Text004@1000 : TextConst 'ENU=Do you want to proceed and perform the selected action on the Maintanance request?';
+      GLSetup@1008 : Record 312;
+      NoSeriesMgt@1007 : Codeunit 396;
+      LineNo2@1006 : Code[20];
+      gCuNoSeriesMngmnt@1005 : Codeunit 396;
+      PurchaseHeader@1004 : Record 38;
+      purchaseLine@1003 : Record 39;
+      RequsitionManager@1002 : Codeunit 50007;
+      UserSetup@1001 : Record 91;
+      Text005@1009 : TextConst 'ENU=Purchase Review process completed';
+
+    PROCEDURE updatecontrols@1000000000();
+    BEGIN
+           IF Status=Status::Open THEN BEGIN
+           VehicleRegNoEditable:=TRUE;
+           vendorEditable:=TRUE;
+           RequestDateEditable:=TRUE;
+           DateofMaintenanceEditable:=TRUE;
+           typeofmaintenanceEditable:=TRUE;
+           chequenoEditable:=FALSE;
+           closedbyEditable:=FALSE;
+           DateclosedEditable:=FALSE;
+           vendorInvoiceEditable:=TRUE;
+           postedInvoiceEditable:=TRUE;
+           END;
+           IF Status=Status::"Pending Approval" THEN BEGIN
+           VehicleRegNoEditable:=FALSE;
+           vendorEditable:=FALSE;
+           RequestDateEditable:=FALSE;
+           DateofMaintenanceEditable:=FALSE;
+           typeofmaintenanceEditable:=FALSE;
+           chequenoEditable:=FALSE;
+           closedbyEditable:=FALSE;
+           DateclosedEditable:=FALSE;
+           vendorInvoiceEditable:=FALSE;
+           postedInvoiceEditable:=FALSE;
+             END;
+          IF Status=Status::Approved THEN BEGIN
+           VehicleRegNoEditable:=FALSE;
+           vendorEditable:=FALSE;
+           RequestDateEditable:=FALSE;
+           DateofMaintenanceEditable:=FALSE;
+           typeofmaintenanceEditable:=FALSE;
+           chequenoEditable:=TRUE;
+           closedbyEditable:=FALSE;
+           DateclosedEditable:=FALSE;
+           vendorInvoiceEditable:=TRUE;
+           postedInvoiceEditable:=TRUE;
+               END;
+       IF Status=Status::Rejected THEN BEGIN
+           VehicleRegNoEditable:=FALSE;
+           vendorEditable:=FALSE;
+           RequestDateEditable:=FALSE;
+           DateofMaintenanceEditable:=FALSE;
+           typeofmaintenanceEditable:=FALSE;
+           chequenoEditable:=TRUE;
+           closedbyEditable:=FALSE;
+           DateclosedEditable:=FALSE;
+           vendorInvoiceEditable:=FALSE;
+           postedInvoiceEditable:=FALSE;
+             END;
+          IF Status=Status::Closed THEN BEGIN
+           VehicleRegNoEditable:=FALSE;
+           vendorEditable:=FALSE;
+           RequestDateEditable:=FALSE;
+           DateofMaintenanceEditable:=FALSE;
+           typeofmaintenanceEditable:=FALSE;
+           chequenoEditable:=TRUE;
+           closedbyEditable:=FALSE;
+           DateclosedEditable:=FALSE;
+           vendorInvoiceEditable:=FALSE;
+           postedInvoiceEditable:=FALSE;
+               END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

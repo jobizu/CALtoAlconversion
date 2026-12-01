@@ -1,0 +1,116 @@
+OBJECT Table 69123 HR Company or Other Training
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/24/14;
+    Time=11:11:57 AM;
+    Modified=Yes;
+    Version List=V1.03;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF TrainingReq.GET("Request No") THEN
+               "Employee No.":=TrainingReq."Employee No";
+             END;
+
+    LookupPageID=Page69156;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee No.        ;Code10        ;TableRelation=Employee.No.;
+                                                   NotBlank=Yes }
+    { 2   ;   ;Course Title        ;Code20        ;TableRelation="Training Needs".No.;
+                                                   OnValidate=BEGIN
+                                                                IF TrainingNeeds.GET("Course Title") THEN
+                                                                Description:=TrainingNeeds.Description;
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 3   ;   ;Cost Incurred By Employee;Decimal  ;OnValidate=BEGIN
+                                                                IF Posted THEN BEGIN
+                                                                IF Results <> xRec.Results THEN BEGIN
+                                                                MESSAGE('%1','You cannot change the costs after posting');
+                                                                Results := xRec.Results;
+                                                                END
+                                                                END
+                                                              END;
+                                                               }
+    { 4   ;   ;Educaion Credits    ;Decimal        }
+    { 5   ;   ;Training Credits    ;Decimal        }
+    { 6   ;   ;Certificate Number  ;Code20         }
+    { 7   ;   ;Results             ;Text15         }
+    { 8   ;   ;Competency          ;Option        ;OnValidate=BEGIN
+                                                                IF Competency <> xRec.Competency THEN
+                                                                BEGIN
+                                                                IF Competency=Competency::Competent THEN BEGIN
+                                                                     IF TrainingNeeds.GET("Course Title") THEN
+                                                                     BEGIN
+                                                                        IF Qualifications.GET(TrainingNeeds.Qualification) THEN
+                                                                        BEGIN
+                                                                           EmpQualifications.INIT;
+                                                                           EmpQualifications."Employee No.":="Employee No.";
+                                                                          // EmpQualifications."Qualification Type":=Qualifications.Type;
+                                                                           EmpQualifications."Qualification Code":=Qualifications.Code;
+                                                                           EmpQualifications.VALIDATE(EmpQualifications."Qualification Code");
+                                                                           EmpQualifications."From Date":=TrainingNeeds."Start Date";
+                                                                           EmpQualifications."To Date":=TrainingNeeds."End Date";
+                                                                           EmpQualifications.Type:=EmpQualifications.Type::Internal;
+                                                                           EmpQualifications."Institution/Company":=TrainingNeeds.Provider;
+                                                                           EmpQualifications.INSERT;
+
+                                                                        END;
+                                                                     END;
+                                                                END;
+                                                                END;
+
+                                                                IF Competency <> xRec.Competency THEN BEGIN
+                                                                IF Competency<>Competency::Competent THEN BEGIN
+                                                                IF xRec.Competency=Competency::Competent THEN
+                                                                BEGIN
+                                                                     IF TrainingNeeds.GET("Course Title") THEN
+                                                                     BEGIN
+                                                                        IF EmpQualifications.GET("Employee No.",TrainingNeeds.Qualification) THEN
+                                                                        EmpQualifications.DELETE;
+                                                                     END;
+
+                                                                END;
+                                                                END;
+                                                                END;
+                                                              END;
+
+                                                   OptionString=[ ,Competent,Not yet competent] }
+    { 9   ;   ;Date of re-assessment;Date          }
+    { 10  ;   ;Post                ;Boolean        }
+    { 11  ;   ;Posted              ;Boolean       ;Editable=Yes }
+    { 12  ;   ;Description         ;Text250        }
+    { 13  ;   ;Need Source         ;Option        ;TableRelation="Training Needs"."Need Source" WHERE (No.=FIELD(Course Title));
+                                                   OptionCaptionML=ENU=Appraisal,Succesion,Training,Employee,Employee Skill Plan;
+                                                   OptionString=Appraisal,Succesion,Training,Employee,Employee Skill Plan }
+    { 14  ;   ;Approved            ;Boolean        }
+    { 27  ;   ;fsdf                ;Text30         }
+    { 28  ;   ;Training Evaluation ;Text250        }
+    { 29  ;   ;Request No          ;Code20         }
+  }
+  KEYS
+  {
+    {    ;Employee No.,Course Title               ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Employee@1000000000 : Record 5200;
+      OK@1000000001 : Boolean;
+      TrainingNeeds@1000000002 : Record 69124;
+      Qualifications@1000000003 : Record 5202;
+      EmpQualifications@1000000004 : Record 5203;
+      TrainingReq@1000000005 : Record 69039;
+
+    BEGIN
+    END.
+  }
+}
+

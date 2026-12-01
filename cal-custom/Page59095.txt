@@ -1,0 +1,219 @@
+OBJECT Page 59095 Record Creation
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/29/22;
+    Time=10:34:11 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table59075;
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 corec:=FALSE;
+                 IF (Status=Status::Submitted) THEN BEGIN
+                   corec:=TRUE;
+                   END;
+                 corec1:=FALSE;
+                 IF (Status=Status::Assigned)  THEN BEGIN
+                   corec1:=TRUE;
+                   END;
+                   CorecOpen:=FALSE;
+                 IF (Status=Status::Open)  THEN BEGIN
+                   CorecOpen:=TRUE;
+                   END;
+                   corec2:=FALSE;
+                 IF (Status<>Status::Open)  THEN BEGIN
+                   corec2:=TRUE;
+                   END;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       corec:=FALSE;
+                       IF (Status=Status::Submitted) THEN BEGIN
+                         corec:=TRUE;
+                         END;
+                       corec1:=FALSE;
+                       IF (Status=Status::Assigned)  THEN BEGIN
+                         corec1:=TRUE;
+                         END;
+                         CorecOpen:=FALSE;
+                       IF (Status=Status::Open)  THEN BEGIN
+                         CorecOpen:=TRUE;
+                         END;
+                         corec2:=FALSE;
+                       IF (Status<>Status::Open)  THEN BEGIN
+                         corec2:=TRUE;
+                         END;
+                     END;
+
+    OnNewRecord=BEGIN
+                  Status:=Status::Open;
+                END;
+
+    OnInsertRecord=BEGIN
+                     "Created By":= USERID;
+                     "Creation date":=TODAY;
+                   END;
+
+    ActionList=ACTIONS
+    {
+      { 16      ;    ;ActionContainer;
+                      ActionContainerType=NewDocumentItems }
+      { 13      ;1   ;Action    ;
+                      Name=DocAttach1;
+                      CaptionML=ENU=Attach Documents;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      Promoted=Yes;
+                      Visible=True;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1000 : Page 1173;
+                                 RecRef@1001 : RecordRef;
+                               BEGIN
+                                 DMSManagement.UploadFilesDoc("File No",'File',RECORDID);
+                               END;
+                                }
+      { 18      ;1   ;Action    ;
+                      Name=Submit;
+                      Promoted=Yes;
+                      Visible=CorecOpen;
+                      PromotedIsBig=Yes;
+                      Image=PostApplication;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+
+                                 TESTFIELD(Status,Status::Open);
+                                 Status:=Status::Submitted;
+                                 MESSAGE('File Submitted');
+                               END;
+                                }
+      { 21      ;1   ;Action    ;
+                      Name=Assign;
+                      Promoted=Yes;
+                      Visible=corec2;
+                      PromotedIsBig=Yes;
+                      Image=AllocatedCapacity;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 IF CONFIRM('Proceed to issue File ?',TRUE) THEN BEGIN
+                                 RegistryFileEntry.RESET;
+                                 RegistryFileEntry.SETRANGE("File No","File No");
+                                 RegistryFileEntry.SETRANGE(Posted,FALSE);
+                                 IF RegistryFileEntry.FINDFIRST THEN BEGIN
+                                       PAGE.RUN(59120,RegistryFileEntry);
+                                   END ELSE BEGIN
+                                     RegistryFileEntry.INIT;
+                                     RegistryFileEntry."Entry No":=RegistryFileEntry."Entry No"+1;
+                                     RegistryFileEntry."File No":=Rec."File No";
+                                     IF RegistryFileEntry.INSERT(TRUE) THEN BEGIN
+                                       PAGE.RUN(59120,RegistryFileEntry);
+                                       END;
+                                       END;
+                                 END;
+                                 //59120
+                                 // TESTFIELD(Status,Status::Submitted);
+                                 // Status:=Status::Assigned;
+                                 // MESSAGE('File Assigned Successfully');
+                               END;
+                                }
+      { 24      ;1   ;Action    ;
+                      Name=View Folio;
+                      RunObject=Page 59135;
+                      RunPageLink=File No=FIELD(File No);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=ViewWorksheet;
+                      PromotedCategory=Category4 }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                Editable=CorecOpen;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="File No" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="File Type" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="File Name" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="File Classification" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="File Location" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Registry Code" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Creation date";
+                Editable=False }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Created By";
+                Editable=False }
+
+    { 22  ;1   ;Group     ;
+                CaptionML=ENU=Allocation Details;
+                Visible=corec1;
+                GroupType=Group }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Global Dimension 1 Code";
+                Editable=false }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr=Custody;
+                Editable=false }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="Employee Name" }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr="Assigned Employee" }
+
+    { 12  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 14  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 15  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      DMSManagement@1000 : Codeunit 50009;
+      corec@1001 : Boolean;
+      RegistryFileEntry@1002 : Record 59077;
+      corec1@1003 : Boolean;
+      corec2@1004 : Boolean;
+      CorecOpen@1005 : Boolean;
+
+    BEGIN
+    END.
+  }
+}
+

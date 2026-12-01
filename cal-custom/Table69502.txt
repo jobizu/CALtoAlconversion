@@ -1,0 +1,376 @@
+OBJECT Table 69502 Cases Management
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/17/19;
+    Time=10:39:33 AM;
+    Modified=Yes;
+    Version List=CRM V1.0(Dynasoft);
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               //GENERATE NEW NUMBER FOR THE DOCUMENT
+               IF "Enquiry Number" = '' THEN BEGIN
+                 HRSetup.GET;
+                 HRSetup.TESTFIELD(HRSetup."Cases nos");
+                 NoSeriesMgt.InitSeries(HRSetup."Cases nos",xRec."No. Series",0D,"Enquiry Number","No. Series");
+               END;
+
+               "Receiving Officer" := USERID;
+               "Created By" := USERID;
+               "Date Created" := TODAY;
+               "Time Created" := TIME;
+             END;
+
+    OnModify=BEGIN
+                         { IF Status=Status::Assigned THEN
+                          ERROR('You cannot modify a closed case');
+                          }
+             END;
+
+    LookupPageID=Page53954;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Enquiry Number      ;Code20        ;CaptionML=ENU=<Complaint Number> }
+    { 3   ;   ;Date of Complaint   ;Date           }
+    { 4   ;   ;Type of cases       ;Option        ;CaptionML=ENU=Nature of Enquiry;
+                                                   OptionCaptionML=ENU=" ,Products,Graduate school,Clinic,internal,External";
+                                                   OptionString=[ ,Products,Graduate school,Clinic,internal,External];
+                                                   NotBlank=Yes }
+    { 5   ;   ;Recommended Action  ;Code50         }
+    { 6   ;   ;Case Description    ;Text250       ;CaptionML=ENU=Enquiry Description }
+    { 7   ;   ;Accuser             ;Code50         }
+    { 8   ;   ;Resource#1          ;Code50        ;TableRelation=User."User Name";
+                                                   OnValidate=VAR
+                                                                UserMgt@1000 : Codeunit 418;
+                                                              BEGIN
+                                                                IF casem.GET("Resource#1")THEN BEGIN
+                                                                  "Resource Assigned":=casem."Resource#1";
+                                                                  MESSAGE("Resource Assigned");
+                                                                  END;
+                                                                UserMgt.ValidateUserID("Resource#1");
+                                                              END;
+
+                                                   OnLookup=VAR
+                                                              UserMgt@1000 : Codeunit 418;
+                                                            BEGIN
+                                                              UserMgt.LookupUserID("Resource#1");
+                                                            END;
+                                                             }
+    { 9   ;   ;Resource #2         ;Code50        ;TableRelation=User."User Name";
+                                                   OnValidate=VAR
+                                                                UserMgt@1000 : Codeunit 418;
+                                                              BEGIN
+                                                                IF casen.GET("Resource #2")THEN BEGIN
+                                                                "Resource Assigned":="Resource #2";
+                                                                  MESSAGE("Resource Assigned");
+                                                                END;
+                                                                UserMgt.ValidateUserID("Resource #2");
+                                                              END;
+
+                                                   OnLookup=VAR
+                                                              UserMgt@1000 : Codeunit 418;
+                                                            BEGIN
+                                                              UserMgt.LookupUserID("Resource #2");
+                                                            END;
+                                                             }
+    { 10  ;   ;Action Taken        ;Code100        }
+    { 11  ;   ;Date To Settle Case ;Date          ;CaptionML=ENU=Due Date }
+    { 12  ;   ;Document Link       ;Text200        }
+    { 13  ;   ;Solution Remarks    ;Text250        }
+    { 14  ;   ;Comments            ;Text250        }
+    { 15  ;   ;Case Solved         ;Boolean       ;CaptionML=ENU=Resolved }
+    { 16  ;   ;Body Handling The Complaint;Code20 ;CaptionML=ENU=Responsibility Center }
+    { 17  ;   ;Recomendations      ;Code20         }
+    { 18  ;   ;Implications        ;Integer        }
+    { 19  ;   ;Support Documents   ;Option        ;OptionCaptionML=ENU=" ,Yes,No";
+                                                   OptionString=[ ,Yes,No] }
+    { 20  ;   ;Policy Guidlines In Effect;Code20   }
+    { 21  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Assigned,Resolved,Closed;
+                                                   OptionString=Open,Assigned,Resolved,Closed;
+                                                   Editable=No }
+    { 22  ;   ;Mode of Lodging the Complaint;Text30 }
+    { 23  ;   ;No. Series          ;Code20         }
+    { 24  ;   ;Resource Assigned   ;Code30        ;TableRelation="User Setup"."User ID";
+                                                   OnValidate=VAR
+                                                                UserMgt@1000 : Codeunit 418;
+                                                              BEGIN
+                                                                UserMgt.ValidateUserID("Resource Assigned");
+                                                              END;
+
+                                                   OnLookup=VAR
+                                                              UserMgt@1000 : Codeunit 418;
+                                                            BEGIN
+                                                              UserMgt.LookupUserID("Resource Assigned");
+                                                            END;
+                                                             }
+    { 25  ;   ;Selected            ;Boolean        }
+    { 26  ;   ;Closed By           ;Code20         }
+    { 28  ;   ;Caller Reffered To  ;Code50        ;TableRelation=User."User Name";
+                                                   OnValidate=VAR
+                                                                UserMgt@1102755000 : Codeunit 418;
+                                                              BEGIN
+                                                                UserMgt.ValidateUserID("Caller Reffered To");
+
+                                                                ObjUsers.RESET;
+                                                                ObjUsers.SETRANGE(ObjUsers."User Name",USERID);
+                                                                IF ObjUsers.FINDSET THEN BEGIN
+                                                                  "Escalated User Email":=ObjUsers."Contact Email";
+                                                                  END;
+                                                              END;
+
+                                                   OnLookup=VAR
+                                                              UserMgt@1102755000 : Codeunit 418;
+                                                            BEGIN
+                                                              UserMgt.LookupUserID("Caller Reffered To");
+                                                            END;
+                                                             }
+    { 29  ;   ;Received From       ;Code50         }
+    { 33  ;   ;Date Sent           ;Date           }
+    { 34  ;   ;Time Sent           ;Time           }
+    { 35  ;   ;Sent By             ;Code50        ;Description=//surestep crm }
+    { 36  ;   ;SLA                 ;Option        ;OnValidate=BEGIN
+                                                                IF SLA=SLA::"24HRS"THEN
+                                                                  CPeriod:=1;
+                                                                IF SLA=SLA::"48HRS"THEN
+                                                                CPeriod:=2;
+                                                                IF SLA=SLA::"72HRS" THEN
+                                                                CPeriod:=3;
+                                                                //*** validate
+                                                                currYear := DATE2DMY(TODAY,3);
+                                                                StartDate := 0D;
+                                                                EndDate := 0D;
+                                                                Month:=DATE2DMY("Case Received  Date",2);
+                                                                DAY:=DATE2DMY("Case Received  Date",1);
+
+
+                                                                StartDate := DMY2DATE(1, Month, currYear); // StartDate will be the date of the first day of the month
+
+                                                                IF Month=12 THEN BEGIN
+                                                                Month:=0;
+                                                                currYear:=currYear+1;
+
+                                                                END;
+                                                                EndDate := DMY2DATE(1, Month, currYear)-1;
+                                                                "Date To Settle Case":=CALCDATE(FORMAT(CPeriod)+'D',"Case Received  Date");
+                                                              END;
+
+                                                   OptionCaptionML=ENU=" ,24HRS,48HRS,72HRS";
+                                                   OptionString=[ ,24HRS,48HRS,72HRS] }
+    { 37  ;   ;Case Received  Date ;Date          ;Editable=No }
+    { 3963;   ;Responsibility Center;Code20       ;TableRelation="Responsibility Center" }
+    { 3964;   ;Member No.          ;Code20        ;CaptionML=ENU=Customer No }
+    { 3965;   ;FOSA Account.       ;Code50        ;TableRelation=Vendor.No. }
+    { 3966;   ;Account Name.       ;Text50         }
+    { 3967;   ;Loan No             ;Code20        ;TableRelation=Job;
+                                                   CaptionML=ENU=Project }
+    { 3968;   ;Receive User        ;Code50        ;TableRelation=User."User Name" }
+    { 3969;   ;Receive date        ;Date           }
+    { 3970;   ;Receive Time        ;Time           }
+    { 3971;   ;Resolved User       ;Code50        ;TableRelation="User Setup"."User ID" }
+    { 3972;   ;Resolved Date       ;Date           }
+    { 3973;   ;Resolved Time       ;Time           }
+    { 68030;  ;Company No          ;Code50        ;Description=//surestep crm }
+    { 68031;  ;Company Name        ;Text100       ;Description=//surestep crm }
+    { 68043;  ;Company Address     ;Code50         }
+    { 68044;  ;Company postal code ;Code20        ;TableRelation="Post Code" }
+    { 68045;  ;Company Telephone   ;Code20        ;ExtendedDatatype=Phone No. }
+    { 68046;  ;Company Email       ;Text30        ;ExtendedDatatype=E-Mail }
+    { 68047;  ;Company website     ;Text30        ;ExtendedDatatype=URL }
+    { 68121;  ;Employment Info     ;Option        ;OptionCaptionML=ENU=" ,Employed,Self-Employed,Contracting,Others";
+                                                   OptionString=[ ,Employed,Self-Employed,Contracting,Others] }
+    { 68123;  ;Others Details      ;Text30         }
+    { 69167;  ;Employment Terms    ;Option        ;OptionCaptionML=ENU=" ,Permanent,Casual";
+                                                   OptionString=[ ,Permanent,Casual] }
+    { 69168;  ;Employer Type       ;Option        ;OptionCaptionML=ENU=" ,Employed,Business";
+                                                   OptionString=[ ,Employed,Business] }
+    { 69174;  ;Employer Address    ;Code20         }
+    { 69175;  ;Date of Employment  ;Date           }
+    { 69176;  ;Position Held       ;Code20         }
+    { 69177;  ;Expected Monthly Income;Decimal     }
+    { 69178;  ;Nature Of Business  ;Option        ;OptionCaptionML=ENU=Sole Proprietorship, Partnership;
+                                                   OptionString=Sole Proprietorship, Partnership }
+    { 69179;  ;Industry            ;Code20         }
+    { 69180;  ;Business Name       ;Code20         }
+    { 69181;  ;Physical Business Location;Code20   }
+    { 69182;  ;Year of Commence    ;Date           }
+    { 69183;  ;Job Task No         ;Code20        ;TableRelation="Job Task"."Job Task No.";
+                                                   OnValidate=BEGIN
+                                                                {IF ObjEmployers.GET("Employer Code") THEN BEGIN
+                                                                  "Employer Name":=ObjEmployers.Description;
+                                                                  END;}
+                                                              END;
+                                                               }
+    { 69184;  ;Employer Name       ;Code50         }
+    { 69185;  ;Terms of Employment ;Option        ;OptionString=[ ,Permanent,Contract,Casual] }
+    { 69186;  ;Occupation          ;Text50         }
+    { 69187;  ;Department          ;Code20         }
+    { 69188;  ;Referee Member No   ;Code20        ;TableRelation=Customer.No.;
+                                                   OnValidate=BEGIN
+                                                                IF Cust.GET("Referee Member No") THEN BEGIN
+                                                                  "Referee Name":=Cust.Name;
+                                                                  "Referee Mobile Phone No":=Cust."Phone No.";
+                                                                  "Referee ID No":=Cust."ID. No.";
+                                                                  END;
+                                                              END;
+
+                                                   CaptionML=ENU=Referee Customer No }
+    { 69189;  ;Referee Name        ;Code40        ;Editable=No }
+    { 69190;  ;Referee ID No       ;Code20        ;Editable=No }
+    { 69191;  ;Referee Mobile Phone No;Code20     ;Editable=No }
+    { 69192;  ;Lead Status         ;Option        ;OptionCaptionML=ENU=Open,Converted to Opportunity,Closed;
+                                                   OptionString=Open,Converted to Opportunity,Closed }
+    { 69193;  ;Captured By         ;Code20         }
+    { 69194;  ;Captured On         ;Date           }
+    { 69195;  ;Lead Region         ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=FILTER(2)) }
+    { 69196;  ;Physical Meeting Location;Text40    }
+    { 69198;  ;Date of Escalation  ;Date           }
+    { 69199;  ;Time of Escalation  ;Time           }
+    { 69200;  ;Date Resolved       ;Date           }
+    { 69201;  ;Time Resolved       ;Time           }
+    { 69202;  ;Member No           ;Code20        ;TableRelation=Customer.No.;
+                                                   OnValidate=BEGIN
+                                                                {
+                                                                IF "Calling As"="Calling As"::"As Member" THEN BEGIN
+                                                                  Cust.RESET;
+                                                                  Cust.SETRANGE(Cust."No.","Member No");
+                                                                    IF Cust.FIND('-') THEN BEGIN
+                                                                      Cust.CALCFIELDS(Cust."Outstanding Balance",Cust."Current Shares",Cust."Insurance Fund",Cust."Un-allocated Funds",
+                                                                      Cust."Shares Retained");
+                                                                      "Member Name":=Cust.Name;
+                                                                      "Payroll No":=Cust."Personal No";
+                                                                      "Current Deposits":= Cust."Current Shares";
+                                                                      "ID No":= Cust."ID No.";
+                                                                      "Phone No":=Cust."Mobile Phone No";
+                                                                      "Passport No":= Cust."Passport No.";
+                                                                      "Fosa account":=Cust."FOSA Account";
+                                                                      Email:=Cust."E-Mail";
+                                                                      Gender:=Cust.Gender;
+                                                                      Status:=Cust.Status;
+                                                                      Address:=Cust.Address;
+                                                                      City:=Cust.City;
+                                                                      "Company No":=Cust."Employer Code";
+                                                                      "Company Name":=Cust."Employer Name";
+                                                                      "Share Capital":=Cust."Shares Retained";
+                                                                       Source:=Cust."Customer Posting Group";
+                                                                      "Employment Info":=Cust."Employment Info";
+                                                                      "Employer Code":=Cust."Employer Code";
+                                                                      "Employer Name":=Cust."Employer Name";
+                                                                      "Nature Of Business":=Cust."Nature Of Business";
+                                                                      "Business Name":=Cust."Business Name";
+                                                                      "Physical Business Location":=Cust."Physical Business Location";
+                                                                      "Terms of Employment":=Cust."Terms Of Employment";
+                                                                      "Referee Member No":=Cust."Referee Member No";
+                                                                      "Referee Name":=Cust."Referee Name";
+                                                                      "Referee Mobile Phone No":=Cust."Referee Mobile Phone No";
+                                                                      "Referee ID No":=Cust."Referee ID No";
+                                                                      END;
+                                                                        END ELSE
+                                                                          IF "Calling As"="Calling As"::"As Member" THEN BEGIN
+                                                                          "Member Name":=PRD.Name;
+                                                                          "Phone No":=PRD."Phone No.";
+                                                                END
+                                                                }
+                                                              END;
+
+                                                   CaptionML=ENU=Customer No }
+    { 69203;  ;Member Name         ;Code60         }
+    { 69204;  ;Payroll No          ;Code20         }
+    { 69205;  ;Loan Balance        ;Decimal        }
+    { 69206;  ;Current Deposits    ;Decimal        }
+    { 69207;  ;Holiday Savings     ;Decimal        }
+    { 69208;  ;Description         ;Text250        }
+    { 69209;  ;Share Capital       ;Decimal        }
+    { 69210;  ;ID No               ;Code20         }
+    { 69211;  ;Gender              ;Option        ;OptionCaptionML=ENU=" ,Male,Female";
+                                                   OptionString=[ ,Male,Female];
+                                                   Description=Male,Female }
+    { 69212;  ;Escalated User Email;Text30         }
+    { 69213;  ;Priority            ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,High,Normal,Low";
+                                                   OptionString=[ ,High,Normal,Low] }
+    { 69214;  ;Follow up Action    ;Text250       ;DataClassification=ToBeClassified }
+    { 69215;  ;Complaint No        ;Code20        ;DataClassification=ToBeClassified }
+    { 69216;  ;Customer Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Internal,External";
+                                                   OptionString=[ ,Internal,External] }
+    { 69217;  ;Customer Group Code ;Code20        ;TableRelation="Customer Group &  Mode".Code WHERE (Customer Group=FILTER(Yes));
+                                                   OnValidate=BEGIN
+                                                                IF "Customer Mode".GET("Customer Group Code") THEN
+                                                                BEGIN
+                                                                  "Customer Group" := "Customer Mode".Description;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 69218;  ;Receiving Officer   ;Code20        ;TableRelation="User Setup"."User ID" WHERE (CIDO=FILTER(Yes));
+                                                   DataClassification=ToBeClassified }
+    { 69219;  ;Mode of Lodging Complaints Cod;Code20;
+                                                   TableRelation="Customer Group &  Mode".Code WHERE (Customer Group=FILTER(No));
+                                                   OnValidate=BEGIN
+                                                                IF "Customer Mode".GET("Mode of Lodging Complaints Cod") THEN
+                                                                BEGIN
+                                                                  "Mode of Lodging Complaints" := "Customer Mode".Description;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Mode of Lodging Complaints Code }
+    { 69220;  ;Customer Group      ;Text250       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 69221;  ;Mode of Lodging Complaints;Text250 ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 69222;  ;Assigned Officer Email;Text100     ;DataClassification=ToBeClassified }
+    { 69223;  ;Assigned Officer Name;Text250      ;DataClassification=ToBeClassified }
+    { 69224;  ;Assigned Officer    ;Code50        ;TableRelation="User Setup"."User ID";
+                                                   OnValidate=BEGIN
+                                                                IF USerSetup.GET("Assigned Officer") THEN
+                                                                BEGIN
+                                                                  USerSetup.CALCFIELDS(USerSetup."E-Mail");
+                                                                  "Assigned Officer Email" := USerSetup."E-Mail";
+                                                                  "Assigned Officer Name" := USerSetup."Employee Name";
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 69225;  ;Submitted By        ;Code50        ;DataClassification=ToBeClassified }
+    { 69226;  ;Date Submitted      ;Date          ;DataClassification=ToBeClassified }
+    { 69227;  ;Time Submitted      ;Time          ;DataClassification=ToBeClassified }
+    { 69228;  ;Created By          ;Code50        ;DataClassification=ToBeClassified }
+    { 69229;  ;Date Created        ;Date          ;DataClassification=ToBeClassified }
+    { 69230;  ;Time Created        ;Time          ;DataClassification=ToBeClassified }
+    { 69231;  ;Enquiry             ;Boolean       ;DataClassification=ToBeClassified }
+    { 69232;  ;Turn Around Time    ;Integer       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Resource Assigned,Enquiry Number        ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      HRSetup@1102755000 : Record 69503;
+      NoSeriesMgt@1102755001 : Codeunit 396;
+      casem@1000000000 : Record 69502;
+      casen@1000000001 : Record 69502;
+      CPeriod@1000000002 : Integer;
+      currYear@1000000007 : Integer;
+      StartDate@1000000006 : Date;
+      EndDate@1000000005 : Date;
+      Month@1000000004 : Integer;
+      DAY@1000000003 : Integer;
+      Cust@1001 : Record 18;
+      ObjUsers@1002 : Record 2000000120;
+      "Customer Mode"@1000 : Record 69509;
+      USerSetup@1003 : Record 91;
+
+    BEGIN
+    END.
+  }
+}
+

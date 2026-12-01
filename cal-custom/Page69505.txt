@@ -1,0 +1,581 @@
+OBJECT Page 69505 Cases Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/30/19;
+    Time=[ 9:24:47 PM];
+    Modified=Yes;
+    Version List=CRM V1.0(Surestep Systems);
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Enquiries Card;
+    DeleteAllowed=No;
+    SourceTable=Table69502;
+    SourceTableView=WHERE(Status=FILTER(Open));
+    PageType=Card;
+    OnNewRecord=BEGIN
+                  Enquiry := TRUE;
+                END;
+
+    OnInsertRecord=BEGIN
+                     Enquiry := TRUE;
+                   END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000037;0 ;ActionContainer;
+                      ActionContainerType=NewDocumentItems }
+      { 2       ;1   ;Action    ;
+                      Name=Mark Closed;
+                      Promoted=Yes;
+                      Image=Close;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 IF Status=Status::Resolved THEN
+                                   BEGIN
+                                     ERROR('Case already closed');
+                                     END;
+
+                                 IF CONFIRM('Are you sure you want to mark this enquiry as closed?',FALSE)=TRUE THEN
+                                   BEGIN
+                                     Status:=Status::Resolved;
+                                     "Date Resolved":=TODAY;
+                                     "Time Resolved":=TIME;
+                                     "Case Solved" := TRUE;
+                                     END;
+                               END;
+                                }
+      { 1       ;1   ;Action    ;
+                      Name=Additional Case Details;
+                      RunObject=Page 69251;
+                      RunPageLink=Application No=FIELD(Enquiry Number);
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Image=Form;
+                      PromotedCategory=Process }
+      { 38      ;1   ;Action    ;
+                      Name=Escalate Case;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Image=SendTo;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                  Status:=Status::Assigned;
+                                  MODIFY;
+                                  Sendtouser();
+                                  SendEmailuser();
+                                  sms();
+                                  MESSAGE('Enquiry has been Assigned to %1',AssignedReas."Resource Assigned");
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                CaptionML=ENU=Enquiry No;
+                SourceExpr="Enquiry Number";
+                Editable=false }
+
+    { 1000000003;2;Field  ;
+                CaptionML=ENU=Date of Enquiry;
+                SourceExpr="Date of Complaint" }
+
+    { 40  ;2   ;Field     ;
+                CaptionML=ENU=Enquiry Time;
+                SourceExpr="Receive Time" }
+
+    { 1000000004;2;Field  ;
+                CaptionML=ENU=Type of Inquiry;
+                SourceExpr="Type of cases" }
+
+    { 41  ;2   ;Field     ;
+                SourceExpr="Receiving Officer" }
+
+    { 42  ;2   ;Field     ;
+                SourceExpr="Customer Type" }
+
+    { 43  ;2   ;Field     ;
+                SourceExpr="Customer Group Code" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Mode of Lodging Complaints Cod" }
+
+    { 24  ;1   ;Group     ;
+                CaptionML=[ENU=Employment Info;
+                           ENG=Employment Info];
+                Visible=FALSE;
+                Editable=FALSE;
+                GroupType=Group }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr="Employment Info";
+                Editable=FALSE;
+                OnValidate=BEGIN
+                             IF "Employment Info"="Employment Info"::Employed THEN BEGIN
+                               EmployerCodeEditable:=TRUE;
+                               DepartmentEditable:=TRUE;
+                               TermsofEmploymentEditable:=TRUE;
+                               ContractingEditable:=FALSE;
+                               EmployedEditable:=FALSE;
+                               OccupationEditable:=FALSE;
+                               PositionHeldEditable:=TRUE;
+                               EmploymentDateEditable:=TRUE;
+                               EmployerAddressEditable:=TRUE;
+                               NatureofBussEditable:=FALSE;
+                               IndustryEditable:=FALSE;
+                               BusinessNameEditable:=FALSE;
+                               PhysicalBussLocationEditable:=FALSE;
+                               YearOfCommenceEditable:=FALSE;
+
+
+
+                               END ELSE
+                               IF "Employment Info"="Employment Info"::Contracting THEN BEGIN
+                               ContractingEditable:=TRUE;
+                               EmployerCodeEditable:=FALSE;
+                               DepartmentEditable:=FALSE;
+                               TermsofEmploymentEditable:=FALSE;
+                               OccupationEditable:=FALSE;
+                               PositionHeldEditable:=FALSE;
+                               EmploymentDateEditable:=FALSE;
+                               EmployerAddressEditable:=FALSE;
+                               NatureofBussEditable:=FALSE;
+                               IndustryEditable:=FALSE;
+                               BusinessNameEditable:=FALSE;
+                               PhysicalBussLocationEditable:=FALSE;
+                               YearOfCommenceEditable:=FALSE;
+                               END ELSE
+                               IF "Employment Info"="Employment Info"::Others THEN BEGIN
+                               OthersEditable:=TRUE;
+                               ContractingEditable:=FALSE;
+                               EmployerCodeEditable:=FALSE;
+                               DepartmentEditable:=FALSE;
+                               TermsofEmploymentEditable:=FALSE;
+                               OccupationEditable:=FALSE;
+                               PositionHeldEditable:=FALSE;
+                               EmploymentDateEditable:=FALSE;
+                               EmployerAddressEditable:=FALSE
+                               END ELSE
+                               IF "Employment Info"="Employment Info"::"Self-Employed" THEN BEGIN
+                               OccupationEditable:=TRUE;
+                               EmployerCodeEditable:=FALSE;
+                               DepartmentEditable:=FALSE;
+                               TermsofEmploymentEditable:=FALSE;
+                               ContractingEditable:=FALSE;
+                               EmployedEditable:=FALSE;
+                               NatureofBussEditable:=TRUE;
+                               IndustryEditable:=TRUE;
+                               BusinessNameEditable:=TRUE;
+                               PhysicalBussLocationEditable:=TRUE;
+                               YearOfCommenceEditable:=TRUE;
+                               PositionHeldEditable:=FALSE;
+                               EmploymentDateEditable:=FALSE;
+                               EmployerAddressEditable:=FALSE
+
+                             END;
+
+
+
+
+                             {IF "Identification Document"="Identification Document"::"Nation ID Card" THEN BEGIN
+                               PassportEditable:=FALSE;
+                               IDNoEditable:=TRUE
+                               END ELSE
+                               IF "Identification Document"="Identification Document"::"Passport Card" THEN BEGIN
+                               PassportEditable:=TRUE;
+                               IDNoEditable:=FALSE
+                               END ELSE
+                               IF "Identification Document"="Identification Document"::"Aliens Card" THEN BEGIN
+                               PassportEditable:=TRUE;
+                               IDNoEditable:=TRUE;
+                             END;}
+                           END;
+
+                ShowMandatory=TRUE }
+
+    { 22  ;2   ;Field     ;
+                Editable=FALSE }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr="Employer Name";
+                Editable=EmployedEditable }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="Employer Address";
+                Editable=EmployerAddressEditable }
+
+    { 19  ;2   ;Field     ;
+                CaptionML=ENU=WorkStation / Depot;
+                SourceExpr=Department;
+                Editable=DepartmentEditable }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Terms of Employment";
+                Editable=TermsofEmploymentEditable;
+                ShowMandatory=True }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Date of Employment";
+                Editable=EmploymentDateEditable }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Position Held";
+                Editable=PositionHeldEditable }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Expected Monthly Income";
+                Editable=MonthlyIncomeEditable }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Nature Of Business";
+                Editable=NatureofBussEditable }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr=Industry;
+                Editable=IndustryEditable }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Business Name";
+                Editable=BusinessNameEditable }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Physical Business Location";
+                Editable=PhysicalBussLocationEditable }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Year of Commence";
+                Editable=YearOfCommenceEditable }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr=Occupation;
+                Editable=OccupationEditable }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Others Details";
+                Editable=OthersEditable }
+
+    { 7   ;1   ;Group     ;
+                CaptionML=ENU=Enquiry Details;
+                GroupType=Group }
+
+    { 44  ;2   ;Field     ;
+                SourceExpr="Case Description" }
+
+    { 45  ;2   ;Field     ;
+                SourceExpr=Comments }
+
+    { 46  ;2   ;Field     ;
+                CaptionML=ENU=Enquiry Status;
+                SourceExpr=Status }
+
+    { 47  ;2   ;Field     ;
+                CaptionML=ENU=Recommendation;
+                SourceExpr="Recommended Action" }
+
+    { 5   ;2   ;Field     ;
+                CaptionML=ENU=Resource Assigned;
+                SourceExpr="Resource#1" }
+
+    { 6   ;2   ;Field     ;
+                CaptionML=ENU=Alternative;
+                SourceExpr="Resource #2" }
+
+    { 48  ;2   ;Field     ;
+                SourceExpr="Responsibility Center" }
+
+    { 50  ;2   ;Field     ;
+                SourceExpr="Resolved Date" }
+
+    { 51  ;2   ;Field     ;
+                SourceExpr="Resolved Time" }
+
+    { 52  ;2   ;Field     ;
+                CaptionML=ENU=Due Date;
+                SourceExpr="Closed By" }
+
+    { 4   ;2   ;Field     ;
+                CaptionML=ENU=Enquiry Closed;
+                SourceExpr="Case Solved" }
+
+    { 1000000010;1;Group  ;
+                Name=Case Information;
+                Visible=FALSE;
+                GroupType=Group }
+
+    { 33  ;2   ;Field     ;
+                SourceExpr="Captured By";
+                Editable=FALSE }
+
+    { 34  ;2   ;Field     ;
+                SourceExpr="Captured On";
+                Editable=FALSE }
+
+    { 35  ;2   ;Field     ;
+                SourceExpr="Date of Escalation";
+                Editable=FALSE }
+
+    { 36  ;2   ;Field     ;
+                SourceExpr="Time of Escalation";
+                Editable=FALSE }
+
+    { 39  ;2   ;Field     ;
+                CaptionML=ENU=Resolved By;
+                SourceExpr="Resolved User" }
+
+    { 37  ;2   ;Field     ;
+                CaptionML=ENU=Case Escalated to:;
+                SourceExpr="Caller Reffered To";
+                Editable=FALSE }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Case Received  Date" }
+
+    { 1000000018;2;Field  ;
+                Name=Timelines;
+                SourceExpr=SLA }
+
+    { 1000000011;2;Field  ;
+                CaptionML=ENU=Expected Date of Resolution;
+                SourceExpr="Date To Settle Case";
+                Editable=FALSE }
+
+    { 1000000017;2;Field  ;
+                SourceExpr=Recomendations }
+
+    { 1000000019;2;Field  ;
+                SourceExpr="Support Documents" }
+
+    { 1000000023;2;Field  ;
+                SourceExpr="Resource Assigned" }
+
+    { 1000000030;2;Field  ;
+                SourceExpr="Loan No";
+                Editable=FALSE }
+
+    { 32  ;1   ;Group     ;
+                Name=Member Information;
+                Visible=FALSE;
+                Editable=FALSE;
+                GroupType=Group }
+
+    { 31  ;2   ;Field     ;
+                SourceExpr="Member No" }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr="Member Name";
+                Editable=FALSE }
+
+    { 29  ;2   ;Field     ;
+                SourceExpr="Loan Balance";
+                Editable=FALSE }
+
+    { 28  ;2   ;Field     ;
+                SourceExpr="Share Capital";
+                Editable=FALSE }
+
+    { 27  ;2   ;Field     ;
+                SourceExpr="Current Deposits";
+                Editable=FALSE }
+
+    { 26  ;2   ;Field     ;
+                SourceExpr="ID No";
+                Editable=FALSE }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr=Gender;
+                Editable=FALSE }
+
+  }
+  CODE
+  {
+    VAR
+      CustCare@1000000000 : Record 69504;
+      AssignedReas@1000000001 : Record 69502;
+      lineno@1000000002 : Integer;
+      notifymail@1000000005 : Codeunit 400;
+      Asmember@1000 : Boolean;
+      EmploymentInfoEditable@1018 : Boolean;
+      EmployedEditable@1017 : Boolean;
+      ContractingEditable@1016 : Boolean;
+      NatureofBussEditable@1015 : Boolean;
+      IndustryEditable@1014 : Boolean;
+      BusinessNameEditable@1013 : Boolean;
+      PhysicalBussLocationEditable@1012 : Boolean;
+      YearOfCommenceEditable@1011 : Boolean;
+      PositionHeldEditable@1010 : Boolean;
+      EmploymentDateEditable@1009 : Boolean;
+      EmployerAddressEditable@1008 : Boolean;
+      EmployerCodeEditable@1007 : Boolean;
+      DepartmentEditable@1006 : Boolean;
+      TermsofEmploymentEditable@1005 : Boolean;
+      OccupationEditable@1004 : Boolean;
+      OthersEditable@1003 : Boolean;
+      MonthlyIncomeEditable@1002 : Boolean;
+      LoanNoVisible@1001 : Boolean;
+
+    LOCAL PROCEDURE sms@1000000004();
+    VAR
+      iEntryNo@1000000000 : Integer;
+    BEGIN
+
+       //SMS MESSAGE
+         {   SMSMessages.RESET;
+            IF SMSMessages.FIND('+') THEN BEGIN
+            iEntryNo:=SMSMessages."Entry No";
+            iEntryNo:=iEntryNo+1;
+            END
+            ELSE BEGIN
+            iEntryNo:=1;
+            END;
+
+            SMSMessages.RESET;
+            SMSMessages.INIT;
+            SMSMessages."Entry No":=iEntryNo;
+            SMSMessages."Account No":="Member No";
+            SMSMessages."Date Entered":=TODAY;
+            SMSMessages."Time Entered":=TIME;
+            SMSMessages.Source:='Cases';
+            SMSMessages."Entered By":=USERID;
+            SMSMessages."Sent To Server":=SMSMessages."Sent To Server"::No;
+            //SMSMessages."Sent To Server":=SMSMessages."Sent To Server::No;
+            SMSMessages."SMS Message":='Your case/complain has been received and assigned to.'+"Resource#1"+
+                                      ' kindly contact the resource for follow ups';
+            Cust.RESET;
+            IF Cust.GET("Member No") THEN
+            SMSMessages."Telephone No" := Cust."Phone No.";
+            SMSMessages.INSERT;}
+    END;
+
+    LOCAL PROCEDURE smsResolved@1000000001();
+    VAR
+      iEntryNo@1000000000 : Integer;
+      Usersetup@1000000004 : Record 2000000120;
+      phoneNo@1000000003 : Code[20];
+      userAuthorizer@1000000002 : Text;
+    BEGIN
+
+       //SMS MESSAGE
+           { SMSMessages.RESET;
+            IF SMSMessages.FIND('+') THEN BEGIN
+            iEntryNo:=SMSMessages."Entry No";
+            iEntryNo:=iEntryNo+1;
+            END
+            ELSE BEGIN
+            iEntryNo:=1;
+            END;
+
+            SMSMessages.RESET;
+            SMSMessages.INIT;
+            SMSMessages."Entry No":=iEntryNo;
+            SMSMessages."Account No":="Member No";
+            SMSMessages."Date Entered":=TODAY;
+            SMSMessages."Time Entered":=TIME;
+            SMSMessages.Source:='Cases';
+            SMSMessages."Entered By":=USERID;
+            SMSMessages."Sent To Server":=SMSMessages."Sent To Server"::No;
+            //SMSMessages."Sent To Server":=SMSMessages."Sent To Server::No;
+            SMSMessages."SMS Message":='Your case/complain has been resolved by.'+"Resolved User"+
+                                      ' Thank you for your being our priority customer';
+            Cust.RESET;
+            IF Cust.GET("Member No") THEN
+            SMSMessages."Telephone No" := Cust."Phone No.";
+            SMSMessages.INSERT;}
+    END;
+
+    LOCAL PROCEDURE Sendtouser@1000000014();
+    VAR
+      iEntryNo@1000000001 : Integer;
+      Usersetup@1000000002 : Record 2000000120;
+      phoneNo@1000000003 : Code[20];
+      userAuthorizer@1000000005 : Text;
+    BEGIN
+      {Usersetup.RESET;
+      Usersetup.SETRANGE(Usersetup."User Name","Resource Assigned");
+      IF Usersetup.FIND('-')THEN BEGIN
+      phoneNo:=Usersetup."Phone No";
+      END;
+          IF SMSMessage.FIND('+') THEN BEGIN
+            iEntryNo:=SMSMessage."Entry No";
+            iEntryNo:=iEntryNo+1;
+            END
+            ELSE BEGIN
+            iEntryNo:=1;
+            END;
+
+            SMSMessage.RESET;
+            SMSMessage.INIT;
+            SMSMessage."Entry No":=iEntryNo;
+            SMSMessage."Account No":=userAuthorizer;
+            SMSMessage."Date Entered":=TODAY;
+            SMSMessage."Time Entered":=TIME;
+            SMSMessage.Source:= 'CASES';
+            SMSMessage."Entered By":=USERID;
+            SMSMessage."Sent To Server":=SMSMessage."Sent To Server"::No;
+            SMSMessage."SMS Message":='Your have been assigned a cases of '+ "Member No"+'of '+"Case Description"+'on'+FORMAT(TODAY)+'at'+FORMAT(TIME)+'kindly give it priority' ;
+            SMSMessage."Telephone No":=phoneNo;
+            SMSMessage.INSERT;
+            }
+    END;
+
+    LOCAL PROCEDURE SendEmailuser@1000000000();
+    VAR
+      Usersetup@1000000002 : Record 2000000120;
+      phoneNo@1000000001 : Code[20];
+      UserEmail@1000000000 : Text;
+    BEGIN
+      {Usersetup.RESET;
+      Usersetup.SETRANGE(Usersetup."User Name","Resource Assigned");
+      IF Usersetup.FIND('-')THEN BEGIN
+      UserEmail:=Usersetup."Contact Email";
+      END;
+      GenSetUp.GET;GenSetUp.GET;
+      IF GenSetUp."Send Email Notifications" = TRUE THEN BEGIN
+      notifymail.CreateMessage(USERID,GenSetUp."Sender Address",UserEmail,'Case Reported','Dear '+Usersetup."User Name"+' Your have been assigned a cases of '+' Member: '+ "Member No"+' ' +"Case Description"+' on '
+      +FORMAT(TODAY)+'kindly give it priority',FALSE);
+
+
+
+      notifymail.Send;
+
+
+
+      END;}
+    END;
+
+    LOCAL PROCEDURE Emailcustomer@1000000002();
+    VAR
+      CustomerEmailtext@1000000000 : Text;
+    BEGIN
+      {IF memb.GET("Member No")THEN BEGIN
+        CustomerEmailtext:=memb."E-Mail (Personal)";
+        END ELSE
+        CustomerEmailtext:=memb."E-Mail";
+      GenSetUp.GET();
+      IF GenSetUp."Send Email Notifications" = TRUE THEN BEGIN
+       //notifymail.CreateMessage('Cases Reported',GenSetUp."Sender Address",UserEmail,'Your have been assigned a cases of '+ "Member No"+'of '+"Case Description"+'on'+FORMAT(TODAY)+'at'+FORMAT(TIME)+'kindly give it priority',FALSE);
+      notifymail.CreateMessage(USERID,GenSetUp."Sender Address",{CustomerEmailtext}'petermwololo2@gmail.com','Case Reported','Dear '+memb.Name+' Your case/complain has been fully resolved by '+' User: '+ USERID+' ' +"Case Description"+' on '
+      +FORMAT(TODAY)+'thank you  for being our customer',FALSE);
+
+
+      notifymail.Send;
+
+
+
+      END;
+      }
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

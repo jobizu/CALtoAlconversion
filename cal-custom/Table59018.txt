@@ -1,0 +1,394 @@
+OBJECT Table 59018 Staff Clearance
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/15/19;
+    Time=[ 6:20:51 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               {HRMgt.GET;
+               HRMgt.TESTFIELD("Clearance Nos");
+               IF "No."='' THEN
+               NoSeriesMgt.InitSeries(HRMgt."Clearance Nos",xRec."No. Series",0D,"No.","No. Series");
+
+               "Created By" := USERID;
+               "Date Created" := TODAY;
+
+               HrEmployee.RESET;
+               HrEmployee.SETRANGE("User ID",USERID);
+               IF  HrEmployee.FINDSET THEN
+               BEGIN
+                 "Employee No" := HrEmployee."No.";
+                 "Employee Name":=HrEmployee."First Name"+' '+HrEmployee."Middle Name"+' '+HrEmployee."Last Name";
+                 HrEmployee.CALCFIELDS(HrEmployee."Job Title");
+                 Designation:=HrEmployee."Job Title";
+                 "Shortcut Dimension 1 Code" :=  HrEmployee."Global Dimension 1 Code";
+                 "Shortcut Dimension 2 Code" := HrEmployee."Global Dimension 2 Code";
+               END;}
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20         }
+    { 2   ;   ;Employee No         ;Code20        ;TableRelation=Employee.No. }
+    { 3   ;   ;Employee Name       ;Text70         }
+    { 4   ;   ;Designation         ;Text70         }
+    { 5   ;   ;Daily Work Ticket   ;Code20         }
+    { 6   ;   ;EntryNo             ;Integer       ;AutoIncrement=Yes }
+    { 7   ;   ;Last day of work    ;Date           }
+    { 8   ;   ;Shortcut Dimension 1 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(1,"Shortcut Dimension 1 Code");
+                                                              END;
+
+                                                   CaptionClass='1,1,1' }
+    { 9   ;   ;Shortcut Dimension 2 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(2,"Shortcut Dimension 2 Code");
+                                                              END;
+
+                                                   CaptionClass='1,1,2' }
+    { 10  ;   ;Department Name     ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Shortcut Dimension 1 Code)));
+                                                   Editable=No }
+    { 11  ;   ;Unit Name           ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Shortcut Dimension 2 Code)));
+                                                   Editable=No }
+    { 12  ;   ;Created By          ;Code50        ;Editable=Yes }
+    { 13  ;   ;Date Created        ;Date           }
+    { 14  ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   OnLookup=BEGIN
+                                                              ShowDocDim;
+                                                            END;
+
+                                                   CaptionML=ENU=Dimension Set ID;
+                                                   Editable=No }
+    { 15  ;   ;No. Series          ;Code20         }
+    { 16  ;   ;Any comments or liabilities;Text100;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "HOD Name" := UserSetup."Employee Name";
+                                                                  "HOD Date" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 17  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Finance and Accounts Unit,ICT Unit,Case Management Unit,Business Development,Salaries Section,PHR and Admin,Library Services,Cleared,HR,Not Cleared,HOD,Cancelled,Checking;
+                                                   OptionString=Open,Finance and Accounts Unit,ICT Unit,Case Management Unit,Business Development,Salaries Section,PHR and Admin,Library Services,Cleared,HR,Not Cleared,HOD,Cancelled,Checking;
+                                                   Editable=No }
+    { 18  ;   ;Address             ;Text50        ;CaptionML=ENU=Address }
+    { 19  ;   ;City                ;Text30        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code".City
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code".City WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidateCity(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=City }
+    { 20  ;   ;Post Code           ;Code20        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code"
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code" WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidatePostCode(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=Post Code }
+    { 21  ;   ;Phone No.           ;Text30        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Phone No. }
+    { 22  ;   ;Country/Region Code ;Code10        ;TableRelation=Country/Region;
+                                                   CaptionML=ENU=Country/Region Code }
+    { 23  ;   ;County              ;Text30        ;CaptionML=ENU=County }
+    { 24  ;   ;Outstanding Imprest Ref;Text50     ;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Outstanding Imprest Name" := UserSetup."Employee Name";
+                                                                  "Outstanding Imprest Date" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 25  ;   ;Outstanding Imprest Amount;Decimal ;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Outstanding Imprest Name" := UserSetup."Employee Name";
+                                                                  "Outstanding Imprest Date" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 26  ;   ;Outstanding Imprest Name;Text100   ;Editable=No }
+    { 27  ;   ;Outstanding Imprest Date;Date      ;Editable=No }
+    { 28  ;   ;Outstanding Petty Cash Ref;Text50  ;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Outstanding Petty Cash Name" := UserSetup."Employee Name";
+                                                                  "Outstanding Petty Cash Date" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 29  ;   ;Outstanding Petty Cash Amount;Decimal;
+                                                   OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Outstanding Petty Cash Name" := UserSetup."Employee Name";
+                                                                  "Outstanding Petty Cash Date" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 30  ;   ;Outstanding Petty Cash Name;Text100;Editable=No }
+    { 31  ;   ;Outstanding Petty Cash Date;Date   ;Editable=No }
+    { 32  ;   ;Any other Outstanding Ref;Text50   ;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Any other Outstanding Name" := UserSetup."Employee Name";
+                                                                  "Any other Outstanding Date" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 33  ;   ;Any other Outstanding Amount;Decimal;
+                                                   OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Any other Outstanding Name" := UserSetup."Employee Name";
+                                                                  "Any other Outstanding Date" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 34  ;   ;Any other Outstanding Name;Text100 ;Editable=No }
+    { 35  ;   ;Any other Outstanding Date;Date    ;Editable=No }
+    { 36  ;   ;Number of unreturned Items;Text100 ;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Name of Clearing Officer" := UserSetup."Employee Name";
+                                                                  "Date ICT" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 37  ;   ;Valued Total Cost   ;Text200       ;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Name of Clearing Officer" := UserSetup."Employee Name";
+                                                                  "Date ICT" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 38  ;   ;Valued Total Amount ;Decimal       ;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Name of Clearing Officer" := UserSetup."Employee Name";
+                                                                  "Date ICT" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 39  ;   ;Name of Clearing Officer;Text100   ;Editable=No }
+    { 40  ;   ;Date ICT            ;Date          ;CaptionML=ENU="Date ";
+                                                   Editable=No }
+    { 41  ;   ;NCIA/Committee File No;Text50      ;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Name of Clearing Officer Case" := UserSetup."Employee Name";
+                                                                  "Date Case Mgt" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 42  ;   ;NCIA/Committee File No Date;Date   ;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Name of Clearing Officer Case" := UserSetup."Employee Name";
+                                                                  "Date Case Mgt" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 43  ;   ;Contect of Data at exposure;Text250;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Name of Clearing Officer Case" := UserSetup."Employee Name";
+                                                                  "Date Case Mgt" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 44  ;   ;Remarks             ;Text100       ;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Name of Clearing Officer Case" := UserSetup."Employee Name";
+                                                                  "Date Case Mgt" := TODAY;
+                                                                END;
+                                                              END;
+                                                               }
+    { 45  ;   ;Name of Clearing Officer Case;Text100;
+                                                   CaptionML=ENU=Name of Clearing Officer;
+                                                   Editable=No }
+    { 46  ;   ;Date Case Mgt       ;Date          ;CaptionML=ENU=Date;
+                                                   Editable=No }
+    { 47  ;   ;Number of unreturned Items Bus;Text100;
+                                                   OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Name of Clearing Officer Bus" := UserSetup."Employee Name";
+                                                                  "Date Bus" := TODAY;
+                                                                END;
+                                                              END;
+
+                                                   CaptionML=ENU=Number of unreturned Items }
+    { 48  ;   ;Valued Total Cost Bus;Text100      ;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Name of Clearing Officer Bus" := UserSetup."Employee Name";
+                                                                  "Date Bus" := TODAY;
+                                                                END;
+                                                              END;
+
+                                                   CaptionML=ENU=Valued Total Cost }
+    { 49  ;   ;Valued Total Amount Bus;Decimal    ;OnValidate=BEGIN
+                                                                UserSetup.RESET;
+                                                                UserSetup.SETRANGE("User ID",USERID);
+                                                                IF UserSetup.FINDSET THEN
+                                                                BEGIN
+                                                                  "Name of Clearing Officer Bus" := UserSetup."Employee Name";
+                                                                  "Date Bus" := TODAY;
+                                                                END;
+                                                              END;
+
+                                                   CaptionML=ENU=Valued Total Amount }
+    { 50  ;   ;Name of Clearing Officer Bus;Text100;
+                                                   CaptionML=ENU=Name of Clearing Officer;
+                                                   Editable=No }
+    { 51  ;   ;Date Bus            ;Date          ;CaptionML=ENU="Date ";
+                                                   Editable=No }
+    { 52  ;   ;Salary Overpayment  ;Text100        }
+    { 53  ;   ;Salary Overpayment Amount;Decimal   }
+    { 54  ;   ;House Allowance Overpayment;Text100 }
+    { 55  ;   ;House Allowance Overpayment Am;Decimal;
+                                                   CaptionML=ENU=House Allowance Overpayment Amount }
+    { 56  ;   ;Commuter AllowanceOverpayment;Text100 }
+    { 57  ;   ;Commuter AllowanceOverpaymentA;Decimal;
+                                                   CaptionML=ENU=Commuter AllowanceOverpayment Amount }
+    { 58  ;   ;Medical Risk Allowance Overpay;Text100;
+                                                   CaptionML=ENU="Medical Risk Allowance Overpayment " }
+    { 59  ;   ;Medical Risk AllowanceOverpay;Decimal;
+                                                   CaptionML=ENU=Medical Risk AllowanceOverpayment Amount }
+    { 60  ;   ;Outstanding Salary Advance;Text100  }
+    { 61  ;   ;Outstanding Salary AdvanceA;Decimal;CaptionML=ENU=Outstanding Salary Advance Amount }
+    { 62  ;   ;Other Salary Related Overpay;Text100;
+                                                   CaptionML=ENU=Other Salary Related Overpayment/Liabilities }
+    { 63  ;   ;Other Salary Related OverpayA;Decimal;
+                                                   CaptionML=ENU=Other Salary Related Overpayment/Liabilities Amount }
+    { 64  ;   ;Total Salary related Liability;Text100 }
+    { 65  ;   ;Total Salary relatedLiabilityA;Decimal;
+                                                   CaptionML=ENU=Total Salary related Liability Amount }
+    { 66  ;   ;Outstanding Mortgage;Text100       ;CaptionML=ENU=Outstanding Mortgage (NCIA Scheme) }
+    { 67  ;   ;Outstanding Mortgage Amount;Decimal;CaptionML=ENU=Outstanding Mortgage Amount  (NCIA Scheme) }
+    { 68  ;   ;Outstanding Car Loan;Text100       ;CaptionML=ENU=Outstanding Car Loan/in, Advance  (NCIA Scheme) }
+    { 69  ;   ;Outstanding Car Loan Amount;Decimal;CaptionML=ENU=Outstanding Car Loan/in, Advance  (NCIA Scheme) Amount }
+    { 70  ;   ;Cooperative Loans   ;Text50        ;CaptionML=ENU=Cooperative Loans - Indicate which SACCO }
+    { 71  ;   ;Cooperative Loans Total Balanc;Decimal;
+                                                   CaptionML=ENU=Cooperative Loans Total Balance }
+    { 72  ;   ;Cooperative Shares  ;Text50        ;CaptionML=ENU=Cooperative Shares - Indicate which SACCO }
+    { 73  ;   ;Cooperative Share Balance;Decimal  ;CaptionML=ENU=Cooperative Shares Balance }
+    { 74  ;   ;Personal Loan. Balance;Text50      ;CaptionML=ENU=Personal Loan. Balance (Indicate which Bank) }
+    { 75  ;   ;Personal Loan. Balance Amount;Decimal }
+    { 76  ;   ;Hire purchase scheme. Balance;Text50;
+                                                   CaptionML=ENU=Hire purchase scheme. Balance (Indicate which Company) }
+    { 77  ;   ;Hire purchase scheme. BalanceA;Decimal;
+                                                   CaptionML=ENU=Hire purchase scheme. Balance Amount }
+    { 78  ;   ;University loan (HELB) balance;Text50 }
+    { 79  ;   ;University loan (HELB) balancA;Decimal;
+                                                   CaptionML=ENU=University loan (HELB) balance Amount }
+    { 80  ;   ;Prepared by         ;Code50         }
+    { 81  ;   ;Prepared by Date    ;Date           }
+    { 82  ;   ;Checked by          ;Code50         }
+    { 83  ;   ;Checked by Date     ;Date           }
+    { 84  ;   ;Form received by    ;Code50         }
+    { 85  ;   ;Form received Date  ;Date           }
+    { 86  ;   ;Number of unreturned items Lib;Text50;
+                                                   CaptionML=ENU=Number of unreturned items }
+    { 87  ;   ;Valued Total cost Lib;Text50       ;CaptionML=ENU="Valued Total cost " }
+    { 88  ;   ;Valued Total cost Amount Lib;Decimal;
+                                                   CaptionML=ENU=Valued Total cost Amount }
+    { 89  ;   ;Name of Clearing Officer Lib;Text50;CaptionML=ENU=Name of Clearing Officer }
+    { 90  ;   ;Name of Clearing Officer DateL;Date;CaptionML=ENU=Name of Clearing Officer Date }
+    { 91  ;   ;HOD Name            ;Text50         }
+    { 92  ;   ;HOD Date            ;Date           }
+  }
+  KEYS
+  {
+    {    ;No.,EntryNo                             ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      HrEmployee@1000000000 : Record 5200;
+      DwTicket@1000000001 : Record 59003;
+      DimMgt@1000 : Codeunit 408;
+      NoSeriesMgt@1002 : Codeunit 396;
+      HRMgt@1001 : Record 5218;
+      PostCode@1003 : Record 225;
+      UserSetup@1004 : Record 91;
+
+    LOCAL PROCEDURE ValidateShortcutDimCode@19(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    VAR
+      OldDimSetID@1005 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      DimMgt.ValidateShortcutDimValues(FieldNumber,ShortcutDimCode,"Dimension Set ID");
+      IF "No." <> '' THEN
+        MODIFY;
+    END;
+
+    PROCEDURE ShowDocDim@32();
+    VAR
+      OldDimSetID@1000 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet2(
+          "Dimension Set ID",STRSUBSTNO('%1 %2',' ',"No."),
+          "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
+      IF OldDimSetID <> "Dimension Set ID" THEN
+        MODIFY;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

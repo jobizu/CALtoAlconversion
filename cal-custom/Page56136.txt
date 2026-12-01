@@ -1,0 +1,348 @@
+OBJECT Page 56136 ICT Issuance Voucher card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/20/24;
+    Time=12:31:35 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table56061;
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 {IF "Document Status"="Document Status"::Submitted THEN
+                   CurrPage.EDITABLE:=FALSE;
+                 MODIFY(TRUE);
+                 }
+                 corec:=TRUE;
+                 IF Status=Status::Released THEN
+                 corec:=FALSE;
+
+                 corec1:=TRUE;
+                 IF "Document Status"="Document Status"::Submitted THEN
+                 corec1:=FALSE;
+                 corec2:=TRUE;
+                 IF "Document Status"="Document Status"::Issued THEN
+                 corec2:=FALSE;
+                 corec3:=TRUE;
+                 IF "Document Status"="Document Status"::Open THEN
+                 corec3:=FALSE;
+
+                 Issuancevisibility:=FALSE;
+                 UserSetup.GET(USERID);
+                 IF UserSetup."ICT Officer"=TRUE THEN
+                  Issuancevisibility:=TRUE;
+
+                 //"Leasing/Issuing" :="Leasing/Issuing"::Issuing;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       // IF "Document Status"="Document Status"::Submitted THEN
+                       //  CurrPage.EDITABLE:=FALSE;
+                       // MODIFY(TRUE);
+                       corec:=TRUE;
+                       IF Status=Status::Released THEN
+                       corec:=FALSE;
+                     END;
+
+    OnNewRecord=BEGIN
+                  Type:=Type::Issuance;
+                  "Document Status":="Document Status"::Open;
+                  "Leasing/Issuing":="Leasing/Issuing"::Issuing;
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 22      ;    ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 21      ;1   ;Action    ;
+                      Name=Print;
+                      Promoted=Yes;
+                      Image=Report;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+                                 RESET;
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(56242,TRUE,TRUE,Rec);
+                               END;
+                                }
+      { 27      ;1   ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=ENU=Submit;
+                      ToolTipML=ENU=Request approval of the document.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SendElectronicDocument;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 TESTFIELD(Status,Status::Open);
+                                 Status:=Status::Released;
+                                 "Document Status":="Document Status"::Submitted;
+                                 MODIFY(TRUE);
+                                 MESSAGE('Submitted Successfully');
+                                 //IF ApprovalsMgmt.CheckIFSApprovalPossible(Rec) THEN
+                                   //ApprovalsMgmt.OnSendIFSForApproval(Rec);
+
+                               END;
+                                }
+      { 26      ;1   ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      ToolTipML=ENU=Cancel the approval request.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      Visible=false;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                                 WorkflowWebhookMgt@1000 : Codeunit 1543;
+                               BEGIN
+                                 TESTFIELD(Status,Status::Released);
+                                 Status:=Status::Open;
+                                 MODIFY(TRUE);
+                                 MESSAGE('Approval Request Cancelled');
+                                 //ApprovalsMgmt.OnCancelIFSApprovalRequest(Rec);
+                                 //WorkflowWebhookMgt.FindAndCancel(RECORDID);
+                               END;
+                                }
+      { 24      ;1   ;Action    ;
+                      Name=Submit;
+                      CaptionML=ENU=Issue;
+                      Promoted=Yes;
+                      Visible=Issuancevisibility;
+                      PromotedIsBig=Yes;
+                      Image=SendTo;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 TESTFIELD(Status,Status::Released);
+                                 TESTFIELD("Document Status","Document Status"::Submitted);
+                                 TESTFIELD(Posted,FALSE);
+                                 ICTIssuanceVoucherLines.RESET;
+                                 ICTIssuanceVoucherLines.SETRANGE("No.","No.");
+                                 ICTIssuanceVoucherLines.SETRANGE(Type,Type);
+                                 IF ICTIssuanceVoucherLines.FINDSET THEN BEGIN
+                                   REPEAT
+                                     ICTIssuanceEntries.INIT;
+                                     ICTIssuanceEntries."Entry No":=ICTIssuanceEntries."Entry No"+100;
+                                     ICTIssuanceEntries."No.":="No.";
+                                     ICTIssuanceEntries."Shortcut Dimension 1 Code":="Shortcut Dimension 1 Code";
+                                     ICTIssuanceEntries.Directorate:=Directorate;
+                                     ICTIssuanceEntries.Department:=Department;
+                                     ICTIssuanceEntries."Division/Unit":="Division/Unit";
+                                     ICTIssuanceEntries.Code:=ICTIssuanceVoucherLines.Code;
+                                     ICTIssuanceEntries.Description:=ICTIssuanceVoucherLines.Description;
+                                     ICTIssuanceEntries."Serial No.":=ICTIssuanceVoucherLines."Serial No.";
+                                     ICTIssuanceEntries."FA No":=ICTIssuanceVoucherLines."FA No";
+                                     ICTIssuanceEntries.Type:=ICTIssuanceVoucherLines.Type;
+                                     ICTIssuanceEntries."Reason For Movement":=ICTIssuanceVoucherLines."Reason For Movement";
+                                     ICTIssuanceEntries."Issued To User ID":="Issued To User ID";
+                                     ICTIssuanceEntries."Issued To No.":="Issued To No.";
+                                     ICTIssuanceEntries."Issued By":="Issued By";
+                                     ICTIssuanceEntries."Issued Date":="Issued Date";
+                                     ICTIssuanceEntries.Name:=Name;
+                                     ICTIssuanceEntries."Duration of Use":=ICTIssuanceVoucherLines."Duration of Use";
+                                     ICTIssuanceEntries."Duration of Use end date":=ICTIssuanceVoucherLines."Duration of Use end date";
+                                     ICTIssuanceEntries."Duration of Use start date":=ICTIssuanceVoucherLines."Duration of Use start date";
+                                     //ICTIssuanceEntries."Receiving Officer Name":=ICTIssuanceVoucherLines."Current Assigned Employee";
+                                    // ICTIssuanceEntries."Receiving Officer":=ICTIssuanceVoucherLines."Dpt Current Assigned";
+                                     ICTIssuanceEntries.INSERT:=TRUE;
+                                     //MESSAGE('%1',Description);
+                                     UNTIL ICTIssuanceVoucherLines.NEXT=0;
+                                     ICTInventory.RESET;
+                                     ICTInventory.SETRANGE(Code,ICTIssuanceVoucherLines.Code);
+                                     IF ICTInventory.FINDSET THEN BEGIN
+                                       ICTInventory."Current Assigned Employee":="Issued To No.";
+                                       ICTInventory."Current Assigned Division/Unit":=Department;
+                                       ICTInventory.Status:=ICTInventory.Status::Leased;
+                                       ICTInventory.MODIFY(TRUE);
+                                      END;
+                                   END;
+                                 Posted:=TRUE;
+                                 "Posting Date":=TODAY;
+                                 "Document Status":="Document Status"::Issued;
+                                 MODIFY(TRUE);
+                                 MESSAGE('Issued Successfully To %1',Name);
+                               END;
+                                }
+      { 28      ;1   ;Action    ;
+                      Name=Return;
+                      Promoted=Yes;
+                      Visible=Issuancevisibility;
+                      PromotedIsBig=Yes;
+                      Image=Return;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 TESTFIELD(Posted,TRUE);
+                                 TESTFIELD("Document Status","Document Status"::Issued);
+                                 ICTIssuanceVoucherLines.RESET;
+                                 ICTIssuanceVoucherLines.SETRANGE("No.","No.");
+                                 ICTIssuanceVoucherLines.SETRANGE(Type,Type);
+                                 IF ICTIssuanceVoucherLines.FINDSET THEN BEGIN
+                                   REPEAT
+                                   ICTInventory.RESET;
+                                     ICTInventory.SETRANGE(Code,ICTIssuanceVoucherLines.Code);
+                                     IF ICTInventory.FINDSET THEN BEGIN
+                                       ICTInventory."Current Assigned Employee":='';
+                                       ICTInventory."Current Assigned Division/Unit":='';
+                                       ICTInventory.Status:=ICTInventory.Status::Open;
+                                       ICTInventory.MODIFY(TRUE);
+                                       END;
+                                        UNTIL ICTIssuanceVoucherLines.NEXT=0;
+                                      END;
+                                 "Document Status":="Document Status"::Returned;
+                                 MODIFY(TRUE);
+                                 NotifyRequester(Rec);
+                                 MESSAGE('Items Returned Successfully');
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="No.";
+                Editable=false }
+
+    { 4   ;2   ;Field     ;
+                CaptionML=ENU=Raised by;
+                SourceExpr="Issued To User ID" }
+
+    { 5   ;2   ;Field     ;
+                CaptionML=ENU=No;
+                SourceExpr="Issued To No." }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr=Name }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Leasing/Issuing" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Issued Date" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 9   ;2   ;Field     ;
+                CaptionML=ENU=Branch;
+                SourceExpr="Shortcut Dimension 1 Code" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr=Directorate }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr=Department }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=false }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr="Document Status";
+                Editable=false }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Location Code";
+                Visible=False }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Issued By";
+                Visible=False }
+
+    { 6   ;1   ;Part      ;
+                SubPageLink=No.=FIELD(No.),
+                            Type=CONST(Issuance),
+                            Leasing/Issuing=CONST(Issuing);
+                PagePartID=Page56137;
+                PartType=Page }
+
+    { 16  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 17  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 18  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 19  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 20  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      ICTIssuanceEntries@1000 : Record 56064;
+      ICTIssuanceVoucherLines@1001 : Record 56062;
+      ICTInventory@1002 : Record 56060;
+      corec@1003 : Boolean;
+      ICTInventory2@1004 : Record 56060;
+      corec1@1005 : Boolean;
+      corec2@1006 : Boolean;
+      corec3@1007 : Boolean;
+      UserSetup@1013 : Record 91;
+      SMTP@1012 : Codeunit 400;
+      HREmailParameters@1011 : Record 69213;
+      ICTSetup@1010 : Record 56056;
+      ObjCompany@1009 : Record 79;
+      Email2@1008 : Text;
+      Issuancevisibility@1014 : Boolean;
+
+    PROCEDURE NotifyRequester@1102755001(ICTIssuanceVoucher@1006 : Record 56061);
+    VAR
+      SMTPMailSetup@1000 : Record 409;
+      Header@1001 : Text;
+      SenderName@1002 : Text;
+      SenderEmail@1003 : Text;
+      emp@1004 : Record 5200;
+      SMTPMail@1005 : Codeunit 400;
+      UserSetup1@1007 : Record 91;
+      ReceiverEmail@1008 : Text;
+      Email@1009 : Text;
+      Body@1010 : Text;
+    BEGIN
+      ICTSetup.GET();
+      UserSetup.RESET;
+      IF UserSetup.GET(USERID)THEN
+        SenderName:=UserSetup."Employee Name";
+      IF UserSetup1.GET(ICTIssuanceVoucher."Issued To User ID") THEN BEGIN
+      ReceiverEmail:=UserSetup1."E-Mail";
+
+        Email:=ICTSetup."ICT Email";
+        Body:='<br>The item requsted under ticket number '+ICTIssuanceVoucher."No."+' has been received by '+SenderName+'.'+'</br>';
+        Body:='<br>'+Body+' '+ 'Best Regards,'+'</br>';
+        Body:= Body+' '+'ERP AUTOMATIC MAILS';
+        SMTP.CreateMessage(COMPANYNAME,ReceiverEmail,Email,'ICT Heldesk Notification',Body,TRUE);
+        MESSAGE(Email);
+        SMTP.Send();
+        MESSAGE('ICT Issue notification sent successfully.');
+        END ELSE
+        ERROR('email not sent');
+
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

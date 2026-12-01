@@ -1,0 +1,116 @@
+OBJECT Report 80000 Import Workplan Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/11/19;
+    Time=[ 4:46:49 PM];
+    Modified=Yes;
+    Version List=SPM;
+  }
+  PROPERTIES
+  {
+    ProcessingOnly=Yes;
+  }
+  DATASET
+  {
+    { 1   ;    ;DataItem;ExcelBuffer         ;
+               DataItemTable=Table370;
+               OnPreDataItem=BEGIN
+                               ExcelBuffer.LOCKTABLE;
+                               ExcelBuffer.OpenBook(ServerFileName,SheetName);
+                               ExcelBuffer.ReadSheet;
+                               //getlastRowandColumnId;
+
+                               ExcelBuffer.RESET;
+                               ExcelBuffer.SETRANGE("Column No.",1);
+                               IF ExcelBuffer.FINDSET THEN
+                               Totalrows := ExcelBuffer.COUNT;
+
+                                FOR I:=1 TO Totalrows DO
+                                  InsertData(I);
+
+                               ExcelBuffer.DELETEALL;
+                               MESSAGE('Import is Completed');
+                             END;
+                              }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+      OnQueryClosePage=VAR
+                         Text001@1000 : TextConst 'ENU=Do you want to upload?';
+                       BEGIN
+                         IF CloseAction=ACTION::OK THEN BEGIN
+                             ServerFileName:=FIleManagement.UploadFile(Text001,ExcelExt);
+                           IF ServerFileName='' THEN
+                             EXIT(FALSE);
+                            SheetName:=ExcelBuffer.SelectSheetsName(ServerFileName);
+                            IF SheetName='' THEN
+                              EXIT(TRUE);
+                           END;
+                       END;
+
+    }
+    CONTROLS
+    {
+      { 1   ;    ;Container ;
+                  Name=options;
+                  ContainerType=ContentArea }
+
+      { 2   ;1   ;Field     ;
+                  Name=ExcelExt;
+                  SourceExpr=ExcelExt;
+                  Visible=false }
+
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      ServerFileName@1000 : Text;
+      SheetName@1001 : Text;
+      I@1002 : Integer;
+      Totalrows@1003 : Integer;
+      FIleManagement@1004 : Codeunit 419;
+      ExcelExt@1005 : Text;
+
+    PROCEDURE InsertData@5(RowNo@1000 : Integer);
+    VAR
+      WpLines@1001 : Record 80020;
+    BEGIN
+      WpLines.INIT;
+      WpLines.SETRANGE(WpLines.No,GetValueAtCell(RowNo,1));
+      WpLines.SETRANGE(WpLines."Strategy Plan ID",GetValueAtCell(RowNo,2));
+      IF WpLines.FINDSET THEN BEGIN
+         REPEAT
+           EVALUATE(WpLines.No,GetValueAtCell(RowNo,1));
+           EVALUATE(WpLines."Strategy Plan ID",GetValueAtCell(RowNo,2));
+           EVALUATE(WpLines."Activity ID",GetValueAtCell(RowNo,3));
+           EVALUATE(WpLines.Description,GetValueAtCell(RowNo,4));
+           EVALUATE(WpLines."Imported Annual Target Qty",GetValueAtCell(RowNo,5));
+           EVALUATE(WpLines."Imported Annual Budget Est.",GetValueAtCell(RowNo,6));
+           EVALUATE(WpLines."Primary Directorate",GetValueAtCell(RowNo,7));
+           EVALUATE(WpLines."Primary Department",GetValueAtCell(RowNo,8));
+           UNTIL WpLines.NEXT=0;
+        END;
+    END;
+
+    PROCEDURE GetValueAtCell@2(RowNo@1000 : Integer;ColNo@1001 : Integer) Text : Text;
+    VAR
+      ExcelBuffer1@1002 : Record 370;
+    BEGIN
+    END;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+  }
+}
+

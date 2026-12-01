@@ -1,0 +1,93 @@
+OBJECT Table 69151 HR Professional Membership
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/10/14;
+    Time=[ 6:44:17 PM];
+    Modified=Yes;
+    Version List=V1.03;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Membership No" = '' THEN BEGIN
+                 HumanResourceSetup.GET;
+               //  HumanResourceSetup.TESTFIELD(HumanResourceSetup."Membership No.");
+                 NoSeriesMgt.InitSeries(HumanResourceSetup."Membership No.",xRec."No. Series",0D,"Membership No","No. Series");
+               END;
+
+
+               IF Employee.GET("Employee No.") THEN
+               "Employee First Name":=Employee."First Name"+ ' '+Employee."Middle Name"+' '+Employee."Last Name";
+
+
+
+                     {   OK:= Employee.GET("Employee No.");
+                     IF OK THEN BEGIN
+                      "Employee First Name":= Employee."First Name";
+                      "Employee Last Name":= Employee."Last Name";
+                     END;}
+             END;
+
+    LookupPageID=Page69203;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee No.        ;Code20        ;TableRelation=Employee.No. WHERE (No.=FIELD(Employee No.));
+                                                   OnValidate=BEGIN
+
+
+                                                                IF Employee.GET("Employee No.") THEN BEGIN
+                                                                "Employee First Name":=Employee."First Name"+ ' '+Employee."Middle Name"+' '+Employee."Last Name";
+
+                                                                END;
+
+
+                                                                        { Employee.GET("Employee No.");
+                                                                      IF OK THEN BEGIN
+                                                                       "Employee First Name":= Employee."First Name";
+                                                                       "Employee Last Name":= Employee."Last Name";
+                                                                      END;}
+                                                              END;
+                                                               }
+    { 2   ;   ;Date Admitted       ;Date           }
+    { 3   ;   ;Organisation        ;Code20         }
+    { 4   ;   ;Membership Type     ;Code20         }
+    { 5   ;   ;Designation         ;Text30         }
+    { 6   ;   ;Annual Fee          ;Decimal        }
+    { 7   ;   ;Renewal Date        ;Date           }
+    { 8   ;   ;Company Pays Fees   ;Boolean        }
+    { 9   ;   ;Employee First Name ;Text30         }
+    { 10  ;   ;Employee Last Name  ;Text30         }
+    { 11  ;   ;Comment             ;Boolean       ;Editable=No }
+    { 12  ;   ;Language Code (Default);Code10      }
+    { 13  ;   ;Attachement         ;Option        ;OptionCaptionML=ENU=" ,Yes,No";
+                                                   OptionString=[ ,Yes,No] }
+    { 14  ;   ;Membership No       ;Code20         }
+    { 15  ;   ;Member No           ;Code10         }
+    { 16  ;   ;Membership Description;Text100      }
+    { 17  ;   ;No. Series          ;Code10         }
+  }
+  KEYS
+  {
+    {    ;Employee No.,Date Admitted              ;Clustered=Yes }
+    {    ;Membership No                            }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Employee@1000000000 : Record 5200;
+      OK@1000000001 : Boolean;
+      CommentLine@1000000006 : Record 97;
+      NoSeriesMgt@1000000005 : Codeunit 396;
+      HumanResourceSetup@1000000002 : Record 5218;
+      Cust@1000000003 : Record 18;
+
+    BEGIN
+    END.
+  }
+}
+

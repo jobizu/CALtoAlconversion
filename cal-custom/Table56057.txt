@@ -1,0 +1,68 @@
+OBJECT Table 56057 ICT Helpdesk Escalation Matrix
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/28/20;
+    Time=[ 1:38:40 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page56122;
+    DrillDownPageID=Page56122;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Officer Name        ;Code100       ;OnValidate=BEGIN
+                                                                UserManagement.ValidateUserID("Officer Name");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+
+                                                              UserManagement.LookupUserID("Officer Name");
+                                                            END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Reports To Officer Name;Code100    ;OnValidate=BEGIN
+                                                                UserManagement.LookupUserID("Reports To Officer Name");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              UserManagement.LookupUserID("Reports To Officer Name");
+                                                            END;
+
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Category Head       ;Text250       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Category Code       ;Code50        ;TableRelation="ICT Helpdesk Category".Code;
+                                                   OnValidate=BEGIN
+                                                                ICTHelpdeskCategory.RESET;
+                                                                ICTHelpdeskCategory.SETRANGE(ICTHelpdeskCategory.Code,"Category Code");
+                                                                IF ICTHelpdeskCategory.FINDSET THEN BEGIN
+                                                                  Description:=ICTHelpdeskCategory.Description;
+                                                                  "Category Head":=ICTHelpdeskCategory."Category Head";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Description         ;Text250       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Reports To Officer Name                 ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Officer Name,Reports To Officer Name     }
+  }
+  CODE
+  {
+    VAR
+      UserManagement@1000 : Codeunit 418;
+      ICTHelpdeskCategory@1001 : Record 56055;
+
+    BEGIN
+    END.
+  }
+}
+

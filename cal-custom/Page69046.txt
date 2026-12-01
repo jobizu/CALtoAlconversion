@@ -1,0 +1,157 @@
+OBJECT Page 69046 P9 Self Service
+{
+  OBJECT-PROPERTIES
+  {
+    Date=01/13/22;
+    Time=10:41:24 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table69000;
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 6       ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 5       ;1   ;Action    ;
+                      Name=Send P9 to my Company Email;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Currencies;
+                      PromotedCategory=Process;
+                      PromotedOnly=Yes;
+                      OnAction=BEGIN
+                                 CompanyInfo.GET();
+                                 SMTPMailSet.GET;
+                                 SenderAddress := SMTPMailSet."Email Sender Address";
+                                 SenderName :=CompanyInfo.Name+'  PAYROLL';
+                                 Subject := STRSUBSTNO('Employee P9');
+
+                                    Emp.RESET;
+                                    Emp.SETRANGE(Emp."User ID",USERID);
+                                    IF Emp.FINDFIRST THEN BEGIN
+                                       FileDirectory :=  'C:\DOCS\';
+                                       FileName := 'P9_'+Emp."No."+'.pdf';
+                                       //Window.OPEN('processing');
+                                       Window.OPEN('PROCESSING Employee ######################1##');
+                                         Window.UPDATE(1,Emp."No."+'-'+Emp."First Name");
+
+                                       WindowisOpen := TRUE;
+                                       IF FileName = '' THEN
+                                         ERROR('Please specify what the file should be saved as');
+
+
+                                        FromDate:="P9 Start Date";
+                                        ToDate:="P9 End Date";
+                                        EVALUATE(FromDateS,FORMAT(FromDate));
+                                        EVALUATE(ToDateS,FORMAT(ToDate));
+                                        DateFilter:=FromDateS  +'..'+ ToDateS;
+                                        Emp.SETFILTER(Emp."No.",Emp."No.");
+                                        Emp.SETFILTER(Emp."Date Filter",FORMAT(DateFilter));
+
+
+                                        REPORT.SAVEASPDF(69036,FileDirectory+FileName,Emp);
+
+
+
+
+                                       IF EXISTS(FileDirectory+FileName) THEN BEGIN
+                                       Counter:=Counter+1;
+
+                                       SMTPMailSet.GET;
+                                       SenderAddress := SMTPMailSet."Email Sender Address";
+                                     IF Emp."Company E-Mail" <> '' THEN BEGIN
+                                       Recipients :=Emp."Company E-Mail";
+
+
+                                       cu400.CreateMessage(CompInfo.Name,SenderAddress,
+                                       Recipients,'P9 -'+'Employee No : '+Emp."No."+'-',
+                                       'Dear '+Emp."First Name"+',<BR><BR>'+
+                                       'Please find attached your P9 for Period ('+FORMAT(FromDateS)+'...'+ FORMAT(ToDateS)+' )'+'.<BR>'+
+                                       'Kindly be Compliant.<BR><BR>',TRUE);
+
+
+
+                                       cu400.AppendBody(
+                                       '<BR><BR>Kind Regards,');
+
+
+                                       cu400.AppendBody('<BR>'+CompInfo.Name);
+
+
+                                       cu400.AddAttachment(FileDirectory+FileName,FileName);
+
+                                       //Send email
+                                       cu400.Send;
+                                       MESSAGE('sent');
+                                       //SendingDate:=TODAY;
+                                       //SendingTime:=TIME;
+                                       SLEEP(1000);
+                                       Window.CLOSE;
+                                     END;
+                                   END;
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="P9 Start Date" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="P9 End Date" }
+
+  }
+  CODE
+  {
+    VAR
+      SMTPSetup@1013 : Codeunit 400;
+      CompanyInfo@1012 : Record 79;
+      UserSetup@1011 : Record 91;
+      SenderAddress@1010 : Text[80];
+      Recipients@1009 : Text[80];
+      SenderName@1008 : Text[70];
+      Body@1007 : Text[250];
+      Subject@1006 : Text[80];
+      Emp@1005 : Record 5200;
+      FileName@1004 : Text;
+      FileMangement@1003 : Codeunit 419;
+      AssignmentMatrixX@1002 : Record 69009;
+      ProgressWindow@1001 : Dialog;
+      SMTPMailSet@1000 : Record 409;
+      FileDirectory@1014 : Text[100];
+      Window@1016 : Dialog;
+      WindowisOpen@1015 : Boolean;
+      FromDate@1017 : Date;
+      ToDate@1018 : Date;
+      FromDateS@1023 : Text;
+      ToDateS@1022 : Text;
+      Employer@1021 : Record 5200;
+      StartDate@1020 : Date;
+      EndDAte@1019 : Date;
+      DateFilter@1024 : Text;
+      Counter@1032 : Integer;
+      cu400@1031 : Codeunit 400;
+      DocLog@1030 : Record 50004;
+      BranchName@1029 : Code[80];
+      DimValue@1028 : Record 349;
+      CustEmail@1026 : Text[100];
+      HRSetup@1025 : Record 5218;
+      CompInfo@1027 : Record 79;
+
+    BEGIN
+    END.
+  }
+}
+

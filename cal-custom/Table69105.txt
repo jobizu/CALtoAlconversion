@@ -1,0 +1,111 @@
+OBJECT Table 69105 Company Jobs
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/02/19;
+    Time=12:28:55 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page69117;
+    DrillDownPageID=Page69117;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Job ID              ;Code20        ;NotBlank=Yes }
+    { 2   ;   ;Job Description     ;Text250        }
+    { 3   ;   ;No of Posts         ;Integer       ;OnValidate=BEGIN
+                                                                IF "No of Posts" <> xRec."No of Posts" THEN
+                                                                "Vacant Positions" := "No of Posts" - "Occupied Positions";
+                                                              END;
+                                                               }
+    { 4   ;   ;Position Reporting to;Code20       ;TableRelation="Company Jobs"."Job ID" }
+    { 5   ;   ;Occupied Positions  ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count(Employee WHERE (Position=FIELD(Job ID)));
+                                                   Editable=No }
+    { 6   ;   ;Vacant Positions    ;Integer        }
+    { 7   ;   ;Score code          ;Code20        ;TableRelation="Company Jobs" }
+    { 8   ;   ;Dimension 1         ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionClass='1,1,1' }
+    { 9   ;   ;Dimension 2         ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionClass='1,1,2' }
+    { 10  ;   ;Dimension 3         ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(3));
+                                                   CaptionClass='1,2,3' }
+    { 11  ;   ;Dimension 4         ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(4));
+                                                   CaptionClass='1,2,4' }
+    { 12  ;   ;Dimension 5         ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(5));
+                                                   CaptionClass='1,2,5' }
+    { 13  ;   ;Dimension 6         ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(6));
+                                                   CaptionClass='1,2,6' }
+    { 14  ;   ;Dimension 7         ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(7));
+                                                   CaptionClass='1,2,7' }
+    { 15  ;   ;Dimension 8         ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(8));
+                                                   CaptionClass='1,2,8' }
+    { 16  ;   ;No of Position      ;Integer        }
+    { 17  ;   ;Total Score         ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Job Requirementx"."Score ID" WHERE (Job Id=FIELD(Job ID)));
+                                                   Editable=No }
+    { 18  ;   ;Stage filter        ;Integer       ;FieldClass=FlowFilter;
+                                                   TableRelation="Dimension Value" }
+    { 19  ;   ;Objective           ;Text250        }
+    { 21  ;   ;Key Position        ;Boolean        }
+    { 22  ;   ;Category            ;Code20         }
+    { 23  ;   ;Grade               ;Code20        ;TableRelation="Salary Scales" }
+    { 24  ;   ;Primary Skills Category;Option     ;OptionString=Auditors,Consultants,Training,Certification,Administration,Marketing,Management,Business Development,Other }
+    { 25  ;   ;2nd Skills Category ;Option        ;OptionString=Auditors,Consultants,Training,Certification,Administration,Marketing,Management,Business Development,Other }
+    { 26  ;   ;3nd Skills Category ;Option        ;OptionString=Auditors,Consultants,Training,Certification,Administration,Marketing,Management,Business Development,Other }
+    { 27  ;   ;Management          ;Boolean        }
+    { 28  ;   ;Employee Requisitions;Integer      ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Employee Requisitions" WHERE (Job ID=FIELD(Job ID))) }
+    { 29  ;   ;UserID              ;Code50         }
+    { 30  ;   ;Status              ;Option        ;OptionString=New,Pending Approval,Approved,Rejected;
+                                                   Editable=Yes }
+    { 31  ;   ;Responsibility Center;Code10       ;TableRelation="Responsibility Center".Code }
+    { 32  ;   ;Date Created        ;Date           }
+    { 33  ;   ;Supervisor/Manager  ;Code50        ;TableRelation=Employee.No. WHERE (Status=CONST(Active));
+                                                   OnValidate=BEGIN
+                                                                                 HREmp.GET("Supervisor/Manager");
+                                                                                 "Supervisor Name":=HREmp.FullName;
+                                                              END;
+                                                               }
+    { 34  ;   ;Supervisor Name     ;Text60        ;Editable=No }
+    { 44  ;   ;Is Supervisor       ;Boolean        }
+    { 45  ;   ;G/L Account         ;Code50        ;TableRelation="G/L Account".No. }
+    { 46  ;   ;Branch Name         ;Text50         }
+    { 47  ;   ;Department          ;Code10        ;OnValidate=BEGIN
+                                                                {Deps.RESET;
+                                                                Deps.SETRANGE(Deps."No.",Department);
+                                                                IF Deps.FIND('-') THEN BEGIN
+                                                                "Dept Name":=Deps.Department
+                                                                END}
+                                                              END;
+                                                               }
+    { 48  ;   ;Dept Name           ;Text50         }
+    { 49  ;   ;Activity Code       ;Code30        ;TableRelation=Dimension }
+    { 50  ;   ;Advertised          ;Boolean       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Job ID                                  ;Clustered=Yes }
+    {    ;Job Description                          }
+    {    ;Vacant Positions                         }
+    {    ;Dimension 1                              }
+    {    ;Dimension 2                              }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;Job                 ;Job ID,Job Description                   }
+  }
+  CODE
+  {
+    VAR
+      NoOfPosts@1003 : Decimal;
+      HREmp@1002 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

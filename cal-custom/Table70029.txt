@@ -1,0 +1,673 @@
+OBJECT Table 70029 Contract Management Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/26/19;
+    Time=[ 1:05:44 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Code = '' THEN BEGIN
+                 PSetup.GET;
+                 PSetup.TESTFIELD("Contract Nos");
+                 NoSeriesMgt.InitSeries(PSetup."Contract Nos",xRec."No. Series",0D,Code,"No. Series");
+               END;
+
+               Date:=TODAY;
+               "User Id":=USERID;
+
+               CashMngt.GET;
+               GLSetup.GET;
+               "Current Budget":=GLSetup."Current Budget";
+               //message('%1',"Current Budget");
+               {
+               //Allow some PE to Non-Finance Dept People
+               CASE "Activity Type" OF
+                "Activity Type"::"Admin & PE":
+                 BEGIN
+                 AdminPlan.RESET;
+                 //AdminPlan.SETRANGE(AdminPlan.Code,GLSetup."Current Budget");
+                 //AdminPlan.SETRANGE(AdminPlan."Global Dimension 1 Code",ReqHeader."Global Dimension 1 Code");
+                 //AdminPlan.SETRANGE(AdminPlan."Global Dimension 2 Code",ReqHeader."Global Dimension 2 Code");//CashMngt."Finance Code");
+                 IF AdminPlan.FIND('-') THEN
+                 "PE Allowed":=TRUE;
+                     TempPEApp.RESET;
+                     TempPEApp.SETRANGE(TempPEApp."Employee No",ReqHeader."Employee No");
+                     TempPEApp.SETRANGE(TempPEApp."Doc Request No",ReqHeader."No.");
+                     TempPEApp.SETRANGE(TempPEApp.Archived,FALSE);
+                     TempPEApp.SETRANGE(TempPEApp.Approved,TRUE);
+                     IF TempPEApp.FIND('-')THEN BEGIN
+                         AdminPlan.RESET;
+                         AdminPlan.SETRANGE(AdminPlan.Code,GLSetup."Current Budget");
+                         AdminPlan.SETRANGE(AdminPlan."PE Activity Code",TempPEApp."PE Code");
+                         IF AdminPlan.FIND('+') THEN BEGIN
+                         "PE Allowed":=TRUE;
+                         "Global Dimension 1 Code":=AdminPlan."Global Dimension 1 Code";
+                         "Global Dimension 2 Code":=AdminPlan."Global Dimension 2 Code";
+                         END;
+                     END;
+                 END;
+               END;
+               }
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code30        ;OnValidate=BEGIN
+                                                                IF Code <> xRec.Code THEN BEGIN
+                                                                  PSetup.GET;
+                                                                  NoSeriesMgt.TestManual(PSetup."Contract Nos");
+                                                                  "No. Series" := '';
+                                                                END;
+                                                              END;
+
+                                                   Editable=No }
+    { 2   ;   ;Date                ;Date           }
+    { 3   ;   ;User Id             ;Code100        }
+    { 4   ;   ;Contract Description;Text250        }
+    { 5   ;   ;Start Date          ;Date           }
+    { 6   ;   ;End Date            ;Date           }
+    { 7   ;   ;No. Series          ;Code10        ;TableRelation="No. Series";
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 8   ;   ;Tender No           ;Code30        ;TableRelation="Procurement Request" WHERE (Process Type=FILTER(Tender|RFP));
+                                                   OnValidate=BEGIN
+                                                                Tenderrec.RESET;
+                                                                IF Tenderrec.GET("Tender No") THEN BEGIN
+                                                                        Tenderlines.RESET;
+                                                                        Tenderlines.SETFILTER(Tenderlines."Requisition No",Tenderrec.No);
+                                                                        IF Tenderlines.FINDSET THEN BEGIN
+                                                                            IF Tenderlines."Vendor No"<>'' THEN BEGIN
+                                                                                Supplier:=Tenderlines."Vendor No";
+                                                                                VALIDATE(Supplier);
+                                                                            END;
+                                                                        END;
+                                                                END;
+                                                              END;
+                                                               }
+    { 9   ;   ;Contract Vol No     ;Code30         }
+    { 10  ;   ;Serial No           ;Code10         }
+    { 11  ;   ;Requires Milestone  ;Boolean        }
+    { 12  ;   ;Archived            ;Boolean        }
+    { 14  ;   ;Supplier            ;Code20        ;TableRelation=Vendor;
+                                                   OnValidate=BEGIN
+                                                                Vend.GET(Supplier);
+                                                                "Supplier Name":=Vend.Name;
+                                                                "GL Account":=Vend."Vendor Posting Group";
+                                                              END;
+                                                               }
+    { 15  ;   ;Supplier Name       ;Text250       ;Editable=No }
+    { 20  ;   ;Duration            ;Duration       }
+    { 41  ;   ;Contract Price Amt(Words);Text100   }
+    { 42  ;   ;Performance Security(Words);Text100 }
+    { 44  ;   ;Contract Award Date ;Date           }
+    { 45  ;   ;Contract Signing Date;Date          }
+    { 50000;  ;Language Code (Default);Code10     ;TableRelation=Language;
+                                                   OnValidate=VAR
+                                                                SegInteractLanguage@1001 : Record 5104;
+                                                              BEGIN
+                                                                IF "Language Code (Default)" = xRec."Language Code (Default)" THEN
+                                                                  EXIT;
+
+                                                                IF NOT SegInteractLanguage.GET(Code,0,"Language Code (Default)") THEN BEGIN
+                                                                  "Subject (Default)" := '';
+
+
+                                                                END ELSE
+                                                                  "Subject (Default)" := SegInteractLanguage.Subject;
+                                                              END;
+
+                                                   OnLookup=VAR
+                                                              SegInteractLanguage@1000 : Record 5104;
+                                                            BEGIN
+                                                              MODIFY;
+                                                              COMMIT;
+
+                                                              SegInteractLanguage.SETRANGE("Segment No.",Code);
+                                                              SegInteractLanguage.SETRANGE("Segment Line No.",0);
+                                                              IF "Language Code (Default)" <> '' THEN
+                                                                SegInteractLanguage.GET(Code,0,"Language Code (Default)");
+                                                              IF PAGE.RUNMODAL(0,SegInteractLanguage) = ACTION::LookupOK THEN BEGIN
+                                                                GET(Code);
+                                                                "Language Code (Default)" := SegInteractLanguage."Language Code";
+                                                                "Subject (Default)" := SegInteractLanguage.Subject;
+                                                                MODIFY;
+                                                              END ELSE
+                                                                GET(Code);
+                                                              CALCFIELDS("Attachment No.");
+                                                            END;
+
+                                                   CaptionML=ENU=Language Code (Default) }
+    { 50002;  ;Interaction Group Code;Code10      ;TableRelation="Interaction Group";
+                                                   CaptionML=ENU=Interaction Group Code }
+    { 50003;  ;Subject (Default)   ;Text50        ;OnValidate=VAR
+                                                                SegInteractLanguage@1000 : Record 5104;
+                                                                UpdateLines@1001 : Boolean;
+                                                              BEGIN
+                                                              END;
+
+                                                   CaptionML=ENU=Subject (Default) }
+    { 50004;  ;Attachment No.      ;Integer       ;OnValidate=VAR
+                                                                Attachment@1000 : Record 5062;
+                                                              BEGIN
+                                                              END;
+
+                                                   CaptionML=ENU=Attachment No.;
+                                                   Editable=No }
+    { 50005;  ;Interaction Template Code;Code10   ;TableRelation="Interaction Template";
+                                                   OnValidate=BEGIN
+                                                                //UpdateSegLines(FIELDCAPTION("Interaction Template Code"),CurrFieldNo <> 0);
+                                                              END;
+
+                                                   CaptionML=ENU=Interaction Template Code }
+    { 50006;  ;Ordered             ;Boolean        }
+    { 50007;  ;GL Account          ;Code30        ;TableRelation="G/L Account" WHERE (Income/Balance=CONST(Income Statement)) }
+    { 50008;  ;Contract Type       ;Option        ;OptionCaptionML=ENU=" ,SLA,MOU,Leases,Merchants";
+                                                   OptionString=[ ,SLA,MOU,Leases,Merchants] }
+    { 50009;  ;Assigned User ID    ;Code70        ;TableRelation="User Setup" }
+    { 50010;  ;Select              ;Boolean        }
+    { 50011;  ;Date of Assignment  ;Date           }
+    { 50012;  ;Expired             ;Boolean        }
+    { 50013;  ;Expirery Notice Date;Date           }
+    { 50014;  ;Contract Amount     ;Decimal       ;OnValidate=BEGIN
+                                                                IF "Contract Amount">0 THEN BEGIN
+                                                                    Convertrep.InitTextVariable();
+                                                                    Convertrep.FormatNoText(amountwords,"Contract Amount","Contract Currency");
+                                                                    Dotpos:=STRPOS(FORMAT("Contract Amount"), '.');
+                                                                    IF Dotpos>0 THEN BEGIN
+                                                                        Centstxt:=COPYSTR(FORMAT("Contract Amount"),Dotpos+1);
+                                                                        IF STRLEN(Centstxt)=1 THEN BEGIN
+                                                                           Centstxt:=Centstxt+'0';
+                                                                           EVALUATE(Centsdec,Centstxt);
+                                                                           Convertrep.InitTextVariable();
+                                                                           Convertrep.FormatNoText(Centstxt2,Centsdec,"Contract Currency");
+                                                                           Centstxt2[1]:=COPYSTR(Centstxt2[1],1,STRPOS(Centstxt2[1],' AND'));
+                                                                           Centstxt2[1]:=COPYSTR(Centstxt2[1],5);
+                                                                        END;
+
+                                                                    END;
+                                                                    IF amountwords[1]<>'' THEN BEGIN
+                                                                       "Contract Price Amt(Words)":=amountwords[1]+' '+amountwords[2];
+                                                                       "Contract Price Amt(Words)":=COPYSTR("Contract Price Amt(Words)",1,STRPOS("Contract Price Amt(Words)",' AND'));
+                                                                       IF Centstxt<>'' THEN BEGIN
+                                                                          "Contract Price Amt(Words)":="Contract Price Amt(Words)"+' AND '+Centstxt2[1]+' CENTS';
+                                                                       END;
+                                                                    END;
+
+
+                                                                  // Convertrep.FormatNoText(amountwords,123000,'USD');
+                                                                  // Message('%1',amountwords[1]);
+                                                                END;
+                                                              END;
+                                                               }
+    { 50015;  ;Status              ;Option        ;OptionCaptionML=ENU=Open,Pending Approval,Released,Canceled,Rejected;
+                                                   OptionString=Open,Pending Approval,Released,Canceled,Rejected }
+    { 50016;  ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1),
+                                                                                               Blocked=FILTER(No));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 1 Code;
+                                                   CaptionClass='1,1,1' }
+    { 50017;  ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2),
+                                                                                               Dimension Value Type=CONST(Standard));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(2,"Global Dimension 2 Code");
+                                                              END;
+
+                                                   CaptionClass='1,1,2' }
+    { 50018;  ;Total Sum LPO Posted;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purch. Inv. Line".Amount WHERE (Requisition Date=FIELD(Code)));
+                                                   Editable=No }
+    { 50019;  ;Contract Status     ;Option        ;OptionCaptionML=ENU=" ,Repudiation, Recession, Renewa,Expired";
+                                                   OptionString=[ ,Repudiation, Recession, Renewal,Expired] }
+    { 50099;  ;Amount in LPO       ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line"."Direct Unit Cost" WHERE (Contract No=FIELD(Code))) }
+    { 50100;  ;Assigned User       ;Code20         }
+    { 50101;  ;Attached Contract   ;Text250        }
+    { 50102;  ;Signed Contract File;Text250        }
+    { 50103;  ;Contract Currency   ;Code20        ;TableRelation=Currency }
+    { 50104;  ;Activity Type       ;Option        ;OnValidate=BEGIN
+                                                                CashMngt.GET;
+                                                                GLSetup.GET;
+                                                                "Current Budget":=GLSetup."Current Budget";
+                                                                //message('%1',"Current Budget");
+                                                              END;
+
+                                                   OptionCaptionML=ENU=,WorkPlan,Admin & PE,Proc Plan;
+                                                   OptionString=,WorkPlan,Admin & PE,Proc Plan }
+    { 50105;  ;Current Budget      ;Code100       ;TableRelation="G/L Budget Name" }
+    { 50106;  ;Available Amount    ;Decimal        }
+    { 50107;  ;PE Allowed          ;Boolean        }
+    { 50108;  ;Activity_           ;Code20        ;OnValidate=BEGIN
+                                                                {CashMngt.GET;
+                                                                GLSetup.GET;
+                                                                "Current Budget":=GLSetup."Current Budget";
+
+                                                                GLSetup.GET;
+
+                                                                CASE "Activity Type" OF
+                                                                 "Activity Type"::WorkPlan:
+                                                                  BEGIN
+                                                                  WorkPlan.RESET;
+                                                                  WorkPlan.SETRANGE(Code,Activity_);
+                                                                  IF WorkPlan.FIND('+') THEN BEGIN
+                                                                  //Message(format(WorkPlan."G/L Account"));
+                                                                    Activity:=WorkPlan.Code;
+                                                                    "Account Type":="Account Type"::"G/L Account";
+                                                                    "GL Account":=WorkPlan."G/L Account";
+                                                                     VALIDATE("GL Account");
+                                                                     Description:=WorkPlan.Name;
+                                                                    //"Global Dimension 1 Code":=WorkPlan."Global Dimension 1 Code";
+                                                                    //"Global Dimension 2 Code":=WorkPlan."Global Dimension 2 Code";
+                                                                     "Available Amount":=WorkPlan.Balance;//WorkPlan.Amount;
+
+                                                                   END;
+                                                                  END;
+                                                                  "Activity Type"::"Admin & PE":
+                                                                   BEGIN
+                                                                   //error('...');
+                                                                   AdminPlan.RESET;
+                                                                   AdminPlan.SETRANGE("PE Activity Code",Activity_);
+                                                                   IF AdminPlan.FIND('+') THEN BEGIN
+                                                                    Activity:=AdminPlan."PE Activity Code";
+                                                                    "Account Type":="Account Type"::"G/L Account";
+                                                                    "GL Account":=AdminPlan."G/L Account";
+                                                                     VALIDATE("GL Account");
+                                                                     Description:=AdminPlan.Name;
+                                                                    //"Global Dimension 1 Code":=AdminPlan."Global Dimension 1 Code";
+                                                                    //"Global Dimension 2 Code":=AdminPlan."Global Dimension 2 Code";
+                                                                    "Available Amount":=AdminPlan.Balance;//AdminPlan.Amount;
+                                                                   END;
+                                                                   END;
+
+                                                                 "Activity Type"::"Proc Plan":
+                                                                   BEGIN
+                                                                   ProcurementPlan.RESET;
+                                                                   ProcurementPlan.SETRANGE("Plan Item No",Activity_);
+                                                                   ProcurementPlan.SETRANGE(Type,ProcurementPlan.Type::"G/L Account"); //Add Department Filter
+                                                                   ProcurementPlan.SETFILTER("Budget Filter",GLSetup."Current Budget");
+                                                                   IF ProcurementPlan.FIND('+') THEN BEGIN
+                                                                    Activity:=ProcurementPlan."Plan Item No";
+                                                                    "GL Account":=ProcurementPlan."No.";
+                                                                    VALIDATE("GL Account");
+                                                                     Description:=ProcurementPlan."Item Description";
+
+                                                                     //"Unit Price":=ProcurementPlan."Unit Price";
+                                                                    //"Global Dimension 1 Code":=ProcurementPlan."Global Dimension 1 Code";
+                                                                    //"Global Dimension 2 Code":=ProcurementPlan."Global Dimension 2 Code";
+                                                                    "Available Amount":=ProcurementPlan.Balance;//ProcurementPlan."Estimated Cost";
+                                                                   END;
+                                                                   END;
+                                                                 END;
+                                                                 }
+                                                              END;
+                                                               }
+    { 50109;  ;Activity            ;Code20        ;OnValidate=BEGIN
+                                                                {GLSetup.GET;
+
+                                                                CASE "Activity Type" OF
+                                                                 "Activity Type"::WorkPlan:
+                                                                  BEGIN
+                                                                  WorkPlan.RESET;
+                                                                  WorkPlan.SETRANGE(Code,Activity);
+                                                                  IF WorkPlan.FIND('-') THEN BEGIN
+                                                                    Activity:=WorkPlan.Code;
+                                                                    "Account Type":="Account Type"::"G/L Account";
+                                                                    "GL Account":=WorkPlan."G/L Account";
+                                                                     VALIDATE("GL Account");
+                                                                     Description:=WorkPlan.Name;
+                                                                    "Global Dimension 1 Code":=WorkPlan."Global Dimension 1 Code";
+                                                                    "Global Dimension 2 Code":=WorkPlan."Global Dimension 2 Code";
+                                                                     "Available Amount":=WorkPlan.Amount;
+                                                                   END;
+                                                                  END;
+                                                                  "Activity Type"::"P&E":
+                                                                   BEGIN
+
+                                                                   AdminPlan.RESET;
+                                                                   AdminPlan.SETRANGE("PE Activity Code",Activity);
+                                                                   IF AdminPlan.FIND('-') THEN BEGIN
+                                                                    Activity:=AdminPlan."PE Activity Code";
+                                                                    "Account Type":="Account Type"::"G/L Account";
+                                                                    "GL Account":=AdminPlan."G/L Account";
+                                                                     VALIDATE("GL Account");
+                                                                     Description:=AdminPlan.Name;
+                                                                    "Global Dimension 1 Code":=AdminPlan."Global Dimension 1 Code";
+                                                                    "Global Dimension 2 Code":=AdminPlan."Global Dimension 2 Code";
+                                                                    "Available Amount":=AdminPlan.Amount;
+                                                                   END;
+                                                                   END;
+                                                                 END;
+                                                                 }
+                                                              END;
+                                                               }
+    { 50110;  ;Account Type        ;Option        ;CaptionML=ENU=Account Type;
+                                                   OptionCaptionML=ENU=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner }
+    { 50111;  ;Description         ;Text130       ;OnValidate=BEGIN
+                                                                {
+                                                                IF PV.GET("PV No") THEN BEGIN
+                                                                  "Account Type":=PV."Account Type";
+                                                                  "Account No":=PV."Account No."
+                                                                END;
+                                                                VALIDATE("Account No");
+                                                                }
+                                                              END;
+                                                               }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSeriesMgt@1000 : Codeunit 396;
+      PSetup@1001 : Record 312;
+      Text000@1006 : TextConst 'ENU=Please Select the Supplier';
+      Text001@1005 : TextConst 'ENU=Purchase Order No %1 has been created';
+      Text002@1004 : TextConst 'ENU=Process Type %1,  cannot be used when the Amount is above the set limit of %2';
+      Text003@1003 : TextConst 'ENU=Process Type %1,  cannot be used when the Amount is less than the minimum the set limit of %2';
+      Text004@1002 : TextConst 'ENU=Are you sure you want to select Process Type as %1 ?';
+      LineNo@1007 : Integer;
+      Vend@1008 : Record 23;
+      Convertrep@1009 : Report 1401;
+      amountwords@1010 : ARRAY [2] OF Text[250];
+      Centstxt@1011 : Text;
+      Dotpos@1012 : Integer;
+      Centsdec@1013 : Decimal;
+      Centstxt2@1014 : ARRAY [2] OF Text;
+      Tenderrec@1015 : Record 70002;
+      Tenderlines@1016 : Record 70014;
+      GLSetup@1046 : Record 98;
+      GLEntry@1045 : Record 17;
+      Committment@1044 : Decimal;
+      BudgetAmount@1043 : Decimal;
+      Balance@1042 : Decimal;
+      CustLedger@1041 : Record 21;
+      TransactionTypeRec@1040 : Record 57005;
+      ReceiptsHeader@1039 : Record 56007;
+      RequestLines@1038 : Record 70020;
+      TotalActual@1037 : Decimal;
+      TotalAmount@1036 : Decimal;
+      GLAccount@1034 : Record 15;
+      Expenses@1033 : Decimal;
+      BudgetAvailable@1032 : Decimal;
+      Committments@1031 : Record 56009;
+      CommittedAmount@1030 : Decimal;
+      CommitmentEntries@1029 : Record 56009;
+      ImprestHeader@1028 : Record 57000;
+      TotalCommittedAmount@1027 : Decimal;
+      CashMngt@1026 : Record 56006;
+      ReqHeader@1024 : Record 70019;
+      ProcurementPlan@1022 : Record 70008;
+      Empl@1019 : Record 5200;
+      userrec@1018 : Record 91;
+      Qty@1047 : Decimal;
+      emprec@1017 : Record 5200;
+      AdminPlan@1020 : Record 70008;
+
+    PROCEDURE CreateAttachment@32();
+    BEGIN
+      {IF NOT SegInteractLanguage.GET(Code,"Language Code (Default)") THEN BEGIN
+        SegInteractLanguage.INIT;
+        SegInteractLanguage."Segment No." := Code;
+        SegInteractLanguage."Segment Line No." := 0;
+        SegInteractLanguage."Language Code" :="Language Code (Default)";
+        SegInteractLanguage.Description := FORMAT("Interaction Template Code") + ' ' + FORMAT("Language Code (Default)");
+        SegInteractLanguage.Subject := "Subject (Default)";
+      END;
+      SegInteractLanguage.CreateAttachment;
+      }
+    END;
+
+    PROCEDURE OpenAttachment@31();
+    BEGIN
+      {IF SegInteractLanguage.GET(Code,"Language Code (Default)") THEN
+        IF SegInteractLanguage."Attachment No." <> 0 THEN
+          SegInteractLanguage.OpenAttachment;
+      }
+    END;
+
+    PROCEDURE ImportAttachment@30();
+    BEGIN
+      {IF NOT SegInteractLanguage.GET(Code,"Language Code (Default)") THEN BEGIN
+        SegInteractLanguage.INIT;
+        SegInteractLanguage."Segment No." := Code;
+        SegInteractLanguage."Segment Line No." := 0;
+        SegInteractLanguage."Language Code" := Code;
+        SegInteractLanguage.Description :=
+         FORMAT("Interaction Template Code") + ' ' + FORMAT("Language Code (Default)");
+        SegInteractLanguage.INSERT(TRUE);
+      END;
+      SegInteractLanguage.ImportAttachment;
+      }
+    END;
+
+    PROCEDURE ExportAttachment@28();
+    BEGIN
+      {IF SegInteractLanguage.GET(Code,"Language Code (Default)") THEN
+        IF SegInteractLanguage."Attachment No." <> 0 THEN
+          SegInteractLanguage.ExportAttachment;}
+    END;
+
+    PROCEDURE RemoveAttachment@25(Prompt@1000 : Boolean);
+    BEGIN
+      {IF SegInteractLanguage.GET(Code,"Language Code (Default)") THEN
+        IF SegInteractLanguage."Attachment No." <> 0 THEN
+          SegInteractLanguage.RemoveAttachment(Prompt);}
+    END;
+
+    PROCEDURE CreatePurchaseOrderFromContract@2(VAR PurchaseRec@1000 : Record 70029;VAR Amnt@1013 : Decimal;VAR Desc@1014 : Text);
+    VAR
+      Empl@1012 : Record 5200;
+      PurchSetup@1011 : Record 312;
+      NoSeriesMgt@1010 : Codeunit 396;
+      UsersRec@1009 : Record 91;
+      PurchLine@1008 : Record 70030;
+      Vend@1007 : Record 23;
+      PurchaseHeader@1006 : Record 38;
+      PurchaseLine@1005 : Record 39;
+      PurchaseRecLine@1004 : Record 70030;
+      ProcReq@1003 : Record 70002;
+      ProcReq1@1002 : Record 70002;
+      ProcReqLines@1001 : Record 70014;
+      glsetup@1015 : Record 98;
+    BEGIN
+      {WITH PurchaseRec DO BEGIN
+
+
+
+      {IF Ordered THEN
+      ERROR('An LPO has already been generated for requisition No %1',PurchaseRec.Code"); }
+
+      {IF PurchaseRec."Supplier Code" = '' THEN
+      ERROR(Text000);}
+
+      {PurchaseRecLine.RESET;
+      PurchaseRecLine.SETRANGE(PurchaseRecLine."Contract Header",PurchaseRec.Code);
+      IF PurchaseRecLine.FIND('-') THEN BEGIN}
+
+      //Purchase Header
+      PurchaseHeader.INIT;
+      PurchaseHeader."Document Type":=PurchaseHeader."Document Type"::Order;
+      PurchaseHeader."No.":='';
+      PurchaseHeader."Buy-from Vendor No.":=Supplier;
+      PurchaseHeader.VALIDATE(PurchaseHeader."Buy-from Vendor No.");
+      IF Vend.GET(PurchaseRecLine.Supplier) THEN
+      //PurchaseHeader.:=Vend."Sup Type";
+      PurchaseHeader."Posting Date":=TODAY;
+      PurchaseHeader.VALIDATE("Posting Date");
+      //PurchaseHeader."Requisition No":=PurchaseRec.Code;
+      PurchaseHeader."Contract No":=Code;
+      PurchaseHeader."Activity Type":=PurchaseRec."Activity Type";
+      PurchaseHeader.Activity:=PurchaseRec.Activity_;
+
+      //IF NOT PurchaseHeader.GET(PurchaseHeader."No.") THEN
+      PurchaseHeader.INSERT(TRUE);
+
+      REPEAT
+      //Purchase Lines
+      LineNo:=LineNo+1000;
+      PurchaseLine.RESET;
+      PurchaseLine.SETRANGE(PurchaseLine."Document Type",PurchaseLine."Document Type"::Order);
+      PurchaseLine.SETRANGE(PurchaseLine."Document No.",PurchaseHeader."No.");
+      //PurchaseLine.SETRANGE(PurchaseLine."Line No.",PurchaseRecLine."Line No");
+      PurchaseLine.SETRANGE(PurchaseLine."Buy-from Vendor No.",Supplier);
+      IF NOT PurchaseLine.FINDFIRST THEN BEGIN
+      PurchaseLine.INIT;
+      PurchaseLine."Document Type":=PurchaseLine."Document Type"::Order;
+      PurchaseLine."Document No.":=PurchaseHeader."No.";
+      PurchaseLine."Line No.":=LineNo;PurchaseLine.VALIDATE(PurchaseLine."No.");
+      PurchaseLine."Buy-from Vendor No.":=Supplier;
+      PurchaseLine.Type:=PurchaseLine.Type::"G/L Account";
+      PurchaseLine."No.":=PurchaseRec."GL Account";
+      PurchaseLine.VALIDATE("No.");
+      PurchaseLine.Description:=Desc;
+      PurchaseLine.VALIDATE(PurchaseLine.Quantity,1); //*
+      //PurchaseLine.VALIDATE(PurchaseLine.Quantity);
+      PurchaseLine."Unit of Measure Code":='NO';
+      PurchaseLine.VALIDATE("Unit of Measure Code");
+      //PurchaseLine.Quantity:=1;
+      //PurchaseLine.VALIDATE(PurchaseLine.Quantity);
+      PurchaseLine."Qty. to Receive":=1; PurchaseLine.VALIDATE(PurchaseLine."Qty. to Receive");
+      PurchaseLine."Qty. to Invoice":=1; PurchaseLine.VALIDATE(PurchaseLine."Qty. to Invoice");
+      PurchaseLine.VALIDATE(PurchaseLine."Direct Unit Cost",Amnt); //*
+      PurchaseLine.VALIDATE(PurchaseLine.Amount,Amnt); //*
+      PurchaseLine.VALIDATE(PurchaseLine."Line Amount",Amnt); //*
+      PurchaseLine.VALIDATE(PurchaseLine."Direct Unit Cost");
+      //PurchaseLine."Location Code":='';
+      PurchaseLine."Contract No":=Code;
+      PurchaseLine."Shortcut Dimension 1 Code":="Global Dimension 1 Code";
+      PurchaseLine."Shortcut Dimension 2 Code":="Global Dimension 2 Code";
+      glsetup.RESET;
+      glsetup.GET;
+      PurchaseLine."Current Budget":=glsetup."Current Budget";
+      PurchaseLine."Activity Type":=PurchaseRec."Activity Type";
+      PurchaseLine.Activity:=PurchaseRec.Activity_;
+      IF NOT PurchaseLine.GET(PurchaseLine."Document Type"::Order,PurchaseHeader."No.",PurchaseLine."Line No.") THEN
+      PurchaseLine.INSERT(TRUE);
+      END;
+      UNTIL PurchaseRecLine.NEXT = 0;
+      //CODEUNIT.RUN(CODEUNIT::"Purch.-Quote to Order",PurchaseHeader);
+      //END;
+
+      MESSAGE(Text001,PurchaseHeader."No.");
+
+      //PurchaseRec.Ordered:=TRUE;
+      PurchaseRec.MODIFY;
+
+      END;
+      }
+    END;
+
+    PROCEDURE CreatePurchaseOrderFromContract2@1(VAR PurchaseRec@1000 : Record 70029;VAR Contractlines@1016 : Record 70031);
+    VAR
+      Empl@1012 : Record 5200;
+      PurchSetup@1011 : Record 312;
+      NoSeriesMgt@1010 : Codeunit 396;
+      UsersRec@1009 : Record 91;
+      PurchLine@1008 : Record 70030;
+      Vend@1007 : Record 23;
+      PurchaseHeader@1006 : Record 38;
+      PurchaseLine@1005 : Record 39;
+      PurchaseRecLine@1004 : Record 70030;
+      ProcReq@1003 : Record 70002;
+      ProcReq1@1002 : Record 70002;
+      ProcReqLines@1001 : Record 70014;
+      Contractlines2@1013 : Record 70031;
+    BEGIN
+      {
+      IF PurchaseRec.Supplier = '' THEN BEGIN
+         ERROR(Text000);
+      END;
+
+      //Error('%1..%2',PurchaseRec."Activity Type",PurchaseRec.Activity_);
+      //Purchase Header
+      PurchaseHeader.INIT;
+      PurchaseHeader."Document Type":=PurchaseHeader."Document Type"::Order;
+      PurchaseHeader."No.":='';
+      PurchaseHeader."Buy-from Vendor No.":=Supplier;
+      PurchaseHeader.VALIDATE(PurchaseHeader."Buy-from Vendor No.");
+      IF Vend.GET(PurchaseRecLine.Supplier) THEN
+      PurchaseHeader."Supplier Type":=Vend."Sup Type";
+      PurchaseHeader."Posting Date":=TODAY;
+      PurchaseHeader.VALIDATE("Posting Date");
+      PurchaseHeader."Requisition No":=PurchaseRec.Code;
+      PurchaseHeader."Contract No":=Code;
+      //IF NOT PurchaseHeader.GET(PurchaseHeader."No.") THEN
+      PurchaseHeader."Activity Type":=PurchaseRec."Activity Type";
+      PurchaseHeader.Activity:=PurchaseRec.Activity_;
+      PurchaseHeader.INSERT(TRUE);
+
+
+
+      Contractlines2.RESET;
+      Contractlines2.SETFILTER(Contractlines2."Contract No",Contractlines."Contract No");
+      IF Contractlines2.FINDSET THEN REPEAT
+               // message('...%1',Contractlines2.Descriptison);
+              //Purchase Lines
+              LineNo:=LineNo+1000;
+              //PurchaseLine.RESET;
+              //PurchaseLine.SETRANGE(PurchaseLine."Document Type",PurchaseLine."Document Type"::Order);
+              //PurchaseLine.SETRANGE(PurchaseLine."Document No.",PurchaseHeader."No.");
+              //PurchaseLine.SETRANGE(PurchaseLine."Line No.",PurchaseRecLine."Line No");
+              //PurchaseLine.SETRANGE(PurchaseLine."Buy-from Vendor No.",Supplier);
+              //IF NOT PurchaseLine.FINDFIRST THEN BEGIN
+              PurchaseLine.INIT;
+              PurchaseLine."Document Type":=PurchaseLine."Document Type"::Order;
+              PurchaseLine."Document No.":=PurchaseHeader."No.";
+              PurchaseLine."Line No.":=LineNo;//PurchaseLine.VALIDATE(PurchaseLine."No.");
+              PurchaseLine."Buy-from Vendor No.":=Supplier;
+              PurchaseLine.Type:=PurchaseLine.Type::"G/L Account";
+              PurchaseLine."No.":=PurchaseRec."GL Account";
+              PurchaseLine.VALIDATE("No.");
+              PurchaseLine.Description:=Contractlines2.Descriptison;
+              PurchaseLine.Quantity:=Contractlines2.Quantity;
+              PurchaseLine.VALIDATE(PurchaseLine.Quantity);
+              PurchaseLine."Unit of Measure Code":='NO';
+              PurchaseLine.VALIDATE("Unit of Measure Code");
+              PurchaseLine.Quantity:=Contractlines2.Quantity;
+              PurchaseLine."Direct Unit Cost":=Contractlines2.Cost;
+              PurchaseLine.VALIDATE(PurchaseLine."Direct Unit Cost");
+              //PurchaseLine."Location Code":='';
+              PurchaseLine."Contract No":=Code;
+              PurchaseLine."Shortcut Dimension 1 Code":="Global Dimension 1 Code";
+              PurchaseLine."Shortcut Dimension 2 Code":="Global Dimension 2 Code";
+              GLSetup.RESET;
+              GLSetup.GET;
+              PurchaseLine."Current Budget":=GLSetup."Current Budget";
+              PurchaseLine."Activity Type":=PurchaseRec."Activity Type";
+              PurchaseLine.Activity:=PurchaseRec.Activity_;
+
+              IF NOT PurchaseLine.GET(PurchaseLine."Document Type"::Order,PurchaseHeader."No.",PurchaseLine."Line No.") THEN
+              PurchaseLine.INSERT(TRUE);
+              //END;
+      UNTIL Contractlines2.NEXT = 0;
+      //CODEUNIT.RUN(CODEUNIT::"Purch.-Quote to Order",PurchaseHeader);
+      //END;
+
+      MESSAGE(Text001,PurchaseHeader."No.");
+
+      PurchaseRec.Ordered:=TRUE;
+      PurchaseRec.MODIFY;
+
+      //END;
+      //Message('Purchase Order Created Successfully!!');
+      }
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

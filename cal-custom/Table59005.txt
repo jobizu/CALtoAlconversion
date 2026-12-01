@@ -1,0 +1,196 @@
+OBJECT Table 59005 Fuel & Maintenance Requisition
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/02/18;
+    Time=[ 4:05:08 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Type=Type::Fuel THEN BEGIN
+                 IF "Requisition No" = '' THEN BEGIN
+                      FltMgtSetup.GET;
+                      FltMgtSetup.TESTFIELD(FltMgtSetup."Fuel Register");
+                      NoSeriesMgt.InitSeries(FltMgtSetup."Fuel Register",xRec."No. Series",0D,"Requisition No","No. Series");
+                 END;
+               END ELSE BEGIN
+               IF Type=Type::Maintenance THEN BEGIN
+                 IF "Requisition No" = '' THEN BEGIN
+                      FltMgtSetup.GET;
+                      FltMgtSetup.TESTFIELD(FltMgtSetup."Maintenance Request");
+                      NoSeriesMgt.InitSeries(FltMgtSetup."Maintenance Request",xRec."No. Series",0D,"Requisition No","No. Series");
+                 END;
+               END;
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Requisition No      ;Code20         }
+    { 2   ;   ;Vehicle Reg No      ;Code20        ;TableRelation="Fleet Vehicles."."Registration No.";
+                                                   OnValidate=BEGIN
+                                                                      WshpFA.RESET ;
+                                                                     WshpFA.SETRANGE(WshpFA."Registration No.","Vehicle Reg No");
+                                                                    IF WshpFA.FIND('-') THEN
+                                                                       "Fixed Asset No":=WshpFA."No.";
+                                                                        "Odometer Reading":=WshpFA."Current Reading";
+                                                                      { WshpFA.RESET;
+                                                                       WshpFA.SETRANGE(WshpFA."No.","Vehicle Reg No");
+                                                                       IF WshpFA.FIND('-') THEN
+                                                                       "Odometer Reading":=WshpFA."Current Reading"; }
+                                                              END;
+                                                               }
+    { 3   ;   ;Vendor(Dealer)      ;Code20        ;TableRelation=Vendor;
+                                                   OnValidate=BEGIN
+                                                                 IF  Vendor.GET("Vendor(Dealer)")  THEN
+                                                                    "Vendor Name":=Vendor.Name;
+                                                              END;
+                                                               }
+    { 4   ;   ;Quantity of Fuel(Litres);Decimal    }
+    { 5   ;   ;Total Price of Fuel ;Decimal       ;OnValidate=BEGIN
+                                                                   //"Price/Litre":= "Total Price of Fuel"/"Quantity of Fuel(Litres)"
+                                                              END;
+                                                               }
+    { 6   ;   ;Odometer Reading    ;Decimal       ;DecimalPlaces=0:0 }
+    { 7   ;   ;Request Date        ;Date          ;Editable=No }
+    { 8   ;   ;Date Taken for Fueling;Date         }
+    { 9   ;   ;Status              ;Option        ;OptionString=Open,Pending Approval,Approved,Rejected,Cancelled,Closed }
+    { 10  ;   ;Prepared By         ;Code30         }
+    { 11  ;   ;Closed By           ;Code30        ;TableRelation="User Setup" }
+    { 12  ;   ;Date Closed         ;Date           }
+    { 13  ;   ;Vendor Invoice No   ;Code20        ;TableRelation="Purchase Header" WHERE (Buy-from Vendor No.=FIELD("Vendor(Dealer)")) }
+    { 14  ;   ;Posted Invoice No   ;Code20        ;TableRelation="Purch. Inv. Header".No. WHERE (Pay-to Vendor No.=FIELD("Vendor(Dealer)")) }
+    { 15  ;   ;Description         ;Text250        }
+    { 16  ;   ;Department          ;Code20         }
+    { 17  ;   ;No. Series          ;Code10         }
+    { 18  ;   ;Vendor Name         ;Text100        }
+    { 19  ;   ;Date Taken for Maintenance;Date     }
+    { 20  ;   ;Type                ;Option        ;OptionString=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Payment Voucher,Petty Cash,Imprest,Requisition,ImprestSurrender,Interbank,TransportRequest,Maintenance,Fuel }
+    { 21  ;   ;Type of Maintenance ;Option        ;OptionString=[ ,Repair,Scheduled Service,Tyre] }
+    { 22  ;   ;Driver              ;Code10        ;OnValidate=BEGIN
+                                                                  IF  Drivers.GET (Driver) THEN
+                                                                    "Driver Name":=Drivers."Driver Name";
+                                                              END;
+                                                               }
+    { 23  ;   ;Driver Name         ;Text100        }
+    { 24  ;   ;Fixed Asset No      ;Code20         }
+    { 25  ;   ;Litres of Oil       ;Decimal       ;DecimalPlaces=0:0 }
+    { 26  ;   ;Cheque No           ;Code20        ;OnValidate=BEGIN
+                                                                  //ERROR('Testing 123');
+                                                                   Qoute.RESET;
+                                                                  Qoute.SETRANGE(Qoute."Quote No.","Cheque No");
+                                                                  IF Qoute.FIND('-') THEN
+                                                                  "Cheque No":=Qoute."Quote No.";
+                                                              END;
+                                                               }
+    { 27  ;   ;Price/Litre         ;Decimal        }
+    { 28  ;   ;Type of Fuel        ;Option        ;OptionString=[ ,Petrol,Diesel] }
+    { 29  ;   ;Coolant             ;Decimal        }
+    { 30  ;   ;Battery Water       ;Decimal        }
+    { 31  ;   ;Wheel Alignment     ;Decimal        }
+    { 32  ;   ;Wheel Balancing     ;Decimal        }
+    { 33  ;   ;Car Wash            ;Decimal        }
+    { 35  ;   ;Service Code        ;Code20        ;TableRelation="Service Items";
+                                                   OnValidate=BEGIN
+                                                                ServiceData.RESET;
+                                                                ServiceData.SETRANGE("Service Code","Service Code");
+                                                                IF ServiceData.FINDSET THEN
+                                                                BEGIN
+                                                                  "Service Name" := ServiceData."Service Name";
+                                                                  "G/L Account" := ServiceData."G/L Account";
+                                                                  "G/L Account Name" := ServiceData."G/L Account Name";
+                                                                END;
+                                                              END;
+                                                               }
+    { 36  ;   ;Service Name        ;Text250       ;Editable=No }
+    { 37  ;   ;G/L Account         ;Code20        ;Editable=No }
+    { 38  ;   ;G/L Account Name    ;Text250       ;Editable=No }
+    { 39  ;   ;PO Created By       ;Code50         }
+    { 40  ;   ;Date PO Created     ;Date           }
+    { 41  ;   ;PO Created          ;Boolean        }
+    { 42  ;   ;Shortcut Dimension 1 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(1,"Shortcut Dimension 1 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Shortcut Dimension 1 Code;
+                                                   CaptionClass='1,2,1' }
+    { 43  ;   ;Shortcut Dimension 2 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(2,"Shortcut Dimension 2 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Shortcut Dimension 2 Code;
+                                                   CaptionClass='1,2,2' }
+    { 44  ;   ;Department Name     ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Shortcut Dimension 1 Code)));
+                                                   Editable=No }
+    { 45  ;   ;Project Name        ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Shortcut Dimension 2 Code)));
+                                                   Editable=No }
+    { 46  ;   ;Shortcut Dimension 3 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(3));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(3,"Shortcut Dimension 3 Code");
+                                                              END;
+
+                                                   CaptionClass='1,2,3' }
+    { 47  ;   ;Unit  Name          ;Code100       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Dimension Value".Name WHERE (Code=FIELD(Shortcut Dimension 3 Code)));
+                                                   Editable=No }
+    { 48  ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   OnLookup=BEGIN
+                                                              ShowDocDim;
+                                                            END;
+
+                                                   CaptionML=ENU=Dimension Set ID;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;Requisition No                          ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      FltMgtSetup@1102756001 : Record 59006;
+      NoSeriesMgt@1102756000 : Codeunit 396;
+      Vendor@1102756002 : Record 23;
+      Drivers@1102756003 : Record 59004;
+      WshpFA@1102756004 : Record 59017;
+      Qoute@1000000000 : Record 38;
+      ServiceData@1000 : Record 50015;
+      DimMgt@1001 : Codeunit 408;
+
+    PROCEDURE ShowDocDim@32();
+    VAR
+      OldDimSetID@1000 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet2(
+          "Dimension Set ID",STRSUBSTNO('%1 %2','',"Requisition No"),
+          "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
+    END;
+
+    LOCAL PROCEDURE ValidateShortcutDimCode@19(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    VAR
+      OldDimSetID@1005 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      DimMgt.ValidateShortcutDimValues(FieldNumber,ShortcutDimCode,"Dimension Set ID");
+      IF "Requisition No" <> '' THEN
+        MODIFY;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

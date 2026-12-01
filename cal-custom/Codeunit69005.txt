@@ -1,0 +1,102 @@
+OBJECT Codeunit 69005 Release Payroll period
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/01/16;
+    Time=[ 8:01:06 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    TableNo=69000;
+    OnRun=BEGIN
+            IF Status = Status::Released THEN
+              EXIT;
+
+            OnBeforeReleasePayPeriod(Rec);
+            //OnCheckImpMemoReleaseRestrictions;
+
+            Status := Status::Released;
+
+
+
+            MODIFY(TRUE);
+
+            OnAfterReleasePayPeriod(Rec);
+          END;
+
+  }
+  CODE
+  {
+    VAR
+      Text001@1000000004 : TextConst 'ENU=There is nothing to release for Payroll Period %1.;ESM=No hay nada que lanzar para el documento de tipo %1 con el n£mero %2.;FRC=Il n''y a rien … lib‚rer pour le document de type %1 portant le num‚ro %2.;ENC=There is nothing to release for the document of type %1 with the number %2.';
+      Text002@1000000003 : TextConst 'ENU=This Period can only be released when the approval process is complete.;ESM=Este documento s¢lo se puede lanzar una vez completado el proceso de aprobaci¢n.;FRC=Ce document ne peut ˆtre lanc‚ qu''… la fin du processus d''approbation.;ENC=This document can only be released when the approval process is complete.';
+      Text003@1000000002 : TextConst 'ENU=The approval process must be canceled or completed to reopen this period.;ESM=El proceso de aprobaci¢n se debe cancelar o completar para volver a abrir este documento.;FRC=On doit annuler ou terminer le processus d''approbation avant de rouvrir ce document.;ENC=The approval process must be cancelled or completed to reopen this document.';
+      Text004@1000000001 : TextConst 'ENU=There are unposted prepayment amounts on the document of type %1 with the number %2.;ESM=Hay importes anticipo sin registrar en el documento de tipo %1 con el n£mero %2.;FRC=Il existe des montants paiement anticip‚ non valid‚s sur le document de type %1 portant le num‚ro %2.;ENC=There are unposted prepayment amounts on the document of type %1 with the number %2.';
+      Text005@1000000000 : TextConst 'ENU=There are unpaid prepayment invoices that are related to the document of type %1 with the number %2.;ESM=Hay facturas anticipo sin pagar relacionadas con el documento de tipo %1 con el n£mero %2.;FRC=Il existe des factures de paiement anticip‚ impay‚es li‚es au document de type %1 portant le num‚ro %2.;ENC=There are unpaid prepayment invoices that are related to the document of type %1 with the number %2.';
+
+    PROCEDURE Reopen@1(VAR PayPeriod@1000 : Record 69000);
+    BEGIN
+      //OnBeforeReopenPayments(Payments);
+
+      WITH PayPeriod DO BEGIN
+        IF Status = Status::Open THEN
+          EXIT;
+        Status := Status::Open;
+
+        MODIFY(TRUE);
+
+      END;
+
+      OnAfterReopenPayPeriod(PayPeriod);
+    END;
+
+    PROCEDURE PerformManualRelease@2(VAR PayPeriod@1002 : Record 69000);
+    VAR
+      PrepaymentMgt@1001 : Codeunit 441;
+      ApprovalsMgmt@1000 : Codeunit 1535;
+    BEGIN
+      WITH PayPeriod DO BEGIN
+
+
+      IF ApprovalsMgmt.IsPayPeriodApprovalsWorkflowEnabled(PayPeriod) AND (PayPeriod.Status = PayPeriod.Status::Open) THEN
+        ERROR(Text002);
+
+      CODEUNIT.RUN(CODEUNIT::"Release Payroll period",PayPeriod);
+      END;
+    END;
+
+    PROCEDURE PerformManualReopen@3(VAR PayPeriod@1002 : Record 69000);
+    BEGIN
+      IF PayPeriod.Status = PayPeriod.Status::"Pending Approval" THEN
+        ERROR(Text003);
+
+      Reopen(PayPeriod);
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnBeforeReleasePayPeriod@7(VAR PayPeriod@1000 : Record 69000);
+    BEGIN
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnAfterReleasePayPeriod@4(VAR PayPeriod@1000 : Record 69000);
+    BEGIN
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnBeforeReopenPayPeriod@8(VAR PayPeriod@1000 : Record 69000);
+    BEGIN
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnAfterReopenPayPeriod@9(VAR PayPeriod@1000 : Record 69000);
+    BEGIN
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

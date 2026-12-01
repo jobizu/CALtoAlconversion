@@ -1,0 +1,77 @@
+OBJECT Table 70026 Tender Commitee Appointment1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=01/09/20;
+    Time=11:48:25 AM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD(PurchSetup."Appointment Nos.");
+                 NoSeriesMgt.InitSeries(PurchSetup."Appointment Nos.",xRec."No. Series",0D,"Appointment No","No. Series");
+
+
+                "Creation Date":=TODAY;
+                "User ID":=USERID;
+             END;
+
+    LookupPageID=Page70046;
+    DrillDownPageID=Page70046;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Tender/Quotation No ;Code50        ;TableRelation="Procurement Request";
+                                                   OnValidate=BEGIN
+                                                                 IF TenderRec.GET("Tender/Quotation No") THEN
+                                                                  BEGIN
+                                                                  Title:=TenderRec.Title;
+                                                                  END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Committee ID        ;Code20        ;TableRelation="Procurement Committee";
+                                                   OnValidate=BEGIN
+                                                                  IF ProcurementComittee.GET("Committee ID") THEN
+                                                                  BEGIN
+                                                                     "Committee Name":=ProcurementComittee.Description;
+
+                                                                  END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Committee Name      ;Text30        ;Editable=No }
+    { 4   ;   ;Creation Date       ;Date           }
+    { 5   ;   ;User ID             ;Code70         }
+    { 6   ;   ;Title               ;Text250        }
+    { 7   ;   ;Appointment No      ;Code20         }
+    { 8   ;   ;No. Series          ;Code10         }
+    { 9   ;   ;Status              ;Option        ;OptionString=Open,Released,Pending Approval,Pending Prepayment }
+    { 10  ;   ;No of Members       ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Commitee Members" WHERE (Appointment No=FIELD(Appointment No)));
+                                                   Editable=No }
+    { 11  ;   ;Location            ;Text100       ;DataClassification=ToBeClassified }
+    { 50000;  ;Deadline For Report Submission;Date }
+    { 50001;  ;Description         ;Text250       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Appointment No                          ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementComittee@1000000000 : Record 70028;
+      TenderRec@1000000001 : Record 70002;
+      PurchSetup@1000000002 : Record 312;
+      NoSeriesMgt@1000000003 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,74 @@
+OBJECT Table 55009 Board Meeting Attendance
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/26/24;
+    Time=[ 8:53:42 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Meeting.GET("Meeting Code") THEN BEGIN
+                 "Meeting Name":=Meeting.Description;
+                 "Meeting Date":=Meeting."Start date";
+                 "Commitee No":=Meeting."Meeting group Code";
+                 "Committee  Name":=Meeting."Meeting group";
+                 Venue:=Meeting."Venue/Location";
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 2   ;   ;Meeting Code        ;Code20        ;TableRelation="Board Meetings1" }
+    { 3   ;   ;Member No           ;Code20        ;TableRelation="Board Of Directors".Code;
+                                                   OnValidate=BEGIN
+                                                                Memb.RESET;
+                                                                Memb.SETRANGE(Code,"Member No");
+                                                                IF Memb.FINDFIRST THEN BEGIN
+                                                                  "Member Name":=Memb.Surname;
+                                                                  Email:=Memb.Email;
+                                                                  END;
+                                                                // IF Memb.GET("Member No") THEN BEGIN
+                                                                //   "Member Name":=Memb.Names;
+                                                                //  Rec.MODIFY;
+                                                                //  END;
+
+                                                              END;
+                                                               }
+    { 4   ;   ;Commitee No         ;Code20        ;TableRelation="Board Of Directors".Code;
+                                                   Editable=No }
+    { 5   ;   ;Meeting Name        ;Text250       ;Editable=No }
+    { 6   ;   ;Member Name         ;Text30        ;Editable=No }
+    { 7   ;   ;Committee  Name     ;Text30         }
+    { 8   ;   ;Meeting Date        ;Date          ;Editable=No }
+    { 9   ;   ;Venue               ;Text30        ;Editable=No }
+    { 10  ;   ;Attendance          ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Present,Apology,Absent";
+                                                   OptionString=[ ,Present,Apology,Absent] }
+    { 11  ;   ;Attendance Confirmation;Option     ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Not confirmed,Confirmed,Apologetic Decline;
+                                                   OptionString=Not confirmed,Confirmed,Apologetic Decline }
+    { 12  ;   ;Email               ;Text30        ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Meeting Code,Member No                  ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Memb@1000 : Record 69102;
+      Meeting@1001 : Record 55002;
+      Committe@1002 : Record 55000;
+
+    BEGIN
+    END.
+  }
+}
+

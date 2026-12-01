@@ -1,0 +1,383 @@
+OBJECT Page 57003 Approved Payment Voucher
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/26/26;
+    Time=11:25:23 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Editable=Yes;
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    ModifyAllowed=Yes;
+    SourceTable=Table57000;
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 SetControlAppearance;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       SetControlAppearance;
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Payment Type":="Payment Type"::"Payment Voucher";
+                  "Account Type":="Account Type"::Customer;
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000022;  ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000051;1 ;ActionGroup;
+                      CaptionML=[ENU=Payment Voucher;
+                                 ESM=&Pedido;
+                                 FRC=C&ommande;
+                                 ENC=O&rder];
+                      Image=Order }
+      { 1000000050;2 ;Action    ;
+                      CaptionML=[ENU=Co&mments;
+                                 ESM=C&omentarios;
+                                 FRC=Co&mmentaires;
+                                 ENC=Co&mments];
+                      RunObject=Page 124;
+                      RunPageLink=Table Name=CONST(56000),
+                                  No.=FIELD(No.);
+                      Image=ViewComments }
+      { 1000000049;2 ;Action    ;
+                      Name=Dimensions;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=[ENU=Dimensions;
+                                 ESM=Dimensiones;
+                                 FRC=Dimensions;
+                                 ENC=Dimensions];
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 1000000048;2 ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      PromotedCategory=New;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+
+                                 ApprovalEntries.Setfilters(DATABASE::Payments,7,"No.");
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+      { 1000000041;1 ;ActionGroup;
+                      CaptionML=ENU=Print;
+                      Image=Print }
+      { 1000000040;2 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(57000,TRUE,TRUE,Rec)
+                               END;
+                                }
+      { 1000000039;1 ;ActionGroup;
+                      CaptionML=ENU=Release;
+                      Image=ReleaseDoc }
+      { 1000000038;2 ;Action    ;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      Image=ReleaseDoc;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 415;
+                               BEGIN
+                                 //ReleasePurchDoc.PerformManualRelease(Rec);
+                               END;
+                                }
+      { 1000000037;2 ;Action    ;
+                      CaptionML=ENU=Re&open;
+                      Promoted=Yes;
+                      Image=ReOpen;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1001 : Codeunit 415;
+                               BEGIN
+                                 usersetup.GET(USERID);
+                                 usersetup.TESTFIELD(usersetup."Reopen Document",usersetup."Reopen Document"=TRUE);
+                                 TESTFIELD("Reasons to Reopen");
+                                 IF NOT CONFIRM('Are you sure you want to Re-Open this document?', TRUE) THEN BEGIN
+                                   ERROR('Document not Re-Open!');
+                                   END;
+                                 ReopenPV.PerformManualReopen(Rec);
+                               END;
+                                }
+      { 1000000036;2 ;Separator  }
+      { 1000000035;1 ;ActionGroup;
+                      CaptionML=ENU=P&osting;
+                      Image=Post }
+      { 1000000034;2 ;Action    ;
+                      Name=Post;
+                      ShortCutKey=F9;
+                      CaptionML=ENU=P&ost;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=PostOrder;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //Post(CODEUNIT::"Sales-Post (Yes/No)");
+
+                                 //PVPost."Post Payment Voucher"(Rec);
+                                 PaymentsPost."Post Payment Voucher"(Rec);
+                               END;
+                                }
+      { 1       ;2   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      Visible=True;
+                      Image=Attach;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1001 : Page 1173;
+                                 RecRef@1000 : RecordRef;
+                               BEGIN
+                                 ////21.10.2019...Hunaina
+                                 Purch.RESET;
+                                 Purch.SETRANGE("No.","No.");
+                                 IF Purch.FINDSET THEN BEGIN
+                                 RecRef.GETTABLE(Purch);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;
+                                 END
+                                 ELSE
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;
+
+                                 {RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;}
+                               END;
+                                }
+      { 4       ;2   ;Action    ;
+                      Name=Archieve Document;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=AddAction;
+                      PromotedCategory=Process;
+                      PromotedOnly=Yes;
+                      OnAction=BEGIN
+                                 IF CONFIRM('Are you sure you want to Archieve this Document??',FALSE) =TRUE THEN BEGIN
+                                   "Archive Document":=TRUE;
+                                   MESSAGE('Action Complete!');
+                                   END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No.";
+                Enabled=false;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000031;2;Field  ;
+                CaptionML=ENU=Job No.;
+                SourceExpr=Project;
+                Visible=FALSE;
+                Editable=FALSE }
+
+    { 1000000032;2;Field  ;
+                SourceExpr="Project Description";
+                Visible=FALSE;
+                Editable=FALSE }
+
+    { 1000000059;2;Field  ;
+                SourceExpr="Job Task No.";
+                Visible=FALSE;
+                Editable=true }
+
+    { 1000000058;2;Field  ;
+                SourceExpr="Job Task Name";
+                Visible=FALSE }
+
+    { 1000000029;2;Field  ;
+                SourceExpr="Account Type";
+                Visible=FALSE;
+                Editable=FALSE }
+
+    { 1000000062;2;Field  ;
+                SourceExpr="Account No.";
+                Visible=FALSE;
+                Editable=TRUE }
+
+    { 1000000063;2;Field  ;
+                SourceExpr="Account Name";
+                Visible=FALSE;
+                Editable=FALSE }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Payment Narration" }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date;
+                Editable=FALSE }
+
+    { 1000000030;2;Field  ;
+                SourceExpr="Paying Bank Account";
+                Editable=True }
+
+    { 1000000033;2;Field  ;
+                SourceExpr="Bank Name" }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Pay Mode";
+                Editable=TRUE }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Cheque No";
+                Editable=TRUE }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Cheque Date";
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000055;2;Field  ;
+                SourceExpr="Posting Date" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr=Payee }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="On behalf of" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Shortcut Dimension 1 Code";
+                Visible=FALSE;
+                Editable=FALSE }
+
+    { 1000000044;2;Field  ;
+                SourceExpr="Department Name";
+                Visible=FALSE }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Shortcut Dimension 2 Code";
+                Editable=FALSE }
+
+    { 1000000045;2;Field  ;
+                SourceExpr="Project Name" }
+
+    { 1000000023;2;Field  ;
+                SourceExpr="Shortcut Dimension 3 Code";
+                Editable=FALSE }
+
+    { 1000000053;2;Field  ;
+                SourceExpr="Unit  Name" }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Reasons to Reopen";
+                MultiLine=Yes }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Currency Code";
+                Editable=FALSE }
+
+    { 1000000017;2;Field  ;
+                SourceExpr="Total Amount" }
+
+    { 1000000024;2;Field  ;
+                SourceExpr="Total VAT Amount" }
+
+    { 1000000025;2;Field  ;
+                SourceExpr="Total Witholding Tax Amount" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Proc. Levy 0.03%" }
+
+    { 1000000026;2;Field  ;
+                SourceExpr="VAT Wthheld six %" }
+
+    { 1000000028;2;Field  ;
+                SourceExpr="Total Retention Amount" }
+
+    { 1000000027;2;Field  ;
+                SourceExpr="Total Net Amount" }
+
+    { 1000000061;2;Field  ;
+                SourceExpr="Advance Recovery";
+                Editable=FALSE }
+
+    { 1000000015;2;Field  ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Archive Document" }
+
+    { 1000000021;1;Part   ;
+                SubPageLink=No=FIELD(No.);
+                PagePartID=Page57044;
+                Editable=FALSE;
+                PartType=Page }
+
+    { 1000000018;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000019;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000020;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      ApprovalsMgmt@1000000000 : Codeunit 1535;
+      OpenApprovalEntriesExist@1000000001 : Boolean;
+      PaymentsPost@1000000002 : Codeunit 57000;
+      text0001@1000000003 : TextConst 'ENU=The customer Account Number Must have a value. Cannot be Empty.';
+      ReopenPV@1000000005 : Codeunit 57003;
+      usersetup@1000000004 : Record 91;
+      NetAmount@1000 : Boolean;
+      Purch@1006 : Record 57000;
+      pcv@1005 : Record 57006;
+      TotalAmount@1004 : Decimal;
+      CashMgmtSetup@1003 : Record 57004;
+      DMSManagement@1002 : Codeunit 50009;
+      ProcurementProcessing@1001 : Codeunit 70000;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

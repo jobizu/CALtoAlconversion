@@ -1,0 +1,167 @@
+OBJECT Table 69039 Training Request
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/05/17;
+    Time=[ 1:43:04 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Request No." = '' THEN BEGIN
+                 HumanResSetup.GET;
+                 HumanResSetup.TESTFIELD(HumanResSetup."Training Request Nos");
+                 NoSeriesMgt.InitSeries(HumanResSetup."Training Request Nos",xRec."No. Series",0D,"Request No.","No. Series");
+               "GL Account":=HumanResSetup."Account No (Training)";
+               END;
+                "Request Date":=TODAY;
+
+                "User ID":=USERID;
+                 IF UserSetup.GET(USERID) THEN
+                 BEGIN
+                 //"Employee No":=UserSetup."Open Service Contract";
+                  IF empl.GET(UserSetup."Global Dimension 1 Code") THEN
+                  "Employee Name":=empl."First Name"+ ' '+empl."Middle Name"+' '+empl."Last Name";
+                  "Department Code":=empl."Global Dimension 1 Code";
+                   Designation:=empl."Job Title";
+                 END;
+
+               IF CompanyInfo.GET THEN
+               //"CBK Website Address":=CompanyInfo."CBK Web Address";
+
+               IF PurchSetup.GET THEN
+               "Budget Name":=PurchSetup."Requisition No";
+             END;
+
+    LookupPageID=Page69233;
+    DrillDownPageID=Page69233;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Request No.         ;Code20         }
+    { 2   ;   ;Request Date        ;Date           }
+    { 3   ;   ;Employee No         ;Code10        ;TableRelation=Employee }
+    { 4   ;   ;Employee Name       ;Text50         }
+    { 5   ;   ;No. Series          ;Code10        ;TableRelation="No. Series" }
+    { 6   ;   ;Department Code     ;Code10        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1)) }
+    { 7   ;   ;Status              ;Option        ;OptionString=Open,Pending,Approved,Rejected }
+    { 8   ;   ;Designation         ;Text100        }
+    { 9   ;   ;Period              ;DateFormula    }
+    { 10  ;   ;No. Of Days         ;Decimal        }
+    { 11  ;   ;Training Insitution ;Text50         }
+    { 12  ;   ;Venue               ;Text30        ;OnValidate=BEGIN
+                                                                 CALCFIELDS(Budget,Actual,Commitment);
+                                                                 "Available Funds":=Budget-Actual-Commitment;
+                                                              END;
+                                                               }
+    { 13  ;   ;Tuition Fee         ;Decimal       ;OnValidate=BEGIN
+                                                                "Total Cost":="Tuition Fee"+"Per Diem"+"Air Ticket";
+                                                              END;
+                                                               }
+    { 14  ;   ;Per Diem            ;Decimal       ;OnValidate=BEGIN
+                                                                "Total Cost":="Tuition Fee"+"Per Diem"+"Air Ticket";
+                                                              END;
+                                                               }
+    { 15  ;   ;Air Ticket          ;Decimal       ;OnValidate=BEGIN
+                                                                "Total Cost":="Tuition Fee"+"Per Diem"+"Air Ticket";
+                                                              END;
+                                                               }
+    { 16  ;   ;Total Cost          ;Decimal        }
+    { 17  ;   ;Course Title        ;Code20        ;TableRelation="Training Needs".No.;
+                                                   OnValidate=BEGIN
+                                                                IF TrainingNeeds.GET("Course Title") THEN
+                                                                Description:=TrainingNeeds.Description;
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 18  ;   ;Description         ;Text150        }
+    { 19  ;   ;Planned Start Date  ;Date          ;OnValidate=BEGIN
+                                                                 CALCFIELDS(Budget,Actual,Commitment);
+                                                                 "Available Funds":=Budget-Actual-Commitment;
+                                                              END;
+                                                               }
+    { 20  ;   ;Planned End Date    ;Date          ;OnValidate=BEGIN
+                                                                 CALCFIELDS(Budget,Actual,Commitment);
+                                                                 "Available Funds":=Budget-Actual-Commitment;
+
+                                                                 "No. Of Days":=("Planned End Date"-"Planned Start Date")+1;
+                                                              END;
+                                                               }
+    { 21  ;   ;Country Code        ;Code10        ;TableRelation=Country/Region;
+                                                   OnValidate=BEGIN
+                                                                 IF CountryRec.GET("Country Code") THEN
+                                                                 BEGIN
+                                                                 //Currency:=CountryRec."Currency Label";
+                                                                 END;
+                                                              END;
+                                                               }
+    { 22  ;   ;CBK Website Address ;Text250        }
+    { 23  ;   ;Exchange Rate       ;Decimal       ;OnValidate=BEGIN
+                                                                "Total Cost (LCY)":="Exchange Rate" *"Total Cost";
+                                                                 CALCFIELDS(Budget,Actual,Commitment);
+                                                                 "Available Funds":=Budget-Actual-Commitment;
+                                                              END;
+
+                                                   DecimalPlaces=4:4 }
+    { 24  ;   ;Total Cost (LCY)    ;Decimal        }
+    { 25  ;   ;Currency            ;Code10        ;TableRelation=Currency }
+    { 26  ;   ;Budget              ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("G/L Budget Entry".Amount WHERE (Budget Name=FIELD(Budget Name),
+                                                                                                    G/L Account No.=FIELD(GL Account),
+                                                                                                    Global Dimension 1 Code=FIELD(Department Code)));
+                                                   Editable=No }
+    { 27  ;   ;Actual              ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("G/L Entry".Amount WHERE (G/L Account No.=FIELD(GL Account),
+                                                                                             Global Dimension 1 Code=FIELD(Department Code)));
+                                                   Editable=No }
+    { 28  ;   ;Commitment          ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Daily Work Ticket Lines"."Vehicle Allocated" WHERE (Driver Allocated=FIELD(GL Account),
+                                                                                                                        Field6=FIELD(Department Code)));
+                                                   Editable=No }
+    { 29  ;   ;GL Account          ;Code20        ;TableRelation="G/L Account" }
+    { 30  ;   ;Budget Name         ;Code10        ;TableRelation="G/L Budget Name";
+                                                   CaptionML=ENU=Fiscal Year }
+    { 31  ;   ;Available Funds     ;Decimal        }
+    { 32  ;   ;Need Source         ;Option        ;OptionCaptionML=ENU=Appraisal,Succesion,Training,Employee,Employee Skill Plan;
+                                                   OptionString=Appraisal,Succesion,Training,Employee,Employee Skill Plan }
+    { 33  ;   ;Training Objective  ;Text250        }
+    { 34  ;   ;User ID             ;Code20         }
+    { 44  ;   ;Commisioner No      ;Code20        ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                 DimVal.RESET;
+                                                                 DimVal.SETRANGE(DimVal.Code,"Commisioner No");
+                                                                 DimVal.SETRANGE(DimVal."Global Dimension No.",2);
+                                                                 IF DimVal.FIND('-') THEN
+                                                                 "Commissioner Name":=DimVal.Name;
+                                                              END;
+                                                               }
+    { 45  ;   ;Commissioner Name   ;Text30         }
+    { 46  ;   ;Commissioner        ;Boolean        }
+  }
+  KEYS
+  {
+    {    ;Request No.                             ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      HumanResSetup@1000000000 : Record 5218;
+      NoSeriesMgt@1000000001 : Codeunit 396;
+      UserSetup@1000000002 : Record 91;
+      empl@1000000003 : Record 5200;
+      TrainingNeeds@1000000004 : Record 69124;
+      CountryRec@1000000005 : Record 9;
+      CompanyInfo@1000000006 : Record 79;
+      PurchSetup@1000000007 : Record 312;
+      DimVal@1000000008 : Record 349;
+
+    BEGIN
+    END.
+  }
+}
+

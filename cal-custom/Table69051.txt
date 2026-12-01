@@ -1,0 +1,411 @@
+OBJECT Table 69051 Director Ledger Entry
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/29/22;
+    Time=[ 3:40:16 PM];
+    Modified=Yes;
+    Version List=Board;
+  }
+  PROPERTIES
+  {
+    DataCaptionFields=Director No,Description;
+    OnInsert=BEGIN
+                TESTFIELD(Closed,FALSE);
+             END;
+
+    OnModify=BEGIN
+               TESTFIELD(Closed,FALSE);
+               //IF Paye THEN
+               //ERROR('You cannot manually edit or change P.A.Y.E');
+             END;
+
+    OnDelete=BEGIN
+               TESTFIELD(Closed,FALSE);
+               //IF Paye THEN
+               //ERROR('You cannot manually delete P.A.Y.E');
+             END;
+
+    OnRename=BEGIN
+               TESTFIELD(Closed,FALSE);
+             END;
+
+    LookupPageID=Page69092;
+    DrillDownPageID=Page69092;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Director No         ;Code30        ;TableRelation=Vendor;
+                                                   OnValidate=BEGIN
+                                                                 IF DirectorRec.GET("Director No") THEN
+
+                                                                   BEGIN
+                                                                      DirectorRec.CALCFIELDS("Total Allowances","Total Deductions");
+
+                                                                      "Posting Group Filter":=DirectorRec."Vendor Posting Group";
+                                                                      "Department Code":=DirectorRec."Global Dimension 1 Code";
+                                                                    IF DirectorRec."Vendor Posting Group"='' THEN
+                                                                       ERROR('Assign  %1  %2 a posting group before assigning any earning or deduction',DirectorRec."No.",DirectorRec.Name);
+                                                                       "Pay Mode":=DirectorRec."Payroll Pay Mode";
+
+                                                                     // IF DirectorRec.Status<>DirectorRec.Status::Active THEN
+                                                                      // ERROR('Can only assign Earnings and deductions to Active DirectorRecoyees Please confirm if '+ //
+                                                                      // '%1 %2 is an Active DirectorRecoyee',DirectorRec."First Name",DirectorRec."Last Name");
+                                                                  END;
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 2   ;   ;Type                ;Option        ;OptionCaptionML=ENU=Payment,Deduction;
+                                                   OptionString=Payment,Deduction;
+                                                   NotBlank=No }
+    { 3   ;   ;Code                ;Code20        ;TableRelation=IF (Type=CONST(Payment)) "Directors Earnings"
+                                                                 ELSE IF (Type=CONST(Deduction)) "Director Deductions";
+                                                   OnValidate=BEGIN
+
+                                                                  HRSetup.GET;
+                                                                 GetPayPeriod;
+                                                                 "Payroll Period":=PayStartDate;
+                                                                  "Pay Period":=PayPeriodText;
+
+                                                                //*********************Allowances Calculation rules etc***************
+                                                                   IF Type=Type::Payment THEN BEGIN
+                                                                     IF Payments.GET(Code) THEN
+                                                                       BEGIN
+                                                                        // check if blocked
+                                                                        IF Payments.Block=TRUE THEN
+                                                                         ERROR(' Earning Blocked');
+                                                                         Description:=Payments.Description;
+                                                                         IF Payments."Earning Type"=Payments."Earning Type"::"Tax Relief" THEN
+                                                                         "Tax Relief":=TRUE;
+                                                                         "Non-Cash Benefit":=Payments."Non-Cash Benefit";
+                                                                         Taxable:=Payments.Taxable;
+                                                                        "Tax Deductible":=Payments."Reduces Tax";
+                                                                         IF Payments."Pay Type"=Payments."Pay Type"::Recurring THEN
+                                                                        "Next Period Entry":=TRUE;
+                                                                          IF Payments."Calculation Method"=Payments."Calculation Method"::"Flat amount" THEN
+                                                                         Amount:=Payments."Flat Amount";
+
+
+                                                                   IF Payments."Calculation Method"=Payments."Calculation Method"::"% of Gross pay" THEN BEGIN
+                                                                   IF DirectorRec.GET("Director No") THEN
+                                                                   BEGIN
+                                                                   DirectorRec.SETRANGE(DirectorRec."Pay Period Filter","Payroll Period");
+                                                                   DirectorRec.CALCFIELDS(DirectorRec."Total Allowances");
+                                                                   Amount:=((Payments.Percentage/100)* (DirectorRec."Total Allowances"));
+                                                                   Amount:=PayrollRounding(Amount);//round
+                                                                   END;
+                                                                   END;
+
+                                                                   IF Payments."Calculation Method"=Payments."Calculation Method"::"% of Taxable income" THEN
+                                                                     BEGIN
+                                                                       IF DirectorRec.GET("Director No") THEN
+                                                                     BEGIN
+                                                                       DirectorRec.SETRANGE("Pay Period Filter",PayStartDate);
+                                                                       DirectorRec.CALCFIELDS(DirectorRec."Taxable Income");
+                                                                       Amount:=((Payments.Percentage/100)* (DirectorRec."Taxable Income"));
+                                                                       Amount:=PayrollRounding(Amount);//round
+                                                                     END;
+                                                                     END;
+                                                                       IF Payments."Reduces Tax" THEN BEGIN
+                                                                         //Amount:=-Amount;
+                                                                         Amount:=PayrollRounding(Amount);//round
+                                                                       END;
+
+                                                                   END;
+                                                                   END;
+
+                                                                   //*********Deductions****************************************
+                                                                   IF Type=Type::Deduction THEN BEGIN
+                                                                     IF Deductions.GET(Code) THEN
+                                                                   BEGIN
+                                                                      IF Deductions.Block=TRUE THEN
+                                                                       ERROR('Deduction Blocked');
+                                                                      Description:=Deductions.Description;
+                                                                      "G/L Account":=Deductions."G/L Account";
+                                                                      "Tax Deductible":=Deductions."Tax deductible";
+                                                                      Paye:=Deductions."PAYE Code";
+
+
+
+
+
+
+
+                                                                   IF Deductions.Type=Deductions.Type::Recurring THEN
+                                                                   "Next Period Entry":=TRUE;
+                                                                   IF Deductions."Calculation Method"=Deductions."Calculation Method"::"Flat Amount" THEN
+                                                                    BEGIN
+                                                                      Amount:=Deductions."Flat Amount";
+                                                                    END;
+
+
+                                                                   IF Deductions."Calculation Method"=Deductions."Calculation Method"::"Based on Table" THEN BEGIN
+                                                                   IF DirectorRec.GET("Director No") THEN
+                                                                   BEGIN
+                                                                   DirectorRec.CALCFIELDS(DirectorRec."Total Allowances");
+                                                                   Amount:=((Deductions.Percentage/100)* (DirectorRec."Total Allowances"));
+                                                                    Amount:=PayrollRounding(Amount);
+                                                                   END;
+                                                                 END;
+
+                                                                ///remove nega
+                                                                   IF Type=Type::Deduction THEN
+                                                                      Amount:=-Amount;
+
+                                                                   //*******New Addition*******************
+                                                                  IF Deductions."Calculation Method"=Deductions."Calculation Method"::"Based on Table" THEN BEGIN
+                                                                   GetPayPeriod;
+                                                                   DirectorRec.RESET;
+                                                                   DirectorRec.SETRANGE(DirectorRec."No.","Director No");
+                                                                   DirectorRec.SETRANGE(DirectorRec."Pay Period Filter",PayStartDate);
+                                                                   DirectorRec.CALCFIELDS(DirectorRec."Total Allowances");
+                                                                   // used gross pay new requirement for NHIF changed by Linus
+                                                                   //GetBracket(Deductions."Deduction Table",DirectorRec."Total Allowances1");
+
+                                                                   //adjusted by kugun to use taxable allawance
+                                                                   IF HRSetup."NHIF Code"=Deductions.Code THEN
+                                                                   GetBracket(Deductions."Deduction Table",DirectorRec."Total Allowances");
+
+
+
+                                                                   Amount:=-TableAmount;
+                                                                END;
+
+                                                                END;
+                                                                END;
+                                                                //**********END**************************************************************************
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 4   ;   ;Payroll Period      ;Date          ;OnValidate=BEGIN
+
+                                                                IF PayPeriod.GET("Payroll Period") THEN
+                                                                "Pay Period":=PayPeriod.Name;
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   NotBlank=No }
+    { 5   ;   ;Amount              ;Decimal       ;OnValidate=BEGIN
+
+                                                                IF (Type=Type::Payment) THEN
+                                                                IF Payments.GET(Code) THEN
+                                                                IF Payments."Reduces Tax" THEN
+                                                                BEGIN
+                                                                //Amount:=-Amount;
+                                                                END;
+                                                                //Amount:=-Amount;
+
+                                                                IF (Type=Type::Payment) THEN
+                                                                 IF Amount<0 THEN
+                                                                 ERROR('Earning must not be negative');
+
+
+
+                                                                IF (Type=Type::Deduction) THEN BEGIN
+
+
+
+
+                                                                END;
+                                                                //END;
+                                                                 TESTFIELD(Closed,FALSE);
+
+                                                                 Amount:=PayrollRounding(Amount);
+                                                                IF "Manual Entry" THEN
+                                                                BEGIN
+                                                                IF DirectorRec.GET("Director No") THEN
+                                                                BEGIN
+                                                                DirectorRec.SETRANGE(DirectorRec."Pay Period Filter","Payroll Period");
+                                                                DirectorRec.CALCFIELDS(DirectorRec."Total Allowances",DirectorRec."Total Deductions");
+
+                                                                END;
+                                                                END;
+
+                                                                IF NOT "Manual Entry" THEN
+                                                                BEGIN
+                                                                IF DirectorRec.GET("Director No") THEN
+                                                                BEGIN
+                                                                DirectorRec.SETRANGE(DirectorRec."Pay Period Filter","Payroll Period");
+                                                                DirectorRec.CALCFIELDS(DirectorRec."Total Allowances",DirectorRec."Total Deductions");
+
+
+                                                                END;
+                                                                END;
+                                                              END;
+                                                               }
+    { 6   ;   ;Description         ;Text80        ;OnValidate=BEGIN
+                                                                 TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 7   ;   ;Taxable             ;Boolean       ;OnValidate=BEGIN
+                                                                 TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 8   ;   ;Tax Deductible      ;Boolean       ;OnValidate=BEGIN
+                                                                 TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 9   ;   ;Frequency           ;Option        ;OptionString=Recurring,Non-recurring }
+    { 10  ;   ;Pay Period          ;Text30         }
+    { 11  ;   ;G/L Account         ;Code20        ;TableRelation="G/L Account" }
+    { 12  ;   ;Department Code     ;Code20        ;TableRelation="Dimension Value".Code WHERE (Dimension Code=CONST(DEPARTMENT)) }
+    { 13  ;   ;Next Period Entry   ;Boolean        }
+    { 14  ;   ;Posting Group Filter;Code20        ;TableRelation="Vendor Posting Group";
+                                                   OnValidate=BEGIN
+
+                                                                TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 15  ;   ;Closed              ;Boolean       ;Editable=Yes }
+    { 16  ;   ;Tax Relief          ;Boolean        }
+    { 17  ;   ;Non-Cash Benefit    ;Boolean       ;OnValidate=BEGIN
+                                                                TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 18  ;   ;Opening Balance     ;Decimal       ;OnValidate=BEGIN
+
+                                                                TESTFIELD(Closed,FALSE);
+                                                              END;
+                                                               }
+    { 19  ;   ;Payroll Group       ;Code20        ;TableRelation="Vendor Posting Group".Code }
+    { 20  ;   ;Paye                ;Boolean        }
+    { 21  ;   ;Taxable amount      ;Decimal        }
+    { 22  ;   ;Less Tax Exempt     ;Decimal        }
+    { 23  ;   ;Monthly Personal Relief;Decimal     }
+    { 24  ;   ;Manual Entry        ;Boolean        }
+    { 25  ;   ;Pay Mode            ;Code20        ;TableRelation="Payroll Pay Mode" }
+    { 26  ;   ;No of Days          ;Integer        }
+    { 27  ;   ;Date of Meeting     ;Date          ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Director No,Type,Code,Payroll Period,Date of Meeting;
+                                                   SumIndexFields=Amount;
+                                                   Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Payments@1102750000 : Record 69052;
+      Deductions@1102750001 : Record 69053;
+      Paydeduct@1102750002 : Decimal;
+      DirectorRec@1102750003 : Record 23;
+      PayPeriod@1102750004 : Record 69000;
+      Loan@1102750005 : Record 69002;
+      PayStartDate@1102750006 : Date;
+      PayPeriodText@1102750007 : Text[30];
+      TableAmount@1102750008 : Decimal;
+      Basic@1102750009 : Decimal;
+      ReducedBal@1102750010 : Decimal;
+      InterestAmt@1102750011 : Decimal;
+      HRSetup@1102750012 : Record 5218;
+      Maxlimit@1102750013 : Decimal;
+      Benefits@1102750014 : Record 69004;
+      InterestDiff@1102750015 : Decimal;
+      SalarySteps@1160440000 : Record 69009;
+      LoanProductType@1000000000 : Record 69010;
+      LoanApp@1000000001 : Record 69011;
+      "reference no"@1000000002 : Record 69009;
+      Emp@1000000004 : Record 5200;
+      EmpPostingGrp@1000000003 : Record 69007;
+      AssignMatrix@1000000005 : Record 69009;
+
+    PROCEDURE GetPayPeriod@1();
+    BEGIN
+      PayPeriod.SETRANGE(PayPeriod."Close Pay",FALSE);
+      IF PayPeriod.FIND('-') THEN
+      PayStartDate:=PayPeriod."Starting Date";
+      PayPeriodText:=PayPeriod.Name;
+    END;
+
+    PROCEDURE GetBracket@2(VAR TableCode@1102750000 : Code[10];VAR BasicPay@1102750001 : Decimal);
+    VAR
+      BracketTable@1102750002 : Record 69004;
+    BEGIN
+      BracketTable.SETRANGE(BracketTable."Table Code",TableCode);
+      IF BracketTable.FIND('-') THEN
+       BEGIN
+        REPEAT
+         IF ((BasicPay>=BracketTable."Lower Limit") AND (BasicPay<=BracketTable."Upper Limit")) THEN
+          TableAmount:=BracketTable.Amount;
+        UNTIL BracketTable.NEXT=0;
+       END;
+      //ELSE
+      //MESSAGE('The Brackets have not been defined');
+    END;
+
+    PROCEDURE PayrollRounding@4(VAR Amount@1102750000 : Decimal) PayrollRounding : Decimal;
+    VAR
+      HRsetup@1102750001 : Record 5218;
+    BEGIN
+
+         HRsetup.GET;
+          IF HRsetup."Payroll Rounding Precision"=0 THEN
+             ERROR('You must specify the rounding precision under HR setup');
+
+        IF HRsetup."Payroll Rounding Type"=HRsetup."Payroll Rounding Type"::Nearest THEN
+          PayrollRounding:=ROUND(Amount,HRsetup."Payroll Rounding Precision",'=');
+
+        IF HRsetup."Payroll Rounding Type"=HRsetup."Payroll Rounding Type"::Up THEN
+          PayrollRounding:=ROUND(Amount,HRsetup."Payroll Rounding Precision",'>');
+
+        IF HRsetup."Payroll Rounding Type"=HRsetup."Payroll Rounding Type"::Down THEN
+          PayrollRounding:=ROUND(Amount,HRsetup."Payroll Rounding Precision",'<');
+    END;
+
+    PROCEDURE GetBracketNSSF1@1000000001(VAR TableCode@1102750000 : Code[10];VAR BasicPay@1102750001 : Decimal);
+    VAR
+      BracketTable@1102750002 : Record 69004;
+    BEGIN
+      BracketTable.SETRANGE(BracketTable."Table Code",TableCode);
+      IF BracketTable.FIND('-') THEN
+       BEGIN
+        REPEAT
+         //IF ((BasicPay>=BracketTable."Lower Limit") AND (BasicPay<=BracketTable."Upper Limit")) THEN
+          //TableAmount:=BasicPay*BracketTable.Percentage/100;
+         IF (BasicPay>=BracketTable."Upper Limit") THEN
+          TableAmount:=BracketTable."Upper Limit"*BracketTable.Percentage/100
+         ELSE
+          TableAmount:=BasicPay*BracketTable.Percentage/100;
+
+        UNTIL BracketTable.NEXT=0;
+       END;
+
+      //MESSAGE('%1',TableAmount);
+
+      //ELSE
+      //MESSAGE('The Brackets have not been defined');
+    END;
+
+    PROCEDURE GetBracketNSSF2@1000000002(VAR TableCode@1102750000 : Code[10];VAR BasicPay@1102750001 : Decimal);
+    VAR
+      BracketTable@1102750002 : Record 69004;
+    BEGIN
+
+
+      BracketTable.SETRANGE(BracketTable."Table Code",TableCode);
+      IF BracketTable.FIND('-') THEN
+       BEGIN
+        REPEAT
+         IF ((BasicPay>=BracketTable."Lower Limit") AND (BasicPay<BracketTable."Upper Limit")) THEN
+          TableAmount:=(BasicPay-BracketTable."Lower Limit"+1)*BracketTable.Percentage/100;
+         IF (BasicPay>=BracketTable."Upper Limit") THEN
+          TableAmount:=(BracketTable."Upper Limit"-BracketTable."Lower Limit"+1)*BracketTable.Percentage/100;
+
+        UNTIL BracketTable.NEXT=0;
+       END;
+
+
+      //ELSE
+      //MESSAGE('The Brackets have not been defined');
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

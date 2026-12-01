@@ -1,0 +1,600 @@
+OBJECT Table 56022 Copyright Registration Table
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/05/18;
+    Time=[ 4:11:06 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               SalesSetup.GET();
+                IF "No."='' THEN
+                 NoSeriesMgt.InitSeries(SalesSetup."Copyright Registration Nos.",xRec."No. Series",0D,"No.","No. Series");
+
+               "Created By":=USERID;
+             END;
+
+    LookupPageID=Page56010;
+    DrillDownPageID=Page56010;
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20        ;OnValidate=BEGIN
+                                                                IF "No." <> xRec."No." THEN BEGIN
+                                                                  SalesSetup.GET;
+                                                                  NoSeriesMgt.TestManual(SalesSetup."Copyright Registration Nos.");
+
+                                                                  "No. Series" := '';
+                                                                END;
+
+                                                                "Customer Type":="Customer Type"::"Copyright Applicant"
+                                                              END;
+
+                                                   CaptionML=ENU=No. }
+    { 2   ;   ;Name                ;Text50        ;OnValidate=BEGIN
+                                                                IF ("Search Name" = UPPERCASE(xRec.Name)) OR ("Search Name" = '') THEN
+                                                                  "Search Name" := Name;
+                                                              END;
+
+                                                   CaptionML=ENU=Name }
+    { 3   ;   ;Search Name         ;Code50        ;CaptionML=ENU=Search Name }
+    { 4   ;   ;Name 2              ;Text50        ;CaptionML=ENU=Name 2 }
+    { 5   ;   ;Address             ;Text50        ;CaptionML=ENU=Address }
+    { 6   ;   ;Address 2           ;Text50        ;CaptionML=ENU=Address 2 }
+    { 7   ;   ;City                ;Text30        ;OnValidate=BEGIN
+                                                                //PostCode.ValidateCity(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=City }
+    { 8   ;   ;Contact             ;Text50        ;OnValidate=BEGIN
+                                                                {IF RMSetup.GET THEN
+                                                                  IF RMSetup."Bus. Rel. Code for Customers" <> '' THEN
+                                                                    IF (xRec.Contact = '') AND (xRec."Primary Contact No." = '') THEN BEGIN
+                                                                      MODIFY;
+                                                                      UpdateContFromCust.OnModify(Rec);
+                                                                      UpdateContFromCust.InsertNewContactPerson(Rec,FALSE);
+                                                                      MODIFY(TRUE);
+                                                                    END
+                                                                }
+                                                              END;
+
+                                                   CaptionML=ENU=Contact }
+    { 9   ;   ;Phone No.           ;Text30        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Phone No. }
+    { 10  ;   ;Telex No.           ;Text20        ;CaptionML=ENU=Telex No. }
+    { 21  ;   ;Customer Posting Group;Code10      ;TableRelation="Customer Posting Group";
+                                                   CaptionML=ENU=Customer Posting Group }
+    { 35  ;   ;Country/Region Code ;Code10        ;TableRelation=Country/Region;
+                                                   CaptionML=ENU=Country/Region Code }
+    { 88  ;   ;Gen. Bus. Posting Group;Code10     ;TableRelation="Gen. Business Posting Group";
+                                                   OnValidate=BEGIN
+                                                                {IF xRec."Gen. Bus. Posting Group" <> "Gen. Bus. Posting Group" THEN
+                                                                  IF GenBusPostingGrp.ValidateVatBusPostingGroup(GenBusPostingGrp,"Gen. Bus. Posting Group") THEN
+                                                                    VALIDATE("VAT Bus. Posting Group",GenBusPostingGrp."Def. VAT Bus. Posting Group");
+                                                                    }
+                                                              END;
+
+                                                   CaptionML=ENU=Gen. Bus. Posting Group }
+    { 91  ;   ;Post Code           ;Code20        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code"
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code" WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidatePostCode(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=Post Code }
+    { 92  ;   ;County              ;Text30        ;CaptionML=ENU=County }
+    { 102 ;   ;E-Mail              ;Text80        ;ExtendedDatatype=E-Mail;
+                                                   CaptionML=ENU=E-Mail }
+    { 107 ;   ;No. Series          ;Code10        ;TableRelation="No. Series";
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 110 ;   ;VAT Bus. Posting Group;Code10      ;TableRelation="VAT Business Posting Group";
+                                                   CaptionML=ENU=VAT Bus. Posting Group }
+    { 58000;  ;Type                ;Option        ;OptionCaptionML=ENU=Person,Company;
+                                                   OptionString=Person,Company;
+                                                   Description=Person/Company }
+    { 58001;  ;Customer Category   ;Code10        ;TableRelation="Applicant category setup";
+                                                   CaptionML=ENU=Applicant Category;
+                                                   Description=Customer/Author/Publisher/Licensee }
+    { 58002;  ;Customer Type       ;Option        ;CaptionML=ENU=Applicant Type;
+                                                   OptionCaptionML=ENU=Customer,Copyright Applicant;
+                                                   OptionString=Customer,Copyright Applicant;
+                                                   Description=Customer/Applicant }
+    { 58003;  ;Company Reg No      ;Code20         }
+    { 58004;  ;ID. No.             ;Code20         }
+    { 58005;  ;P.I.N               ;Code11        ;OnValidate=BEGIN
+                                                                {
+                                                                IF "P.I.N"<>'' THEN BEGIN
+                                                                StrPIN:=COPYSTR("P.I.N",1,11);
+
+                                                                IF STRLEN("P.I.N")<>11 THEN BEGIN
+                                                                ERROR('Invalid PIN number. Please enter the correct PIN number.');
+                                                                END;
+                                                                END;
+
+                                                                mystr:="P.I.N";
+                                                                  i := 1;
+                                                                  WHILE (mystr[i] IN ['0'..'9']) AND (i<= STRLEN(mystr)) DO
+                                                                    i := i+1;
+
+                                                                   j := 1;
+                                                                  WHILE (mystr[j] IN ['0'..'9']) AND (j<= STRLEN(mystr)) DO
+                                                                    j := j+1;
+
+
+                                                                      IF (i<>1) AND (i<>11) THEN
+                                                                  ERROR('P.I.N Must Start & End with character');
+                                                                      {IF j<>11 THEN
+                                                                  ERROR('P.I.N Must Start & End with character');}
+                                                                  }
+                                                              END;
+                                                               }
+    { 58006;  ;Title               ;Code20        ;TableRelation=Salutation.Code }
+    { 58007;  ;Status              ;Option        ;OptionCaptionML=ENU=Open,Pending,Approved,Rejected;
+                                                   OptionString=Open,Pending,Approved,Rejected }
+    { 58008;  ;Captured by         ;Code30         }
+    { 58009;  ;Invoiced            ;Boolean        }
+    { 58010;  ;Registration Date   ;Date           }
+    { 58011;  ;Created By          ;Code30         }
+    { 58012;  ;Copyright Title     ;Text100        }
+    { 58013;  ;Copyright Work Category;Code20     ;TableRelation="Copyright Works Categories";
+                                                   OnValidate=BEGIN
+                                                                IF CopyrightCategory.GET("Copyright Work Category") THEN
+                                                                  "Copyright Category Description":=FORMAT(CopyrightCategory.Description);
+                                                              END;
+                                                               }
+    { 58014;  ;Copyright Work SubCategory;Code20  ;TableRelation="Copyright Works Sub-Categories".Code WHERE (Category Code=FIELD(Copyright Work Category));
+                                                   OnValidate=BEGIN
+
+                                                                IF CopyrightSubCategory.GET("Copyright Work SubCategory","Copyright Work Category") THEN
+                                                                  "Copyright SubCategory Desc":=CopyrightSubCategory.Description;
+                                                              END;
+                                                               }
+    { 58015;  ;Copyright Category Description;Text50;
+                                                   Editable=No }
+    { 58016;  ;Copyright SubCategory Desc;Text50  ;Editable=No }
+    { 58017;  ;Date of Fixation/Reduction;Date     }
+    { 58018;  ;Language            ;Code10        ;TableRelation=Language }
+    { 58019;  ;Copyright Work Abstract;BLOB        }
+    { 58020;  ;Agent First Name    ;Text50        ;OnValidate=BEGIN
+                                                                //IF (Surname = UPPERCASE(xRec."First Name")) OR (Surname = '') THEN
+                                                                //  Surname := "First Name";
+                                                                //"First Name":=UPPERCASE("First Name");
+                                                              END;
+
+                                                   CaptionML=ENU=Agent First Name }
+    { 58021;  ;Agent Surname       ;Code50        ;OnValidate=BEGIN
+                                                                //Surname:=UPPERCASE(Surname);
+                                                              END;
+
+                                                   CaptionML=ENU=Agent Surname }
+    { 58022;  ;Agent Middle Name   ;Text50        ;OnValidate=BEGIN
+                                                                //"Middle Name":=UPPERCASE("Middle Name");
+                                                              END;
+
+                                                   CaptionML=ENU=Agent Middle Name }
+    { 58023;  ;Agent Address       ;Text50        ;CaptionML=ENU=Agent Address }
+    { 58024;  ;Agent Address 2     ;Text50        ;CaptionML=ENU=Agent Address 2 }
+    { 58025;  ;Agent City          ;Text30        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code".City
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code".City WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidateCity(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=Agent City }
+    { 58026;  ;Agent Contact       ;Text50        ;CaptionML=ENU=Agent Contact }
+    { 58027;  ;Agent Phone No.     ;Text30        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Agent Phone No. }
+    { 58028;  ;Agent ID. No.       ;Code20         }
+    { 58029;  ;Agent P.I.N         ;Code11        ;OnValidate=BEGIN
+                                                                {
+                                                                IF "P.I.N"<>'' THEN BEGIN
+                                                                StrPIN:=COPYSTR("P.I.N",1,11);
+
+                                                                IF STRLEN("P.I.N")<>11 THEN BEGIN
+                                                                ERROR('Invalid PIN number. Please enter the correct PIN number.');
+                                                                END;
+                                                                END;
+
+                                                                mystr:="P.I.N";
+                                                                  i := 1;
+                                                                  WHILE (mystr[i] IN ['0'..'9']) AND (i<= STRLEN(mystr)) DO
+                                                                    i := i+1;
+
+                                                                   j := 1;
+                                                                  WHILE (mystr[j] IN ['0'..'9']) AND (j<= STRLEN(mystr)) DO
+                                                                    j := j+1;
+
+
+                                                                      IF (i<>1) AND (i<>11) THEN
+                                                                  ERROR('P.I.N Must Start & End with character');
+                                                                      {IF j<>11 THEN
+                                                                  ERROR('P.I.N Must Start & End with character');}
+                                                                  }
+                                                              END;
+                                                               }
+    { 58030;  ;Author First Name   ;Text50        ;OnValidate=BEGIN
+                                                                //IF (Surname = UPPERCASE(xRec."First Name")) OR (Surname = '') THEN
+                                                                //  Surname := "First Name";
+                                                                //"First Name":=UPPERCASE("First Name");
+                                                              END;
+
+                                                   CaptionML=ENU=Author First Name }
+    { 58031;  ;Author Surname      ;Code50        ;OnValidate=BEGIN
+                                                                //Surname:=UPPERCASE(Surname);
+                                                              END;
+
+                                                   CaptionML=ENU=Author  Surname }
+    { 58032;  ;Author Middle Name  ;Text50        ;OnValidate=BEGIN
+                                                                //"Middle Name":=UPPERCASE("Middle Name");
+                                                              END;
+
+                                                   CaptionML=ENU=Author Middle Name }
+    { 58033;  ;Author Postal Address;Text50       ;CaptionML=ENU=Author Address }
+    { 58034;  ;Author Physical Address;Text50     ;CaptionML=ENU=Author Address }
+    { 58035;  ;Author City         ;Text30        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code".City
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code".City WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidateCity(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=Author City }
+    { 58036;  ;Author Contact      ;Text50        ;CaptionML=ENU=Author Contact }
+    { 58037;  ;Author Phone No.    ;Text30        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Author Phone No. }
+    { 58038;  ;Author ID. No.      ;Code20         }
+    { 58039;  ;Author P.I.N        ;Code11         }
+    { 58040;  ;Prod/Pub Name       ;Text50        ;CaptionML=ENU=Prod/Pub Name }
+    { 58041;  ;Prod/Pub ID No/Company Reg No;Code30;
+                                                   CaptionML=ENU=Prod/Pub ID No/Company Reg No }
+    { 58042;  ;Prod/Pub P.I.N      ;Code11         }
+    { 58043;  ;Assignment/License Date;Date       ;CaptionML=ENU=Assignment/License Date }
+    { 58044;  ;1st Country of Production;Code10   ;TableRelation=Country/Region;
+                                                   CaptionML=ENU=1st Country of Production }
+    { 58045;  ;ISBN                ;Code20        ;CaptionML=ENU=ISBN }
+    { 58046;  ;Production Category ;Option        ;OnValidate=BEGIN
+                                                                PostCode.ValidateCity(City,"Post Code",County,"Country/Region Code",(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=Production Category;
+                                                   OptionCaptionML=ENU=Self-Produced,Label/Record Company;
+                                                   OptionString=Self-Produced,Label/Record Company }
+    { 58047;  ;Prod/Pub Phone No.  ;Text30        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Prod/Pub Phone No. }
+    { 58048;  ;Prod/Pub Email      ;Text80         }
+    { 58049;  ;Applicant Account   ;Code50        ;TableRelation=Customer WHERE (Customer Type=FILTER(Trade));
+                                                   OnValidate=BEGIN
+
+                                                                IF Customer.GET("Applicant Account")THEN BEGIN
+
+                                                                  Name:=Customer.Name;
+                                                                  Address:=Customer.Address;
+                                                                  "Address 2":=Customer."Address 2";
+                                                                  City:=Customer.City;
+                                                                  Contact:=Customer.Contact;
+                                                                  "Phone No.":=Customer."Phone No.";
+                                                                  "Telex No.":=Customer."Telex No.";
+                                                                  "Customer Posting Group":=Customer."Customer Posting Group";
+                                                                  "Country/Region Code":=Customer."Country/Region Code";
+                                                                  "Gen. Bus. Posting Group":=Customer."Gen. Bus. Posting Group";
+                                                                  County:=Customer.County;
+                                                                  "Post Code":=Customer."Post Code";
+                                                                  "E-Mail":=Customer."E-Mail";
+                                                                  "VAT Bus. Posting Group":=Customer."VAT Bus. Posting Group";
+                                                                  Type:=Customer.Type;
+                                                                  "Customer Category":=Customer."Customer Category";
+                                                                  "Customer Type":=Customer."Customer Type";
+                                                                  "Company Reg No":=Customer."Company Reg No";
+                                                                  "ID. No.":=Customer."ID. No.";
+                                                                  "P.I.N":=Customer."P.I.N";
+                                                                  Title:=Customer.Title;
+                                                                  "Registration Date":=TODAY;
+                                                                  "Captured by":=USERID;
+                                                                  "Created By":=USERID;
+                                                                  END;
+                                                              END;
+                                                               }
+    { 58050;  ;Receipt No          ;Code20        ;TableRelation="Receipts Header1".No. WHERE (Posted=CONST(Yes));
+                                                   OnValidate=BEGIN
+                                                                IF Rcpt.GET("Receipt No") THEN BEGIN
+                                                                  Rcpt.CALCFIELDS(Amount);
+                                                                  copyrightSetup.GET();
+                                                                 IF copyrightSetup."Copyright Amount"<>Rcpt.Amount THEN BEGIN
+                                                                   ERROR('Receipt amount should be equal to copyright registration amount');
+                                                                   END ELSE BEGIN
+                                                                     objCopyright.RESET;
+                                                                     objCopyright.SETRANGE(objCopyright."Receipt No", "Receipt No");
+                                                                     IF objCopyright.FINDSET THEN BEGIN
+                                                                       ERROR('There is another copyright registered with the selected receipt');
+                                                                       END ELSE
+                                                                       BEGIN
+                                                                  "Receipt Amount":=Rcpt.Amount;
+                                                                     END;
+                                                                      END;
+                                                                  END;
+                                                              END;
+                                                               }
+    { 58051;  ;Receipt Amount      ;Decimal       ;Editable=No }
+    { 58052;  ;Payemnt Reference No;Code30         }
+    { 58053;  ;Portal              ;Boolean        }
+    { 58056;  ;authorPostCode      ;Code20        ;TableRelation="Post Code".Code;
+                                                   OnValidate=BEGIN
+                                                                PostCode.RESET;
+                                                                PostCode.SETRANGE(PostCode.Code, authorPostCode);
+                                                                IF PostCode.FINDSET THEN
+                                                                "Author City":= PostCode.City;
+                                                              END;
+                                                               }
+    { 69020;  ;Applicant First Name;Text50         }
+    { 69021;  ;Applicant Middle Name;Text50        }
+    { 69022;  ;Applicant Last Name ;Text50         }
+    { 69023;  ;Applicant Physical Location;Text250 }
+    { 69024;  ;Agent Post Code     ;Code10         }
+    { 69025;  ;Agent Email         ;Text50         }
+    { 69026;  ;Agent Telephone     ;Code20         }
+    { 69027;  ;Author Stage Name   ;Text50         }
+    { 69028;  ;Author Full Name    ;Text250        }
+    { 69029;  ;Author Telephone    ;Text30         }
+    { 69030;  ;Author Email        ;Text100        }
+    { 69031;  ;Prod/Pub Telephone  ;Text30         }
+    { 69032;  ;Producer Address    ;Text30         }
+    { 69033;  ;Producer Post Code  ;Code10         }
+    { 69034;  ;Producer City       ;Text30         }
+    { 69035;  ;CopyrightRegistrationNumber;Text50  }
+    { 69036;  ;AgentPhysicalAddress;Text230        }
+    { 69037;  ;CopyrightApplicationNo;Text30       }
+    { 69038;  ;ApplicationDate     ;Date           }
+    { 69039;  ;AuthorId            ;Code10         }
+    { 69040;  ;AuthorFullName      ;Text100        }
+    { 69041;  ;AuthorPhysicalAddress;Text250       }
+    { 69042;  ;Submitted           ;Boolean        }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      SalesSetup@1025 : Record 56019;
+      CommentLine@1024 : Record 97;
+      SalesOrderLine@1023 : Record 37;
+      CustBankAcc@1022 : Record 287;
+      ShipToAddr@1021 : Record 222;
+      PostCode@1020 : Record 225;
+      GenBusPostingGrp@1019 : Record 250;
+      ShippingAgentService@1018 : Record 5790;
+      ItemCrossReference@1017 : Record 5717;
+      RMSetup@1016 : Record 5079;
+      SalesPrice@1015 : Record 7002;
+      SalesLineDisc@1014 : Record 7004;
+      SalesPrepmtPct@1013 : Record 459;
+      ServContract@1012 : Record 5965;
+      ServHeader@1011 : Record 5900;
+      ServiceItem@1010 : Record 5940;
+      PaymentToleranceMgt@1009 : Codeunit 426;
+      NoSeriesMgt@1008 : Codeunit 396;
+      MoveEntries@1007 : Codeunit 361;
+      UpdateContFromCust@1006 : Codeunit 5056;
+      DimMgt@1005 : Codeunit 408;
+      ApprovalsMgmt@1004 : Codeunit 1535;
+      InsertFromContact@1003 : Boolean;
+      CopyrightCategory@1002 : Record 56020;
+      CopyrightSubCategory@1001 : Record 56021;
+      Customer@1000 : Record 18;
+      Text000@1042 : TextConst 'ENU=You cannot delete %1 %2 because there is at least one outstanding Sales %3 for this customer.';
+      Text002@1041 : TextConst 'ENU=Do you wish to create a contact for %1 %2?';
+      Text003@1040 : TextConst 'ENU=Contact %1 %2 is not related to customer %3 %4.';
+      Text004@1039 : TextConst 'ENU=post';
+      Text005@1038 : TextConst 'ENU=create';
+      Text006@1037 : TextConst 'ENU=You cannot %1 this type of document when Customer %2 is blocked with type %3';
+      Text007@1036 : TextConst 'ENU=You cannot delete %1 %2 because there is at least one not cancelled Service Contract for this customer.';
+      Text008@1035 : TextConst 'ENU=Deleting the %1 %2 will cause the %3 to be deleted for the associated Service Items. Do you want to continue?';
+      Text009@1034 : TextConst 'ENU=Cannot delete customer.';
+      Text010@1033 : TextConst 'ENU=The %1 %2 has been assigned to %3 %4.\The same %1 cannot be entered on more than one %3. Enter another code.';
+      Text011@1032 : TextConst 'ENU=Reconciling IC transactions may be difficult if you change IC Partner Code because this %1 has ledger entries in a fiscal year that has not yet been closed.\ Do you still want to change the IC Partner Code?';
+      Text012@1031 : TextConst 'ENU=You cannot change the contents of the %1 field because this %2 has one or more open ledger entries.';
+      Text013@1030 : TextConst 'ENU=You cannot delete %1 %2 because there is at least one outstanding Service %3 for this customer.';
+      Text014@1029 : TextConst 'ENU=Before you can use Online Map, you must fill in the Online Map Setup window.\See Setting Up Online Map in Help.';
+      Text015@1028 : TextConst 'ENU=You cannot delete %1 %2 because there is at least one %3 associated to this customer.';
+      AllowPaymentToleranceQst@1027 : TextConst 'ENU=Do you want to allow payment tolerance for entries that are currently open?';
+      RemovePaymentRoleranceQst@1026 : TextConst 'ENU=Do you want to remove payment tolerance from entries that are currently open?';
+      Rcpt@1043 : Record 56007;
+      Literary@1044 : Text;
+      Books@1045 : Text;
+      copyrightSetup@1046 : Record 56019;
+      receiptHeader@1047 : Record 56007;
+      receiptLine@1048 : Record 56008;
+      objCopyright@1049 : Record 56022;
+
+    PROCEDURE AssistEdit@2(OldCust@1000 : Record 56022) : Boolean;
+    VAR
+      Cust@1001 : Record 56022;
+    BEGIN
+      WITH Cust DO BEGIN
+        Cust := Rec;
+        SalesSetup.GET;
+        SalesSetup.TESTFIELD("Copyright Registration Nos.");
+        IF NoSeriesMgt.SelectSeries(SalesSetup."Copyright Registration Nos.",OldCust."No. Series","No. Series") THEN BEGIN
+          NoSeriesMgt.SetSeries("No.");
+          Rec := Cust;
+          EXIT(TRUE);
+        END;
+      END;
+    END;
+
+    LOCAL PROCEDURE ValidateShortcutDimCode@29(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    BEGIN
+      DimMgt.ValidateDimValueCode(FieldNumber,ShortcutDimCode);
+      DimMgt.SaveDefaultDim(DATABASE::Customer,"No.",FieldNumber,ShortcutDimCode);
+      MODIFY;
+    END;
+
+    PROCEDURE ShowContact@1();
+    VAR
+      ContBusRel@1000 : Record 5054;
+      Cont@1001 : Record 5050;
+    BEGIN
+      {IF "No." = '' THEN
+        EXIT;
+
+      ContBusRel.SETCURRENTKEY("Link to Table","No.");
+      ContBusRel.SETRANGE("Link to Table",ContBusRel."Link to Table"::Customer);
+      ContBusRel.SETRANGE("No.","No.");
+      IF NOT ContBusRel.FINDFIRST THEN BEGIN
+        IF NOT CONFIRM(Text002,FALSE,TABLECAPTION,"No.") THEN
+          EXIT;
+        UpdateContFromCust.InsertNewContact(Rec,FALSE);
+        ContBusRel.FINDFIRST;
+      END;
+      COMMIT;
+
+      Cont.SETCURRENTKEY("Company Name","Company No.",Type,Name);
+      Cont.SETRANGE("Company No.",ContBusRel."Contact No.");
+      PAGE.RUN(PAGE::"Contact List",Cont);
+      }
+    END;
+
+    PROCEDURE SetInsertFromContact@3(FromContact@1000 : Boolean);
+    BEGIN
+      InsertFromContact := FromContact;
+    END;
+
+    PROCEDURE CheckBlockedCustOnDocs@5(Cust2@1000 : Record 18;DocType@1001 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order';Shipment@1005 : Boolean;Transaction@1003 : Boolean);
+    BEGIN
+      WITH Cust2 DO BEGIN
+        IF ((Blocked = Blocked::All) OR
+            ((Blocked = Blocked::Invoice) AND (DocType IN [DocType::Quote,DocType::Order,DocType::Invoice,DocType::"Blanket Order"])) OR
+            ((Blocked = Blocked::Ship) AND (DocType IN [DocType::Quote,DocType::Order,DocType::"Blanket Order"]) AND
+             (NOT Transaction)) OR
+            ((Blocked = Blocked::Ship) AND (DocType IN [DocType::Quote,DocType::Order,DocType::Invoice,DocType::"Blanket Order"]) AND
+             Shipment AND Transaction))
+        THEN
+          CustBlockedErrorMessage(Cust2,Transaction);
+      END;
+    END;
+
+    PROCEDURE CheckBlockedCustOnJnls@7(Cust2@1003 : Record 18;DocType@1002 : ' ,Payment,Invoice,Credit Memo,Finance Charge Memo,Reminder,Refund';Transaction@1000 : Boolean);
+    BEGIN
+      WITH Cust2 DO BEGIN
+        IF (Blocked = Blocked::All) OR
+           ((Blocked = Blocked::Invoice) AND (DocType IN [DocType::Invoice,DocType::" "]))
+        THEN
+          CustBlockedErrorMessage(Cust2,Transaction)
+      END;
+    END;
+
+    PROCEDURE CustBlockedErrorMessage@4(Cust2@1001 : Record 18;Transaction@1000 : Boolean);
+    VAR
+      Action@1002 : Text[30];
+    BEGIN
+      IF Transaction THEN
+        Action := Text004
+      ELSE
+        Action := Text005;
+      ERROR(Text006,Action,Cust2."No.",Cust2.Blocked);
+    END;
+
+    PROCEDURE DisplayMap@8();
+    VAR
+      MapPoint@1001 : Record 800;
+      MapMgt@1000 : Codeunit 802;
+    BEGIN
+      IF MapPoint.FINDFIRST THEN
+        MapMgt.MakeSelection(DATABASE::Customer,GETPOSITION)
+      ELSE
+        MESSAGE(Text014);
+    END;
+
+    PROCEDURE SetStyle@12() : Text;
+    BEGIN
+      {IF CalcAvailableCredit < 0 THEN
+        EXIT('Unfavorable');
+      EXIT('');
+      }
+    END;
+
+    PROCEDURE HasValidDDMandate@23(Date@1000 : Date) : Boolean;
+    VAR
+      SEPADirectDebitMandate@1001 : Record 1230;
+    BEGIN
+      EXIT(SEPADirectDebitMandate.GetDefaultMandate("No.",Date) <> '');
+    END;
+
+    PROCEDURE CreateAndShowNewInvoice@21();
+    VAR
+      SalesHeader@1000 : Record 36;
+    BEGIN
+      SalesHeader."Document Type" := SalesHeader."Document Type"::Invoice;
+      SalesHeader.SETRANGE("Sell-to Customer No.","No.");
+      SalesHeader.INSERT(TRUE);
+      COMMIT;
+      //PAGE.RUNMODAL(PAGE::"",SalesHeader)
+    END;
+
+    PROCEDURE CreateAndShowNewCreditMemo@22();
+    VAR
+      SalesHeader@1000 : Record 36;
+    BEGIN
+      SalesHeader."Document Type" := SalesHeader."Document Type"::"Credit Memo";
+      SalesHeader.SETRANGE("Sell-to Customer No.","No.");
+      SalesHeader.INSERT(TRUE);
+      COMMIT;
+      //PAGE.RUNMODAL(PAGE::"Mini Sales Credit Memo",SalesHeader)
+    END;
+
+    PROCEDURE CreateAndShowNewQuote@24();
+    VAR
+      SalesHeader@1000 : Record 36;
+    BEGIN
+      SalesHeader."Document Type" := SalesHeader."Document Type"::Quote;
+      SalesHeader.SETRANGE("Sell-to Customer No.","No.");
+      SalesHeader.INSERT(TRUE);
+      COMMIT;
+      //PAGE.RUNMODAL(PAGE:://"Mini Sales Quote",SalesHeader)
+    END;
+
+    LOCAL PROCEDURE UpdatePaymentTolerance@20(UseDialog@1000 : Boolean);
+    BEGIN
+      {IF "Block Payment Tolerance" THEN BEGIN
+        IF UseDialog THEN
+          IF NOT CONFIRM(RemovePaymentRoleranceQst,FALSE) THEN
+            EXIT;
+        PaymentToleranceMgt.DelTolCustLedgEntry(Rec);
+      /  IF UseDialog THEN
+          IF NOT CONFIRM(AllowPaymentToleranceQst,FALSE) THEN
+            EXIT;
+        PaymentToleranceMgt.CalcTolCustLedgEntry(Rec);
+      END;
+      }
+    END;
+
+    PROCEDURE GetBillToCustomerNo@27() : Code[20];
+    BEGIN
+      {IF "Bill-to Customer No." <> '' THEN
+        EXIT("Bill-to Customer No.");
+      EXIT("No.");
+      }
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

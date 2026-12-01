@@ -1,0 +1,64 @@
+OBJECT Table 55017 Committee Recommendatio Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/20/19;
+    Time=[ 8:06:47 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Recommendation No" = '' THEN BEGIN
+                 CashMgt.GET;
+                 CashMgt.TESTFIELD(CashMgt."Recommendation No.");
+                 NoSeriesMgt.InitSeries(CashMgt."Recommendation No.",xRec."No.Series",0D,"Recommendation No","No.Series");
+               END;
+
+               "Created By":=USERID;
+               "Date of the Meeting":=TODAY;
+               Time:=Time;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Recommendation No   ;Code20        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Meeting Group       ;Code50        ;TableRelation="Board Committees";
+                                                   OnValidate=BEGIN
+                                                                Committees1.GET("Meeting Group");
+                                                                "Meeting Group Name":=Committees1.Description;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Meeting Group Name  ;Text200       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Description         ;Text250       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified }
+    { 6   ;   ;Date of the Meeting ;Date          ;DataClassification=ToBeClassified }
+    { 7   ;   ;Time                ;Time          ;DataClassification=ToBeClassified }
+    { 8   ;   ;No.Series           ;Code20        ;DataClassification=ToBeClassified }
+    { 9   ;   ;Meeting Ref No.     ;Code20        ;TableRelation="Board Meetings";
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Recommendation No                       ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;Title               ;Meeting Ref No.                          }
+  }
+  CODE
+  {
+    VAR
+      Committees1@1000 : Record 55000;
+      PurchSetup@1002 : Record 312;
+      NoSeriesMgt@1001 : Codeunit 396;
+      CashMgt@1003 : Record 57004;
+
+    BEGIN
+    END.
+  }
+}
+

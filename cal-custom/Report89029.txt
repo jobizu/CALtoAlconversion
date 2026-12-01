@@ -1,0 +1,970 @@
+OBJECT Report 89029 Net Pay less than the rule
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/12/16;
+    Time=[ 9:07:43 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnPreReport=BEGIN
+
+                   DateSpecified:=Employee.GETRANGEMIN(Employee."Pay Period Filter");
+
+                   EarnRec.RESET;
+                   EarnRec.SETRANGE("Show on Master Roll",TRUE);
+                   EarnRec.SETRANGE("Non-Cash Benefit",FALSE);
+                   EarnRec.SETRANGE("Pay Period Filter",DateSpecified);
+                   IF EarnRec.FIND('-') THEN
+                   REPEAT
+                   EarnRec.CALCFIELDS("Total Amount");
+                   IF EarnRec."Total Amount"<>0 THEN
+                   BEGIN
+                   i:=i+1;
+                   Earncode[i]:=EarnRec.Code;
+                   EarnDesc[i]:=EarnRec.Description;
+                   NoOfEarnings:=NoOfEarnings+1;
+                   END;
+                   UNTIL EarnRec.NEXT=0;
+
+                  //Add other earnings
+                   NoOfEarnings:=NoOfEarnings+1;
+                   i:=i+1;
+                   Earncode[i]:='OTHER EARNINGS';
+                   EarnDesc[i]:='OTHER EARNINGS';
+                   NoOfEarnings:=NoOfEarnings+1;
+                   i:=i+1;
+                   Earncode[i]:='GROSS PAY';
+                   EarnDesc[i]:='GROSS PAY';
+
+                   //
+                   DedRec.RESET;
+                   DedRec.SETRANGE(DedRec."Show on Master Roll",TRUE);
+                   DedRec.SETRANGE("Pay Period Filter",DateSpecified);
+                   IF DedRec.FIND('-') THEN
+                   REPEAT
+                   DedRec.CALCFIELDS("Total Amount");
+                   IF DedRec."Total Amount"<>0 THEN
+                   BEGIN
+                   i:=i+1;
+                   Earncode[i]:=DedRec.Code;
+                   EarnDesc[i]:=DedRec.Description;
+                   NoOfDeductions:=NoOfDeductions+1;
+                   END;
+                   UNTIL DedRec.NEXT=0;
+
+                  //Add other deductions and Net Pay
+                   NoOfDeductions:=NoOfDeductions+1;
+                   i:=i+1;
+                   Earncode[i]:='OTHER DEDUCTIONS';
+                   EarnDesc[i]:='OTHER DEDUCTIONS';
+
+                   NoOfDeductions:=NoOfDeductions+1;
+                   i:=i+1;
+                   Earncode[i]:='NET PAY';
+                   EarnDesc[i]:='NET PAY';
+                   //
+
+                  //1/3 Net Pay and the Difference
+                   NoOfDeductions:=NoOfDeductions+1;
+                   i:=i+1;
+                   Earncode[i]:='1/3 NET PAY';
+                   EarnDesc[i]:='1/3 Net Pay';
+
+                   NoOfDeductions:=NoOfDeductions+1;
+                   i:=i+1;
+                   Earncode[i]:='DIFFERENCE';
+                   EarnDesc[i]:='Difference';
+                   //
+
+
+                  HRSetup.GET;
+                  HRSetup.TESTFIELD("Net Pay Advance Code");
+                END;
+
+  }
+  DATASET
+  {
+    { 1000000000;;DataItem;                  ;
+               DataItemTable=Table5200;
+               OnAfterGetRecord=BEGIN
+
+                                  Employee.CALCFIELDS(Employee."Total Allowances",Employee."Total Deductions","Total Statutory");
+                                  IF (Employee."Total Allowances"+Employee."Total Deductions")=0 THEN
+                                  CurrReport.SKIP;
+                                  counter:=counter+1;
+                                  NetPay:=Employee."Total Allowances"+Employee."Total Deductions";
+
+                                  IF Assignmat.GET(Employee."No.",Assignmat.Type::Deduction,HRSetup."Net Pay Advance Code",DateSpecified) THEN
+                                   NetPayAdvance:=Assignmat.Amount
+                                  ELSE
+                                   NetPayAdvance:=0;
+
+
+                                  IF (((Employee."Total Allowances"+Employee."Total Deductions")=0) AND (NetPayAdvance=0))  THEN
+                                  CurrReport.SKIP;
+
+
+
+                                  IF (Employee."Total Allowances"+Employee."Total Deductions")>1/3*(Employee."Total Allowances"+Employee."Total Statutory") THEN
+                                  CurrReport.SKIP;
+
+                                  CLEAR(Allowances);
+                                  CLEAR(Deductions);
+
+                                  OtherEarn:=0;
+                                  OtherDeduct:=0;
+                                  Totallowances:=0;
+                                  OtherDeduct:=0;
+                                  TotalDeductions:=0;
+
+                                  FOR i:=1 TO NoOfEarnings DO
+                                  BEGIN
+                                  Assignmat.RESET;
+                                  Assignmat.SETRANGE(Assignmat."Employee No",Employee."No.");
+                                  Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Payment);
+                                  Assignmat.SETRANGE(Assignmat.Code,Earncode[i]);
+                                  Assignmat.SETRANGE(Assignmat."Payroll Period",DateSpecified);
+                                  IF Assignmat.FIND('-') THEN BEGIN
+                                  Assignmat.CALCSUMS(Amount);
+                                  Allowances[i]:=Assignmat.Amount;
+                                  Totallowances:=Totallowances+Allowances[i];
+                                  END ELSE BEGIN
+                                     IF Earncode[i]='OTHER EARNINGS' THEN BEGIN
+                                      Allowances[i]:=Employee."Total Allowances"-Totallowances;
+                                      END
+                                     ELSE IF Earncode[i]='GROSS PAY' THEN
+                                      Allowances[i]:=Employee."Total Allowances";
+                                    END;
+                                  END;
+
+
+                                  FOR i:=NoOfEarnings+1 TO NoOfEarnings+NoOfDeductions DO
+                                  BEGIN
+                                  Assignmat.RESET;
+                                  Assignmat.SETRANGE(Assignmat."Employee No",Employee."No.");
+                                  Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Deduction);
+                                  Assignmat.SETRANGE(Assignmat.Code,Earncode[i]);
+                                  Assignmat.SETRANGE(Assignmat."Payroll Period",DateSpecified);
+                                  IF Assignmat.FIND('-') THEN BEGIN
+                                  Assignmat.CALCSUMS(Amount);
+                                  Allowances[i]:=Assignmat.Amount;
+                                  TotalDeductions:=TotalDeductions+Allowances[i];
+                                  END ELSE BEGIN
+                                     CASE TRUE OF
+                                     Earncode[i]='OTHER DEDUCTIONS':
+                                      Allowances[i]:=-ABS(Employee."Total Deductions"-TotalDeductions);
+                                     Earncode[i]='NET PAY':
+                                      Allowances[i]:=Employee."Total Allowances"+Employee."Total Deductions";
+                                     Earncode[i]='1/3 NET PAY':
+                                      Allowances[i]:=1/3*(Employee."Total Allowances"+Employee."Total Statutory");
+                                     Earncode[i]='DIFFERENCE':
+                                      Allowances[i]:=(Employee."Total Deductions"+"Total Allowances")-1/3*(Employee."Total Allowances"+Employee."Total Statutory");
+                                    //
+                                    END;
+                                  END;
+                                  END;
+                                END;
+
+               ReqFilterFields=Pay Period Filter }
+
+    { 1000000002;1;Column;No_Employee        ;
+               SourceExpr=Employee."No." }
+
+    { 1000000003;1;Column;Employee_Name      ;
+               SourceExpr="First Name" + ' '+"Middle Name"+' '+"Last Name" }
+
+    { 1000000007;1;Column;DateSpecified      ;
+               SourceExpr=DateSpecified }
+
+    { 1000000008;1;Column;Dept               ;
+               SourceExpr=Employee."Global Dimension 1 Code" }
+
+    { 1000000009;1;Column;counter            ;
+               SourceExpr=counter }
+
+    { 1000000001;1;DataItem;                 ;
+               DataItemTable=Table2000000026;
+               DataItemTableView=SORTING(Number);
+               OnPreDataItem=BEGIN
+                                Integer.SETRANGE(Number,1,i);
+                             END;
+                              }
+
+    { 1000000004;2;Column;Allowances_Number_ ;
+               SourceExpr=Allowances[Number] }
+
+    { 1000000005;2;Column;EarnDesc_Number_   ;
+               SourceExpr=EarnDesc[Number] }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  LABELS
+  {
+    { 1000000006;MasterRoll    ;CaptionML=ENU=NET PAY LESS THAN A THIRD }
+  }
+  CODE
+  {
+    VAR
+      Allowances@1000000026 : ARRAY [100] OF Decimal;
+      Deductions@1000000025 : ARRAY [100] OF Decimal;
+      EarnRec@1000000024 : Record 69005;
+      DedRec@1000000023 : Record 69006;
+      Earncode@1000000022 : ARRAY [100] OF Code[20];
+      deductcode@1000000021 : ARRAY [100] OF Code[20];
+      EarnDesc@1000000020 : ARRAY [100] OF Text[150];
+      DedDesc@1000000019 : ARRAY [100] OF Text[150];
+      i@1000000018 : Integer;
+      j@1000000017 : Integer;
+      Assignmat@1000000016 : Record 69009;
+      DateSpecified@1000000015 : Date;
+      Totallowances@1000000014 : Decimal;
+      TotalDeductions@1000000013 : Decimal;
+      OtherEarn@1000000012 : Decimal;
+      OtherDeduct@1000000011 : Decimal;
+      counter@1000000010 : Integer;
+      HRSetup@1000000009 : Record 5218;
+      NetPay@1000000008 : Decimal;
+      Payroll@1000000007 : Codeunit 69002;
+      ExcelBuf@1000000006 : TEMPORARY Record 370;
+      PrintToExcel@1000000005 : Boolean;
+      NoOfEarnings@1000000004 : Integer;
+      NoOfDeductions@1000000003 : Integer;
+      PG@1000000002 : Code[20];
+      Dpt@1000000001 : Code[20];
+      Emp@1000000000 : Code[20];
+      NetPayAdvance@1000000027 : Decimal;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+    <?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="DataSource">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString />
+      </ConnectionProperties>
+      <rd:SecurityType>None</rd:SecurityType>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="DataSet_Result">
+      <Query>
+        <DataSourceName>DataSource</DataSourceName>
+        <CommandText />
+      </Query>
+      <Fields>
+        <Field Name="No_Employee">
+          <DataField>No_Employee</DataField>
+        </Field>
+        <Field Name="Employee_Name">
+          <DataField>Employee_Name</DataField>
+        </Field>
+        <Field Name="DateSpecified">
+          <DataField>DateSpecified</DataField>
+        </Field>
+        <Field Name="Dept">
+          <DataField>Dept</DataField>
+        </Field>
+        <Field Name="counter">
+          <DataField>counter</DataField>
+        </Field>
+        <Field Name="Allowances_Number_">
+          <DataField>Allowances_Number_</DataField>
+        </Field>
+        <Field Name="Allowances_Number_Format">
+          <DataField>Allowances_Number_Format</DataField>
+        </Field>
+        <Field Name="EarnDesc_Number_">
+          <DataField>EarnDesc_Number_</DataField>
+        </Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <ReportItems>
+          <Textbox Name="Textbox12">
+            <CanGrow>true</CanGrow>
+            <KeepTogether>true</KeepTogether>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=Parameters!MasterRoll.Value</Value>
+                    <Style>
+                      <FontFamily>Maiandra GD</FontFamily>
+                      <FontSize>12pt</FontSize>
+                      <FontWeight>Bold</FontWeight>
+                    </Style>
+                  </TextRun>
+                </TextRuns>
+                <Style />
+              </Paragraph>
+            </Paragraphs>
+            <rd:DefaultName>Textbox12</rd:DefaultName>
+            <Left>0.79042in</Left>
+            <Height>0.25in</Height>
+            <Width>3.69791in</Width>
+            <Style>
+              <Border>
+                <Style>None</Style>
+              </Border>
+              <PaddingLeft>2pt</PaddingLeft>
+              <PaddingRight>2pt</PaddingRight>
+              <PaddingTop>2pt</PaddingTop>
+              <PaddingBottom>2pt</PaddingBottom>
+            </Style>
+          </Textbox>
+          <Textbox Name="Textbox1">
+            <CanGrow>true</CanGrow>
+            <KeepTogether>true</KeepTogether>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=First(Fields!DateSpecified.Value, "DataSet_Result")</Value>
+                    <Style>
+                      <FontStyle>Italic</FontStyle>
+                      <FontFamily>Maiandra GD</FontFamily>
+                      <FontWeight>Bold</FontWeight>
+                      <Format>MMMM yyyy</Format>
+                    </Style>
+                  </TextRun>
+                </TextRuns>
+                <Style />
+              </Paragraph>
+            </Paragraphs>
+            <rd:DefaultName>Textbox1</rd:DefaultName>
+            <Top>0.40153in</Top>
+            <Left>0.79042in</Left>
+            <Height>0.25in</Height>
+            <Width>2.5625in</Width>
+            <ZIndex>1</ZIndex>
+            <Style>
+              <Border>
+                <Style>None</Style>
+              </Border>
+              <PaddingLeft>2pt</PaddingLeft>
+              <PaddingRight>2pt</PaddingRight>
+              <PaddingTop>2pt</PaddingTop>
+              <PaddingBottom>2pt</PaddingBottom>
+            </Style>
+          </Textbox>
+          <Tablix Name="Tablix2">
+            <TablixCorner>
+              <TablixCornerRows>
+                <TablixCornerRow>
+                  <TablixCornerCell>
+                    <CellContents>
+                      <Textbox Name="Textbox11">
+                        <CanGrow>true</CanGrow>
+                        <KeepTogether>true</KeepTogether>
+                        <Paragraphs>
+                          <Paragraph>
+                            <TextRuns>
+                              <TextRun>
+                                <Value>Payroll No</Value>
+                                <Style>
+                                  <FontFamily>Maiandra GD</FontFamily>
+                                  <FontWeight>Bold</FontWeight>
+                                </Style>
+                              </TextRun>
+                            </TextRuns>
+                            <Style />
+                          </Paragraph>
+                        </Paragraphs>
+                        <rd:DefaultName>Textbox11</rd:DefaultName>
+                        <Style>
+                          <Border>
+                            <Style>Solid</Style>
+                          </Border>
+                          <TopBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </TopBorder>
+                          <BottomBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </BottomBorder>
+                          <LeftBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </LeftBorder>
+                          <RightBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </RightBorder>
+                          <BackgroundColor>LightGrey</BackgroundColor>
+                          <PaddingLeft>2pt</PaddingLeft>
+                          <PaddingRight>2pt</PaddingRight>
+                          <PaddingTop>2pt</PaddingTop>
+                          <PaddingBottom>2pt</PaddingBottom>
+                        </Style>
+                      </Textbox>
+                    </CellContents>
+                  </TablixCornerCell>
+                  <TablixCornerCell>
+                    <CellContents>
+                      <Textbox Name="Textbox15">
+                        <CanGrow>true</CanGrow>
+                        <KeepTogether>true</KeepTogether>
+                        <Paragraphs>
+                          <Paragraph>
+                            <TextRuns>
+                              <TextRun>
+                                <Value>Employee Name</Value>
+                                <Style>
+                                  <FontFamily>Maiandra GD</FontFamily>
+                                  <FontWeight>Bold</FontWeight>
+                                </Style>
+                              </TextRun>
+                            </TextRuns>
+                            <Style />
+                          </Paragraph>
+                        </Paragraphs>
+                        <rd:DefaultName>Textbox15</rd:DefaultName>
+                        <Style>
+                          <Border>
+                            <Style>Solid</Style>
+                          </Border>
+                          <TopBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </TopBorder>
+                          <BottomBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </BottomBorder>
+                          <LeftBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </LeftBorder>
+                          <RightBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </RightBorder>
+                          <BackgroundColor>LightGrey</BackgroundColor>
+                          <PaddingLeft>2pt</PaddingLeft>
+                          <PaddingRight>2pt</PaddingRight>
+                          <PaddingTop>2pt</PaddingTop>
+                          <PaddingBottom>2pt</PaddingBottom>
+                        </Style>
+                      </Textbox>
+                    </CellContents>
+                  </TablixCornerCell>
+                </TablixCornerRow>
+              </TablixCornerRows>
+            </TablixCorner>
+            <TablixBody>
+              <TablixColumns>
+                <TablixColumn>
+                  <Width>2.5cm</Width>
+                </TablixColumn>
+              </TablixColumns>
+              <TablixRows>
+                <TablixRow>
+                  <Height>0.6cm</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Allowances_Number_1">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Allowances_Number_.Value</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <Format>#,0.00;(#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Allowances_Number_1</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.6cm</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Allowances_Number_3">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Allowances_Number_.Value)</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <FontSize>9pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Format>#,0.00;(#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Allowances_Number_2</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Style>Solid</Style>
+                            </Border>
+                            <BackgroundColor>LightGrey</BackgroundColor>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+            <TablixColumnHierarchy>
+              <TablixMembers>
+                <TablixMember>
+                  <Group Name="ColumnGroup">
+                    <GroupExpressions>
+                      <GroupExpression>=Fields!EarnDesc_Number_.Value</GroupExpression>
+                    </GroupExpressions>
+                  </Group>
+                  <TablixHeader>
+                    <Size>0.6cm</Size>
+                    <CellContents>
+                      <Textbox Name="Textbox8">
+                        <CanGrow>true</CanGrow>
+                        <KeepTogether>true</KeepTogether>
+                        <Paragraphs>
+                          <Paragraph>
+                            <TextRuns>
+                              <TextRun>
+                                <Value>=Fields!EarnDesc_Number_.Value</Value>
+                                <Style>
+                                  <FontFamily>Maiandra GD</FontFamily>
+                                  <FontWeight>Bold</FontWeight>
+                                </Style>
+                              </TextRun>
+                            </TextRuns>
+                            <Style />
+                          </Paragraph>
+                        </Paragraphs>
+                        <rd:DefaultName>Textbox8</rd:DefaultName>
+                        <Style>
+                          <Border>
+                            <Style>Solid</Style>
+                          </Border>
+                          <TopBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </TopBorder>
+                          <BottomBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </BottomBorder>
+                          <LeftBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </LeftBorder>
+                          <RightBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </RightBorder>
+                          <BackgroundColor>LightGrey</BackgroundColor>
+                          <PaddingLeft>2pt</PaddingLeft>
+                          <PaddingRight>2pt</PaddingRight>
+                          <PaddingTop>2pt</PaddingTop>
+                          <PaddingBottom>2pt</PaddingBottom>
+                        </Style>
+                      </Textbox>
+                    </CellContents>
+                  </TablixHeader>
+                </TablixMember>
+              </TablixMembers>
+            </TablixColumnHierarchy>
+            <TablixRowHierarchy>
+              <TablixMembers>
+                <TablixMember>
+                  <Group Name="No_Employee">
+                    <GroupExpressions>
+                      <GroupExpression>=Fields!No_Employee.Value</GroupExpression>
+                    </GroupExpressions>
+                  </Group>
+                  <SortExpressions>
+                    <SortExpression>
+                      <Value>=Fields!No_Employee.Value</Value>
+                    </SortExpression>
+                  </SortExpressions>
+                  <TablixHeader>
+                    <Size>1.87917cm</Size>
+                    <CellContents>
+                      <Textbox Name="No_Employee">
+                        <CanGrow>true</CanGrow>
+                        <KeepTogether>true</KeepTogether>
+                        <Paragraphs>
+                          <Paragraph>
+                            <TextRuns>
+                              <TextRun>
+                                <Value>=Fields!No_Employee.Value</Value>
+                                <Style>
+                                  <FontFamily>Maiandra GD</FontFamily>
+                                </Style>
+                              </TextRun>
+                            </TextRuns>
+                            <Style />
+                          </Paragraph>
+                        </Paragraphs>
+                        <rd:DefaultName>No_Employee</rd:DefaultName>
+                        <Style>
+                          <Border>
+                            <Style>Solid</Style>
+                          </Border>
+                          <TopBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </TopBorder>
+                          <BottomBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </BottomBorder>
+                          <LeftBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </LeftBorder>
+                          <RightBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </RightBorder>
+                          <PaddingLeft>2pt</PaddingLeft>
+                          <PaddingRight>2pt</PaddingRight>
+                          <PaddingTop>2pt</PaddingTop>
+                          <PaddingBottom>2pt</PaddingBottom>
+                        </Style>
+                      </Textbox>
+                    </CellContents>
+                  </TablixHeader>
+                  <TablixMembers>
+                    <TablixMember>
+                      <TablixHeader>
+                        <Size>6.20417cm</Size>
+                        <CellContents>
+                          <Textbox Name="Employee_Name1">
+                            <CanGrow>true</CanGrow>
+                            <KeepTogether>true</KeepTogether>
+                            <Paragraphs>
+                              <Paragraph>
+                                <TextRuns>
+                                  <TextRun>
+                                    <Value>=Fields!Employee_Name.Value</Value>
+                                    <Style>
+                                      <FontFamily>Maiandra GD</FontFamily>
+                                    </Style>
+                                  </TextRun>
+                                </TextRuns>
+                                <Style />
+                              </Paragraph>
+                            </Paragraphs>
+                            <rd:DefaultName>Employee_Name1</rd:DefaultName>
+                            <Style>
+                              <Border>
+                                <Style>Solid</Style>
+                              </Border>
+                              <TopBorder>
+                                <Color>Black</Color>
+                                <Style>Solid</Style>
+                                <Width>1pt</Width>
+                              </TopBorder>
+                              <BottomBorder>
+                                <Color>Black</Color>
+                                <Style>Solid</Style>
+                                <Width>1pt</Width>
+                              </BottomBorder>
+                              <LeftBorder>
+                                <Color>Black</Color>
+                                <Style>Solid</Style>
+                                <Width>1pt</Width>
+                              </LeftBorder>
+                              <RightBorder>
+                                <Color>Black</Color>
+                                <Style>Solid</Style>
+                                <Width>1pt</Width>
+                              </RightBorder>
+                              <PaddingLeft>2pt</PaddingLeft>
+                              <PaddingRight>2pt</PaddingRight>
+                              <PaddingTop>2pt</PaddingTop>
+                              <PaddingBottom>2pt</PaddingBottom>
+                            </Style>
+                          </Textbox>
+                        </CellContents>
+                      </TablixHeader>
+                      <TablixMembers>
+                        <TablixMember />
+                      </TablixMembers>
+                    </TablixMember>
+                  </TablixMembers>
+                </TablixMember>
+                <TablixMember>
+                  <TablixHeader>
+                    <Size>1.87917cm</Size>
+                    <CellContents>
+                      <Textbox Name="Textbox19">
+                        <CanGrow>true</CanGrow>
+                        <KeepTogether>true</KeepTogether>
+                        <Paragraphs>
+                          <Paragraph>
+                            <TextRuns>
+                              <TextRun>
+                                <Value>Total</Value>
+                                <Style>
+                                  <FontFamily>Maiandra GD</FontFamily>
+                                  <FontWeight>Bold</FontWeight>
+                                </Style>
+                              </TextRun>
+                            </TextRuns>
+                            <Style />
+                          </Paragraph>
+                        </Paragraphs>
+                        <rd:DefaultName>Textbox19</rd:DefaultName>
+                        <Style>
+                          <Border>
+                            <Style>Solid</Style>
+                          </Border>
+                          <TopBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </TopBorder>
+                          <BottomBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </BottomBorder>
+                          <LeftBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </LeftBorder>
+                          <RightBorder>
+                            <Color>Black</Color>
+                            <Style>Solid</Style>
+                            <Width>1pt</Width>
+                          </RightBorder>
+                          <BackgroundColor>LightGrey</BackgroundColor>
+                          <PaddingLeft>2pt</PaddingLeft>
+                          <PaddingRight>2pt</PaddingRight>
+                          <PaddingTop>2pt</PaddingTop>
+                          <PaddingBottom>2pt</PaddingBottom>
+                        </Style>
+                      </Textbox>
+                    </CellContents>
+                  </TablixHeader>
+                  <TablixMembers>
+                    <TablixMember>
+                      <TablixHeader>
+                        <Size>6.20417cm</Size>
+                        <CellContents>
+                          <Textbox Name="Textbox20">
+                            <CanGrow>true</CanGrow>
+                            <KeepTogether>true</KeepTogether>
+                            <Paragraphs>
+                              <Paragraph>
+                                <TextRuns>
+                                  <TextRun>
+                                    <Value />
+                                    <Style>
+                                      <FontFamily>Maiandra GD</FontFamily>
+                                    </Style>
+                                  </TextRun>
+                                </TextRuns>
+                                <Style />
+                              </Paragraph>
+                            </Paragraphs>
+                            <rd:DefaultName>Textbox20</rd:DefaultName>
+                            <Style>
+                              <Border>
+                                <Style>Solid</Style>
+                              </Border>
+                              <TopBorder>
+                                <Color>Black</Color>
+                                <Style>Solid</Style>
+                                <Width>1pt</Width>
+                              </TopBorder>
+                              <BottomBorder>
+                                <Color>Black</Color>
+                                <Style>Solid</Style>
+                                <Width>1pt</Width>
+                              </BottomBorder>
+                              <LeftBorder>
+                                <Color>Black</Color>
+                                <Style>Solid</Style>
+                                <Width>1pt</Width>
+                              </LeftBorder>
+                              <RightBorder>
+                                <Color>Black</Color>
+                                <Style>Solid</Style>
+                                <Width>1pt</Width>
+                              </RightBorder>
+                              <BackgroundColor>LightGrey</BackgroundColor>
+                              <PaddingLeft>2pt</PaddingLeft>
+                              <PaddingRight>2pt</PaddingRight>
+                              <PaddingTop>2pt</PaddingTop>
+                              <PaddingBottom>2pt</PaddingBottom>
+                            </Style>
+                          </Textbox>
+                        </CellContents>
+                      </TablixHeader>
+                    </TablixMember>
+                  </TablixMembers>
+                  <KeepWithGroup>Before</KeepWithGroup>
+                </TablixMember>
+              </TablixMembers>
+            </TablixRowHierarchy>
+            <DataSetName>DataSet_Result</DataSetName>
+            <Top>1.79599cm</Top>
+            <Left>2.00767cm</Left>
+            <Height>1.8cm</Height>
+            <Width>10.58334cm</Width>
+            <ZIndex>2</ZIndex>
+            <Style>
+              <Border>
+                <Style>None</Style>
+              </Border>
+            </Style>
+          </Tablix>
+        </ReportItems>
+        <Height>6.34681cm</Height>
+        <Style />
+      </Body>
+      <Width>16.99601cm</Width>
+      <Page>
+        <PageHeight>21.59cm</PageHeight>
+        <PageWidth>27.94cm</PageWidth>
+        <LeftMargin>1cm</LeftMargin>
+        <RightMargin>0cm</RightMargin>
+        <TopMargin>1cm</TopMargin>
+        <BottomMargin>0cm</BottomMargin>
+        <ColumnSpacing>1.27cm</ColumnSpacing>
+        <Style />
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <ReportParameters>
+    <ReportParameter Name="MasterRoll">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>MasterRoll</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>MasterRoll</Prompt>
+    </ReportParameter>
+  </ReportParameters>
+  <ReportParametersLayout>
+    <GridLayoutDefinition>
+      <NumberOfColumns>1</NumberOfColumns>
+      <NumberOfRows>1</NumberOfRows>
+      <CellDefinitions>
+        <CellDefinition>
+          <ColumnIndex>0</ColumnIndex>
+          <RowIndex>0</RowIndex>
+          <ParameterName>MasterRoll</ParameterName>
+        </CellDefinition>
+      </CellDefinitions>
+    </GridLayoutDefinition>
+  </ReportParametersLayout>
+  <Code>Public Function BlankZero(ByVal Value As Decimal)
+    if Value = 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankPos(ByVal Value As Decimal)
+    if Value &gt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankZeroAndPos(ByVal Value As Decimal)
+    if Value &gt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNeg(ByVal Value As Decimal)
+    if Value &lt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNegAndZero(ByVal Value As Decimal)
+    if Value &lt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+</Code>
+  <Language>=User!Language</Language>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
+  <rd:ReportUnitType>Cm</rd:ReportUnitType>
+</Report>
+    END_OF_RDLDATA
+  }
+}
+

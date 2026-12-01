@@ -1,0 +1,327 @@
+OBJECT Page 70085 Technical Evaluation Window
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/17/19;
+    Time=[ 7:19:40 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70021;
+    SourceTableView=WHERE(Finacial=CONST(No),
+                          Technical=CONST(Yes));
+    PageType=List;
+    OnOpenPage=BEGIN
+                 evalrec.RESET;
+                 //MESSAGE('%1',"Tender No");
+                 evalrec.SETFILTER(evalrec.tenderno,"Tender No");
+                 IF evalrec.FINDSET THEN BEGIN
+                    IF evalrec."Evaluator 1"=USERID THEN BEGIN
+                       eval1see:=TRUE;
+                    END;
+                    IF evalrec."Evaluator 2"=USERID THEN BEGIN
+                       eval2see:=TRUE;
+                    END;
+                    IF evalrec."Evaluator 2"=USERID THEN BEGIN
+                       eval2see:=TRUE;
+                    END;
+                    IF evalrec."Evaluator 3"=USERID THEN BEGIN
+                       eval3see:=TRUE;
+                    END;
+                    IF evalrec."Evaluator 4"=USERID THEN BEGIN
+                       eval4see:=TRUE;
+                    END;
+                    IF evalrec."Evaluator 5"=USERID THEN BEGIN
+                       eval5see:=TRUE;
+                    END;
+                    IF evalrec."Evaluator 6"=USERID THEN BEGIN
+                       eval6see:=TRUE;
+                    END;
+                    IF evalrec."Evaluator 7"=USERID THEN BEGIN
+                       eval7see:=TRUE;
+                    END;
+                    IF evalrec."Evaluator 8"=USERID THEN BEGIN
+                       eval8see:=TRUE;
+                    END;
+
+                 END;
+
+                 Seeevaladmin:=FALSE;
+                 RFPREC.RESET;
+                 RFPREC.GET("Tender No");
+                 IF RFPREC."Evaluation Admin"=USERID THEN BEGIN
+                    Seeevaladmin:=TRUE;
+                 END;
+
+
+                 SETFILTER("Evaluater User Id",USERID);
+               END;
+
+    ActionList=ACTIONS
+    {
+      { 7       ;    ;ActionContainer;
+                      Name=aCTIONS..;
+                      ActionContainerType=NewDocumentItems }
+      { 8       ;1   ;Action    ;
+                      Name=Start Technical Specification;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=SuggestVendorBills;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                                          //====================================================Mandatory Evaluation....
+                                                              //ERROR('%1',"Tender No");
+
+
+                                                               MandatoryReq.RESET;
+                                                               MandatoryReq.SETFILTER(MandatoryReq."RFP No.",'%1',"Tender No");
+                                                               MandatoryReq.SETFILTER(MandatoryReq."Evaluation Type",'%1',MandatoryReq."Evaluation Type"::Technical);
+                                                               //MandatoryReq.SETFILTER(MandatoryReq."Line No",'%1',10);
+                                                               IF MandatoryReq.FINDSET THEN        REPEAT
+                                                                   //message('%1',MandatoryReq.Description);
+                                                                     Biddersrec.RESET;
+                                                                     Biddersrec.SETFILTER(Biddersrec."Ref No.","Tender No");
+                                                                     IF Biddersrec.FINDSET THEN REPEAT
+
+                                                                           BidderMandatory.RESET;
+                                                                           BidderMandatory.SETFILTER(BidderMandatory."Tender No","Tender No");
+                                                                           BidderMandatory.SETFILTER(BidderMandatory."Company Name",Biddersrec.Name);
+                                                                           BidderMandatory.SETFILTER(BidderMandatory.Technical,'%1',TRUE);
+                                                                           IF BidderMandatory.FINDSET THEN BEGIN
+                                                                              BidderMandatory.DELETE;
+                                                                           END;
+
+                                                                        //================================================================
+                                                                         BidderMandatory2.RESET;
+                                                                         BidderMandatory2.SETFILTER(BidderMandatory2."Tender No","Tender No");
+                                                                         BidderMandatory2.SETFILTER(BidderMandatory2."Company Name",'%1',Biddersrec.Name);
+                                                                         IF  BidderMandatory2.FINDSET THEN REPEAT
+                                                                             Biddersrec."Failed Mandatory":=FALSE;
+                                                                             IF BidderMandatory2.Complied=FALSE THEN BEGIN
+                                                                                Biddersrec."Failed Mandatory":=TRUE;
+                                                                                Biddersrec.MODIFY;
+                                                                             END;
+                                                                             Biddersrec.MODIFY;
+                                                                         UNTIL BidderMandatory2.NEXT=0;
+                                                                         IF Biddersrec."Failed Mandatory"=FALSE THEN BEGIN
+
+                                                                                      evaluatorsrec.RESET;
+                                                                                      evaluatorsrec.SETFILTER(evaluatorsrec.tenderno,No);
+                                                                                       IF evaluatorsrec.FINDSET THEN BEGIN
+                                                                                          IF evaluatorsrec."Evaluator 1"<>'' THEN BEGIN
+                                                                                                BidderMandatory.RESET;
+                                                                                                BidderMandatory.INIT;
+                                                                                                BidderMandatory."Tender No":="Tender No";
+                                                                                                BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                                BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                                BidderMandatory."Technical score":=0;
+                                                                                                BidderMandatory.Remarks:='';
+                                                                                                BidderMandatory."Technical Maximum Score":=MandatoryReq."Maximum Score";
+                                                                                                BidderMandatory.Technical:=TRUE;
+                                                                                                BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 1";
+                                                                                                BidderMandatory.INSERT;
+                                                                                           END;
+                                                                                          IF evaluatorsrec."Evaluator 2"<>'' THEN BEGIN
+                                                                                                BidderMandatory.RESET;
+                                                                                                BidderMandatory.INIT;
+                                                                                                BidderMandatory."Tender No":="Tender No";
+                                                                                                BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                                BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                                BidderMandatory."Technical score":=0;
+                                                                                                BidderMandatory.Remarks:='';
+                                                                                                BidderMandatory."Technical Maximum Score":=MandatoryReq."Maximum Score";
+                                                                                                BidderMandatory.Technical:=TRUE;
+                                                                                                BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 2";
+                                                                                                BidderMandatory.INSERT;
+                                                                                           END;
+                                                                                          IF evaluatorsrec."Evaluator 3"<>'' THEN BEGIN
+                                                                                                BidderMandatory.RESET;
+                                                                                                BidderMandatory.INIT;
+                                                                                                BidderMandatory."Tender No":="Tender No";
+                                                                                                BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                                BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                                BidderMandatory."Technical score":=0;
+                                                                                                BidderMandatory.Remarks:='';
+                                                                                                BidderMandatory."Technical Maximum Score":=MandatoryReq."Maximum Score";
+                                                                                                BidderMandatory.Technical:=TRUE;
+                                                                                                BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 3";
+                                                                                                BidderMandatory.INSERT;
+                                                                                           END;
+                                                                                          IF evaluatorsrec."Evaluator 4"<>'' THEN BEGIN
+                                                                                                BidderMandatory.RESET;
+                                                                                                BidderMandatory.INIT;
+                                                                                                BidderMandatory."Tender No":="Tender No";
+                                                                                                BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                                BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                                BidderMandatory."Technical score":=0;
+                                                                                                BidderMandatory.Remarks:='';
+                                                                                                BidderMandatory."Technical Maximum Score":=MandatoryReq."Maximum Score";
+                                                                                                BidderMandatory.Technical:=TRUE;
+                                                                                                BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 4";
+                                                                                                BidderMandatory.INSERT;
+                                                                                           END;
+                                                                                          IF evaluatorsrec."Evaluator 5"<>'' THEN BEGIN
+                                                                                                BidderMandatory.RESET;
+                                                                                                BidderMandatory.INIT;
+                                                                                                BidderMandatory."Tender No":="Tender No";
+                                                                                                BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                                BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                                BidderMandatory."Technical score":=0;
+                                                                                                BidderMandatory.Remarks:='';
+                                                                                                BidderMandatory."Technical Maximum Score":=MandatoryReq."Maximum Score";
+                                                                                                BidderMandatory.Technical:=TRUE;
+                                                                                                BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 5";
+                                                                                                BidderMandatory.INSERT;
+                                                                                           END;
+                                                                                          IF evaluatorsrec."Evaluator 6"<>'' THEN BEGIN
+                                                                                                BidderMandatory.RESET;
+                                                                                                BidderMandatory.INIT;
+                                                                                                BidderMandatory."Tender No":="Tender No";
+                                                                                                BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                                BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                                BidderMandatory."Technical score":=0;
+                                                                                                BidderMandatory.Remarks:='';
+                                                                                                BidderMandatory."Technical Maximum Score":=MandatoryReq."Maximum Score";
+                                                                                                BidderMandatory.Technical:=TRUE;
+                                                                                                BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 6";
+                                                                                                BidderMandatory.INSERT;
+                                                                                           END;
+                                                                                          IF evaluatorsrec."Evaluator 7"<>'' THEN BEGIN
+                                                                                                BidderMandatory.RESET;
+                                                                                                BidderMandatory.INIT;
+                                                                                                BidderMandatory."Tender No":="Tender No";
+                                                                                                BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                                BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                                BidderMandatory."Technical score":=0;
+                                                                                                BidderMandatory.Remarks:='';
+                                                                                                BidderMandatory."Technical Maximum Score":=MandatoryReq."Maximum Score";
+                                                                                                BidderMandatory.Technical:=TRUE;
+                                                                                                BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 7";
+                                                                                                BidderMandatory.INSERT;
+                                                                                           END;
+                                                                                          IF evaluatorsrec."Evaluator 8"<>'' THEN BEGIN
+                                                                                                BidderMandatory.RESET;
+                                                                                                BidderMandatory.INIT;
+                                                                                                BidderMandatory."Tender No":="Tender No";
+                                                                                                BidderMandatory."Company Name":=Biddersrec.Name;
+                                                                                                BidderMandatory.Specification:=MandatoryReq.Description;
+                                                                                                BidderMandatory."Technical score":=0;
+                                                                                                BidderMandatory.Remarks:='';
+                                                                                                BidderMandatory."Technical Maximum Score":=MandatoryReq."Maximum Score";
+                                                                                                BidderMandatory.Technical:=TRUE;
+                                                                                                BidderMandatory."Evaluater User Id":=evaluatorsrec."Evaluator 8";
+                                                                                                BidderMandatory.INSERT;
+                                                                                           END;
+
+                                                                                        END;
+                                                                                  j+=1;
+                                                                             END;
+                                                                          //==============================================================
+                                                                     UNTIL Biddersrec.NEXT=0;
+                                                               UNTIL MandatoryReq.NEXT=0;
+                                                               IF j>1 THEN BEGIN
+                                                                  MESSAGE('Technical Evaluation can begin in a separate Window...');
+                                                               END;
+                                                               IF j=0 THEN BEGIN
+                                                                  MESSAGE('No Bidder has qualified');
+                                                               END;
+
+                                                          //============================================================================
+                               END;
+                                }
+      { 11      ;1   ;Action    ;
+                      Name=Proceed to Financial Evaluation;
+                      Promoted=Yes;
+                      Visible=Seeevaladmin;
+                      PromotedIsBig=Yes;
+                      Image=Bank;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 conf:=CONFIRM('Are you sure you want to Proceed to Financial Evaluation?');
+                                 IF FORMAT(conf)='Yes' THEN BEGIN
+                                     recrfp.RESET;
+                                     recrfp.GET("Tender No");
+                                     recrfp."Financial Started?":=TRUE;
+                                     recrfp.MODIFY;
+                                     CurrPage.CLOSE;
+
+                                     biiderec.RESET;
+                                     biiderec.SETFILTER(biiderec."Ref No.","Tender No");
+                                     PAGE.RUN(70087,biiderec);
+
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Tender No";
+                Visible=false }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Company Name";
+                Editable=false }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr=Specification;
+                Editable=false }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Technical score" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Technical Maximum Score";
+                Editable=false }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr=Remarks }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="System Score";
+                Editable=FALSE }
+
+  }
+  CODE
+  {
+    VAR
+      evalrec@1019 : Record 70041;
+      eval1see@1018 : Boolean;
+      eval2see@1017 : Boolean;
+      eval3see@1016 : Boolean;
+      eval4see@1015 : Boolean;
+      eval5see@1014 : Boolean;
+      eval6see@1013 : Boolean;
+      eval7see@1012 : Boolean;
+      eval8see@1011 : Boolean;
+      seeit@1010 : ARRAY [8] OF Boolean;
+      i@1009 : Integer;
+      MandatoryReq@1008 : Record 70040;
+      BidderMandatory@1007 : Record 70021;
+      BidderMandatory2@1006 : Record 70021;
+      Biddersrec@1005 : Record 70018;
+      ans@1004 : Boolean;
+      RFPREC@1003 : Record 70002;
+      evaluatorsrec@1002 : Record 70041;
+      j@1001 : Integer;
+      Seeevaladmin@1000 : Boolean;
+      recrfp@1022 : Record 70002;
+      conf@1021 : Boolean;
+      biiderec@1020 : Record 70018;
+
+    BEGIN
+    END.
+  }
+}
+

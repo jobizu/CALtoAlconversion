@@ -1,0 +1,110 @@
+OBJECT Table 59052 Planning
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/03/19;
+    Time=[ 3:08:28 PM];
+    Modified=Yes;
+    Version List=Planning;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+                IF No = '' THEN BEGIN
+                      PlanningSetup.GET;
+                      PlanningSetup.TESTFIELD(PlanningSetup."Planning Nos");
+                      NoSeriesMgt.InitSeries(PlanningSetup."Planning Nos",xRec."No. Series",0D,No,"No. Series");
+                 END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code30        ;OnValidate=BEGIN
+                                                                IF No <> xRec.No THEN BEGIN
+                                                                  PlanningSetup.GET;
+                                                                  NoSeriesMgt.TestManual(PlanningSetup."Planning Nos");
+                                                                  "No. Series" := '';
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Annual Workplan     ;Code200       ;DataClassification=ToBeClassified }
+    { 3   ;   ;Procurement Plan    ;Code200       ;DataClassification=ToBeClassified }
+    { 4   ;   ;Annual Budget       ;Code200       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Department          ;Code50        ;DataClassification=ToBeClassified }
+    { 6   ;   ;Accounting Period   ;Code50        ;DataClassification=ToBeClassified }
+    { 7   ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Global Dimension 1 Code;
+                                                   CaptionClass='1,1,1' }
+    { 8   ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(2,"Global Dimension 2 Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Global Dimension 2 Code;
+                                                   CaptionClass='1,1,2' }
+    { 9   ;   ;Responsible Employee;Code50        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                IF Emp.GET("Responsible Employee") THEN BEGIN
+                                                                  "Employee Name":=Emp."First Name"+' '+Emp."Middle Name"+' '+Emp."Last Name";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 10  ;   ;Employee Name       ;Code50        ;DataClassification=ToBeClassified }
+    { 11  ;   ;Strategic Objective ;Text200       ;TableRelation=Strategic;
+                                                   DataClassification=ToBeClassified }
+    { 12  ;   ;Strategies          ;Text200       ;TableRelation="Strategies Objective";
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;Activities          ;Text200       ;TableRelation="Strategic Activities";
+                                                   DataClassification=ToBeClassified }
+    { 14  ;   ;KPI                 ;Text200       ;TableRelation="Strategic KPI";
+                                                   DataClassification=ToBeClassified }
+    { 15  ;   ;Directorate         ;Text200       ;TableRelation=Directorate;
+                                                   DataClassification=ToBeClassified }
+    { 16  ;   ;No. Series          ;Code30        ;DataClassification=ToBeClassified }
+    { 17  ;   ;Directorate Head    ;Text100       ;TableRelation=Employee;
+                                                   DataClassification=ToBeClassified }
+    { 18  ;   ;Subactivities       ;Text200       ;DataClassification=ToBeClassified }
+    { 19  ;   ;Division            ;Code100       ;DataClassification=ToBeClassified }
+    { 20  ;   ;Section             ;Code100       ;DataClassification=ToBeClassified }
+    { 21  ;   ;Unit                ;Code100       ;DataClassification=ToBeClassified }
+    { 22  ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Released,Pending Approval,Pending Prepayment;
+                                                   OptionString=<Open,Released,Pending Approval,Pending Prepayment> }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      DimMgt@1000 : Codeunit 408;
+      Emp@1001 : Record 5200;
+      PlanningSetup@1002 : Record 59057;
+      NoSeriesMgt@1003 : Codeunit 396;
+
+    [External]
+    PROCEDURE ValidateShortcutDimCode@29(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    BEGIN
+      DimMgt.ValidateDimValueCode(FieldNumber,ShortcutDimCode);
+      DimMgt.SaveDefaultDim(DATABASE::"Responsibility Center",No,FieldNumber,ShortcutDimCode);
+      MODIFY;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

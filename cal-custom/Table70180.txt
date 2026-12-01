@@ -1,0 +1,113 @@
+OBJECT Table 70180 Bid Evaluation Score Entry
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/26/20;
+    Time=11:15:53 PM;
+    Modified=Yes;
+    Version List=xxxx;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code30        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Line No             ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Bid No.             ;Code30        ;TableRelation="Purchase Header".No.;
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Vendor No.          ;Code20        ;TableRelation=Vendor;
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Criteria Group      ;Code50        ;DataClassification=ToBeClassified }
+    { 6   ;   ;Requirement ID      ;Integer       ;DataClassification=ToBeClassified }
+    { 7   ;   ;Evaluation Requirement;Text250     ;DataClassification=ToBeClassified }
+    { 8   ;   ;Rating Type         ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Number,Yes/No,Options Text,Date;
+                                                   OptionString=Number,Yes/No,Options Text,Date }
+    { 9   ;   ;Target Value/KPI    ;Text50        ;DataClassification=ToBeClassified }
+    { 10  ;   ;Unit of Measure     ;Code20        ;DataClassification=ToBeClassified }
+    { 11  ;   ;Target Qty          ;Decimal       ;DataClassification=ToBeClassified }
+    { 12  ;   ;Response Value      ;Code40        ;TableRelation="Bid Score Guide"."Response Value" WHERE (Criteria Group ID=FIELD(Criteria Group),
+                                                                                                           Requirement ID=FIELD(Requirement ID));
+                                                   OnValidate=BEGIN
+                                                                Bidscore.RESET;
+                                                                Bidscore.SETRANGE("Template ID","Bid Scoring Document No.");
+                                                                Bidscore.SETRANGE("Requirement ID","Requirement ID");
+                                                                Bidscore.SETRANGE("Response Value","Response Value");
+                                                                IF Bidscore.FINDSET THEN BEGIN
+                                                                  "Score %":=Bidscore."Score %";
+                                                                  VALIDATE("Score %");
+
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;Bid Response Actual Qty;Decimal    ;OnValidate=BEGIN
+                                                                BidevaluationScoreGuide.RESET;
+                                                                BidevaluationScoreGuide.SETRANGE("Template ID","Bid Scoring Document No.");
+                                                                BidevaluationScoreGuide.SETRANGE("Criteria Group ID","Criteria Group");
+                                                                BidevaluationScoreGuide.SETRANGE("Requirement ID","Requirement ID");
+                                                                IF BidevaluationScoreGuide.FINDSET THEN BEGIN
+                                                                  REPEAT
+                                                                  IF ("Bid Response Actual Qty">=BidevaluationScoreGuide."Min Bid Value") AND ("Bid Response Actual Qty"<=BidevaluationScoreGuide."Max Bid Value") THEN BEGIN
+                                                                    "Score %":=BidevaluationScoreGuide."Score %";
+                                                                    //MESSAGE(
+
+                                                                     VALIDATE("Score %");
+                                                                  END;
+                                                                  UNTIL BidevaluationScoreGuide.NEXT=0;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 14  ;   ;Score %             ;Decimal       ;OnValidate=BEGIN
+                                                                IF "Score %">0 THEN BEGIN
+                                                                "Weighted Line Score":="Score %"/100*"Assigned Weight %";
+                                                                "Evaluation Results":="Evaluation Results"::Pass
+                                                                END ELSE BEGIN
+                                                                  "Weighted Line Score":=0;
+                                                                  "Evaluation Results":="Evaluation Results"::Fail
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   MinValue=0;
+                                                   MaxValue=100 }
+    { 15  ;   ;Assigned Weight %   ;Decimal       ;DataClassification=ToBeClassified;
+                                                   MinValue=0;
+                                                   MaxValue=100;
+                                                   Editable=No }
+    { 16  ;   ;Weighted Line Score ;Decimal       ;DataClassification=ToBeClassified }
+    { 17  ;   ;Equipment Type      ;Code30        ;TableRelation="Bid Evaluation Requirement"."Equipment Type";
+                                                   DataClassification=ToBeClassified }
+    { 18  ;   ;Desired Perfomance Direction;Option;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Increasing KPI,Decreasing KPI,Not Applicable;
+                                                   OptionString=Increasing KPI,Decreasing KPI,Not Applicable }
+    { 19  ;   ;Bid Scoring Document No.;Code30    ;TableRelation="Bid Evaluation Requirement"."Bid Scoring Document No.";
+                                                   DataClassification=ToBeClassified }
+    { 20  ;   ;Bid Scoring Document Type;Option   ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Bid Score Template,Bid Score Voucher;
+                                                   OptionString=Bid Score Template,Bid Score Voucher }
+    { 21  ;   ;Evaluation Results  ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Pass,Fail;
+                                                   OptionString=,Pass,Fail }
+  }
+  KEYS
+  {
+    {    ;Code,Line No                            ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Bidscore@1000 : Record 70093;
+      BidevaluationScoreGuide@1001 : Record 70216;
+
+    BEGIN
+    END.
+  }
+}
+

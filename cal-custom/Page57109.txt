@@ -1,0 +1,562 @@
+OBJECT Page 57109 Aprroved Staff Claim
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/21/24;
+    Time=[ 9:36:40 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Editable=Yes;
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    ModifyAllowed=Yes;
+    SourceTable=Table57000;
+    SourceTableView=WHERE(Payment Type=CONST(Staff Claim),
+                          Posted=CONST(No),
+                          Status=CONST(Released));
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 SetControlAppearance;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       SetControlAppearance;
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Payment Type":="Payment Type"::"Staff Claim";
+                  "Account Type":="Account Type"::Customer;
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000022;  ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000051;1 ;ActionGroup;
+                      CaptionML=[ENU=Payment Voucher;
+                                 ESM=&Pedido;
+                                 FRC=C&ommande;
+                                 ENC=O&rder];
+                      Image=Order }
+      { 1000000050;2 ;Action    ;
+                      CaptionML=[ENU=Co&mments;
+                                 ESM=C&omentarios;
+                                 FRC=Co&mmentaires;
+                                 ENC=Co&mments];
+                      RunObject=Page 124;
+                      RunPageLink=Table Name=CONST(56000),
+                                  No.=FIELD(No.);
+                      Image=ViewComments }
+      { 1000000049;2 ;Action    ;
+                      Name=Dimensions;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=[ENU=Dimensions;
+                                 ESM=Dimensiones;
+                                 FRC=Dimensions;
+                                 ENC=Dimensions];
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 1000000048;2 ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      PromotedCategory=New;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+
+                                 ApprovalEntries.Setfilters(DATABASE::Payments,7,"No.");
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+      { 12      ;2   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1001 : Page 1173;
+                                 RecRef@1000 : RecordRef;
+                               BEGIN
+                                 ////21.10.2019...Hunaina
+                                 Purch.RESET;
+                                 Purch.SETRANGE("No.","No.");
+                                 IF Purch.FINDSET THEN BEGIN
+                                 RecRef.GETTABLE(Purch);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;
+                                 END
+                                 ELSE
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;
+
+                                 {RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;}
+                               END;
+                                }
+      { 1000000047;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000046;1 ;ActionGroup;
+                      CaptionML=[ENU=F&unctions;
+                                 ESM=Acci&ones;
+                                 FRC=F&onctions;
+                                 ENC=F&unctions];
+                      Image=Action }
+      { 1000000043;2 ;Separator  }
+      { 1000000041;1 ;ActionGroup;
+                      CaptionML=ENU=Print;
+                      Image=Print }
+      { 1000000040;2 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(57011,TRUE,TRUE,Rec)
+                               END;
+                                }
+      { 1000000039;1 ;ActionGroup;
+                      CaptionML=ENU=Release;
+                      Image=ReleaseDoc }
+      { 1000000038;2 ;Action    ;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      Image=ReleaseDoc;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 415;
+                               BEGIN
+                                 //ReleasePurchDoc.PerformManualRelease(Rec);
+                               END;
+                                }
+      { 1000000037;2 ;Action    ;
+                      CaptionML=ENU=Re&open;
+                      Promoted=Yes;
+                      Image=ReOpen;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1001 : Codeunit 415;
+                               BEGIN
+                                 TESTFIELD("Reasons to Reopen");
+                                 Usersetup.GET(USERID);
+                                 Usersetup.TESTFIELD(Usersetup."Reopen Document",Usersetup."Reopen Document"=TRUE);
+                                 TESTFIELD("Reasons to Reopen");
+                                 IF NOT CONFIRM('Are you sure you want to Re-Open this document?', TRUE) THEN BEGIN
+                                   ERROR('Document not Re-Opened!');
+                                   END;
+                                   Status:=Status::Open;
+                                   "Reopened by":=USERID;
+                                   MODIFY;
+                                   MESSAGE('Re-Opened Successfully!');
+                                 //ReleasePurchDoc.PerformManualReopen(Rec);
+                                   //ReleasePurchDoc.ReopenPV(Rec);
+                               END;
+                                }
+      { 1000000036;2 ;Separator  }
+      { 17      ;2   ;Action    ;
+                      Name=Banked Staff Claim;
+                      Promoted=Yes;
+                      Enabled=banked = FALSE;
+                      PromotedIsBig=Yes;
+                      Image=SendTo;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 Payments.RESET;
+                                 Payments.SETRANGE("No.","No.");
+                                 //Payments.SETRANGE(Select,TRUE);
+                                 Payments.SETRANGE("Payment Type",Payments."Payment Type"::"Staff Claim");
+                                 Payments.SETRANGE(banked,FALSE);
+                                 IF Payments.FIND('-') THEN BEGIN
+                                   REPEAT
+                                      Payments.banked:=TRUE;
+                                      Payments.MODIFY(TRUE);
+                                     UNTIL Payments.NEXT=0;
+                                 END;
+                                 MESSAGE('Banked Successfully');
+                               END;
+                                }
+      { 1000000035;1 ;ActionGroup;
+                      CaptionML=ENU=P&osting;
+                      Image=Post }
+      { 1000000034;2 ;Action    ;
+                      Name=Post;
+                      ShortCutKey=F9;
+                      CaptionML=ENU=P&ost;
+                      Promoted=Yes;
+                      Enabled=banked = TRUE;
+                      PromotedIsBig=Yes;
+                      Image=PostOrder;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 TESTFIELD("Paying Bank Account");
+                                 TESTFIELD(Job);
+                                 TESTFIELD("Job Task No");
+                                 TESTFIELD("Staff Claim Payment Mode","Staff Claim Payment Mode"::"Payment Voucher");
+                                 PaymentsPost.PostStaffClaims(Rec);
+                                 //Commitment.FnCommitStaffClaim(Rec);
+
+                                 //Commented to avooid double posting to Employees account
+                               END;
+                                }
+      { 23      ;2   ;Action    ;
+                      Name=Process Payments;
+                      CaptionML=ENU=Process Payment Voucher;
+                      Promoted=Yes;
+                      Visible=False;
+                      Image=Payment;
+                      OnAction=BEGIN
+                                 //add pv from claims
+                                 //added on 27/04/2017
+                                 Usersetup.GET(USERID);
+                                 Usersetup.TESTFIELD(Usersetup."Process Claims",Usersetup."Process Claims"=TRUE);
+                                 IF CONFIRM(Text004,FALSE,"No.") THEN BEGIN
+                                 IF "Payment processed"=FALSE THEN
+                                 BEGIN
+                                     Claimheaders.RESET;
+                                     Claimheaders.SETRANGE(Claimheaders."No.","No.");
+                                     IF Claimheaders.FIND('-') THEN
+                                     BEGIN
+
+                                       //get the no. series
+                                       CashMgt.RESET;
+                                       IF CashMgt.FIND('-') THEN
+                                       BEGIN
+                                           Noseries := CashMgt."PV Nos";
+                                       END;
+
+                                       pvheaders.INIT;
+                                       pvheaders."No.":=NoSeriesMgt.GetNextNo(Noseries,pvheaders.Date,TRUE);
+                                       pvheaders.Project:=Project;
+                                       pvheaders."Project Description":="Project Description";
+                                       pvheaders.Date:=TODAY;
+                                       pvheaders."Created By":=USERID;
+                                       pvheaders.Payee:=Payee;
+                                       pvheaders."On behalf of":=Claimheaders."Account Name";
+                                       pvheaders."Payment Narration":="Payment Narration";
+                                       pvheaders."Shortcut Dimension 1 Code":="Shortcut Dimension 1 Code";
+                                       pvheaders."Shortcut Dimension 2 Code":="Shortcut Dimension 2 Code";
+                                       pvheaders."Shortcut Dimension 3 Code":="Shortcut Dimension 3 Code";
+                                       pvheaders."Created By" := USERID;
+                                       pvheaders.INSERT;
+                                       Claimlines.RESET;
+                                       Claimlines.SETRANGE(Claimlines.No,Claimheaders."No.");
+                                       IF Claimlines.FIND('-') THEN
+                                       BEGIN
+                                         REPEAT
+                                           pvlines.INIT;
+                                           pvlines.No := pvheaders."No.";
+                                           pvlines."Line No" := Claimlines."Line No";
+                                           pvlines.Type:='VENDOR D';
+                                           pvlines."Account Type":=Claimheaders."Account Type";
+                                           pvlines."Account No":=Claimheaders."Account No.";
+                                           pvlines.VALIDATE("Account No");
+                                           pvlines."Account Name":=Claimheaders."Account Name";
+                                           pvlines."Applies to Doc. No":=Claimheaders."No.";
+                                           pvlines.Amount:=Claimlines.Amount;
+                                           pvlines.VALIDATE(Amount);
+                                           pvlines."Net Amount":=Claimlines.Amount;
+                                           pvlines."Vote Item":=Claimlines.FnGetVoteItem();
+                                           pvlines.VALIDATE("Vote Item");
+                                                 pvlines.INSERT;
+                                         UNTIL Claimlines.NEXT=0;
+                                       END;
+                                       pvheaders."Payment processed":=TRUE;
+                                       Claimheaders."Payment processed":=TRUE;
+                                       Claimheaders.MODIFY;
+                                       END;
+                                      MESSAGE('Payment voucher for the staff calim No. %1 has been processed, Kindly send it for approval',"No.");
+                                 END ELSE
+                                 ERROR('The payment for claim No. %1 has already been processed.',Claimheaders."No.");
+                                 END;
+                               END;
+                                }
+      { 22      ;2   ;Action    ;
+                      Name=Process Petty Cash Voucher;
+                      CaptionML=ENU=Process Petty Cash Voucher;
+                      Promoted=Yes;
+                      Enabled=banked = TRUE;
+                      Image=Payment;
+                      OnAction=BEGIN
+                                 //process Petty Cash VOucher for Claims
+                                 //added on 05/October/2021...Fred
+                                 TESTFIELD("Staff Claim Payment Mode","Staff Claim Payment Mode"::"Petty Cash");
+                                 Usersetup.GET(USERID);
+                                 Usersetup.TESTFIELD(Usersetup."Process Claims",Usersetup."Process Claims"=TRUE);
+                                 IF CONFIRM(Text005,FALSE,"No.") THEN BEGIN
+                                 IF "Payment processed"=FALSE THEN
+                                 BEGIN
+                                     Claimheaders.RESET;
+                                     Claimheaders.SETRANGE(Claimheaders."No.","No.");
+                                     IF Claimheaders.FIND('-') THEN
+                                     BEGIN
+
+                                       //get the no. series
+                                       CashMgt.RESET;
+                                       IF CashMgt.FIND('-') THEN
+                                       BEGIN
+                                           Noseries := CashMgt."Petty Cash Nos";
+                                       END;
+
+                                       pvheaders.INIT;
+                                       pvheaders."No.":=NoSeriesMgt.GetNextNo(Noseries,pvheaders.Date,TRUE);
+                                 //      pvheaders.Project:=Project;
+                                 //      pvheaders."Project Description":="Project Description";
+                                       pvheaders."Payment Type":=pvheaders."Payment Type"::"Petty Cash";
+                                       pvheaders.Date:=TODAY;
+                                       pvheaders."Created By":=USERID;
+                                       pvheaders.Payee:=Claimheaders.Payee;
+                                       pvheaders."Account Type":=Claimheaders."Account Type";
+                                       pvheaders."Account No.":=Claimheaders."Account No.";
+                                       pvheaders."Account Name":=Claimheaders."Account Name";
+                                       pvheaders."On behalf of":=Claimheaders."Account Name";
+                                       pvheaders."Payment Narration":=Claimheaders."Payment Narration";
+                                       pvheaders."Department Code":=Claimheaders."Department Code";
+                                       pvheaders."Department Name":=Claimheaders."Department Name";
+                                       pvheaders.Job:=Claimheaders.Job;
+                                       pvheaders.Project:=Claimheaders.Project;
+                                       pvheaders."Job Name":=Claimheaders."Job Name";
+                                       pvheaders."Job Task No":=Claimheaders."Job Task No";
+                                       pvheaders."Job Task No.":=Claimheaders."Job Task No.";
+                                       pvheaders."Shortcut Dimension 1 Code":="Shortcut Dimension 1 Code";
+                                       pvheaders."Shortcut Dimension 2 Code":="Shortcut Dimension 2 Code";
+                                       pvheaders."Shortcut Dimension 3 Code":="Shortcut Dimension 3 Code";
+                                       pvheaders."Created By" := USERID;
+                                       pvheaders.INSERT;
+                                       //  PCV Lines
+                                       Claimlines.RESET;
+                                       Claimlines.SETRANGE(Claimlines.No,Claimheaders."No.");
+                                       IF Claimlines.FIND('-') THEN
+                                       BEGIN
+                                         REPEAT
+                                           pvlines.INIT;
+                                           pvlines.No := pvheaders."No.";
+                                           pvlines."Line No" := Claimlines."Line No";
+                                           pvlines.Description:=Claimlines.Description;
+                                           pvlines."Account Type":=Claimlines."Account Type";
+                                           pvlines."Account No":=Claimlines."Account No";
+                                           pvlines."Account Name":=Claimlines."Account Name";
+                                           //pvlines.Type:='VENDOR D';
+                                           //pvlines."Account Type":=Claimheaders."Account Type";
+                                           //pvlines."Account No":=Claimheaders."Account No.";
+                                           //pvlines."Account Name":=Claimheaders."Account Name";
+                                           //pvlines.Description:="Payment Narration";
+                                           //pvlines."Applies to Doc. No":=Claimheaders."No.";
+                                           pvlines.Amount:=Claimlines.Amount;
+                                           pvlines."Net Amount":=Claimlines.Amount;
+                                                 pvlines.INSERT;
+                                         UNTIL Claimlines.NEXT=0;
+                                       END;
+                                       pvheaders."Payment processed":=TRUE;
+                                       Claimheaders."Payment processed":=TRUE;
+                                       Claimheaders.Posted:=TRUE;
+                                       Claimheaders.MODIFY;
+                                       END;
+                                      MESSAGE('Petty Cash voucher for the staff calim No. %1 has been processed, Kindly send it for approval',"No.");
+                                      PAGE.RUN(57017, pvheaders);
+                                 END ELSE
+                                 ERROR('The payment for claim No. %1 has already been processed.',Claimheaders."No.");
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No.";
+                Editable=False }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date;
+                Enabled=true;
+                Editable=true }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Account Type";
+                Editable=False }
+
+    { 1000000057;2;Field  ;
+                SourceExpr="Account No.";
+                Editable=false }
+
+    { 1000000058;2;Field  ;
+                SourceExpr="Account Name";
+                Editable=false }
+
+    { 1000000007;2;Field  ;
+                SourceExpr=Payee;
+                Visible=false;
+                Editable=false }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr="Paying Bank Account";
+                TableRelation="Bank Account" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Bank Name" }
+
+    { 14  ;2   ;Field     ;
+                CaptionML=ENU=Transaction No.;
+                SourceExpr="Cheque No" }
+
+    { 15  ;2   ;Field     ;
+                CaptionML=ENU=Transaction Date;
+                SourceExpr="Cheque Date" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Payment Narration";
+                Enabled=banked = TRUE }
+
+    { 1000000017;2;Field  ;
+                SourceExpr="Total Amount" }
+
+    { 24  ;2   ;Field     ;
+                SourceExpr="Staff Claim Payment Mode";
+                Enabled=banked = TRUE }
+
+    { 1000000015;2;Field  ;
+                SourceExpr=Status;
+                Editable=false }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="Reasons to Reopen";
+                MultiLine=Yes }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr="Reopened by";
+                Editable=False }
+
+    { 1000000055;2;Field  ;
+                SourceExpr="Posting Date";
+                Editable=True }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 1 Code";
+                Visible=TRUE;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Department Name";
+                Visible=True;
+                Editable=false }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 2 Code";
+                Editable=false }
+
+    { 4   ;2   ;Field     ;
+                CaptionML=ENU=Section Name;
+                SourceExpr="Unit  Name";
+                Visible=false }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Department Code";
+                Editable=false }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Directorate Code";
+                Editable=false }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr=Job }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Job Task No.";
+                Visible=false }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Job Task No" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Job Name";
+                Editable=false }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr=Project;
+                Visible=false;
+                Editable=false }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Project Description";
+                Visible=false }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr=Select }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="Archive Document" }
+
+    { 1000000021;1;Part   ;
+                SubPageLink=No=FIELD(No.);
+                PagePartID=Page57108;
+                PartType=Page }
+
+    { 1000000018;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000019;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000020;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      ApprovalsMgmt@1000000000 : Codeunit 1535;
+      OpenApprovalEntriesExist@1000000001 : Boolean;
+      PaymentsPost@1000000002 : Codeunit 57000;
+      Payments@1000 : Record 57000;
+      Commitment@1001 : Codeunit 70000;
+      Purch@1002 : Record 57000;
+      Usersetup@1003 : Record 91;
+      Text004@1005 : TextConst 'ENU=Are you sure you want to process a payment voucher for staff claim No. %1?';
+      Text005@1004 : TextConst 'ENU=Are you sure you want to process a petty cash voucher for staff claim No. %1?';
+      pvlines@1015 : Record 57006;
+      pvheaders@1014 : Record 57000;
+      Claimlines@1013 : Record 57006;
+      Claimheaders@1012 : Record 57000;
+      NoSeriesMgt@1011 : Codeunit 396;
+      CashMgt@1010 : Record 57004;
+      Noseries@1009 : Code[20];
+      ReopenStaff@1007 : Codeunit 57003;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

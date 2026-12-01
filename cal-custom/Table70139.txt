@@ -1,0 +1,82 @@
+OBJECT Table 70139 Purchase Requisition Template
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/20/20;
+    Time=11:55:31 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF Code='' THEN BEGIN
+               ProcurementSetup.GET;
+               ProcurementSetup.TESTFIELD("Bid Req Template No. Series");
+               NoMgt.InitSeries(ProcurementSetup."Bid Req Template No. Series",xRec."No. Series",0D,Code,"No. Series");
+               END;
+
+               "Created By":=USERID;
+               "Created Date":=TODAY;
+               "Created Time":=TIME;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code50        ;OnValidate=BEGIN
+                                                                IF Code<>'' THEN
+                                                                  BEGIN
+
+                                                                    ProcurementSetup.TESTFIELD("Bid Req Template No. Series");
+                                                                    NoMgt.TestManual(ProcurementSetup."Bid Req Template No. Series");
+                                                                     "No. Series":=''
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Description         ;Text100       ;DataClassification=ToBeClassified }
+    { 3   ;   ;Procurement Type    ;Code30        ;TableRelation="Procurement Types".Code;
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Template Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Standard,BoQ;
+                                                   OptionString=Standard,BoQ }
+    { 6   ;   ;Effective Date      ;Date          ;DataClassification=ToBeClassified }
+    { 7   ;   ;Currency Code       ;Code20        ;TableRelation=Currency.Code;
+                                                   DataClassification=ToBeClassified }
+    { 8   ;   ;Primary Region      ;Code30        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Region));
+                                                   DataClassification=ToBeClassified }
+    { 9   ;   ;Primary Directorate ;Code30        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Directorate));
+                                                   DataClassification=ToBeClassified }
+    { 10  ;   ;Primary Department  ;Code30        ;TableRelation="Responsibility Center".Code WHERE (Operating Unit Type=CONST(Department),
+                                                                                                     Direct Reports To=FIELD(Primary Directorate));
+                                                   DataClassification=ToBeClassified }
+    { 11  ;   ;Blocked             ;Boolean       ;DataClassification=ToBeClassified }
+    { 12  ;   ;No. Series          ;Code10        ;DataClassification=ToBeClassified }
+    { 13  ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 14  ;   ;Created Date        ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 15  ;   ;Created Time        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Code,Description                         }
+    { 2   ;Brick               ;Code,Description                         }
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1001 : Record 70060;
+      NoMgt@1000 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

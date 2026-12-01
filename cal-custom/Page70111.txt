@@ -1,0 +1,336 @@
+OBJECT Page 70111 Disposal Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/15/19;
+    Time=[ 2:05:40 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70047;
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 biddersvisible:=FALSE;
+                 IF Status=Status::Approved THEN
+                    biddersvisible:=TRUE;
+                 Approvededit();
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       biddersvisible:=FALSE;
+                       IF Status=Status::Approved THEN
+                          biddersvisible:=TRUE;
+                       Approvededit();
+                     END;
+
+    OnAfterGetCurrRecord=BEGIN
+                           biddersvisible:=FALSE;
+                           IF Status=Status::Approved THEN
+                              biddersvisible:=TRUE;
+                           Approvededit();
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 12      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 13      ;1   ;ActionGroup }
+      { 14      ;2   ;Action    ;
+                      Name=Bidders;
+                      RunObject=Page 70112;
+                      RunPageLink=Disposal No.=FIELD(No);
+                      Promoted=Yes;
+                      Enabled=biddersvisible;
+                      PromotedIsBig=Yes;
+                      Image=Vendor;
+                      OnAction=BEGIN
+                                 {
+                                 DisposalBidders.RESET;
+                                 DisposalBidders.SETRANGE("Disposal No.",No);
+                                 IF DisposalBidders.FINDFIRST THEN
+
+                                 DisposalLines.RESET;
+                                 DisposalLines.SETRANGE("Document No.",No);
+                                 IF DisposalLines.FINDSET THEN
+                                   BEGIN
+                                     REPEAT
+                                       DisposalBidsPerLine1.INIT;
+                                       DisposalBidsPerLine1."Document No.":=DisposalLines."Document No.";
+                                       DisposalBidsPerLine1."Disposal No":=DisposalLines."Document No.";
+                                       DisposalBidsPerLine1.Type:=DisposalBidsPerLine1.Type::"Fixed Asset";
+                                       DisposalBidsPerLine1.No:=DisposalLines."Fixed Asset No.";
+                                       DisposalBidsPerLine1.Description:=DisposalLines."FA Name";
+                                       DisposalBidsPerLine1.Quantity:=1;
+                                       DisposalBidsPerLine1.Customer:=DisposalBidders.Name;
+                                       DisposalBidsPerLine1.INSERT;
+                                       UNTIL DisposalLines.NEXT=0;
+
+                                     END;
+                                     }
+                               END;
+                                }
+      { 15      ;2   ;Action    ;
+                      Name=Send Approval Request;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SendApprovalRequest;
+                      OnAction=BEGIN
+                                 //IF ApprovalsMgmt.CheckDisposalRequestApprovalPossible(Rec) THEN
+                                 TESTFIELD(Status,Status::Open);
+                                 //  ApprovalsMgmt.OnSendDisposalRequestDocForApproval(Rec);
+                               END;
+                                }
+      { 16      ;2   ;Action    ;
+                      Name=Cancel Approval Request;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=CancelApprovalRequest;
+                      OnAction=BEGIN
+                                 TESTFIELD(Status,Status::"Pending Approval");
+                                 //IF ApprovalsMgmt.CheckDisposalRequestApprovalPossible(Rec) THEN
+                                   //ApprovalsMgmt.OnCancelDisposalRequestApprovalRequest(Rec);
+                               END;
+                                }
+      { 19      ;2   ;Action    ;
+                      Name=Create Sales Order;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SalesInvoice;
+                      OnAction=BEGIN
+                                 TESTFIELD("Select Customer");
+                                 TESTFIELD("Sales Order Created",FALSE);
+                                 DisposalBidders.RESET;
+                                 DisposalBidders.SETRANGE("Disposal No.",No);
+                                 IF DisposalBidders.FIND('-') THEN
+                                       BEGIN
+                                        REPEAT
+                                           DisposalBidders.TESTFIELD(Name);
+                                           DisposalBidders.TESTFIELD("Email Address");
+                                           DisposalBidders.TESTFIELD(Amount);
+                                           DisposalBidders.TESTFIELD("Phone No.");
+                                           DisposalBidders.TESTFIELD("Contact Person");
+                                           DisposalBidders.TESTFIELD("Physical Addess");
+                                        UNTIL DisposalBidders.NEXT=0;
+                                       END;
+                                 DisposalBidders.RESET;
+                                 DisposalBidders.SETRANGE("Disposal No.",No);
+                                 DisposalBidders.SETRANGE(Award,TRUE);
+                                 IF NOT DisposalBidders.FINDFIRST THEN
+                                   BEGIN
+                                     ERROR('You must award the disposal to atleast one bidder');
+                                     END;
+
+                                 SalesSetup.GET;
+                                 SalesSetup.TESTFIELD("Posted Shipment Nos.");
+                                 SalesSetup.TESTFIELD("Posted Invoice Nos.");
+                                 Rec.RESET;
+                                 IF Rec.GET(No) THEN
+                                   BEGIN
+                                   SalesHeader.RESET;
+                                   SalesHeader.INIT;
+                                   SalesHeader."Document Type":=SalesHeader."Document Type"::Order;
+                                   SalesHeader.VALIDATE("Document Type");
+                                   SalesHeader."No.":=NoMgt.GetNextNo(SalesSetup."Order Nos.",TODAY,TRUE);
+                                   SalesHeader."Document Type":=SalesHeader."Document Type"::Order;
+                                   SalesHeader."Sell-to Customer No.":=Rec."Select Customer";
+                                   SalesHeader.VALIDATE("Sell-to Customer No.");
+                                   SalesHeader."Assigned User ID":=USERID;
+                                   //SalesHeader.//"Customer Category":=SalesHeader."Customer Category"::Organization;
+                                   SalesHeader."Posting No. Series":=SalesSetup."Posted Invoice Nos.";
+
+                                   SalesHeader."Shipping No. Series":=SalesSetup."Posted Shipment Nos.";
+                                      IF UserSetup.GET(USERID) THEN
+                                      BEGIN
+                                          SalesHeader."Shortcut Dimension 1 Code":=UserSetup."Global Dimension 1 Code";
+                                          SalesHeader."Shortcut Dimension 2 Code":=UserSetup."Shortcut Dimension 2 Code";
+
+                                       END;
+                                   SalesHeader.INSERT;
+                                   END;
+
+                                  DisposalLines.RESET;
+                                  DisposalLines.SETRANGE("Document No.",Rec.No);
+                                  IF DisposalLines.FINDSET THEN
+                                    BEGIN
+                                      REPEAT
+                                      "LineNo.":="LineNo."+1;
+                                      {FnCreateSalesline(SalesHeader."Document Type",
+                                                        "LineNo.",DisposalLines."Fixed Asset/Item No."
+                                                        ,1,1,SalesHeader."No.");}
+                                                        //ERROR('%1',SalesHeader."Document Type");
+                                                        FnCreateSaleslineNew(DisposalLines,"LineNo.",SalesHeader."No.");
+                                       UNTIL DisposalLines.NEXT=0;
+                                     END;
+                                 Rec."Sales Order Created":=TRUE;
+                                 MODIFY;
+                                 MESSAGE('Sales Order No. %1 has been created',SalesHeader."No.");
+                                 CurrPage.CLOSE;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=No;
+                Editable=False }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Title;
+                Editable=Editable }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr=Date;
+                Editable=Editable }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Closing Date";
+                Editable=Editable }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="Disposal Plan" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=TRUE }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Reason For Disposal";
+                Visible=false;
+                Editable=Editable }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Global Dimension 1 Code";
+                Editable=Editable }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Global Dimension 2 Code";
+                Editable=Editable }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Select Customer";
+                Visible=biddersvisible }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Customer Name";
+                Visible=biddersvisible;
+                Editable=False }
+
+    { 11  ;1   ;Part      ;
+                SubPageLink=Document No.=FIELD(No);
+                PagePartID=Page70114;
+                Editable=Editable;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      ApprovalsMgmt@1000 : Codeunit 1535;
+      DisposalLines@1001 : Record 70048;
+      DisposalBidsPerLine1@1002 : Record 70050;
+      DisposalBidders@1003 : Record 70049;
+      biddersvisible@1004 : Boolean;
+      Editable@1005 : Boolean;
+      SalesHeader@1006 : Record 36;
+      SalesLine@1007 : Record 37;
+      NoMgt@1008 : Codeunit 396;
+      SalesSetup@1009 : Record 311;
+      "LineNo."@1010 : Integer;
+      UserSetup@1011 : Record 91;
+
+    LOCAL PROCEDURE Approvededit@3();
+    BEGIN
+      Editable:=FALSE;
+      IF Status=Status::Open THEN
+        Editable:=TRUE;
+    END;
+
+    PROCEDURE FnCreateSalesline@1(Type@1001 : Option;"Lineno."@1002 : Integer;No1@1003 : Code[20];Quantityl@1004 : Integer;"Unit price"@1005 : Decimal;"DocumentNo."@1006 : Code[20]);
+    VAR
+      SalesLine@1000 : Record 37;
+      FADeBook@1007 : Record 5612;
+      UserSetup@1008 : Record 91;
+    BEGIN
+      WITH SalesLine DO
+        BEGIN
+        INIT;
+        "Document Type":="Document Type"::Order;
+        "Document No.":="DocumentNo.";
+         "Line No.":="Lineno."+1;
+
+         Type:=Type::"Fixed Asset";
+         "No.":=No1;
+         FADeBook.RESET;
+         FADeBook.SETRANGE("FA No.","No.");
+         IF FADeBook.FINDSET THEN
+            FADeBook.CALCFIELDS("Book Value");
+            VALIDATE("No.");
+         Quantity:=Quantityl;
+         VALIDATE(Quantity);
+         "Unit Price":=FADeBook."Book Value";
+         VALIDATE("Unit Price");
+            IF UserSetup.GET(USERID) THEN
+           BEGIN
+              "Shortcut Dimension 1 Code":=UserSetup."Shortcut Dimension 2 Code";
+              "Shortcut Dimension 2 Code":=UserSetup."Shortcut Dimension 3 Code";
+               VALIDATE("Shortcut Dimension 1 Code");
+               VALIDATE("Shortcut Dimension 2 Code");
+            END;
+        INSERT;
+        END;
+    END;
+
+    PROCEDURE FnCreateSaleslineNew@2(DisposalLine@1001 : Record 70048;"Lineno."@1006 : Integer;"DocumentNo."@1002 : Code[20]);
+    VAR
+      SalesLine@1000 : Record 37;
+      FADeBook@1007 : Record 5612;
+      UserSetup@1008 : Record 91;
+    BEGIN
+      WITH SalesLine DO
+        BEGIN
+        INIT;
+        "Document Type":="Document Type"::Order;
+        "Document No.":="DocumentNo.";
+         "Line No.":="Lineno."+1;
+         IF DisposalLine.Type=DisposalLine.Type::"Fixed Asset" THEN
+           Type:=Type::"Fixed Asset"
+         ELSE
+           Type:=Type::Item;
+         "No.":=DisposalLine."Fixed Asset/Item No.";
+         IF Type=Type::"Fixed Asset" THEN BEGIN
+         FADeBook.RESET;
+         FADeBook.SETRANGE("FA No.","No.");
+         IF FADeBook.FINDSET THEN
+            FADeBook.CALCFIELDS("Book Value");
+         END;
+            VALIDATE("No.");
+         Quantity:=DisposalLine.Quantity;
+         VALIDATE(Quantity);
+         "Unit Price":=DisposalLine."Estimated current value";
+         VALIDATE("Unit Price");
+            IF UserSetup.GET(USERID) THEN
+           BEGIN
+              "Shortcut Dimension 1 Code":=UserSetup."Shortcut Dimension 2 Code";
+              "Shortcut Dimension 2 Code":=UserSetup."Shortcut Dimension 3 Code";
+               VALIDATE("Shortcut Dimension 1 Code");
+               VALIDATE("Shortcut Dimension 2 Code");
+            END;
+        INSERT;
+        END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

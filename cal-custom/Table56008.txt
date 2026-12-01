@@ -1,0 +1,505 @@
+OBJECT Table 56008 Receipt Lines1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/16/20;
+    Time=11:06:13 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Line No             ;Integer       ;AutoIncrement=Yes }
+    { 2   ;   ;Receipt No.         ;Code30        ;TableRelation="Receipts Header1".No. }
+    { 3   ;   ;Account Type        ;Option        ;OptionCaptionML=ENU=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner,Employee;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner,Employee }
+    { 4   ;   ;Account No.         ;Code30        ;TableRelation=IF (Account Type=CONST(G/L Account)) "G/L Account"
+                                                                 ELSE IF (Account Type=CONST(Customer)) Customer
+                                                                 ELSE IF (Account Type=CONST(Vendor)) Vendor
+                                                                 ELSE IF (Account Type=CONST(Fixed Asset)) "Fixed Asset"
+                                                                 ELSE IF (Account Type=CONST(Bank Account)) "Bank Account"
+                                                                 ELSE IF (Account Type=CONST(Employee)) Employee;
+                                                   OnValidate=BEGIN
+
+                                                                CASE "Account Type" OF
+                                                                 "Account Type"::"G/L Account":
+                                                                  BEGIN
+                                                                   IF GLAccount.GET("Account No.") THEN
+                                                                      "Account Name":=GLAccount.Name;
+                                                                  END;
+                                                                  "Account Type"::Customer:
+                                                                  BEGIN
+                                                                  IF Cust.GET("Account No.") THEN
+                                                                     "Account Name":=Cust.Name;
+                                                                  //based on the customer posting group,update the Income account
+                                                                  PostingGroup:=Cust."Customer Posting Group";
+                                                                  DirectVoucherSetup.RESET;
+                                                                  DirectVoucherSetup.SETRANGE("Customer Posting Group",PostingGroup);
+                                                                      IF DirectVoucherSetup.FINDSET THEN BEGIN
+                                                                          ReceiptHeader.RESET;
+                                                                          ReceiptHeader.SETRANGE("No.","Receipt No.");
+                                                                          IF ReceiptHeader.FINDSET THEN BEGIN
+                                                                              ReceiptHeader."Expense Account":=DirectVoucherSetup."Income Account";
+                                                                              ReceiptHeader.MODIFY();
+                                                                          END;
+                                                                      END ELSE BEGIN
+                                                                        ReceiptHeader.RESET;
+                                                                         ReceiptHeader.SETRANGE("No.","Receipt No.");
+                                                                          IF ReceiptHeader.FINDSET THEN BEGIN
+                                                                              ReceiptHeader."Expense Account":='';
+                                                                              ReceiptHeader.MODIFY();
+                                                                              END;
+                                                                          END;
+
+                                                                 END;
+                                                                  "Account Type"::Vendor:
+                                                                  BEGIN
+                                                                   IF Vendor.GET("Account No.") THEN
+                                                                      "Account Name":=Vendor.Name;
+                                                                   END;
+                                                                   "Account Type"::Employee:
+                                                                  BEGIN
+                                                                   IF Emp.GET("Account No.") THEN
+                                                                      "Account Name":=Emp.FullName;
+                                                                   END;
+                                                                 END;
+                                                              END;
+                                                               }
+    { 5   ;   ;Account Name        ;Text70         }
+    { 6   ;   ;Description         ;Text70         }
+    { 7   ;   ;VAT Code            ;Code30        ;TableRelation="VAT Product Posting Group" }
+    { 8   ;   ;W/Tax Code          ;Code30        ;TableRelation="VAT Product Posting Group" }
+    { 9   ;   ;VAT Amount          ;Decimal        }
+    { 10  ;   ;W/Tax Amount        ;Decimal        }
+    { 11  ;   ;Amount              ;Decimal       ;OnValidate=BEGIN
+                                                                VALIDATE("Currency Code");
+                                                              END;
+                                                               }
+    { 12  ;   ;Net Amount          ;Decimal        }
+    { 13  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionClass='1,1,1' }
+    { 14  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionClass='1,1,2' }
+    { 15  ;   ;Amount LCY          ;Decimal       ;DataClassification=ToBeClassified }
+    { 16  ;   ;Net Amount LCY      ;Decimal       ;DataClassification=ToBeClassified }
+    { 17  ;   ;Conversion Rate     ;Decimal       ;DataClassification=ToBeClassified }
+    { 18  ;   ;Currency Code       ;Code10        ;TableRelation=Currency;
+                                                   OnValidate=BEGIN
+                                                                ReceiptHeader.RESET;
+                                                                ReceiptHeader.SETRANGE("No.","Receipt No.");
+                                                                IF ReceiptHeader.FINDSET THEN BEGIN
+                                                                IF "Currency Code"<>'' THEN BEGIN
+                                                                    CurrExchRate.RESET;
+                                                                    CurrExchRate.SETRANGE("Currency Code",ReceiptHeader."Currency Code");
+                                                                    CurrExchRate.SETRANGE("Starting Date",0D,TODAY);
+                                                                    IF CurrExchRate.FIND('+') THEN BEGIN
+                                                                     "Conversion Rate":=CurrExchRate."Relational Exch. Rate Amount";
+                                                                      END;
+                                                                     END;
+                                                                     END;
+                                                                IF "Conversion Rate" <> 0 THEN
+                                                                "Amount LCY":=Amount*"Conversion Rate"
+                                                                ELSE
+                                                                  "Amount LCY":=Amount;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 25  ;No ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Dimension Set ID;
+                                                   Editable=No }
+    { 94  ;   ;Shortcut Dimension 3 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(3));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(3,"Shortcut Dimension 3 Code");
+                                                              END;
+
+                                                   CaptionClass='1,2,3' }
+    { 95  ;   ;Applies to ID       ;Code20        ;DataClassification=ToBeClassified }
+    { 482 ;   ;Applies to Doc. No  ;Code20        ;OnLookup=BEGIN
+                                                              TESTFIELD(Description);
+                                                              "Applies to Doc. No":='';
+                                                                Amt:=0;
+                                                               // VATAmount:=0;
+                                                               //"W/TAmount":=0;
+
+                                                              CASE "Account Type" OF
+                                                              "Account Type"::Customer:
+                                                              BEGIN
+                                                               CustLedger.RESET;
+                                                               CustLedger.SETCURRENTKEY(CustLedger."Customer No.",Open,"Document No.");
+                                                               CustLedger.SETRANGE(CustLedger."Customer No.","Account No.");
+                                                               CustLedger.SETRANGE(Open,TRUE);
+                                                               CustLedger.CALCFIELDS(CustLedger.Amount);//25
+                                                               IF PAGE.RUNMODAL(25,CustLedger) = ACTION::LookupOK THEN BEGIN
+
+                                                              IF CustLedger."Applies-to ID"<>'' THEN BEGIN
+                                                               CustLedger1.RESET;
+                                                               CustLedger1.SETCURRENTKEY(CustLedger1."Customer No.",Open,"Applies-to ID");
+                                                               CustLedger1.SETRANGE(CustLedger1."Customer No.","Account No.");
+                                                               CustLedger1.SETRANGE(Open,TRUE);
+                                                               CustLedger1.SETRANGE("Applies-to ID",CustLedger."Applies-to ID");
+                                                               IF CustLedger1.FIND('-') THEN
+                                                               BEGIN
+                                                                 REPEAT
+                                                                   CustLedger1.CALCFIELDS(CustLedger1.Amount);
+                                                                   Amt:=Amt+ABS(CustLedger1.Amount);
+                                                                 UNTIL CustLedger1.NEXT=0;
+                                                               END;
+
+                                                              IF Amt<>Amt THEN
+                                                               //ERROR('Amount is not equal to the amount applied on the application PAGE');
+                                                               IF "Gross Amount"=0 THEN
+                                                               "Gross Amount":=Amt;
+                                                               VALIDATE("Gross Amount");
+                                                               "Applies to Doc. No":=CustLedger."Document No.";
+                                                               //Insert VAT where applicable
+                                                              VATEntry.RESET;
+                                                              VATEntry.SETRANGE("Transaction No.",VendLedger."Transaction No.");
+                                                               IF VATEntry.FIND('-') THEN
+                                                                 "VAT Code":=VATEntry."VAT Prod. Posting Group";
+                                                              //
+
+                                                              END ELSE BEGIN
+                                                              IF "Gross Amount"<>ABS(CustLedger.Amount) THEN
+                                                              CustLedger.CALCFIELDS(CustLedger."Remaining Amount");
+                                                               IF "Gross Amount"=0 THEN
+                                                              "Gross Amount":=ABS(CustLedger."Remaining Amount");
+                                                              VALIDATE("Gross Amount");
+                                                              "Applies to Doc. No":=CustLedger."Document No.";
+                                                              //"External Document No.":=CustLedger."External Document No.";
+                                                               //Insert VAT where applicable
+                                                              VATEntry.RESET;
+                                                              VATEntry.SETRANGE("Transaction No.",VendLedger."Transaction No.");
+                                                               IF VATEntry.FIND('-') THEN
+                                                                 "VAT Code":=VATEntry."VAT Prod. Posting Group";
+                                                              //
+
+                                                              END;
+                                                              END;
+                                                              VALIDATE("Gross Amount");
+                                                              END;
+                                                              END;
+
+                                                              //end
+                                                              {
+                                                              //employees
+                                                              CASE "Account Type" OF
+                                                              "Account Type"::Employee:
+                                                              BEGIN
+
+                                                               Employee1.RESET;
+                                                               Employee1.SETCURRENTKEY("Employee No.",Open,"Document No.");
+                                                               Employee1.SETRANGE("Employee No.","Account No.");
+                                                               Employee1.SETRANGE(Open,TRUE);
+                                                               Employee1.CALCFIELDS(Employee1.Amount);
+                                                               IF PAGE.RUNMODAL(5237,Employee1) = ACTION::LookupOK THEN BEGIN
+
+                                                              IF Employee1."Applies-to ID"<>'' THEN BEGIN
+
+                                                               EmployeeDet.RESET;
+                                                               EmployeeDet.SETCURRENTKEY("Employee No.","Applies-to ID",Open,Positive);
+                                                               EmployeeDet.SETRANGE("Employee No.","Account No.");
+                                                               EmployeeDet.SETRANGE(Open,TRUE);
+                                                               EmployeeDet.SETRANGE("Applies-to ID",Employee1."Applies-to ID");
+                                                               IF CustLedger1.FIND('-') THEN
+                                                               BEGIN
+                                                                 REPEAT
+                                                                   EmployeeDet.CALCFIELDS(EmployeeDet.Amount);
+                                                                   Amt:=Amt+ABS(EmployeeDet.Amount);
+                                                                 UNTIL EmployeeDet.NEXT=0;
+                                                               END;
+
+                                                              IF Amt<>Amt THEN
+                                                               //ERROR('Amount is not equal to the amount applied on the application PAGE');
+                                                               IF "Gross Amount"=0 THEN
+                                                               "Gross Amount":=Amt;
+                                                               VALIDATE("Gross Amount");
+                                                               "Applies to Doc. No":=EmployeeDet."Document No.";
+
+                                                              END ELSE BEGIN
+                                                              IF "Gross Amount"<>ABS(EmployeeDet.Amount) THEN
+                                                              EmployeeDet.CALCFIELDS(EmployeeDet."Remaining Amount");
+                                                               IF "Gross Amount"=0 THEN
+                                                              "Gross Amount":=ABS(EmployeeDet."Remaining Amount");
+                                                              //VALIDATE("Gross Amount");
+                                                              "Applies to Doc. No":=EmployeeDet."Document No.";
+                                                              //"External Document No.":=CustLedger."External Document No.";
+
+                                                              END;
+                                                              END;
+                                                              //VALIDATE("Gross Amount");
+                                                              END;
+                                                              END;
+                                                              }
+
+                                                              //employees
+                                                              CASE "Account Type" OF
+                                                              "Account Type"::Employee:
+                                                              BEGIN
+                                                               Employee1.RESET;
+                                                               Employee1.SETCURRENTKEY("Employee No.",Open,"Document No.");
+                                                               Employee1.SETRANGE("Employee No.","Account No.");
+                                                               Employee1.SETRANGE(Open,TRUE);
+                                                               Employee1.CALCFIELDS(Employee1.Amount);
+                                                               IF PAGE.RUNMODAL(5237,Employee1) = ACTION::LookupOK THEN BEGIN
+
+                                                              IF Employee1."Employee No." <> '' THEN BEGIN
+                                                                //MESSAGE('in2');
+                                                               EmployeeDet.RESET;
+                                                               EmployeeDet.SETCURRENTKEY("Employee No.","Applies-to ID",Open,Positive);
+                                                               EmployeeDet.SETRANGE("Employee No.","Account No.");
+                                                               EmployeeDet.SETRANGE(Open,TRUE);
+                                                               EmployeeDet.SETRANGE("Document No.",Employee1."Document No.");
+                                                               IF EmployeeDet.FINDSET THEN
+                                                               BEGIN
+                                                                 //REPEAT
+                                                                   EmployeeDet.CALCFIELDS(EmployeeDet."Remaining Amount");
+
+                                                                   //Amt:=ABS(EmployeeDet.Amount);
+                                                                   //Amount:=EmployeeDet."Remaining Amount";
+                                                                   //Amount := EmployeeDet."Remaining Amount";
+                                                                   "Gross Amount":=ABS(EmployeeDet."Remaining Amount");
+                                                                   Amount := ABS(EmployeeDet."Remaining Amount");
+                                                                   VALIDATE(Amount);
+                                                                   "Applies to Doc. No":=EmployeeDet."Document No.";
+                                                                   "Posting Group" := EmployeeDet."Employee Posting Group";
+                                                                 //UNTIL EmployeeDet.NEXT=0;
+                                                               END;
+                                                               {
+                                                              IF Amt<>Amt THEN
+                                                               //ERROR('Amount is not equal to the amount applied on the application PAGE');
+                                                                //MESSAGE('in4');
+                                                               IF "Gross Amount"=0 THEN
+                                                               "Gross Amount":=Amt;
+                                                               Amount := "Gross Amount";
+                                                               //VALIDATE("Gross Amount");
+                                                               "Applies to Doc. No":=EmployeeDet."Document No.";
+                                                               }
+                                                              END ELSE BEGIN
+                                                              {IF "Gross Amount"<>ABS(EmployeeDet.Amount) THEN
+                                                              EmployeeDet.CALCFIELDS(EmployeeDet."Remaining Amount");
+                                                               IF "Gross Amount"=0 THEN
+                                                               EmployeeDet.CALCFIELDS(EmployeeDet.Amount);
+                                                              "Gross Amount":=Amt;//ABS(EmployeeDet."Remaining Amount");
+                                                              Amount := "Gross Amount";
+                                                              //VALIDATE("Gross Amount");
+                                                              "Applies to Doc. No":=EmployeeDet."Document No.";
+                                                              //"External Document No.":=CustLedger."External Document No.";
+                                                              //MESSAGE('in5%1 no%2',"Gross Amount","Applies to Doc. No");}
+                                                              END;
+                                                              END;
+                                                              //VALIDATE("Gross Amount");
+                                                              END;
+                                                              END;
+                                                            END;
+
+                                                   DataClassification=ToBeClassified }
+    { 483 ;   ;Gross Amount        ;Decimal       ;OnValidate=BEGIN
+                                                                TESTFIELD(Description);
+                                                                VATAmount:=0;
+                                                                "W/Tax Amount":=0;
+
+                                                                "VAT Amount":=0;
+                                                                "W/Tax Amount":=0;
+
+                                                                {
+                                                                CSetup.GET;
+                                                                CSetup.TESTFIELD("Rounding Precision");
+                                                                IF CSetup."Rounding Type"=CSetup."Rounding Type"::Up THEN
+                                                                   Direction:='>'
+                                                                 ELSE IF CSetup."Rounding Type"=CSetup."Rounding Type"::Nearest THEN
+                                                                   Direction:='='
+                                                                 ELSE IF CSetup."Rounding Type"=CSetup."Rounding Type"::Down THEN
+                                                                   Direction:='<';
+                                                                }
+
+                                                                CASE "Account Type" OF
+
+                                                                "Account Type"::Customer:
+                                                                 BEGIN
+                                                                  IF "VAT Code"<>'' THEN BEGIN
+                                                                    IF Customer.GET("Account No.") THEN
+                                                                      IF VATSetup.GET(Customer."VAT Bus. Posting Group","VAT Code") THEN BEGIN
+                                                                         VATAmount:=ROUND(("Gross Amount"/(1+VATSetup."VAT %"/100)*VATSetup."VAT %"/100),CSetup."Rounding Precision",Direction);
+                                                                        IF VATSetup."VAT %"<>0 THEN BEGIN
+                                                                           NetAmount:="Gross Amount"-VATAmount;
+                                                                           "VAT Amount":=VATAmount;
+                                                                           IF CSetup."Post VAT" THEN//Check IF VAT is to be posted
+                                                                              Amount:="Gross Amount"-VATAmount
+                                                                              ELSE
+                                                                              Amount:="Gross Amount";
+                                                                          IF "W/Tax Code"<>'' THEN BEGIN
+                                                                           IF Customer.GET("Account No.") THEN
+                                                                            IF VATSetup.GET(Customer."VAT Bus. Posting Group","W/Tax Code") THEN BEGIN
+                                                                               "W/TAmount":=ROUND(NetAmount*VATSetup."VAT %"/100,CSetup."Rounding Precision",Direction);
+                                                                                "W/Tax Amount":="W/TAmount";
+                                                                                NetAmount:=NetAmount-"W/TAmount";
+                                                                             IF CSetup."Post VAT" THEN//Check IF VAT is to be posted
+                                                                                Amount:=NetAmount
+                                                                                ELSE
+                                                                                Amount:="Gross Amount"-"W/TAmount";
+                                                                             END;
+                                                                           END;
+                                                                           END ELSE BEGIN
+                                                                           Amount:="Gross Amount";
+                                                                           NetAmount:=Amount;
+                                                                          IF "W/Tax Code"<>'' THEN BEGIN
+                                                                           IF Customer.GET("Account No.") THEN
+                                                                            IF VATSetup.GET(Customer."VAT Bus. Posting Group","W/Tax Code") THEN BEGIN
+                                                                               "W/TAmount":=ROUND(NetAmount*VATSetup."VAT %"/100,CSetup."Rounding Precision",Direction);
+                                                                                "W/Tax Amount":="W/TAmount";
+                                                                                NetAmount:=NetAmount-"W/TAmount";
+                                                                              Amount:="Gross Amount"-"W/TAmount";
+                                                                             END;
+                                                                           END;
+                                                                         END;
+                                                                       END;
+                                                                    END
+                                                                  ELSE BEGIN
+                                                                  Amount:="Gross Amount";
+                                                                  NetAmount:=Amount;
+                                                                   IF "W/Tax Code"<>'' THEN BEGIN
+                                                                     IF Customer.GET("Account No.") THEN
+                                                                      IF VATSetup.GET(Customer."VAT Bus. Posting Group","W/Tax Code") THEN BEGIN
+                                                                          "W/TAmount":=ROUND(NetAmount*VATSetup."VAT %"/100,CSetup."Rounding Precision",Direction);
+                                                                          "W/Tax Amount":="W/TAmount";
+                                                                           NetAmount:=NetAmount-"W/TAmount";
+                                                                          Amount:="Gross Amount"-"W/TAmount";
+                                                                      END;
+                                                                    END;
+                                                                  END;
+                                                                END;
+                                                                END;
+
+                                                                VALIDATE(Amount);
+
+                                                                //ADD THE DIMENSIONS FROM THE POSTED INVOICES 29/11/2016
+                                                                PostedInvLines.RESET;
+                                                                PostedInvLines.SETRANGE(PostedInvLines."Document No.","Applies to Doc. No");
+                                                                //MESSAGE('in%1 Doc %2',"Applies-to ID","Applies to Doc. No");
+                                                                IF PostedInvLines.FIND('-') THEN
+                                                                BEGIN
+                                                                  "Dimension Set ID" := PostedInvLines."Dimension Set ID";
+
+                                                                  ReceiptHeader.RESET;
+                                                                  ReceiptHeader.SETRANGE(ReceiptHeader."No.","Receipt No.");
+                                                                  IF ReceiptHeader.FIND('-') THEN
+                                                                  BEGIN
+                                                                    ReceiptHeader."Dimension Set ID" := "Dimension Set ID";
+                                                                    //ReceiptHeader."Bal Account No." := "Account No.";
+                                                                    //ReceiptHeader."Bal Account Type" := "Account Type";
+                                                                    ReceiptHeader."Received From" := "Account Name";
+                                                                    ReceiptHeader."On Behalf Of" := "Account Name";
+                                                                    ReceiptHeader.MODIFY;
+                                                                  END;
+                                                                END;
+
+                                                                //ADD THE APPLIED TO IN IN THE TABLE 21 29/11/2016
+                                                                {
+                                                                CustLedger1.RESET;
+                                                                CustLedger1.SETRANGE(CustLedger1."Document No.","Applies to Doc. No");
+                                                                IF CustLedger1.FIND('-') THEN
+                                                                BEGIN
+                                                                  CustLedger1."Applies-to ID" := "Receipt No.";
+                                                                  CustLedger1."Applies-to Doc. Type" :=CustLedger1."Applies-to Doc. Type"::Invoice;
+                                                                  CustLedger1.MODIFY;
+                                                                END;
+                                                                }
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 69000;  ;Shortcut Dimension 1 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1),
+                                                                                               Blocked=CONST(No));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(1,"Shortcut Dimension 1 Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Shortcut Dimension 1 Code;
+                                                   CaptionClass='1,2,1' }
+    { 69001;  ;Shortcut Dimension 2 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2),
+                                                                                               Blocked=CONST(No));
+                                                   OnValidate=BEGIN
+                                                                ValidateShortcutDimCode(2,"Shortcut Dimension 2 Code");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Shortcut Dimension 2 Code;
+                                                   CaptionClass='1,2,2' }
+    { 69022;  ;Posting Group       ;Code20        ;TableRelation=IF (Account Type=CONST(Customer)) "Customer Posting Group"
+                                                                 ELSE IF (Account Type=CONST(Vendor)) "Vendor Posting Group"
+                                                                 ELSE IF (Account Type=CONST(Fixed Asset)) "FA Posting Group"
+                                                                 ELSE IF (Account Type=CONST(Employee)) "Employee Posting Group";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Posting Group }
+  }
+  KEYS
+  {
+    {    ;Receipt No.,Line No                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GLAccount@1004 : Record 15;
+      Cust@1003 : Record 18;
+      Vendor@1002 : Record 23;
+      FixedAsset@1001 : Record 5600;
+      BankAccount@1000 : Record 270;
+      Amt@1027 : Decimal;
+      CustLedger@1026 : Record 21;
+      CustLedger1@1025 : Record 21;
+      VATAmount@1024 : Decimal;
+      "W/TAmount"@1023 : Decimal;
+      VATSetup@1022 : Record 325;
+      NetAmount@1021 : Decimal;
+      VATEntry@1020 : Record 254;
+      CSetup@1019 : Record 56006;
+      Direction@1018 : Text[30];
+      Customer@1017 : Record 18;
+      ApplyCustEntries@1016 : Page 232;
+      PostedInvLines@1015 : Record 113;
+      ReceiptHeader@1014 : Record 56007;
+      Currency@1013 : Record 4;
+      CurrExchRate@1012 : Record 330;
+      DimMgt@1011 : Codeunit 408;
+      DimValue@1010 : Record 349;
+      VendLedger@1009 : Record 25;
+      VendLedger1@1008 : Record 25;
+      Employee@1007 : Record 5200;
+      Employee1@1006 : Record 5222;
+      EmployeeDet@1005 : Record 5222;
+      Emp@1028 : Record 5200;
+      PostingGroup@1029 : Text;
+      DirectVoucherSetup@1030 : Record 57013;
+
+    [External]
+    PROCEDURE ValidateShortcutDimCode@29(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    BEGIN
+      DimMgt.ValidateShortcutDimValues(FieldNumber,ShortcutDimCode,"Dimension Set ID");
+      //VerifyItemLineDim;
+    END;
+
+    [External]
+    PROCEDURE LookupShortcutDimCode@30(FieldNumber@1000 : Integer;VAR ShortcutDimCode@1001 : Code[20]);
+    BEGIN
+      DimMgt.LookupDimValueCode(FieldNumber,ShortcutDimCode);
+      ValidateShortcutDimCode(FieldNumber,ShortcutDimCode);
+    END;
+
+    [External]
+    PROCEDURE ShowShortcutDimCode@27(VAR ShortcutDimCode@1000 : ARRAY [8] OF Code[20]);
+    BEGIN
+      DimMgt.GetShortcutDimensions("Dimension Set ID",ShortcutDimCode);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

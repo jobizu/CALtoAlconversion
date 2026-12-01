@@ -1,0 +1,237 @@
+OBJECT Table 69646 Job Applications
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/24/24;
+    Time=10:45:46 AM;
+    Modified=Yes;
+    Version List=DBSL-HR  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               HumanResourcesSetup.GET;
+                 HumanResourcesSetup.TESTFIELD("Job Application Nos");
+                 IF "Application No."='' THEN
+                 NoSeriesMgt.InitSeries(HumanResourcesSetup."Job Application Nos",xRec."No. Series",0D,"Application No.","No. Series");
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Candidate No.       ;Code50        ;TableRelation=Applicant;
+                                                   OnValidate=BEGIN
+                                                                IF Applicant.GET("Candidate No.") THEN  BEGIN
+                                                                   "First Name":=Applicant."First Name";
+                                                                   "Middle Name":=Applicant."Middle Name";
+                                                                   "E-Mail":=Applicant."E-Mail";
+                                                                   "Last Name":=Applicant."Last Name";
+
+                                                                    Address:=Applicant.Address;
+                                                                   "Country/Region Code":=Applicant."Country/Region Code";
+                                                                   "Birth Date":=Applicant."Birth Date";
+                                                                   "Post Code":=Applicant."Post Code";
+                                                                   City:=Applicant.City;
+                                                                   "Ethnic Group":=Applicant."Ethnic Group";
+                                                                    Gender:=Applicant.Gender;
+                                                                   "Marital Status":=Applicant."Marital Status";
+                                                                    Nationality:=Applicant.Nationality;
+                                                                    "Mobile Phone No.":=Applicant."Mobile Phone No.";
+                                                                    "Phone No.":=Applicant."Phone No.";
+                                                                    "County of Birth":=Applicant."County of Birth";
+                                                                    "ID Number":=Applicant."ID Number";
+                                                                    "Management Experience (Years)":=Applicant."Management Experience (Years)";
+                                                                    "Work Experience (Years)":=Applicant."Work Experience (Years)";
+                                                                    "Disability Certificate No":=Applicant."Disability Certificate No";
+                                                                    "Disability Description":=Applicant."Disability Description";
+                                                                     Disabled:=Applicant.Disabled;
+                                                                     "Highest Academic Qualification":=Applicant."Highest Academic Qualification";
+                                                                     "Phone No.":=Applicant."Mobile Phone No.";
+                                                                     "Skills & Competences":=Applicant."Skills & Competences";
+
+                                                                    END;
+                                                              END;
+
+                                                   CaptionML=ENU=Candidate No. }
+    { 2   ;   ;First Name          ;Text50        ;CaptionML=ENU=First Name }
+    { 3   ;   ;Middle Name         ;Text50        ;CaptionML=ENU=Middle Name }
+    { 4   ;   ;Last Name           ;Text50        ;CaptionML=ENU=Last Name }
+    { 5   ;   ;Full Names          ;Text200       ;CaptionML=ENU=Initials }
+    { 6   ;   ;Employee No.        ;Code50        ;DataClassification=ToBeClassified }
+    { 7   ;   ;Skills & Competences;Text100       ;DataClassification=ToBeClassified }
+    { 8   ;   ;Address             ;Text50        ;CaptionML=ENU=Address }
+    { 9   ;   ;Address 2           ;Text50        ;CaptionML=ENU=Address 2 }
+    { 10  ;   ;City                ;Text50        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code".City
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code".City WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidateCity(City,"Post Code","County of Birth",Nationality,(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              PostCode.LookupPostCode(City,"Post Code","County of Birth",Nationality);
+                                                            END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=City }
+    { 11  ;   ;Post Code           ;Code50        ;TableRelation=IF (Country/Region Code=CONST()) "Post Code"
+                                                                 ELSE IF (Country/Region Code=FILTER(<>'')) "Post Code" WHERE (Country/Region Code=FIELD(Country/Region Code));
+                                                   OnValidate=BEGIN
+                                                                PostCode.ValidatePostCode(City,"Post Code","County of Birth",Nationality,(CurrFieldNo <> 0) AND GUIALLOWED);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              PostCode.LookupPostCode(City,"Post Code","County of Birth",Nationality);
+                                                            END;
+
+                                                   ValidateTableRelation=No;
+                                                   TestTableRelation=No;
+                                                   CaptionML=ENU=Post Code }
+    { 12  ;   ;County of Birth     ;Text100       ;CaptionML=ENU=County }
+    { 13  ;   ;Phone No.           ;Text15        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Phone No. }
+    { 14  ;   ;Mobile Phone No.    ;Text15        ;ExtendedDatatype=Phone No.;
+                                                   CaptionML=ENU=Mobile Phone No. }
+    { 15  ;   ;E-Mail              ;Text50        ;OnValidate=VAR
+                                                                MailManagement@1000 : Codeunit 9520;
+                                                              BEGIN
+                                                                MailManagement.ValidateEmailAddressField("E-Mail");
+                                                              END;
+
+                                                   ExtendedDatatype=E-Mail;
+                                                   CaptionML=ENU=Email }
+    { 16  ;   ;Picture             ;Media         ;ObsoleteState=Pending;
+                                                   ObsoleteReason=Replaced by Image field;
+                                                   CaptionML=ENU=Picture }
+    { 17  ;   ;Birth Date          ;Date          ;CaptionML=ENU=Birth Date }
+    { 18  ;   ;Gender              ;Option        ;CaptionML=ENU=Gender;
+                                                   OptionCaptionML=ENU=,Male,Female,Both;
+                                                   OptionString=[ ,Male,Female,Both] }
+    { 19  ;   ;Country/Region Code ;Code50        ;TableRelation=Country/Region;
+                                                   OnValidate=BEGIN
+                                                                PostCode.CheckClearPostCodeCityCounty(City,"Post Code","County of Birth",Nationality,xRec.Nationality);
+                                                              END;
+
+                                                   CaptionML=ENU=Country/Region Code }
+    { 20  ;   ;ID Number           ;Integer        }
+    { 21  ;   ;Passport No.        ;Code50        ;OnValidate=VAR
+                                                                MailManagement@1000 : Codeunit 9520;
+                                                              BEGIN
+                                                              END;
+
+                                                   ExtendedDatatype=E-Mail }
+    { 22  ;   ;Marital Status      ;Option        ;OptionCaptionML=ENU=" ,Single,Married,Widowed,Separated,Divorced";
+                                                   OptionString=[ ,Single,Married,Widowed,Separated,Divorced] }
+    { 23  ;   ;Religion            ;Code50         }
+    { 24  ;   ;Ethnic Group        ;Code50        ;TableRelation=Table69150 }
+    { 25  ;   ;Nationality         ;Code50         }
+    { 26  ;   ;Specialization Area ;Code100       ;TableRelation="Domain Area";
+                                                   DataClassification=ToBeClassified }
+    { 27  ;   ;Highest Academic Qualification;Code50;
+                                                   OnValidate=BEGIN
+                                                                IF Qualification.GET("Highest Academic Qualification") THEN
+                                                                  "Qualification Name":=Qualification.Description;
+                                                              END;
+                                                               }
+    { 28  ;   ;Qualification Name  ;Text100       ;DataClassification=ToBeClassified }
+    { 29  ;   ;Work Experience (Years);Integer    ;DataClassification=ToBeClassified }
+    { 30  ;   ;Management Experience (Years);Integer;
+                                                   DataClassification=ToBeClassified }
+    { 31  ;   ;Disability Code     ;Code50        ;TableRelation=Table69642;
+                                                   DataClassification=ToBeClassified }
+    { 32  ;   ;Disabled            ;Boolean       ;DataClassification=ToBeClassified }
+    { 33  ;   ;Disability Description;Text100     ;DataClassification=ToBeClassified }
+    { 34  ;   ;Disability Certificate No;Code100  ;DataClassification=ToBeClassified }
+    { 35  ;   ;Position Id         ;Code50        ;TableRelation=Table69616.Field2;
+                                                   DataClassification=ToBeClassified }
+    { 36  ;   ;Job Title/Designation;Text100      ;DataClassification=ToBeClassified }
+    { 37  ;   ;Duty Station ID     ;Code50        ;TableRelation=Table69606;
+                                                   DataClassification=ToBeClassified }
+    { 38  ;   ;Work Location Details;Text300      ;DataClassification=ToBeClassified }
+    { 39  ;   ;No. of Openings     ;Integer       ;DataClassification=ToBeClassified }
+    { 40  ;   ;Target Candidate Source;Option     ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Limited-Internal Staff,Limited-External Staff;
+                                                   OptionString=Open,Limited-Internal Staff,Limited-External Staff }
+    { 41  ;   ;Directorate         ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=FILTER(Directorate));
+                                                   DataClassification=ToBeClassified }
+    { 42  ;   ;Department          ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=FILTER(Department));
+                                                   DataClassification=ToBeClassified }
+    { 43  ;   ;Region ID           ;Code50        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=FILTER(Region));
+                                                   DataClassification=ToBeClassified }
+    { 44  ;   ;Seniority Level     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Entry-Level,Mid-Level,Senior-Level,Executive;
+                                                   OptionString=,Entry-Level,Mid-Level,Senior-Level,Executive }
+    { 45  ;   ;Terms of Service Code;Code50       ;DataClassification=ToBeClassified }
+    { 46  ;   ;Employment Type     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Permanent,Contract,Casual,Internship,Attachment;
+                                                   OptionString=Permanent,Contract,Casual,Internship,Attachment }
+    { 47  ;   ;Vacancy Id          ;Code50        ;TableRelation="Recruitment Requisition Header";
+                                                   OnValidate=BEGIN
+                                                                IF RecruitmentRequisition.GET("Vacancy Id") THEN
+                                                                  BEGIN
+                                                                    "Position Id":=RecruitmentRequisition."Position ID";
+                                                                    "Terms of Service Code":=RecruitmentRequisition."Default Terms of Service Code";
+                                                                    "Work Location Details":=RecruitmentRequisition."Work Location Details";
+                                                                    "Seniority Level":=RecruitmentRequisition."Seniority Level";
+                                                                    "Employment Type":=RecruitmentRequisition."Seniority Level";
+                                                                    "Region ID":=RecruitmentRequisition.Region;
+                                                                    Department:=RecruitmentRequisition.Department;
+                                                                   Directorate:=RecruitmentRequisition.Directorate;
+                                                                   "Job Title/Designation":=RecruitmentRequisition."Job Title/Designation";
+                                                                   "Target Candidate Source":=RecruitmentRequisition."Target Candidate Source";
+                                                                   "No. of Openings":=RecruitmentRequisition."No of Openings";
+                                                                  END
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 48  ;   ;Application No.     ;Code50        ;DataClassification=ToBeClassified }
+    { 49  ;   ;Application Status  ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,System Shortlisting,Oral Interview,Written Interview,Closed,Verified;
+                                                   OptionString=Open,System Shortlisting,Oral Interview,Written Interview,Closed,Verified }
+    { 50  ;   ;No. Series          ;Code50        ;DataClassification=ToBeClassified }
+    { 51  ;   ;PIN Registration    ;Code50        ;DataClassification=ToBeClassified }
+    { 52  ;   ;Applications Closing Date;Date     ;DataClassification=ToBeClassified }
+    { 53  ;   ;Applications Closing Time;Time     ;DataClassification=ToBeClassified }
+    { 54  ;   ;Pre-Screening Template ID;Code50   ;DataClassification=ToBeClassified }
+    { 55  ;   ;Current Employment Status;Option   ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Public Service,Private Sector,Unemployed;
+                                                   OptionString=Public Service,Private Sector,Unemployed }
+    { 56  ;   ;Employer Name       ;Text150       ;DataClassification=ToBeClassified }
+    { 57  ;   ;Station             ;Text150       ;DataClassification=ToBeClassified }
+    { 58  ;   ;Personal No.        ;Code50        ;DataClassification=ToBeClassified }
+    { 59  ;   ;Present Substantive Post;Text150   ;DataClassification=ToBeClassified }
+    { 60  ;   ;Job Grade           ;Text150       ;DataClassification=ToBeClassified }
+    { 61  ;   ;Secondment Organization;Text150    ;DataClassification=ToBeClassified }
+    { 62  ;   ;Secondment Designation;Text150     ;DataClassification=ToBeClassified }
+    { 63  ;   ;Secondment Job Group;Text50        ;DataClassification=ToBeClassified }
+    { 64  ;   ;Gross Salary        ;Integer       ;DataClassification=ToBeClassified }
+    { 65  ;   ;Background Checks Pass;Boolean     ;DataClassification=ToBeClassified }
+    { 66  ;   ;Referee Checks Pass ;Boolean       ;DataClassification=ToBeClassified }
+    { 67  ;   ;Medical Checks Pass ;Boolean       ;DataClassification=ToBeClassified }
+    { 68  ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=In Progress,Shortlisted,Not Successful;
+                                                   OptionString=In Progress,Shortlisted,Not Successful }
+  }
+  KEYS
+  {
+    {    ;Application No.                         ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Application No.,First Name,E-Mail        }
+  }
+  CODE
+  {
+    VAR
+      PostCode@1000 : Record 225;
+      RecruitmentRequisition@1001 : Record 69619;
+      Applicant@1002 : Record 69649;
+      HumanResourcesSetup@1004 : Record 5218;
+      NoSeriesMgt@1003 : Codeunit 396;
+      Qualification@1005 : Record 5202;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,100 @@
+OBJECT Page 70112 Disposal Bidders
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/10/19;
+    Time=[ 3:23:56 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table70049;
+    PageType=List;
+    OnOpenPage=BEGIN
+                 FnDisposalBids();
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       FnDisposalBids();
+                     END;
+
+    OnAfterGetCurrRecord=BEGIN
+                           FnDisposalBids();
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 3       ;    ;ActionGroup }
+      { 10      ;1   ;Action    ;
+                      Name=Quotes;
+                      RunObject=Page 70115;
+                      RunPageLink=Disposal No=FIELD(Disposal No.) }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=Group;
+                Editable=Editable;
+                GroupType=Repeater }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Disposal No.";
+                Visible=False }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Name }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Email Address" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr=Amount }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Phone No." }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Contact Person" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Physical Addess" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr=Award;
+                OnValidate=BEGIN
+                              DisposalBidders.RESET;
+                              DisposalBidders.SETRANGE("Disposal No.",Rec."Disposal No.");
+                              DisposalBidders.SETRANGE(Award,TRUE);
+                              IF DisposalBidders.FINDFIRST THEN
+                               IF DisposalBidders.COUNT=1 THEN
+                                 AwardEditable:=FALSE;
+                           END;
+                            }
+
+  }
+  CODE
+  {
+    VAR
+      DisposalHeader@1000 : Record 70047;
+      Editable@1001 : Boolean;
+      DisposalBidders@1002 : Record 70049;
+      AwardEditable@1003 : Boolean;
+
+    LOCAL PROCEDURE FnDisposalBids@1();
+    BEGIN
+      Editable:=TRUE;
+      IF DisposalHeader.GET("Disposal No.") THEN
+        IF DisposalHeader."Sales Order Created"=TRUE THEN
+          Editable:=FALSE;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

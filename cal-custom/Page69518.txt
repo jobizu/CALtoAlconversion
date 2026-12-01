@@ -1,0 +1,187 @@
+OBJECT Page 69518 CRM Training Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/04/19;
+    Time=[ 1:18:38 PM];
+    Modified=Yes;
+    Version List=CRM V1.0(Surestep Systems);
+  }
+  PROPERTIES
+  {
+    SourceTable=Table69500;
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 20      ;    ;ActionContainer;
+                      Name=Root;
+                      ActionContainerType=NewDocumentItems }
+      { 21      ;1   ;Action    ;
+                      Name=ImportTrainees;
+                      RunObject=XMLport 51516056;
+                      Promoted=Yes;
+                      Image=Import;
+                      PromotedCategory=Process }
+      { 26      ;1   ;Action    ;
+                      Name=Close Training;
+                      Promoted=Yes;
+                      Enabled=EnableActivateTraining;
+                      PromotedIsBig=Yes;
+                      Image=Customer;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=BEGIN
+                                 IF CONFIRM('Are you sure you want to close this training?',FALSE)=TRUE THEN
+                                   BEGIN
+                                   "Training Status":="Training Status"::Closed;
+                                 END;
+                               END;
+                                }
+      { 24      ;1   ;Action    ;
+                      Name=Send Approval Request;
+                      CaptionML=ENU=Send Approval Request;
+                      Promoted=Yes;
+                      Enabled=(NOT OpenApprovalEntriesExist) AND EnabledApprovalWorkflowsExist;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 Text001@1102755000 : TextConst 'ENU=This request is already pending approval';
+                                 ApprovalsMgmt@1000000000 : Codeunit 1535;
+                               BEGIN
+
+                                 {IF ApprovalsMgmt.CheckCRMTrainingApprovalsWorkflowEnabled(Rec) THEN
+                                         ApprovalsMgmt.OnSendCRMTrainingForApproval(Rec);}
+                               END;
+                                }
+      { 23      ;1   ;Action    ;
+                      Name=Cancel Approval Request;
+                      CaptionML=ENU=Cancel Approval Request;
+                      Promoted=Yes;
+                      Enabled=CanCancelApprovalForRecord;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 Approvalmgt@1102755000 : Codeunit 1535;
+                               BEGIN
+                                 {IF CONFIRM('Are you sure you want to cancel this approval request',FALSE)=TRUE THEN
+                                  ApprovalsMgmt.OnCancelCRMTrainingApprovalRequest(Rec);
+                                   Status:=Status::Open;
+                                   MODIFY;
+                                   }
+                               END;
+                                }
+      { 22      ;1   ;Action    ;
+                      Name=Approval;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      Image=Approvals;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalEntries@1102755000 : Page 658;
+                                 DocumentType@1000 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order, ,Purchase Requisition,RFQ,Store Requisition,Payment Voucher,MembershipApplication,LoanApplication,LoanDisbursement,ProductApplication,StandingOrder,MembershipWithdrawal,ATMCard,GuarantorRecovery,ChangeRequest,TreasuryTransactions,FundsTransfer,SaccoTransfers,ChequeDiscounting,ImprestRequisition,ImprestSurrender,LeaveApplication,BulkWithdrawal,PackageLodging,PackageRetrieval,HouseChange,CRMTraining';
+                               BEGIN
+                                 {DocumentType:=DocumentType::HouseChange;
+                                 ApprovalEntries.Setfilters(DATABASE::"House Group Change Request",DocumentType,Code);
+                                 ApprovalEntries.RUN;}
+                               END;
+                                }
+      { 29      ;1   ;Action    ;
+                      Name=Training Cost/Suppliers;
+                      RunObject=Page 69520;
+                      RunPageLink=CRM Training No=FIELD(Code);
+                      Promoted=Yes;
+                      Image=Form;
+                      PromotedCategory=Process }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=Code }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Start Date" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="End Date" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Duration Units" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr=Duration }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Cost Of Training" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr=Location }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Re-Assessment Date" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Need Source" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr=Provider }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Provider Name" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr=Posted }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Global Dimension 1 Code" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Global Dimension 2 Code" }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr=Closed }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="Responsibility Center" }
+
+    { 27  ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 28  ;2   ;Field     ;
+                SourceExpr="Training Status";
+                Editable=FALSE }
+
+    { 19  ;1   ;Part      ;
+                SubPageLink=Training Code=FIELD(Code);
+                PagePartID=Page69519;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      EnableActivateTraining@1000 : Boolean;
+      OpenApprovalEntriesExist@1004 : Boolean;
+      CanCancelApprovalForRecord@1003 : Boolean;
+      ApprovalsMgmt@1002 : Codeunit 1535;
+      EnabledApprovalWorkflowsExist@1001 : Boolean;
+
+    BEGIN
+    END.
+  }
+}
+

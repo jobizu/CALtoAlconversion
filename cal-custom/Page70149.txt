@@ -1,0 +1,904 @@
+OBJECT Page 70149 Awarded Open Tender
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/06/21;
+    Time=[ 2:47:31 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table70002;
+    PageType=Card;
+    OnOpenPage=VAR
+                 glsetup@1000 : Record 98;
+               BEGIN
+                 glsetup.RESET;
+                 glsetup.GET;
+                 "Current Budget":=glsetup."Current Budget";
+
+                 Seeapproved:=FALSE;
+                 IF Status=Status::Open THEN BEGIN
+                    Seeapproved:=TRUE;
+                 END;
+                 IF Status<>Status::Open THEN BEGIN
+                    Seeapproved2:=TRUE;
+                 END;
+                 IF (Status=Status::Released ) AND("Quotation Pending Opening"=FALSE)THEN BEGIN
+                    Seeapproved3:=TRUE;
+                 END;
+                 quotationopening:=FALSE;
+
+                 IF USERID="Asigned User" THEN BEGIN
+                    openingbl:=TRUE;
+                 END;
+
+                 IF "Quotation Pending Opening"=TRUE THEN BEGIN
+                     openingbl2:=TRUE;
+                 END;
+
+                 IF  "Quotation Evaluation"=FALSE THEN BEGIN
+                     // openingbl3:=TRUE;
+                 END;
+
+                 IF "In Technical?"=TRUE THEN BEGIN
+                     IF "Quotation Evaluation"=TRUE THEN BEGIN
+                        openingbl3:=TRUE;
+                     END;
+                 END;
+
+                 IF "In Financial?"=TRUE THEN BEGIN
+                     IF "Quotation Evaluation"=TRUE THEN BEGIN
+                         openingbl4:=TRUE;
+                     END;
+                 END;
+                 IF "In Award?"=TRUE THEN BEGIN
+                    IF "Quotation Evaluation"=TRUE THEN BEGIN
+                        openingbl5:=TRUE;
+                    END;
+                 END;
+                 IF Status<>Status::Released THEN BEGIN
+                    openingbl3:=FALSE;
+                 END;
+                 IF "In Technical?"=TRUE THEN BEGIN
+                     openingbl3:=TRUE;
+                 END;
+                 IF "In Technical?"=FALSE THEN BEGIN
+                     openingbl3:=FALSE;
+                 END;
+                 IF (Status=Status::Released ) AND ("Quotation Pending Opening"=TRUE)THEN BEGIN
+                    openingbl3:=TRUE;
+                    IF "Quotation Evaluation"=TRUE THEN BEGIN
+                       seepersons:=FALSE;
+                    END;
+                    IF "Quotation Evaluation"=FALSE THEN BEGIN
+                       seepersons:=TRUE;
+                    END;
+
+                 END;
+                 //message('%1',Seeapproved3);
+                 IF "Pending LPO?"=TRUE THEN BEGIN
+                   seelpo :=TRUE;
+                 END;
+               END;
+
+    OnNewRecord=BEGIN
+                  "Process Type":="Process Type"::RFP;
+                END;
+
+    OnInsertRecord=BEGIN
+                     "Process Type":="Process Type"::RFP;
+                   END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1000000017;1 ;ActionGroup;
+                      CaptionML=ENU=Request for Quotation }
+      { 7       ;2   ;Action    ;
+                      Name=Select Suppliers;
+                      CaptionML=ENU=Select Suppliers;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=SelectField;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 ApprovalMgt@1000000000 : Codeunit 1535;
+                                 selectsupplierspg@1000 : Page 70001;
+                                 selectsuppliersrec@1001 : Record 70001;
+                               BEGIN
+                                 IF "Supplier Category"='' THEN BEGIN
+                                  ERROR('Please Select Category First!!!');
+                                 END;
+                                 selectsuppliersrec.RESET;
+                                 selectsuppliersrec.SETRANGE(selectsuppliersrec.Category,"Supplier Category");
+                                 selectsuppliersrec.SETRANGE(selectsuppliersrec."Fiscal Year","Current Budget");
+                                 //selectsuppliersrec.SETRANGE("Ref No.", No);
+                                 IF selectsuppliersrec.FINDSET THEN BEGIN
+                                    selectsupplierspg.GetRefnopg(No);
+                                    selectsupplierspg.SETTABLEVIEW(selectsuppliersrec);
+                                    //selectsupplierspg.GETRECORD(selectsuppliersrec);
+                                    selectsupplierspg.RUN;
+
+                                 END;
+                               END;
+                                }
+      { 4       ;2   ;Action    ;
+                      CaptionML=ENU=Request for Quotation;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=Replan;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 Text0000@1000 : TextConst 'ENU=Are you sure you want to Request for Quoation for record No %1';
+                               BEGIN
+                                 IF CONFIRM(Text0000,TRUE,No) THEN
+                                 RequestForQuotation;
+                               END;
+                                }
+      { 5       ;2   ;Action    ;
+                      Name=Bidders;
+                      RunObject=Page 70028;
+                      RunPageLink=Ref No.=FIELD(No);
+                      Visible=FALSE }
+      { 6       ;2   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1001 : Page 1173;
+                                 RecRef@1000 : RecordRef;
+                               BEGIN
+                                 {RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;}
+
+                                 ////19.10.2019...Hunaina
+                                 Purch.RESET;
+                                 Purch.SETRANGE("No.","Requisition No");
+                                 IF Purch.FINDSET THEN BEGIN
+                                 RecRef.GETTABLE(Purch);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;
+                                 END
+                                 ELSE
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;
+
+
+                                 //////End 19.10.2019...Hunaina
+                               END;
+                                }
+      { 11      ;2   ;Action    ;
+                      Name=Preview RFQ;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=PrintVoucher;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 rfqreport@1000 : Report 70002;
+                                 Supplierrec@1001 : Record 70015;
+                               BEGIN
+                                 // 51511025
+                                  Supplierrec.RESET;
+                                  Supplierrec.SETRANGE(Supplierrec."Reference No.",No);
+                                  IF Supplierrec.FINDSET THEN BEGIN
+                                    rfqreport.SETTABLEVIEW(Supplierrec);
+                                    rfqreport.RUN;
+                                  END;
+                               END;
+                                }
+      { 12      ;2   ;Action    ;
+                      Name=Notify Suppliers;
+                      CaptionML=ENU=Notify Suppliers;
+                      Promoted=Yes;
+                      Visible=true;
+                      PromotedIsBig=Yes;
+                      Image=Email;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 supplierrec@1000 : Record 70001;
+                                 rfqreport@1002 : Report 70002;
+                                 Supplierrec2@1001 : Record 70015;
+                                 setuprec@1003 : Record 312;
+                                 emailrec@1004 : Record 409;
+                                 emailcu@1005 : Codeunit 400;
+                                 emailhdr@1006 : Text;
+                                 emailbody@1007 : Text;
+                                 AwardedBidders@1008 : Record 70022;
+                               BEGIN
+                                 CompInfo.GET();
+                                 supplierrec.RESET;
+                                 supplierrec.SETFILTER(supplierrec."Ref No.",No);
+                                 supplierrec.SETFILTER(supplierrec.Category,"Supplier Category");
+                                 supplierrec.SETFILTER(supplierrec.Selected,'=%1',TRUE);
+                                 IF supplierrec.FINDSET THEN  BEGIN
+                                 REPEAT
+                                    //Message('%1',supplierrec.Name);
+                                     supplierrec.TESTFIELD(supplierrec."E-mail");
+                                     Supplierrec2.RESET;
+                                     Supplierrec2.SETRANGE(Supplierrec2."Reference No.",No);
+                                     Supplierrec2.SETRANGE(Supplierrec2."Supplier Name",supplierrec.Name);
+                                     IF Supplierrec2.FINDSET THEN BEGIN
+                                       AwardedBidders.RESET;
+                                       AwardedBidders.SETRANGE("Requisition No", Supplierrec2."Reference No.");
+                                       AwardedBidders.SETRANGE("Bidder Name", Supplierrec2."Supplier Name");
+                                       IF AwardedBidders.FINDSET THEN BEGIN
+
+
+                                     // CLEAR(rfqreport);
+                                     // rfqreport.SETTABLEVIEW(Supplierrec2);
+                                      // setuprec.RESET;
+                                      // setuprec.GET;
+
+                                 {///.....18.10.2019 Hunaina
+                                 FileDirectory:=setuprec."RFQ Documents Path";
+                                 FileName:='QUOTE_'+DELCHR('Quotation'+ ProcurementRequest.No+'_'+supplierrec.Name, '=', '/')+'.pdf';}
+                                 //AwardedBidders.GET;
+
+                                 Window.OPEN('Notifying Suppliers....');
+                                  WindowisOpen:=TRUE;
+
+                                 {//Saving the Quotation Document
+                                 IF FileName <>'' THEN BEGIN
+                                  REPORT.SAVEASPDF(70002,FileDirectory+FileName,Supplierrec2);
+                                   END;
+                                 //End Saving...18.10.2019 Hunaina}
+
+                                       IF AwardedBidders.Selected = TRUE THEN BEGIN
+                                       emailhdr:='QUOTATION AWARD: '+ Title+' '+supplierrec.Name;
+                                       emailbody:='Dear '+supplierrec.Name+'<br><br>';
+                                       emailbody:=emailbody+'This is to notify you that you have been awarded this Quotation.<br><br>';
+                                       //emailbody:=emailbody+'Please print, fill and return to National Commission for Science Technology and Innovation Head Office<br><br>';
+                                       emailbody:=emailbody+'Kind Regards<br><br>';
+                                       emailrec.RESET;
+                                       emailrec.GET;
+                                       emailcu.CreateMessage('NACOSTI',CompInfo."E-Mail",supplierrec."E-mail",emailhdr,emailbody,TRUE);
+
+                                       END ELSE BEGIN
+
+                                       emailhdr:='QUOTATION RESPONSE: '+ Title+' '+supplierrec.Name;
+                                       emailbody:='Dear '+supplierrec.Name+'<br><br>';
+                                       emailbody:=emailbody+'This is to notify you that you that your application for Quotation was unsuccessfully.<br><br>';
+                                       //emailbody:=emailbody+'Please print, fill and return to National Commission for Science Technology and Innovation Head Office<br><br>';
+                                       emailbody:=emailbody+'Kind Regards<br><br>';
+                                       emailrec.RESET;
+                                       emailrec.GET;
+                                       emailcu.CreateMessage('NACOSTI',CompInfo."E-Mail",supplierrec."E-mail",emailhdr,emailbody,TRUE);
+                                       END;
+
+
+                                 {//Add the Quotation document as an attachment when emailing ....18.10.2019 Hunaina
+                                     emailcu.AddAttachment(FileDirectory+FileName, FileName);}
+
+
+                                     emailcu.Send;
+                                     END;
+                                     END;
+
+                                 UNTIL supplierrec.NEXT=0;
+                                 MESSAGE('Suppliers Notified Successfully!!');
+                                 CurrPage.CLOSE;
+                                 //"Issued Date":=TODAY;
+                                 END;
+                               END;
+                                }
+      { 17      ;2   ;Action    ;
+                      Name=Technical Evaluation;
+                      RunObject=Page 70066;
+                      RunPageLink=Ref No.=FIELD(No);
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Enabled=openingbl3;
+                      PromotedIsBig=Yes;
+                      Image=SetupColumns;
+                      PromotedCategory=Process }
+      { 18      ;2   ;Action    ;
+                      Name=Financial Evaluation;
+                      RunObject=Page 70067;
+                      RunPageLink=Ref No.=FIELD(No);
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Enabled=openingbl4;
+                      PromotedIsBig=Yes;
+                      Image=SetupLines;
+                      PromotedCategory=Process }
+      { 19      ;2   ;Action    ;
+                      Name=Award;
+                      RunObject=Page 70068;
+                      RunPageLink=Ref No.=FIELD(No);
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Enabled=openingbl5;
+                      PromotedIsBig=Yes;
+                      Image=CashFlow;
+                      PromotedCategory=Process }
+      { 8       ;2   ;Action    ;
+                      Name=Attach Minutes;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 torpath@1000 : Record 312;
+                                 filename@1001 : Text;
+                                 filecu@1002 : Codeunit 419;
+                                 rec5@1003 : Record 70002;
+                               BEGIN
+                                 filename:=filecu.OpenFileDialog('Select Technical File(s)','Technical File','*.PDF|*.*');
+                                 IF filename<>'' THEN BEGIN
+                                    IF filecu.GetExtension(filename)<>'pdf' THEN BEGIN
+                                       ERROR('You can Only Attach PDF Files!!!');
+                                    END;
+                                    torpath.RESET;
+                                    torpath.GET;
+                                    torpath.TESTFIELD(torpath."RFQ Documents Path");
+                                    rec5.RESET;
+                                    rec5.GET(No);
+                                    filecu.CopyClientFile(filename,torpath."RFQ Documents Path"+No+'_'+filecu.GetFileName(filename),TRUE);
+                                    MESSAGE('File Selected Successfully!');
+                                    rec5."Technical Minutes":=torpath."RFQ Documents Path"+No+'_'+filecu.GetFileName(filename);
+                                    rec5.MODIFY;
+                                 END;
+                               END;
+                                }
+      { 2       ;2   ;Action    ;
+                      Name=View Minutes;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=Documents;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 rec5@1000 : Record 70002;
+                               BEGIN
+                                 rec5.RESET;
+                                 rec5.GET(No);
+
+                                 IF rec5."Technical Minutes"<>'' THEN
+                                  HYPERLINK(rec5."Technical Minutes");
+                               END;
+                                }
+      { 21      ;2   ;Action    ;
+                      Name=Create LPO/LSO;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=Yes;
+                      Image=Purchase;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 temprec@1000 : TEMPORARY Record 70002;
+                                 awardedrec@1001 : Record 70022;
+                                 awardedlines@1002 : Record 70014;
+                                 reqline@1003 : Record 39;
+                                 lineshere@1004 : Record 70014;
+                                 TenderBids@1005 : Record 70022;
+                               BEGIN
+                                 { IF "Minutes File"='' THEN BEGIN
+                                      ERROR('Please Attach Minutes!!!');
+                                  END;}
+
+                                  IF "Quotation Finished?"=TRUE THEN BEGIN
+                                     ERROR('LPO has already been generated for this Quotation!!!');
+                                  END;
+
+
+
+                                 awardedrec.RESET;
+                                 awardedrec.SETFILTER(awardedrec."Requisition No",'%1',No);
+                                 awardedrec.SETFILTER(awardedrec.Selected,'%1',TRUE);
+                                 awardedrec.SETFILTER(awardedrec."Linked vendor",'<>%1','');
+                                 IF awardedrec.FINDSET THEN
+                                 BEGIN
+                                       REPEAT
+                                          temprec.RESET;
+                                          temprec.COPY(Rec);
+                                          temprec."Vendor No":=awardedrec."Linked vendor";
+                                          awardedlines.RESET;
+                                          awardedlines.SETFILTER(awardedlines."Requisition No",'%1',No);
+                                          //awardedlines.SETRANGE(awardedlines.Description,awardedrec."Item Description");
+                                          IF awardedlines.FINDSET THEN BEGIN
+                                             {TenderBids.RESET;
+                                             //TenderBids.SETRANGE(contactNo,awardedrec."Contact No");
+                                             TenderBids.SETRANGE("Requisition No",awardedrec."Requisition No");
+                                             IF TenderBids.FINDSET THEN//}
+                                             CreatePurchaseOrderRFQ(temprec,awardedlines."Line No",awardedrec.Amount,awardedrec)
+                                             //ELSE
+                                             //CreatePurchaseOrder(temprec,awardedlines."Line No",awardedrec.Amount);
+                                          END;
+                                       UNTIL awardedrec.NEXT=0;
+                                       MESSAGE('LPO Created Successfully!!!. The Quotation has been Archived.');
+                                       "Quotation Finished?":=TRUE;
+                                       CurrPage.CLOSE;
+                                       //=========================================================mark line as used
+
+                                       lineshere.RESET;
+                                       lineshere.SETRANGE(lineshere."Requisition No",No);
+                                       IF lineshere.FINDSET THEN REPEAT
+                                          reqline.RESET;
+                                          reqline.SETRANGE(reqline."Requisition No","Requisition No");
+                                          reqline.SETRANGE(reqline.Description,lineshere.Description);
+                                          reqline.SETRANGE(reqline."Activity Type",lineshere."Activity Type");
+                                          reqline.SETRANGE(reqline."Current Budget",lineshere."Current Budget");
+                                          reqline.SETRANGE(reqline.Activity,lineshere.Activity);
+                                          reqline.SETRANGE(reqline.Amount,lineshere.Amount);
+                                          IF reqline.FINDSET THEN BEGIN
+                                             //reqline."LPO Generated":=TRUE;
+                                            reqline.Ordered:=TRUE;
+                                             reqline.MODIFY;
+                                          END;
+                                       UNTIL lineshere.NEXT=0;
+
+                                       //===========================================================================
+                                 END
+                               END;
+                                }
+      { 1000000025;2 ;Action    ;
+                      CaptionML=ENU=Cost Comparison Sheet;
+                      Promoted=Yes;
+                      Visible=TRUE;
+                      Image=Worksheet;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+                                 TenderBids.RESET;
+                                 TenderBids.SETFILTER(TenderBids."Requisition No",No);
+                                 REPORT.RUN(70003,TRUE,TRUE,TenderBids);
+                               END;
+                                }
+      { 1000000026;1 ;ActionGroup;
+                      CaptionML=ENU=Reports;
+                      Visible=FALSE }
+      { 1000000019;2 ;Action    ;
+                      CaptionML=ENU=Request for Quotations;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Image=Report;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+                                 SupplierSelect.RESET;
+                                 SupplierSelect.SETFILTER("Reference No.",No);
+                                 REPORT.RUN(70002,TRUE,TRUE,SupplierSelect);
+                               END;
+                                }
+      { 1000000022;2 ;Action    ;
+                      CaptionML=ENU=Print;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Image=Print;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+                                 SupplierSelect.RESET;
+                                 SupplierSelect.SETFILTER(SupplierSelect."Reference No.",No);
+                                 REPORT.RUN(70004,TRUE,TRUE,SupplierSelect);
+                                 SupplierSelect.RESET;
+                               END;
+                                }
+      { 1000000023;2 ;Action    ;
+                      CaptionML=ENU=Archive;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Image=Archive;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 Archive();
+                               END;
+                                }
+      { 28      ;1   ;ActionGroup;
+                      CaptionML=ENU=Request Approval }
+      { 27      ;2   ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=ENU=Send A&pproval Request;
+                      ToolTipML=ENU=Request approval of the document.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 IF ApprovalsMgmt.CheckProcApprovalPossible(Rec) THEN
+                                   ApprovalsMgmt.OnSendProcDocForApproval(Rec);
+                               END;
+                                }
+      { 26      ;2   ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      ToolTipML=ENU=Cancel the approval request.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                                 WorkflowWebhookMgt@1000 : Codeunit 1543;
+                               BEGIN
+                                 ApprovalsMgmt.OnCancelProcDocApprovalRequest(Rec);
+                                 WorkflowWebhookMgt.FindAndCancel(RECORDID);
+                               END;
+                                }
+      { 3       ;2   ;Action    ;
+                      Name=Approvals;
+                      AccessByPermission=TableData 454=R;
+                      CaptionML=ENU=Approvals;
+                      ToolTipML=ENU=View a list of the records that are waiting to be approved. For example, you can see who requested the record to be approved, when it was sent, and when it is due to be approved.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Image=Approvals;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 WorkflowsEntriesBuffer@1001 : Record 832;
+                               BEGIN
+                                 Doctype:=Doctype::Procurement;
+                                 WorkflowsEntriesBuffer.RunWorkflowEntriesPage(RECORDID,DATABASE::"Procurement Request",Doctype,No);
+                               END;
+                                }
+      { 24      ;2   ;Action    ;
+                      CaptionML=ENU=Awarded Bidders;
+                      RunObject=Page 70128;
+                      RunPageLink=Requisition No=FIELD(No);
+                      Promoted=Yes;
+                      Visible=openingbl3;
+                      PromotedIsBig=Yes;
+                      Image=Bin;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 supplierrec@1005 : Record 70001;
+                                 rfqreport@1004 : Report 70002;
+                                 Supplierrec2@1003 : Record 70015;
+                                 setuprec@1002 : Record 312;
+                                 Bidders@1001 : Record 70022;
+                                 reqlines@1000 : Record 70014;
+                               BEGIN
+                                 {ProcurementRequestLines.RESET;
+                                 ProcurementRequestLines.SETRANGE("Requisition No",No);
+                                 IF ProcurementRequestLines.FINDSET THEN BEGIN
+                                   REPEAT
+                                     Supplierrec2.RESET;
+                                     Supplierrec2.SETRANGE("Reference No.",No);
+                                     IF Supplierrec2.FINDSET THEN BEGIN
+                                       REPEAT
+                                         Bidders.RESET;
+                                         Bidders.SETRANGE("Requisition No",No);
+                                         Bidders.SETRANGE("Line No",ProcurementRequestLines."Line No");
+                                         Bidders.SETRANGE("Bidder Name",Supplierrec2."Supplier Name");
+                                         IF Bidders.FINDSET =FALSE THEN BEGIN
+                                   //IF NOT Bidders.GET(No,ProcurementRequestLines."Line No",Supplierrec2."Supplier Name") THEN BEGIN
+                                   Bidders.INIT;
+                                   Bidders."Line No":=ProcurementRequestLines."Line No";
+                                   Bidders.Type:=Bidders.Type::Item;
+                                   Bidders."Bidder Name":=Supplierrec2."Supplier Name";
+                                   Bidders.No:=ProcurementRequestLines.No;
+                                   Bidders.Description:=ProcurementRequestLines.Description;
+                                   Bidders.Quantity:=ProcurementRequestLines.Quantity;
+                                   Bidders."Unit of Measure":=ProcurementRequestLines."Unit of Measure";
+                                   Bidders."Unit Price":=ProcurementRequestLines."Unit Price";
+                                   Bidders."Requisition No":=No;
+                                   Bidders.INSERT;
+                                   END;
+
+                                   UNTIL Supplierrec2.NEXT=0
+                                   END;
+                                   UNTIL ProcurementRequestLines.NEXT=0;
+                                 END;}
+                               END;
+                                }
+      { 22      ;2   ;Action    ;
+                      Name=Create LPO/LSOs;
+                      Promoted=Yes;
+                      Visible=seelpo;
+                      PromotedIsBig=Yes;
+                      Image=Purchase;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 temprec@1000 : TEMPORARY Record 70002;
+                                 awardedrec@1001 : Record 70022;
+                                 awardedlines@1002 : Record 70014;
+                                 reqline@1003 : Record 39;
+                                 lineshere@1004 : Record 70014;
+                                 TenderBids@1005 : Record 70022;
+                               BEGIN
+                                 { IF "Minutes File"='' THEN BEGIN
+                                      ERROR('Please Attach Minutes!!!');
+                                  END;}
+
+                                  IF "Quotation Finished?"=TRUE THEN BEGIN
+                                     ERROR('LPO has already been generated for this Quotation!!!');
+                                  END;
+
+
+
+                                 awardedrec.RESET;
+                                 awardedrec.SETFILTER(awardedrec."Requisition No",'%1',No);
+                                 awardedrec.SETFILTER(awardedrec.Selected,'%1',TRUE);
+                                 awardedrec.SETFILTER(awardedrec."Linked vendor",'<>%1','');
+                                 IF awardedrec.FINDSET THEN
+                                 BEGIN
+                                       REPEAT
+                                          temprec.RESET;
+                                          temprec.COPY(Rec);
+                                          temprec."Vendor No":=awardedrec."Linked vendor";
+                                          awardedlines.RESET;
+                                          awardedlines.SETFILTER(awardedlines."Requisition No",'%1',No);
+                                          //awardedlines.SETRANGE(awardedlines.Description,awardedrec."Item Description");
+                                          IF awardedlines.FINDSET THEN BEGIN
+                                             {TenderBids.RESET;
+                                             //TenderBids.SETRANGE(contactNo,awardedrec."Contact No");
+                                             TenderBids.SETRANGE("Requisition No",awardedrec."Requisition No");
+                                             IF TenderBids.FINDSET THEN//}
+                                             CreatePurchaseOrderRFQ(temprec,awardedlines."Line No",awardedrec.Amount,awardedrec)
+                                             //ELSE
+                                             //CreatePurchaseOrder(temprec,awardedlines."Line No",awardedrec.Amount);
+                                          END;
+                                       UNTIL awardedrec.NEXT=0;
+                                       MESSAGE('LPO Created Successfully!!!. The Quotation has been Archived.');
+                                       "Quotation Finished?":=TRUE;
+                                       CurrPage.CLOSE;
+                                       //=========================================================mark line as used
+
+                                       lineshere.RESET;
+                                       lineshere.SETRANGE(lineshere."Requisition No",No);
+                                       IF lineshere.FINDSET THEN REPEAT
+                                          reqline.RESET;
+                                          reqline.SETRANGE(reqline."Requisition No","Requisition No");
+                                          reqline.SETRANGE(reqline.Description,lineshere.Description);
+                                          reqline.SETRANGE(reqline."Activity Type",lineshere."Activity Type");
+                                          reqline.SETRANGE(reqline."Current Budget",lineshere."Current Budget");
+                                          reqline.SETRANGE(reqline.Activity,lineshere.Activity);
+                                          reqline.SETRANGE(reqline.Amount,lineshere.Amount);
+                                          IF reqline.FINDSET THEN BEGIN
+                                             //reqline."LPO Generated":=TRUE;
+                                            reqline.Ordered:=TRUE;
+                                             reqline.MODIFY;
+                                          END;
+                                       UNTIL lineshere.NEXT=0;
+
+                                       //===========================================================================
+                                 END
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000000;1;Group  ;
+                CaptionML=ENU=General }
+
+    { 1000000001;2;Field  ;
+                SourceExpr=No }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Title }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Requisition No";
+                TableRelation="Purchase Line" WHERE (Process Type=CONST(RFQ),
+                                                     Ordered=CONST(No)) }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Current Budget";
+                Editable=TRUE }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Creation Date" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="User ID" }
+
+    { 1000000020;2;Field  ;
+                SourceExpr="Supplier Category" }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Issued Date";
+                Editable=true }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Return Date";
+                ShowMandatory=true }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Return Time";
+                ShowMandatory=true }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Validity Period" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Extended Date" }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="PO Type";
+                Visible=false }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Document No";
+                Visible=false;
+                Editable=FALSE }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr="Does Not Require TOR" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Approval Path";
+                Editable=FALSE }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Asigned User";
+                Editable=FALSE }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Opening Person 1";
+                Visible=openingbl2;
+                Editable=seepersons }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Opening Person 2";
+                Visible=openingbl2;
+                Editable=seepersons }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Opening Person 3";
+                Visible=openingbl2;
+                Editable=seepersons }
+
+    { 1000000016;1;Part   ;
+                SubPageLink=Requisition No=FIELD(No);
+                PagePartID=Page70031 }
+
+  }
+  CODE
+  {
+    VAR
+      FileDirectory@1000000009 : Text[50];
+      FileName@1000000008 : Text[500];
+      ReportID@1000000007 : Integer;
+      Object@1000000006 : Record 2000000001;
+      Window@1000000004 : Dialog;
+      RunOnceFile@1000000003 : Text[1000];
+      TimeOut@1000000002 : Integer;
+      Customer@1000000001 : Record 18;
+      Customer2@1000000000 : Record 18;
+      SupplierSelect@1000000010 : Record 70015;
+      SupplierSelect2@1000000011 : Record 70015;
+      Mail@1000000012 : Codeunit 397;
+      MailSent@1000000013 : Boolean;
+      PrequalifiedSupRec@1000000014 : Record 70001;
+      Subject@1000000015 : Text[250];
+      Body@1000000016 : Text[250];
+      CCName@1000000017 : Text[30];
+      GLsetup@1000000018 : Record 98;
+      SMTPMail@1000000019 : Codeunit 400;
+      UserSetup@1000000020 : Record 91;
+      Emp@1000000021 : Record 5200;
+      SenderName@1000000022 : Text[250];
+      SenderAddress@1000000023 : Text[250];
+      Recipients@1000000024 : Text[250];
+      ProcurementRequest@1000000025 : Record 70002;
+      SearchString@1000000026 : Text[250];
+      RecLink@1000000027 : Record 2000000068;
+      ProcurementReqRef@1000000028 : RecordRef;
+      Trash@1000000029 : Record 70002;
+      PurchSetup@1000000030 : Record 312;
+      TenderBids@1000000005 : Record 70022;
+      ApprovalMgt@1000 : Codeunit 1535;
+      CompInfo@1001 : Record 79;
+      Seeapproved@1002 : Boolean;
+      Seeapproved2@1003 : Boolean;
+      Seeapproved3@1004 : Boolean;
+      quotationopening@1005 : Boolean;
+      openingbl@1006 : Boolean;
+      openingbl2@1007 : Boolean;
+      openingbl3@1008 : Boolean;
+      openingbl4@1009 : Boolean;
+      openingbl5@1010 : Boolean;
+      openingbl6@1011 : Boolean;
+      "ineval?"@1012 : Boolean;
+      seepersons@1013 : Boolean;
+      seelpo@1014 : Boolean;
+      Doctype@1015 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Imprest Memo,staff Claims,Payment Voucher,Petty Cash,Imprest,Surrender,Payroll,Store Requisition,Purchase Requisition,Leave Application,Bank Transfer,Transport Requisition,Sclaims,Salary Voucher,Grant Funding Application,Procurement';
+      ProcurementRequestLines@1016 : Record 70014;
+      WindowisOpen@1017 : Boolean;
+      QuotationReport@1018 : Report 70002;
+      Suppliers@1019 : Record 70015;
+      DocAttached@1020 : Record 1173;
+      Purch@1021 : Record 38;
+
+    PROCEDURE RequestForQuotation@3();
+    VAR
+      UserSetup@1000 : Record 91;
+      Emp@1001 : Record 5200;
+      SenderName@1002 : Text;
+      SenderAddress@1003 : Text;
+      Recipients@1004 : Text;
+      SMTPMail@1005 : Codeunit 400;
+      ProcurementReqRef@1006 : RecordRef;
+      SearchString@1007 : Text;
+      RecLink@1008 : Record 2000000068;
+      FileMangement@1009 : Codeunit 419;
+      NoSuppliers@1010 : Integer;
+    BEGIN
+      ReportID :=70002;
+      NoSuppliers:=0;
+
+      SupplierSelect.RESET;
+      SupplierSelect.SETRANGE("Reference No.",No);
+      SupplierSelect.SETRANGE(Invited,TRUE);
+      IF SupplierSelect.FIND('-') THEN BEGIN
+
+      Window.OPEN('processing Supplier ######################1##');
+      Object.GET(Object.Type::Report,'',ReportID);
+
+      CompInfo.GET;
+      SenderAddress:=CompInfo."Administrator Email";
+      SenderName:=CompInfo.Name;//Emp."First Name"+' '+Emp."Middle Name"+' '+Emp."Last Name";
+
+      REPEAT
+
+      Subject:='REQUEST FOR QUOTATION '+SupplierSelect."Reference No.";
+      Body:='Dear Sir/Madam,<br><br>You are invited to submit quotation based on the attached document.<br><br>Thank you very much.<br><br>Kind regards,<br><br>NEMA Procument.';
+
+      IF UserSetup.GET(USERID) THEN
+      BEGIN
+
+      PrequalifiedSupRec.RESET;
+      PrequalifiedSupRec.SETRANGE(PrequalifiedSupRec.Name,SupplierSelect."Supplier Name");
+      IF  PrequalifiedSupRec.FIND('-') THEN
+      Recipients:=PrequalifiedSupRec."E-mail";
+
+      NoSuppliers:=NoSuppliers+1;
+      SMTPMail.CreateMessage(SenderName,SenderAddress,Recipients,Subject,Body,TRUE);
+      FileName:=FileMangement.ServerTempFileName('.pdf');         //FileName:='Payslip.pdf';
+      SupplierSelect2.RESET;
+      SupplierSelect2.SETRANGE(SupplierSelect2."Supplier Name",SupplierSelect."Supplier Name");
+      IF SupplierSelect2.FIND('-')THEN
+      REPORT.SAVEASPDF(REPORT::"Request for Quotation",FileName,SupplierSelect2);
+      SMTPMail.AddAttachment(FileName,'');
+      SMTPMail.Send;
+
+      END;
+
+      UNTIL SupplierSelect.NEXT = 0;
+
+      MESSAGE('RFP Successfully Sent to %1 Suppliers',NoSuppliers);
+
+      Window.CLOSE;
+      END ELSE ERROR('There are no Suppliers Selected!');
+    END;
+
+    PROCEDURE Archive@1000000001();
+    BEGIN
+
+      IF Rec.Status=Rec.Status::Open THEN
+      BEGIN
+      Trash.RESET;
+      Trash.SETRANGE(Trash. No,Rec.No);
+      Rec.Status:=Rec.Status::"Pending Approval";
+      Rec."Process Type":=Rec."Process Type"::RFQ;
+      MODIFY;
+      MESSAGE('The Request For Quotation has been Archived');
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

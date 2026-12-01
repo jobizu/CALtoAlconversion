@@ -1,0 +1,104 @@
+OBJECT Page 69023 Salary pointers
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/14/21;
+    Time=[ 2:37:24 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table69014;
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 2       ;    ;ActionContainer;
+                      Name=Test;
+                      ActionContainerType=NewDocumentItems }
+      { 3       ;1   ;Action    ;
+                      Name=Generate Pointer Int;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=CalculateHierarchy;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 SalaryScales@1000 : Record 69015;
+                                 SalaryPointers@1001 : Record 69014;
+                                 i@1002 : Integer;
+                               BEGIN
+                                 SalaryScales.RESET;
+                                 IF SalaryScales.FIND('-') THEN BEGIN
+                                   REPEAT
+                                     i:=0;
+                                     SalaryPointers.RESET;
+                                     SalaryPointers.SETCURRENTKEY("Basic Pay int");
+                                     SalaryPointers.SETASCENDING("Basic Pay int",TRUE);
+
+                                     SalaryPointers.SETRANGE(SalaryPointers."Salary Scale",SalaryScales.Scale);
+                                     IF SalaryPointers.FIND('-') THEN BEGIN
+                                       REPEAT
+                                         i+=1;
+                                         //MESSAGE('%1 - %2 := %3',SalaryScales.Scale,i,SalaryPointers."Basic Pay");
+                                         SalaryPointers."Pointer Int" := i;
+                                         SalaryPointers.MODIFY;
+                                       UNTIL SalaryPointers.NEXT=0;
+                                     END;
+                                   UNTIL SalaryScales.NEXT=0;
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Salary Scale" }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Salary Pointer" }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Basic Pay int" }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Basic Pay" }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Pointer Int" }
+
+    { 1000000006;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000007;1;Part   ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 1000000008;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000009;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000010;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+
+    BEGIN
+    END.
+  }
+}
+

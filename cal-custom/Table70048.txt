@@ -1,0 +1,100 @@
+OBJECT Table 70048 Disposal Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/11/19;
+    Time=[ 2:05:41 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               DisposalHeader.GET("Document No.");
+               "Global Dimension 1 Code":=DisposalHeader."Global Dimension 1 Code";
+               "Global Dimension 2 Code":=DisposalHeader."Global Dimension 2 Code";
+               VALIDATE("Global Dimension 1 Code");
+               VALIDATE("Global Dimension 2 Code");
+               "Disposal Plan":=DisposalHeader."Disposal Plan";
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No.        ;Code20        ;DataClassification=ToBeClassified }
+    { 3   ;   ;Fixed Asset/Item No.;Code20        ;TableRelation=IF (Type=CONST(Item)) Item
+                                                                 ELSE IF (Type=CONST(Fixed Asset)) "Fixed Asset";
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;FA Name             ;Text30        ;DataClassification=ToBeClassified }
+    { 5   ;   ;Location            ;Code20        ;DataClassification=ToBeClassified }
+    { 6   ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=FILTER(1));
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionClass='1,1,1' }
+    { 7   ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=FILTER(2));
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionClass='1,1,2' }
+    { 8   ;   ;Disposal Plan       ;Code20        ;DataClassification=ToBeClassified }
+    { 9   ;   ;Disposal Item No    ;Integer       ;TableRelation="Disposal Plan Lines"."Line No." WHERE (Disposal header=FIELD(Disposal Plan));
+                                                   OnValidate=BEGIN
+                                                                 DisposalPlan.RESET;
+                                                                  DisposalPlan.SETRANGE(DisposalPlan."Line No.","Disposal Item No");
+                                                                 IF DisposalPlan.FIND('-') THEN BEGIN
+                                                                 IF DisposalPlan.Type=DisposalPlan.Type::Item THEN BEGIN
+                                                                   Type:=Type::Item;
+                                                                   "Fixed Asset/Item No.":=DisposalPlan."Item No.";
+                                                                 END;
+                                                                 IF DisposalPlan.Type=DisposalPlan.Type::"Fixed Asset" THEN BEGIN
+                                                                  Type:=Type::"Fixed Asset";
+                                                                  "Fixed Asset/Item No.":=DisposalPlan."Item No.";
+                                                                  FixedAsset.GET("Fixed Asset/Item No.");
+                                                                "FA Name":=FixedAsset.Description;
+                                                                 Location:=FixedAsset."Location Code";
+                                                                 END;
+
+                                                                    "Description of Item":=DisposalPlan."Description of Item";
+                                                                   "Unit of Issue":=DisposalPlan."Unit of Issue";
+                                                                   "Estimated current value":=DisposalPlan."Estimated current value";
+                                                                   Quantity:=DisposalPlan.Quantity;
+                                                                   "Disposal Type":=DisposalPlan."Disposal Type";
+                                                                 END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 10  ;   ;Type                ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Fixed Asset,Item;
+                                                   OptionString=Fixed Asset,Item;
+                                                   Editable=No }
+    { 11  ;   ;Unit of Issue       ;Code10        ;TableRelation="Unit of Measure";
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 12  ;   ;Quantity            ;Decimal       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 13  ;   ;Estimated current value;Decimal    ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 14  ;   ;Description of Item ;Text50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 15  ;   ;Disposal Type       ;Code20        ;TableRelation="Disposal Types".Code WHERE (Blocked=CONST(No));
+                                                   DataClassification=ToBeClassified }
+    { 16  ;   ;Disposal Methods    ;Text50        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Disposal Types".Description WHERE (Code=FIELD(Disposal Type)));
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;Document No.,Fixed Asset/Item No.       ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      DisposalHeader@1000 : Record 70047;
+      FixedAsset@1001 : Record 5600;
+      DisposalPlan@1002 : Record 70044;
+
+    BEGIN
+    END.
+  }
+}
+

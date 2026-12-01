@@ -1,0 +1,290 @@
+OBJECT Table 56204 Annual Appraisal
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/21/19;
+    Time=12:54:29 PM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF No = '' THEN
+               BEGIN
+                 HumanResSetup.GET();
+                 HumanResSetup.TESTFIELD("Annual Appraisal Nos.");
+                 NoSeriesMgt.InitSeries(HumanResSetup."Annual Appraisal Nos.",xRec."No. Series",0D,No,"No. Series");
+               END;
+
+               "Time Created" := TIME;
+               "Date created" := TODAY;
+               "Created By" := USERID;
+
+               ApproverUSerID := '';
+               SecondApproverUSerID := '';
+
+               Usersetup.GET("Created By");
+               "Employee No" := Usersetup."Employee No.";
+               "Employee Name" := Usersetup."Employee Name";
+               ApproverUSerID := Usersetup."Approver ID";
+               SecondApproverUSerID := Usersetup."Second Supervisor";
+
+               IF EmployeeRec.GET("Employee No") THEN
+               BEGIN
+                 "Global Dimension 1 Code" := EmployeeRec."Global Dimension 1 Code";
+                 VALIDATE("Global Dimension 1 Code");
+                 "Global Dimension 2 Code" := EmployeeRec."Global Dimension 2 Code";
+                 VALIDATE("Global Dimension 2 Code");
+                 EmployeeRec.CALCFIELDS(EmployeeRec."Job Title");
+                 "Current Designation" := EmployeeRec."Job Title";
+                 "Terms of service" := FORMAT(EmployeeRec."Employement Terms");
+               END;
+
+               //approver 1
+               EmployeeRec1.RESET;
+               EmployeeRec1.SETRANGE("User ID",ApproverUSerID);
+               IF EmployeeRec1.FIND('-') THEN
+               BEGIN
+                 "Supervisor Code" := EmployeeRec1."No.";
+                 EmployeeRec1.CALCFIELDS(EmployeeRec1."Job Title");
+                 "Supervisor Designation" := EmployeeRec1."Job Title";
+                 "Supervisor Name" := EmployeeRec1.FullName;
+                 ApproverID := ApproverUSerID;
+               END;
+
+               //approver 2
+               EmployeeRec2.RESET;
+               EmployeeRec2.SETRANGE(HOD,FALSE);
+               EmployeeRec2.SETRANGE("User ID",SecondApproverUSerID);
+               IF EmployeeRec2.FIND('-') THEN
+               BEGIN
+                 "Second Supervisor Code" := EmployeeRec2."No.";
+                 EmployeeRec2.CALCFIELDS(EmployeeRec2."Job Title");
+                 "Second Supervisor Designation" := EmployeeRec2."Job Title";
+                 "Second Supervisor Name":= EmployeeRec2.FullName;
+                 "Second ApproverID" := SecondApproverUSerID;
+               END;
+
+               //details from company info
+               CompanyInfo.RESET;
+               IF CompanyInfo.FINDSET THEN
+               BEGIN
+                 Mission := CompanyInfo.Mission;
+                 Vision := CompanyInfo.Vision;
+                 "Core Values" := CompanyInfo."Core Values";
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20        ;Editable=No }
+    { 2   ;   ;Date created        ;Date          ;Editable=No }
+    { 3   ;   ;Time Created        ;Time          ;Editable=No }
+    { 4   ;   ;Created By          ;Code100       ;Editable=No }
+    { 5   ;   ;Employee No         ;Code20        ;TableRelation=Employee.No. }
+    { 6   ;   ;Employee Name       ;Text250        }
+    { 7   ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                DimensionVal.RESET;
+                                                                DimensionVal.SETRANGE(Code,"Global Dimension 1 Code");
+                                                                IF DimensionVal.FINDSET THEN
+                                                                BEGIN
+                                                                  "Department Name" := DimensionVal.Name;
+                                                                END;
+                                                              END;
+
+                                                   CaptionClass='1,1,1' }
+    { 8   ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                DimensionVal.RESET;
+                                                                DimensionVal.SETRANGE(Code,"Global Dimension 2 Code");
+                                                                IF DimensionVal.FINDSET THEN
+                                                                BEGIN
+                                                                  "Depot Name" := DimensionVal.Name;
+                                                                END;
+                                                              END;
+
+                                                   CaptionClass='1,1,2' }
+    { 9   ;   ;Quarter             ;Option        ;OptionCaptionML=ENU=" ,Quarter 1,Quarter 2,Quarter 3,Quarter 4";
+                                                   OptionString=[ ,Quarter 1,Quarter 2,Quarter 3,Quarter 4] }
+    { 10  ;   ;Appraisal Period    ;Code20        ;TableRelation="Appraisal  Period";
+                                                   OnValidate=BEGIN
+                                                                //add start date and end date for the appraisal period
+                                                                AppPeriod.RESET;
+                                                                AppPeriod.SETRANGE(Period,"Appraisal Period");
+                                                                IF AppPeriod.FINDSET THEN
+                                                                BEGIN
+                                                                  "From Date" := AppPeriod."Start Date";
+                                                                  "To Date" := AppPeriod."End Date";
+                                                                END;
+
+
+                                                                //add the departmental objectives
+                                                                ObjHeader.RESET;
+                                                                ObjHeader.SETRANGE("Global Dimension 1 Code","Global Dimension 1 Code");
+                                                                ObjHeader.SETRANGE("Appraisal Period","Appraisal Period");
+                                                                //ObjHeader.SETRANGE(Rating,FALSE);
+                                                                IF ObjHeader.FINDSET THEN
+                                                                BEGIN
+                                                                  ObjLines.RESET;
+                                                                  ObjLines.SETRANGE(Code,ObjHeader.Code);
+                                                                  IF ObjLines.FINDSET THEN
+                                                                  BEGIN
+                                                                    REPEAT
+                                                                      //IF
+                                                                     {Objectives.INIT;
+                                                                      Objectives."Appraisal No" := No;
+                                                                      Objectives."Line No." := ObjLines."Line No";
+                                                                      Objectives.Objectives := ObjLines.Objective;
+                                                                      Objectives.INSERT;}
+
+
+
+                                                                      //insert the objectives in the apparaisal lines
+                                                                      //added on 08/08/2018
+                                                                      AppraisalLines.INIT;
+                                                                      AppraisalLines."Appraisal No" := No;
+                                                                      AppraisalLines."Line No." := ObjLines."Line No";
+                                                                      AppraisalLines."Performance Objectives" := ObjLines.Objective;
+                                                                      AppraisalLines.INSERT;
+                                                                    UNTIL ObjLines.NEXT=0;
+                                                                  END;
+                                                                END;
+
+                                                                //add the ratings per period
+                                                                ObjHeader1.RESET;
+                                                                ObjHeader1.SETRANGE("Appraisal Period","Appraisal Period");
+                                                                ObjHeader1.SETRANGE(Rating,TRUE);
+                                                                IF ObjHeader1.FINDSET THEN
+                                                                BEGIN
+                                                                  ObjLines1.RESET;
+                                                                  ObjLines1.SETRANGE(Code,ObjHeader1.Code);
+                                                                  IF ObjLines1.FINDSET THEN
+                                                                  BEGIN
+                                                                    REPEAT
+                                                                      Objectives1.INIT;
+                                                                      Objectives1."Appraisal No" := No;
+                                                                      Objectives1."Line No." := ObjLines1."Line No";
+                                                                      Objectives1.Objectives := ObjLines1.Objective;
+                                                                      Objectives1.Description := ObjLines1.Description;
+                                                                      Objectives1.Rating := ObjLines1.Rating;
+                                                                      Objectives1."Rating %" :=  ObjLines1."Rating %";
+                                                                      Objectives1.Rate := TRUE;
+                                                                      Objectives1.INSERT;
+                                                                    UNTIL ObjLines1.NEXT=0;
+                                                                  END;
+                                                                END;
+                                                              END;
+
+                                                   CaptionML=ENU=Appraisal Period }
+    { 11  ;   ;Overall Quartely score;Decimal     ;Editable=No }
+    { 12  ;   ;Additional Assignment;BLOB          }
+    { 13  ;   ;Remarks             ;BLOB           }
+    { 14  ;   ;Supervisor Code     ;Code10         }
+    { 15  ;   ;Supervisor Name     ;Text100        }
+    { 16  ;   ;Supervisor Designation;Text100      }
+    { 17  ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Sent to supervisor,Appraisee Comments,Supervisor Comments,Second Supervisor,Recommendation,Completed,Rejected,Cancelled;
+                                                   OptionString=Open,Sent to supervisor,Appraisee Comments,Supervisor Comments,Second Supervisor,Recommendation,Completed,Rejected,Cancelled }
+    { 18  ;   ;No. Series          ;Code20        ;TableRelation="No. Series";
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 19  ;   ;Current Designation ;Text100        }
+    { 20  ;   ;Terms of service    ;Text100        }
+    { 21  ;   ;Acting Appointment  ;Text150       ;CaptionML=ENU=Acting Appointment/Special Duty }
+    { 22  ;   ;Appraisee comments  ;Text10        ;CaptionML=ENU=Appraisee comments on performance }
+    { 24  ;   ;Supervisor Comments ;Text150       ;CaptionML=ENU=Supervisor Comments on performance }
+    { 25  ;   ;Reward Type Recommended;Text150     }
+    { 26  ;   ;Other Interventions ;Text150        }
+    { 27  ;   ;Duration in present position;Decimal }
+    { 28  ;   ;Length of service   ;Decimal        }
+    { 29  ;   ;Total score Supervisor;Decimal     ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Annual  Appraisal Lines"."Rating Supervisor (%)" WHERE (Appraisal No=FIELD(No)));
+                                                   CaptionML=ENU=Total score Supervisor }
+    { 30  ;   ;Mean Appraisal score;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Average("Annual  Appraisal Lines"."Rating Supervisor (%)" WHERE (Appraisal No=FIELD(No))) }
+    { 31  ;   ;Previous score      ;Decimal       ;CaptionML=ENU=Appraisal score for the previous Period }
+    { 32  ;   ;Supervisor comments on targets;Text10;
+                                                   CaptionML=ENU=Second Supervisor comments on targets }
+    { 33  ;   ;Discussion help you ;Option        ;CaptionML=ENU=Did Discussion help you?;
+                                                   OptionCaptionML=ENU=" ,Yes,No";
+                                                   OptionString=[ ,Yes,No] }
+    { 34  ;   ;Discussion take place;Option       ;CaptionML=ENU=Did performance related discussions with your supervisor take place during the reporting period?;
+                                                   OptionCaptionML=ENU=" ,Yes,No";
+                                                   OptionString=[ ,Yes,No] }
+    { 35  ;   ;General comments by Appraisee;Text10 }
+    { 36  ;   ;General comments by supervisor;Text10 }
+    { 37  ;   ;Comments by second supervisor;Text10 }
+    { 38  ;   ;Recommended reward or sanction;Option;
+                                                   OptionCaptionML=ENU=" ,A bonus of one month's basic and a commendation letter for excellent performance will be awarded will be awarded upon approval by the authorized officer,A commendation letter for good performance,Warning/cautionary letter for poor performance,Dismissal/termination of appointment for very poor performance,Extension of probation as applicable,Other";
+                                                   OptionString=[ ,A bonus of one month's basic and a commendation letter for excellent performance will be awarded will be awarded upon approval by the authorized officer,A commendation letter for good performance,Warning/cautionary letter for poor performance,Dismissal/termination of appointment for very poor performance,Extension of probation as applicable,Other] }
+    { 39  ;   ;Other recommendation;Text150        }
+    { 40  ;   ;Recommendation      ;Text150       ;CaptionML=ENU=Recommendation by the Performance Management Committee }
+    { 41  ;   ;Meeting held on     ;Date           }
+    { 42  ;   ;Minutes No.         ;Code50         }
+    { 43  ;   ;Comments by Managing Director;Text10 }
+    { 44  ;   ;CompetenceTotal Overall rating;Decimal;
+                                                   CaptionML=ENU=Competence Total Overall rating }
+    { 45  ;   ;Mission             ;Text250        }
+    { 46  ;   ;Vision              ;Text250        }
+    { 47  ;   ;Core Values         ;Text250        }
+    { 48  ;   ;From Date           ;Date           }
+    { 49  ;   ;To Date             ;Date           }
+    { 50  ;   ;Department Name     ;Code100       ;Editable=Yes }
+    { 51  ;   ;Total score self rating;Decimal    ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Annual  Appraisal Lines"."Rating Self (%)" WHERE (Appraisal No=FIELD(No)));
+                                                   CaptionML=ENU=Total score self rating;
+                                                   Editable=No }
+    { 52  ;   ;Competency/skill Total;Decimal     ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Values Appraisal"."Self Rating" WHERE (Appraisal No=FIELD(No)));
+                                                   Editable=No }
+    { 53  ;   ;Actual of Eighty    ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Annual  Appraisal Lines"."Actual of Eighty" WHERE (Appraisal No=FIELD(No)));
+                                                   Editable=No }
+    { 54  ;   ;Second Supervisor Code;Code10       }
+    { 55  ;   ;Second Supervisor Name;Text100      }
+    { 56  ;   ;Second Supervisor Designation;Text100 }
+    { 57  ;   ;ApproverID          ;Code50         }
+    { 58  ;   ;Second ApproverID   ;Code50         }
+    { 59  ;   ;Reason for cancelling;Text250       }
+    { 60  ;   ;Cancelled By        ;Code50         }
+    { 61  ;   ;Date Cancelled      ;Date           }
+    { 62  ;   ;Time Cancelled      ;Time           }
+    { 63  ;   ;Depot Name          ;Text100        }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Employee@1003 : Record 5200;
+      HumanResSetup@1002 : Record 5218;
+      NoSeriesMgt@1001 : Codeunit 396;
+      Usersetup@1000 : Record 91;
+      EmployeeRec@1004 : Record 5200;
+      ApproverUSerID@1005 : Code[100];
+      EmployeeRec1@1006 : Record 5200;
+      CompanyInfo@1007 : Record 79;
+      Objectives@1008 : Record 56211;
+      ObjHeader@1009 : Record 56209;
+      ObjLines@1010 : Record 56210;
+      AppPeriod@1011 : Record 56203;
+      Objectives1@1014 : Record 56211;
+      ObjHeader1@1013 : Record 56209;
+      ObjLines1@1012 : Record 56210;
+      AppraisalLines@1015 : Record 56205;
+      EmployeeRec2@1016 : Record 5200;
+      SecondApproverUSerID@1017 : Code[100];
+      DimensionVal@1018 : Record 349;
+
+    BEGIN
+    END.
+  }
+}
+

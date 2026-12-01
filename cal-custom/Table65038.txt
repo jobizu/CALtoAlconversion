@@ -1,0 +1,92 @@
+OBJECT Table 65038 Project Budget Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/24/19;
+    Time=10:54:43 AM;
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               JobsSetup.GET();
+               IF "Project Budget ID" = '' THEN BEGIN
+                 JobsSetup.TESTFIELD("Budget Plan Nos");
+                 NoSeriesMgt.InitSeries(JobsSetup."Budget Plan Nos",xRec."No. Series",0D,"Project Budget ID","No. Series");
+               END;
+
+               "Created By":=USERID;
+               //"Created On":=TODAY;
+               "External Document No.":="Project Budget ID";
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Project Budget ID   ;Code30        ;OnValidate=BEGIN
+
+                                                                IF "Project Budget ID" <> xRec."Project Budget ID" THEN BEGIN
+                                                                  JobsSetup.GET;
+                                                                  NoSeriesMgt.TestManual(JobsSetup."Budget Plan Nos");
+                                                                  "No. Series" := '';
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Budget Type         ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Original,Revision,Suplementary;
+                                                   OptionString=Original,Revision,Suplementary }
+    { 3   ;   ;Project ID          ;Code30        ;TableRelation=Job.No.;
+                                                   OnValidate=BEGIN
+                                                                IF Jobs.GET("Project ID") THEN BEGIN
+                                                                  "Currency Code":=Jobs."Currency Code";
+                                                                  Description:=Jobs.Description;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Financial Year Code ;Code30        ;TableRelation="Financial Year Code";
+                                                   DataClassification=ToBeClassified }
+    { 5   ;   ;Approval Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released,Rejected;
+                                                   OptionString=Open,Pending Approval,Released,Rejected }
+    { 6   ;   ;No. Series          ;Code20        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 7   ;   ;Currency Code       ;Code50        ;TableRelation=Currency;
+                                                   DataClassification=ToBeClassified }
+    { 8   ;   ;External Document No.;Code50       ;DataClassification=ToBeClassified }
+    { 9   ;   ;Description         ;Text50        ;DataClassification=ToBeClassified }
+    { 10  ;   ;Original Budget Cost;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Budget Planning Line"."Total Cost" WHERE (Project Budget ID=FIELD(Project Budget ID))) }
+    { 11  ;   ;Original Budget Cost (LCY);Decimal ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Project Budget Planning Line"."Total Cost (LCY)" WHERE (Project Budget ID=FIELD(Project Budget ID))) }
+    { 12  ;   ;Revision Budget Cost;Decimal       ;DataClassification=ToBeClassified }
+    { 13  ;   ;Revision Budget Cost(LCY);Decimal  ;DataClassification=ToBeClassified }
+    { 14  ;   ;Supplementary Budget Cost;Decimal  ;DataClassification=ToBeClassified }
+    { 15  ;   ;Supplementary Budget Cost(LCY);Decimal;
+                                                   DataClassification=ToBeClassified }
+    { 16  ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified }
+    { 17  ;   ;Created On          ;Date          ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Project Budget ID                       ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      JobsSetup@1000 : Record 315;
+      NoSeriesMgt@1001 : Codeunit 396;
+      Jobs@1002 : Record 167;
+
+    BEGIN
+    END.
+  }
+}
+

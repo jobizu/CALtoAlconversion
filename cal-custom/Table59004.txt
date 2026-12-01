@@ -1,0 +1,76 @@
+OBJECT Table 59004 Vehicle Drivers
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/09/17;
+    Time=[ 2:39:54 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Driver              ;Code10        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                Emp.RESET;
+                                                                Emp.SETRANGE(Emp."No.",Driver);
+                                                                IF Emp.FIND('-') THEN
+                                                                "Driver Name":=Emp."First Name"+' '+Emp."Middle Name"+' '+Emp."Last Name";
+                                                              END;
+                                                               }
+    { 2   ;   ;Driver Name         ;Text100        }
+    { 3   ;   ;Driver License Number;Code20        }
+    { 4   ;   ;Last License Renewal;Date           }
+    { 5   ;   ;Renewal Interval    ;Option        ;OptionString=[ ,Days,Weeks,Months,Quarterly,Years] }
+    { 6   ;   ;Renewal Interval Value;Integer     ;OnValidate=BEGIN
+                                                                StrValue:='D';
+
+                                                                IF "Renewal Interval"="Renewal Interval"::Days THEN
+                                                                  BEGIN
+                                                                    StrValue:='D';
+                                                                  END
+                                                                ELSE IF "Renewal Interval"="Renewal Interval"::Weeks THEN
+                                                                  BEGIN
+                                                                    StrValue:='W';
+                                                                  END
+                                                                ELSE IF "Renewal Interval"="Renewal Interval"::Months THEN
+                                                                  BEGIN
+                                                                    StrValue:='M';
+                                                                  END
+                                                                ELSE IF "Renewal Interval"="Renewal Interval"::Quarterly THEN
+                                                                  BEGIN
+                                                                    StrValue:='Q';
+                                                                  END
+                                                                ELSE IF "Renewal Interval"="Renewal Interval"::Years THEN
+                                                                  BEGIN
+                                                                    StrValue:='Y';
+                                                                  END;
+
+                                                                "Next License Renewal":= CALCDATE(FORMAT("Renewal Interval Value") + StrValue , "Last License Renewal");
+                                                              END;
+                                                               }
+    { 7   ;   ;Next License Renewal;Date           }
+    { 8   ;   ;Year Of Experience  ;Decimal        }
+    { 9   ;   ;Grade               ;Code20         }
+    { 10  ;   ;Active              ;Boolean        }
+  }
+  KEYS
+  {
+    {    ;Driver,Driver Name                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Emp@1102755000 : Record 5200;
+      StrValue@1102755001 : Text[1];
+
+    BEGIN
+    END.
+  }
+}
+

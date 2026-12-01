@@ -1,0 +1,201 @@
+OBJECT Page 59028 Fuel Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/21/19;
+    Time=[ 4:43:07 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table59013;
+    PageType=Card;
+    OnOpenPage=BEGIN
+                  {IF "Total Amount Spend">"Allocated vehicle Limit" THEN BEGIN
+                  ERROR('Total amount spend can not be more that allocated amount');
+                  END;}
+               END;
+
+    OnAfterGetRecord=BEGIN
+
+                       CALCFIELDS("Total Amount Spend");
+                       "Total Balance":="Total Allocated Limit"-"Total Amount Spend";
+                        CALCFIELDS("Total Amt Spend per Vehicle");
+                        "Vehicle Balance":="Allocated vehicle Limit"-"Total Amt Spend per Vehicle";
+                        CALCFIELDS(check);
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000016;  ;ActionContainer;
+                      Name=Post;
+                      ActionContainerType=NewDocumentItems }
+      { 1000000009;1 ;Action    ;
+                      Name=Send Request Approval;
+                      Promoted=Yes;
+                      Image=Approval;
+                      OnAction=BEGIN
+                                 IF Status<>Status::Open THEN
+                                 ERROR('Status must be open');
+                                 //ApprovalMgt.SendFuelCardApprovalRequest(Rec)
+                                  Status:=Status::Approved;
+                                  MODIFY;
+                                  MESSAGE('Document Approved Successfully');
+                               END;
+                                }
+      { 1000000020;1 ;Action    ;
+                      Name=Cancel  Request Approval;
+                      Promoted=Yes;
+                      Image=approval;
+                      OnAction=BEGIN
+                                  //ApprovalMgt.CancelFuelCardRequest(Rec,TRUE,TRUE);
+                               END;
+                                }
+      { 1000000017;1 ;Action    ;
+                      Name=Fuel Post;
+                      CaptionML=ENU=Post;
+                      Promoted=Yes;
+                      Image=Post;
+                      OnAction=BEGIN
+                                 IF Status<>Status::Approved THEN
+                                 ERROR('Approval Status MUST be Approved');
+
+                                 IF Posted=TRUE THEN
+                                 ERROR('This Fuel Card Record is Already Posted %1',No);
+                                 //check if amount to be posted is greator than allocated amount.
+                                 CALCFIELDS(check);
+                                 CheckLimit:="Total Amount Spend"+check;
+                                 IF CheckLimit>"Total Allocated Limit" THEN
+                                 ERROR('You are not allowed to post Reciept amount(s) that is greater than amount allocated');
+                                 //check if lower lower limit has been exceeded.
+                                 IF "Total Balance"<lowerlimit THEN
+                                 MESSAGE('Remaining balance is%1,Please reoder,your limit of Ksh. %2,has been passed',"Total Balance",lowerlimit);
+                                 //Check if vehicle limit has been exceeded.
+                                  lowercheck:="Total Amt Spend per Vehicle"+check;
+                                  IF lowercheck>"Allocated vehicle Limit" THEN BEGIN
+                                 IF CONFIRM('The amount spend for this vehicle is more than allocated amount,Do you still want to Post?',TRUE)=FALSE THEN
+                                 EXIT;
+                                 END;
+                                 //enter data to Detailed ledger entry table
+                                 FuelCard.RESET;
+                                 FuelCard.SETRANGE(FuelCard.No,No);
+                                 IF FuelCard.FIND('-') THEN BEGIN
+                                 FuelCardLines.RESET;
+                                 FuelCardLines.SETRANGE(FuelCardLines."No.",No);
+                                 IF FuelCardLines.FIND('-') THEN
+                                 REPEAT
+                                  DetailedFD.INIT;
+                                  DetailedFD.Line:=DetailedFD.Line+1;
+                                  DetailedFD.No:=FuelCardLines."No.";
+                                  DetailedFD."Reciept No":=FuelCardLines."Reciept No";
+                                  DetailedFD.Amount:=FuelCardLines.Amount;
+                                  DetailedFD."Date of Filling":=FuelCardLines."Date of Filling";
+                                  DetailedFD."Date of posting":=TODAY;
+                                  DetailedFD.Driver:=FuelCardLines.Driver;
+                                  DetailedFD."Driver Names":=FuelCardLines."Driver Names";
+                                  DetailedFD.RegNo:=FuelCardLines."Vehicle RegNo";
+                                  DetailedFD.Make:=FuelCardLines."vehicle Make";
+                                  DetailedFD.Posted:=TRUE;
+                                  IF DetailedFD.Amount<>0 THEN
+                                  DetailedFD.INSERT;
+                                 UNTIL FuelCardLines.NEXT=0;
+                                 Posted:=TRUE;
+                                 MESSAGE('Fuel card record posted successfully');
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr=No;
+                Editable=FALSE }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Registration No.";
+                LookupPageID=Fleet Vehicles List }
+
+    { 1000000005;2;Field  ;
+                SourceExpr=Make;
+                Editable=false }
+
+    { 1000000006;2;Field  ;
+                SourceExpr=Model;
+                Enabled=FALSE }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Fuel Card No.";
+                Enabled=TRUE;
+                Editable=FALSE }
+
+    { 1000000018;2;Field  ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 1000000019;2;Field  ;
+                SourceExpr=Posted;
+                Editable=FALSE }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Total Allocated Limit";
+                Editable=FALSE;
+                LookupPageID=Limit Types }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Total Amount Spend";
+                Editable=False }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Total Balance";
+                Editable=FALSE }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Allocated vehicle Limit";
+                Editable=FALSE }
+
+    { 1000000014;2;Field  ;
+                SourceExpr="Total Amt Spend per Vehicle";
+                Enabled=FALSE;
+                Editable=FALSE }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Vehicle Balance";
+                Enabled=TRUE;
+                Editable=FALSE }
+
+    { 1000000008;2;Field  ;
+                SourceExpr=lowerlimit;
+                Editable=FALSE }
+
+    { 1000000015;1;Part   ;
+                SubPageLink=No.=FIELD(No);
+                PagePartID=Page59029;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      DetailedFD@1000000000 : Record 59015;
+      FuelCardLines@1000000001 : Record 59001;
+      FuelCard@1000000002 : Record 59013;
+      CheckLimit@1000000003 : Decimal;
+      LowerLimit@1000000004 : Record 59014;
+      lowercheck@1000000005 : Decimal;
+      ApprovalMgt@1000000006 : Codeunit 1535;
+
+    BEGIN
+    END.
+  }
+}
+

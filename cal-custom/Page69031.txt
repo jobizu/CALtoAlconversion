@@ -1,0 +1,1033 @@
+OBJECT Page 69031 Employee Card-P
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/22/24;
+    Time=12:52:29 PM;
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Employee Card;
+    DeleteAllowed=No;
+    SourceTable=Table5200;
+    PageType=Card;
+    OnInit=BEGIN
+             MapPointVisible := TRUE;
+           END;
+
+    OnOpenPage=VAR
+                 MapMgt@1000 : Codeunit 802;
+               BEGIN
+                 IF NOT MapMgt.TestSetup THEN
+                   MapPointVisible := FALSE;
+
+                  UserSetup.GET(USERID);
+
+                 IF UserSetup."Payroll View"=FALSE THEN
+
+                 ERROR('You do not have sufficient rights to view payroll!Please contact system administrator.');
+               END;
+
+    OnAfterGetRecord=BEGIN
+
+
+                       SETRANGE("No.");
+
+                       {
+                        IF "Terminal Dues Paid?"=TRUE THEN
+                        CurrPage."Terminal Dues Paid?".Enabled(FALSE)
+                        ELSE
+                         CurrPage."Terminal Dues Paid?".ENABLED(TRUE);
+                       }
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Pays tax?":=TRUE;
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 19      ;1   ;ActionGroup;
+                      CaptionML=ENU=E&mployee;
+                      Image=Employee }
+      { 81      ;2   ;Action    ;
+                      CaptionML=ENU=Co&mments;
+                      RunObject=Page 5222;
+                      RunPageLink=Table Name=CONST(Employee),
+                                  No.=FIELD(No.);
+                      Image=ViewComments }
+      { 184     ;2   ;Action    ;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      RunObject=Page 540;
+                      RunPageLink=Table ID=CONST(5200),
+                                  No.=FIELD(No.);
+                      Image=Dimensions }
+      { 76      ;2   ;Action    ;
+                      CaptionML=ENU=&Picture;
+                      RunObject=Page 5202;
+                      RunPageLink=No.=FIELD(No.);
+                      Image=Picture }
+      { 75      ;2   ;Action    ;
+                      CaptionML=ENU=&Alternative Addresses;
+                      RunObject=Page 5204;
+                      RunPageLink=Employee No.=FIELD(No.);
+                      Image=Addresses }
+      { 83      ;2   ;Action    ;
+                      CaptionML=ENU=&Relatives;
+                      RunObject=Page 5209;
+                      RunPageLink=Employee No.=FIELD(No.);
+                      Image=Relatives }
+      { 84      ;2   ;Action    ;
+                      CaptionML=ENU=Mi&sc. Article Information;
+                      RunObject=Page 5219;
+                      RunPageLink=Employee No.=FIELD(No.);
+                      Image=Filed }
+      { 88      ;2   ;Action    ;
+                      CaptionML=ENU=&Confidential Information;
+                      RunObject=Page 5221;
+                      RunPageLink=Employee No.=FIELD(No.);
+                      Image=Lock }
+      { 41      ;2   ;Action    ;
+                      CaptionML=ENU=Q&ualifications;
+                      RunObject=Page 5206;
+                      RunPageLink=Employee No.=FIELD(No.);
+                      Image=Certificate }
+      { 87      ;2   ;Action    ;
+                      CaptionML=ENU=A&bsences;
+                      RunObject=Page 5211;
+                      RunPageLink=Employee No.=FIELD(No.);
+                      Image=Absence }
+      { 23      ;2   ;Separator  }
+      { 95      ;2   ;Action    ;
+                      CaptionML=ENU=Absences by Ca&tegories;
+                      RunObject=Page 5226;
+                      RunPageLink=No.=FIELD(No.),
+                                  Employee No. Filter=FIELD(No.);
+                      Image=AbsenceCategory }
+      { 70      ;2   ;Action    ;
+                      CaptionML=ENU=Misc. Articles &Overview;
+                      RunObject=Page 5228;
+                      Image=FiledOverview }
+      { 71      ;2   ;Action    ;
+                      CaptionML=ENU=Co&nfidential Info. Overview;
+                      RunObject=Page 5229;
+                      Image=ConfidentialOverview }
+      { 61      ;2   ;Separator  }
+      { 62      ;2   ;Action    ;
+                      CaptionML=ENU=Online Map;
+                      Image=Map;
+                      OnAction=BEGIN
+                                 DisplayMap;
+                               END;
+                                }
+      { 1000000001;0 ;ActionContainer;
+                      ActionContainerType=NewDocumentItems }
+      { 1000000048;1 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=[ENU=Assign Default Earn/Ded;
+                                 ESM=&Obtener diarios est ndar;
+                                 FRC=&Extraire journaux standard;
+                                 ENC=&Generate Principal Journals];
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Default;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 StdGenJnl@1000 : Record 750;
+                               BEGIN
+                                 {
+                                 PayPeriod.RESET;
+                                 PayPeriod.SETRANGE(PayPeriod.Closed,FALSE);
+                                 IF PayPeriod.FIND('-') THEN  BEGIN
+                                  Earnings.RESET;
+                                  Earnings.SETRANGE(Earnings."Applies to All",TRUE);
+                                  Earnings.SETRANGE(Earnings."Basic Salary Code",TRUE);
+                                 { IF Earnings.FIND('-') THEN BEGIN
+                                   REPEAT
+                                    AssMatrix.INIT;
+                                    AssMatrix."Employee No":="No.";
+                                    AssMatrix.Type:=AssMatrix.Type::Payment;
+                                    AssMatrix."Payroll Period":=PayPeriod."Starting Date";
+                                    AssMatrix."Department Code":="Global Dimension 1 Code";
+                                    AssMatrix.Code:=Earnings.Code;
+                                    AssMatrix.VALIDATE(Code);
+
+                                    SalaryPointer.RESET;
+
+                                    SalaryPointer.SETRANGE(SalaryPointer."Salary Pointer",Present);
+                                    IF SalaryPointer.FIND('-') THEN
+                                    BEGIN
+                                    AssMatrix.Amount:=SalaryPointer."Basic Pay";
+                                    AssMatrix.VALIDATE(Amount);
+                                    //MESSAGE('%1',SalaryPointer."Basic Pay");
+                                    END
+                                    ELSE
+                                    ERROR('Please select the present salary pointer for this employee');
+
+                                    AssMatrix.INSERT;
+                                   UNTIL Earnings.NEXT=0;
+                                   END;}
+
+
+
+                                  Earnings.RESET;
+                                  Earnings.SETRANGE(Earnings."Applies to All",TRUE);
+                                  Earnings.SETRANGE(Earnings."Basic Salary Code",FALSE);
+                                  IF Earnings.FIND('-') THEN BEGIN
+                                   REPEAT
+                                    AssMatrix.INIT;
+                                    AssMatrix."Employee No":="No.";
+                                    AssMatrix.Type:=AssMatrix.Type::Payment;
+                                    AssMatrix."Payroll Period":=PayPeriod."Starting Date";
+                                    AssMatrix."Department Code":="Global Dimension 1 Code";
+                                    AssMatrix.Code:=Earnings.Code;
+                                    AssMatrix.VALIDATE(Code);
+                                    IF NOT AssMatrix.GET(AssMatrix."Employee No",AssMatrix.Type,AssMatrix.Code,AssMatrix."Payroll Period") THEN
+                                    AssMatrix.INSERT;
+                                   UNTIL Earnings.NEXT=0;
+                                   END;
+
+
+
+
+
+
+
+                                   // Deducton
+                                  Ded.RESET;
+                                  Ded.SETRANGE("Applies to All",TRUE);
+
+                                  IF Ded.FIND('-') THEN BEGIN
+                                   REPEAT
+                                    AssMatrix.INIT;
+                                    AssMatrix."Employee No":="No.";
+                                    AssMatrix.Type:=AssMatrix.Type::Deduction;
+                                    AssMatrix."Payroll Period":=PayPeriod."Starting Date";
+                                    AssMatrix."Department Code":="Global Dimension 1 Code";
+                                    AssMatrix.Code:=Ded.Code;
+                                    AssMatrix.VALIDATE(Code);
+                                    IF NOT AssMatrix.GET(AssMatrix."Employee No",AssMatrix.Type,AssMatrix.Code,AssMatrix."Payroll Period") THEN
+                                    AssMatrix.INSERT;
+                                   UNTIL Ded.NEXT=0;
+                                   END;
+
+                                 END;
+                                 }
+                                 IF CONFIRM(Text000,FALSE) THEN
+                                  PayrollRun.DefaultAssignment(Rec);
+                               END;
+                                }
+      { 1000000002;1 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=[ENU=Assign Earnings;
+                                 ESM=&Obtener diarios est ndar;
+                                 FRC=&Extraire journaux standard;
+                                 ENC=&Generate Principal Journals];
+                      RunObject=Page 69006;
+                      RunPageLink=Employee No=FIELD(No.),
+                                  Type=CONST(Payment),
+                                  Closed=CONST(No);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Payment;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 StdGenJnl@1000 : Record 750;
+                               BEGIN
+                               END;
+                                }
+      { 1000000047;1 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=[ENU=Assign Deductions;
+                                 ESM=&Obtener diarios est ndar;
+                                 FRC=&Extraire journaux standard;
+                                 ENC=&Generate Principal Journals];
+                      RunObject=Page 69006;
+                      RunPageLink=Employee No=FIELD(No.),
+                                  Type=CONST(Deduction),
+                                  Closed=CONST(No);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Cost;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 StdGenJnl@1000 : Record 750;
+                               BEGIN
+                                 //IM.GenerateAcquisitionJournal(Rec);
+                               END;
+                                }
+      { 55      ;1   ;Action    ;
+                      Name=Assign Gratuity;
+                      CaptionML=ENU=Assign Gratuity;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 PayPeriod.RESET;
+                                 PayPeriod.SETRANGE(PayPeriod.Closed,FALSE);
+                                 IF PayPeriod.FIND('-') THEN
+                                  CurrentMonth:=PayPeriod."Starting Date";
+                                    EmployeeRec.SETRANGE("No.","No.");
+                                    EmployeeRec.SETRANGE("Pay Period Filter",CurrentMonth);
+
+                                  REPORT.RUN(69050,TRUE,FALSE,EmployeeRec);
+                               END;
+                                }
+      { 59      ;1   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=[ENU=Generate P9;
+                                 ESM=&Obtener diarios est ndar;
+                                 FRC=&Extraire journaux standard;
+                                 ENC=&Generate Principal Journals];
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Report;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 StdGenJnl@1000 : Record 750;
+                               BEGIN
+                                 //IM.GenerateAcquisitionJournal(Rec);
+
+
+                                  REPORT.RUN(69019,TRUE,FALSE,Employee);
+                               END;
+                                }
+      { 1000000044;1 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=[ENU=&Generate Payslip;
+                                 ESM=&Obtener diarios est ndar;
+                                 FRC=&Extraire journaux standard;
+                                 ENC=&Generate Principal Journals];
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Report;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 StdGenJnl@1000 : Record 750;
+                               BEGIN
+                                 //IM.GenerateAcquisitionJournal(Rec);
+
+                                 PayPeriod.RESET;
+                                 PayPeriod.SETRANGE(PayPeriod.Closed,FALSE);
+                                 IF PayPeriod.FIND('-') THEN
+                                  CurrentMonth:=PayPeriod."Starting Date";
+                                    Employee.SETRANGE(Employee."No.","No.");
+                                    Employee.SETRANGE(Employee."Pay Period Filter",CurrentMonth);
+
+                                     //REPORT.RUN(50053,TRUE,FALSE,Employee);
+                                    // REPORT.RUN(69045,TRUE,FALSE,Employee);
+                                  REPORT.RUN(89028,TRUE,FALSE,Employee);
+                               END;
+                                }
+      { 53      ;1   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=[ENU=&Employee Statement;
+                                 ESM=&Obtener diarios est ndar;
+                                 FRC=&Extraire journaux standard;
+                                 ENC=&Generate Principal Journals];
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Report;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 StdGenJnl@1000 : Record 750;
+                               BEGIN
+                                 EmployeeRec.SETRANGE(EmployeeRec."No.","No.");
+                                 REPORT.RUN(57016,TRUE,FALSE,EmployeeRec);
+                               END;
+                                }
+      { 1000000046;1 ;Separator  }
+      { 1000000045;1 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=[ENU=&Run Emp Payroll;
+                                 ESM=&Obtener diarios est ndar;
+                                 FRC=&Extraire journaux standard;
+                                 ENC=&Generate Principal Journals];
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Calculate;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 StdGenJnl@1000 : Record 750;
+                               BEGIN
+                                 //IM.GenerateRedemptionJournal(Rec);
+
+                                 PayPeriod.RESET;
+                                 PayPeriod.SETRANGE(PayPeriod.Closed,FALSE);
+                                 IF PayPeriod.FIND('-') THEN
+                                  CurrentMonth:=PayPeriod."Starting Date";
+                                    Employee.SETRANGE(Employee."No.","No.");
+                                    Employee.SETRANGE(Employee."Pay Period Filter",CurrentMonth);
+
+                                  REPORT.RUN(69004,TRUE,FALSE,Employee);
+                               END;
+                                }
+      { 1000000015;1 ;Action    ;
+                      Name=Update1.5;
+                      CaptionML=ENU=Update 1.5;
+                      OnAction=BEGIN
+
+                                 //--------------if values are empty------------
+                                 IF overtimehrs2=0 THEN BEGIN
+                                  //overtimehrs2:="Overtime2.0";
+                                 END;
+
+                                 //end of if values are empty---------------------
+
+
+
+
+                                 assm.SETFILTER(assm."Employee No","No.");
+                                 assm.SETFILTER(assm.Closed,'No');
+                                 assm.SETFILTER(assm.Code,'E001');
+
+                                 IF assm.FINDSET THEN BEGIN
+                                 REPEAT
+                                 i+=1;
+                                 UNTIL assm.NEXT=0;
+                                 END;
+                                 //MESSAGE('Basic: %1',assm.Amount);
+                                 OT:=(assm.Amount/22)/8*1.5*overtimehrs;
+                                 BA:=assm.Amount;
+
+
+                                 //---------------------------------------------------------------------Overtime DAYS 1.5 --------------------------
+                                 assm.RESET;
+                                 assm.SETFILTER(assm."Employee No","No.");
+                                 assm.SETFILTER(assm.Closed,'No');
+                                 assm.SETFILTER(assm.Code,'E007');
+
+                                 IF assm.FINDSET THEN BEGIN
+                                 REPEAT
+                                 i+=1;
+                                 UNTIL assm.NEXT=0;
+                                 END;
+
+                                 IF NOT (assm.FINDSET) THEN BEGIN
+                                 assm."Employee No":="No.";
+                                 assm.Type:=0;
+                                 assm.Code:='E007';
+                                 assm.Description:='Overtime(1.5)';
+                                 assm.Amount:=0;
+                                 assm.INSERT;
+                                 END;
+
+                                 //MESSAGE('Existing Overtime 1.5: %1',assm.Amount);
+                                 assm.Amount:=OT;
+                                 assm."Hours 1.5":=overtimehrs;
+                                 assm.MODIFY;
+                                 //MESSAGE('Leave Pay: %1',assm.Amount);
+                                 //MESSAGE('Updated as:\Basic Pay: %1\Overtime 1.5: %2',BA,OT);
+                                  //}
+                               END;
+                                }
+      { 1000000016;1 ;Action    ;
+                      Name=Update2.0;
+                      CaptionML=ENU=Update 2.0;
+                      OnAction=BEGIN
+
+                                 //--------------if values are empty------------
+
+                                 //end of if values are empty---------------------
+
+
+
+
+                                 assm.SETFILTER(assm."Employee No","No.");
+                                 assm.SETFILTER(assm.Closed,'No');
+                                 assm.SETFILTER(assm.Code,'E001');
+
+                                 IF assm.FINDSET THEN BEGIN
+                                 REPEAT
+                                 i+=1;
+                                 UNTIL assm.NEXT=0;
+                                 END;
+                                 //MESSAGE('Basic: %1',assm.Amount);
+                                 OT2:=(assm.Amount/22)/8*2*overtimehrs2;
+                                 BA:=assm.Amount;
+
+
+                                 //---------------------------------------------------------------------Overtime DAYS 2.0 --------------------------
+                                 assm.RESET;
+                                 assm.SETFILTER(assm."Employee No","No.");
+                                 assm.SETFILTER(assm.Closed,'No');
+                                 assm.SETFILTER(assm.Code,'E009');
+
+                                 IF assm.FINDSET THEN BEGIN
+                                 REPEAT
+                                 i+=1;
+                                 UNTIL assm.NEXT=0;
+                                 END;
+
+                                 IF NOT (assm.FINDSET) THEN BEGIN
+                                 assm."Employee No":="No.";
+                                 assm.Type:=0;
+                                 assm.Code:='E009';
+                                 assm.Description:='Overtime(2.0)';
+                                 assm.Amount:=0;
+                                 assm.INSERT;
+                                 END;
+
+                                 //MESSAGE('Existing Overtime 2.0: %1',assm.Amount);
+                                 assm.Amount:=OT2;
+                                 assm."Hours 2.0":=overtimehrs2;
+                                 assm.MODIFY;
+
+
+                                 //MESSAGE('Leave Pay: %1',assm.Amount);
+                                 //MESSAGE('Updated as:\Basic Pay: %1\Overtime 2.0: %2: %5',BA,OT2);
+                                  //}
+                               END;
+                                }
+      { 1000000017;1 ;Action    ;
+                      Name=UpdateLeave;
+                      CaptionML=ENU=Update Leave;
+                      OnAction=BEGIN
+
+
+
+
+
+                                 assm.SETFILTER(assm."Employee No","No.");
+                                 assm.SETFILTER(assm.Closed,'No');
+                                 assm.SETFILTER(assm.Code,'E001');
+
+                                 IF assm.FINDSET THEN BEGIN
+                                 REPEAT
+                                 i+=1;
+                                 UNTIL assm.NEXT=0;
+                                 END;
+                                 //MESSAGE('Basic: %1',assm.Amount);
+                                 LE:=(assm.Amount/22)*leavedays;
+                                 BA:=assm.Amount;
+
+
+                                 //-----------------------------------------------------------------Leave Days-----------------------------------
+                                 assm.RESET;
+                                 assm.SETFILTER(assm."Employee No","No.");
+                                 assm.SETFILTER(assm.Closed,'No');
+                                 assm.SETFILTER(assm.Code,'E008');
+
+                                 IF assm.FINDSET THEN BEGIN
+                                 REPEAT
+                                 i+=1;
+                                 UNTIL assm.NEXT=0;
+                                 END;
+
+                                 IF NOT (assm.FINDSET) THEN BEGIN
+                                 assm."Employee No":="No.";
+                                 assm.Type:=0;
+                                 assm.Code:='E008';
+                                 assm.Description:='Leave Pay';
+                                 assm.Amount:=0;
+                                 assm.INSERT;
+                                 END;
+
+
+                                 //MESSAGE('Existing Leave Pay: %1',assm.Amount);
+                                 assm.Amount:=LE;
+                                 assm."Leave Days":=leavedays;
+                                 assm.MODIFY;
+
+
+                                 //MESSAGE('Leave Pay: %1',assm.Amount);
+                                 //MESSAGE('Updated as:\Basic Pay: %1\Leave Pay: %2',BA,LE);
+                                  //}
+                               END;
+                                }
+      { 1000000018;1 ;Action    ;
+                      Name=UpdateLostDays;
+                      CaptionML=ENU=Update Lost Days;
+                      OnAction=BEGIN
+
+
+
+
+
+                                 assm.SETFILTER(assm."Employee No","No.");
+                                 assm.SETFILTER(assm.Closed,'No');
+                                 assm.SETFILTER(assm.Code,'E001');
+
+                                 IF assm.FINDSET THEN BEGIN
+                                 REPEAT
+                                 i+=1;
+                                 UNTIL assm.NEXT=0;
+                                 END;
+                                 //MESSAGE('Basic: %1',assm.Amount);
+                                 LD:=-(assm.Amount/22)*lostdays2;
+                                 BA:=assm.Amount;
+
+                                 //---------------------------------------------------------------------Lost Days --------------------------
+                                 assm.RESET;
+                                 assm.SETFILTER(assm."Employee No","No.");
+                                 assm.SETFILTER(assm.Closed,'No');
+                                 assm.SETFILTER(assm.Code,'E014');
+
+                                 IF assm.FINDSET THEN BEGIN
+                                 REPEAT
+                                 i+=1;
+                                 UNTIL assm.NEXT=0;
+                                 END;
+
+                                 IF NOT (assm.FINDSET) THEN BEGIN
+                                 assm."Employee No":="No.";
+                                 assm.Type:=0;
+                                 assm.Code:='E014';
+                                 assm.Description:='Lost Days';
+                                 assm.Amount:=0;
+                                 assm.INSERT;
+                                 END;
+
+                                 //MESSAGE('Existing Overtime 2.0: %1',assm.Amount);
+                                 assm.Amount:=LD;
+                                 assm.Lostdays:=lostdays2;
+                                 assm.MODIFY;
+
+
+                                 //MESSAGE('Leave Pay: %1',assm.Amount);
+                                 MESSAGE('Updated as:\Basic Pay: %1\Lost Days: %2',BA,LD);
+                                  //}
+                               END;
+                                }
+      { 1000000019;1 ;Action    ;
+                      Name=UpdateInsurance;
+                      CaptionML=ENU=Update Insurance;
+                      OnAction=BEGIN
+
+
+
+
+
+                                 //MESSAGE('Basic: %1',assm.Amount);
+                                  "insurance Reliefcalc":=0.15*"insurance Relief2";
+
+                                 //---------------------------------------------------------------------Insurance Premium --------------------------
+                                 assm.RESET;
+                                 assm.SETFILTER(assm."Employee No","No.");
+                                 assm.SETFILTER(assm.Closed,'No');
+                                 assm.SETFILTER(assm.Code,'E016');
+
+                                 IF assm.FINDSET THEN BEGIN
+                                 REPEAT
+                                 i+=1;
+                                 UNTIL assm.NEXT=0;
+                                 END;
+
+                                 IF NOT (assm.FINDSET) THEN BEGIN
+                                 assm."Employee No":="No.";
+                                 assm.Type:=0;
+                                 assm.Code:='E016';
+                                 assm.Description:='Insurance Relief';
+                                 assm.Amount:=0;
+                                 assm.INSERT;
+                                 END;
+
+                                 //MESSAGE('Existing Overtime 2.0: %1',assm.Amount);
+                                 assm.Amount:="insurance Reliefcalc";
+
+                                 assm.MODIFY;
+
+
+                                 //MESSAGE('Leave Pay: %1',assm.Amount);
+                                 MESSAGE('Updated as:\Insurance Premium: %1\Insurance Relief: %2',"insurance Relief2","insurance Reliefcalc");
+                                  //}
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                CaptionML=ENU=General }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="No.";
+                OnAssistEdit=BEGIN
+                               {IF AssistEdit(xRec) THEN
+                                 CurrPage.UPDATE;} //commented by morris during upgrade
+                             END;
+                              }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Job Title" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="First Name" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Last Name" }
+
+    { 6   ;2   ;Field     ;
+                CaptionML=ENU=Middle Name/Initials;
+                SourceExpr="Middle Name" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr=Initials }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr=Address }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Address 2" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Post Code" }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr=City;
+                Editable=FALSE }
+
+    { 82  ;2   ;Field     ;
+                SourceExpr="Country/Region Code" }
+
+    { 24  ;2   ;Field     ;
+                SourceExpr="Phone No." }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr="Search Name" }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr=Gender }
+
+    { 38  ;2   ;Field     ;
+                SourceExpr="Last Date Modified" }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Rank }
+
+    { 39  ;2   ;Field     ;
+                SourceExpr="Employee Posting Group" }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Posting Group" }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Global Dimension 1 Code";
+                Editable=True }
+
+    { 57  ;2   ;Field     ;
+                SourceExpr="User ID" }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Department Name";
+                Editable=FALSE }
+
+    { 40  ;2   ;Field     ;
+                SourceExpr=Balance }
+
+    { 1000000025;1;Group  ;
+                CaptionML=ENU=Payroll Details;
+                GroupType=Group }
+
+    { 1000000026;2;Field  ;
+                SourceExpr="Pays tax?" }
+
+    { 60  ;2   ;Field     ;
+                SourceExpr=Disabled }
+
+    { 1000000030;2;Field  ;
+                SourceExpr="Payroll Pay Mode" }
+
+    { 1000000031;2;Field  ;
+                SourceExpr="Bank Account Number" }
+
+    { 1000000032;2;Field  ;
+                SourceExpr="Employee's Bank" }
+
+    { 1000000033;2;Field  ;
+                SourceExpr="Bank Name" }
+
+    { 1000000034;2;Field  ;
+                SourceExpr="Bank Branch" }
+
+    { 1000000035;2;Field  ;
+                SourceExpr="Bank Branch Name" }
+
+    { 1000000036;2;Field  ;
+                SourceExpr="P.I.N" }
+
+    { 1000000037;2;Field  ;
+                SourceExpr="N.H.I.F No" }
+
+    { 1000000038;2;Field  ;
+                CaptionML=ENU=N.S.S.F No.;
+                SourceExpr="Social Security No." }
+
+    { 1000000039;2;Field  ;
+                SourceExpr="ID Number" }
+
+    { 1000000041;2;Field  ;
+                SourceExpr="Taxable Allowance" }
+
+    { 1000000040;2;Field  ;
+                SourceExpr="Total Allowances" }
+
+    { 1000000042;2;Field  ;
+                SourceExpr="Total Deductions" }
+
+    { 33  ;2   ;Field     ;
+                SourceExpr="Total Gratuity Amount" }
+
+    { 1000000020;2;Field  ;
+                SourceExpr="Salary Scale" }
+
+    { 1000000021;2;Field  ;
+                SourceExpr=Present }
+
+    { 1000000023;2;Field  ;
+                SourceExpr=Halt }
+
+    { 1000000022;2;Field  ;
+                SourceExpr=Previous }
+
+    { 49  ;2   ;Field     ;
+                SourceExpr="Pay Period Filter" }
+
+    { 1000000043;2;Field  ;
+                SourceExpr=Basic }
+
+    { 43  ;2   ;Field     ;
+                SourceExpr="Incremental Month" }
+
+    { 51  ;2   ;Field     ;
+                SourceExpr="Employee Type" }
+
+    { 1902768601;1;Group  ;
+                CaptionML=ENU=Communication }
+
+    { 72  ;2   ;Field     ;
+                SourceExpr=Extension }
+
+    { 26  ;2   ;Field     ;
+                SourceExpr="Mobile Phone No." }
+
+    { 93  ;2   ;Field     ;
+                SourceExpr=Pager }
+
+    { 74  ;2   ;Field     ;
+                Name=Phone No.2;
+                SourceExpr="Phone No." }
+
+    { 28  ;2   ;Field     ;
+                SourceExpr="E-Mail" }
+
+    { 48  ;2   ;Field     ;
+                SourceExpr="Company E-Mail" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Send Payslip By E-mail?" }
+
+    { 32  ;2   ;Field     ;
+                SourceExpr="Alt. Address Code" }
+
+    { 34  ;2   ;Field     ;
+                SourceExpr="Alt. Address Start Date" }
+
+    { 36  ;2   ;Field     ;
+                SourceExpr="Alt. Address End Date" }
+
+    { 1900121501;1;Group  ;
+                CaptionML=ENU=Administration }
+
+    { 46  ;2   ;Field     ;
+                SourceExpr="Employment Date" }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Employement Terms" }
+
+    { 50  ;2   ;Field     ;
+                SourceExpr=Status }
+
+    { 52  ;2   ;Field     ;
+                SourceExpr="Inactive Date" }
+
+    { 54  ;2   ;Field     ;
+                SourceExpr="Cause of Inactivity Code" }
+
+    { 56  ;2   ;Field     ;
+                SourceExpr="Termination Date" }
+
+    { 58  ;2   ;Field     ;
+                SourceExpr="Reason for termination Code" }
+
+    { 42  ;2   ;Field     ;
+                SourceExpr="Emplymt. Contract Code" }
+
+    { 44  ;2   ;Field     ;
+                SourceExpr="Statistics Group Code" }
+
+    { 64  ;2   ;Field     ;
+                SourceExpr="Resource No." }
+
+    { 37  ;2   ;Field     ;
+                SourceExpr="Research Center" }
+
+    { 1901160401;1;Group  ;
+                CaptionML=ENU=Personal }
+
+    { 66  ;2   ;Field     ;
+                SourceExpr="Birth Date" }
+
+    { 89  ;2   ;Field     ;
+                SourceExpr="Union Code" }
+
+    { 91  ;2   ;Field     ;
+                SourceExpr="Union Membership No." }
+
+    { 45  ;2   ;Field     ;
+                SourceExpr="Job No" }
+
+    { 47  ;2   ;Field     ;
+                SourceExpr="Job Task No" }
+
+    { 31  ;1   ;Group     ;
+                CaptionML=ENU=Leave Details }
+
+    { 29  ;2   ;Field     ;
+                Name=Leave Days B/F;
+                CaptionML=ENU=Leave Days B/F;
+                SourceExpr="Reimbursed Leave Days";
+                Importance=Promoted }
+
+    { 35  ;2   ;Field     ;
+                SourceExpr=HOD }
+
+    { 27  ;2   ;Field     ;
+                SourceExpr="Allocated Leave Days";
+                Importance=Promoted }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="Total (Leave Days)";
+                Importance=Promoted }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="Total Leave Taken";
+                Importance=Promoted;
+                Editable=false }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr="Leave Outstanding Bal" }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="Leave Balance";
+                Importance=Promoted;
+                Enabled=FALSE }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Acrued Leave Days";
+                Importance=Promoted }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Cash per Leave Day";
+                Importance=Promoted }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Cash - Leave Earned";
+                Importance=Promoted }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Leave Status";
+                Importance=Promoted }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Leave Type Filter";
+                Importance=Promoted }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Leave Period Filter";
+                Importance=Promoted }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="On Leave" }
+
+    { 1000000000;1;Group  ;
+                CaptionML=ENU=Update Employee Details;
+                GroupType=Group }
+
+    { 1000000010;2;Field  ;
+                CaptionML=ENU=Overtime 1.5;
+                SourceExpr=overtimehrs }
+
+    { 1000000011;2;Field  ;
+                CaptionML=ENU=Overtime 2.0;
+                SourceExpr=overtimehrs2 }
+
+    { 1000000012;2;Field  ;
+                CaptionML=ENU=Lost Days;
+                SourceExpr=lostdays2 }
+
+    { 1000000013;2;Field  ;
+                CaptionML=ENU=Leave Days;
+                SourceExpr=leavedays }
+
+    { 1000000014;2;Field  ;
+                CaptionML=ENU=Insurance Relief;
+                SourceExpr="insurance Relief2" }
+
+    { 1900000007;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1900383207;1;Part   ;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 1905767507;1;Part   ;
+                Visible=TRUE;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      MapPointVisible@19022708 : Boolean INDATASET;
+      PayPeriod@1000000002 : Record 69000;
+      CurrentMonth@1000000001 : Date;
+      UserSetup@1000000003 : Record 91;
+      AssMatrix2@1000000007 : Record 69009;
+      AssMatrix3@1000000006 : Record 69009;
+      Mail@1000000038 : Codeunit 397;
+      Employee@1000000035 : Record 5200;
+      GetGroup@1000000034 : Codeunit 69000;
+      GroupCode@1000000033 : Code[20];
+      CUser@1000000032 : Code[20];
+      Earnings@1000000031 : Record 69005;
+      Ded@1000000030 : Record 69006;
+      AssMatrix@1000000029 : Record 69009;
+      SalaryPointer@1000000028 : Record 69014;
+      assm@1000000026 : Record 69009;
+      i@1000000025 : Integer;
+      OT@1000000024 : Decimal;
+      LE@1000000023 : Decimal;
+      BA@1000000022 : Decimal;
+      overtimehrs@1000000021 : Integer;
+      leavedays@1000000020 : Integer;
+      OT2@1000000019 : Decimal;
+      overtimehrs2@1000000018 : Integer;
+      payperiod2@1000000017 : Date;
+      sals@1000000016 : Record 69009;
+      empp@1000000015 : Record 5200;
+      someform@1000000014 : Page 69031;
+      text@1000000013 : Text[250];
+      lostdays2@1000000012 : Integer;
+      LD@1000000011 : Decimal;
+      "insurance Relief2"@1000000010 : Decimal;
+      "insurance Reliefcalc"@1000000009 : Decimal;
+      PayrollRun@1000000000 : Report 69004;
+      Text000@1000000004 : TextConst 'ENU=Are you sure you want to assign default earnings & deductions?';
+      EmployeeRec@1000 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

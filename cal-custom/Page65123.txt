@@ -1,0 +1,205 @@
+OBJECT Page 65123 Fixed Price Billing Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/31/19;
+    Time=[ 3:52:57 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table65042;
+    PageType=Card;
+    OnNewRecord=BEGIN
+                  "Project Type":="Project Type"::"Fixed Price Billing";
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 21      ;0   ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 20      ;1   ;ActionGroup;
+                      CaptionML=ENU=&Job;
+                      Image=Job }
+      { 19      ;2   ;Action    ;
+                      Name=Approvals;
+                      Promoted=Yes;
+                      Image=Approval;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                  ApprovalsMgmt.OpenApprovalEntriesPage(RECORDID);
+                               END;
+                                }
+      { 18      ;2   ;Action    ;
+                      Name=Send Approval Request;
+                      Promoted=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category5;
+                      OnAction=VAR
+                                 ApprovalMgt@1000000000 : Codeunit 1535;
+                               BEGIN
+                                 TESTFIELD("Approval Status","Approval Status"::Open);//status must be open.
+                                 {TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                  IF ApprovalsMgmt.CheckGFAApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendGFAForApproval(Rec);}
+                               END;
+                                }
+      { 17      ;2   ;Action    ;
+                      Name=Cancel Approval Request;
+                      Promoted=Yes;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                 TESTFIELD("Approval Status","Approval Status"::"Pending Approval");//status must be open.
+                                 {TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                 ApprovalsMgmt.OnCancelGFAApprovalRequest(Rec);}
+                               END;
+                                }
+      { 7       ;2   ;Separator  }
+      { 16      ;2   ;Action    ;
+                      Name=Post Billable;
+                      CaptionML=ENU=Post Billable;
+                      Promoted=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+
+
+
+                                 LineN:=0;
+                                 BillableLines.RESET;
+                                 BillableLines.SETRANGE("Project Billable ID","Project Billable ID");
+                                 BillableLines.SETRANGE("Job No.","Project ID");
+                                 //BillableLines.SETRANGE(Transferred,FALSE);
+                                 IF BillableLines.FIND('-') THEN BEGIN
+                                   REPEAT
+                                     BillableLines.TESTFIELD(Qty);
+                                     BillableLines.TESTFIELD("No.");
+                                     BillableLines.TESTFIELD("Billing Price");
+                                     BillableLines.TESTFIELD("Billing Price(LCY)");
+
+                                     JobPlanningLines.INIT;
+                                     JobPlanningLines."Job No.":=BillableLines."Job No.";
+                                     JobPlanningLines."Job Task No.":=BillableLines."Job Task No.";
+                                     JobPlanningLines.Type:=BillableLines."Billing Type";
+                                     JobPlanningLines."No.":=BillableLines."No.";
+                                     JobPlanningLines.VALIDATE( JobPlanningLines."No.");
+                                     JobPlanningLines."Document No.":="Project Billable ID";
+                                     JobPlanningLines.Quantity:=BillableLines.Qty;
+                                     JobPlanningLines.VALIDATE( JobPlanningLines.Quantity);
+                                     JobPlanningLines."Line Type":=JobPlanningLines."Line Type"::Billable;
+                                     JobPlanningLines."Unit Price":=BillableLines."Billing Price";
+                                     JobPlanningLines."Unit Price (LCY)":=BillableLines."Billing Price(LCY)";
+                                     JobPlanningLines."Job Budget Templates":=BillableLines."Job Budget Templates";
+                                     JobPlanningLines.Description:=BillableLines."Billing Description";
+                                     JobPlanningLines.INSERT(TRUE);
+                                     //BillableLines.Transferred:=TRUE;
+                                   UNTIL BillableLines.NEXT=0;
+                                   END;
+
+                                   MESSAGE('Billing Posted Successfully');
+                               END;
+                                }
+      { 25      ;1   ;ActionGroup;
+                      CaptionML=ENU=&Job;
+                      Image=Job }
+      { 24      ;1   ;ActionGroup;
+                      Name=Research Project }
+      { 23      ;2   ;Action    ;
+                      Name=MilestonesLines;
+                      ShortCutKey=Shift+Ctrl+P;
+                      CaptionML=ENU=Milestone Lines;
+                      ToolTipML=ENU=View all planning lines for the job. You use this window to plan what items, resources, and general ledger expenses that you expect to use on a job (Budget) or you can specify what you actually agreed with your customer that he should pay for the job (Billable).;
+                      ApplicationArea=#Jobs;
+                      Promoted=Yes;
+                      Image=JobLines;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 MilestoneLine@1001 : Record 65045;
+                                 MilestoneLines@1000 : Page 65127;
+                               BEGIN
+                                 TESTFIELD("Project ID");
+                                 MilestoneLine.FILTERGROUP(2);
+                                 MilestoneLine.SETRANGE("Project No","Project ID");
+                                 MilestoneLine.FILTERGROUP(0);
+                                 //MilestoneLines.SetJobTaskNoVisible(TRUE);
+                                 MilestoneLines.SETTABLEVIEW(MilestoneLine);
+                                 MilestoneLines.EDITABLE := TRUE;
+                                 MilestoneLines.RUN;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Project Billable ID";
+                Editable=false }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="Project Type";
+                Editable=False }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Project ID" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Financial Year Code" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Approval Status" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Currency Code" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="External Document No." }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Created By";
+                Editable=false }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Created On";
+                Editable=false }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Total billable Amount";
+                Editable=false }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Total billable Amount(LCY)";
+                Editable=false }
+
+    { 15  ;1   ;Part      ;
+                SubPageLink=Project Billable ID=FIELD(Project Billable ID),
+                            Project Type=FIELD(Project Type),
+                            Job No.=FIELD(Project ID);
+                PagePartID=Page65124;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      ApprovalsMgmt@1000 : Codeunit 1535;
+      LineN@1001 : Integer;
+      BillableLines@1002 : Record 65046;
+      JobPlanningLines@1003 : Record 1003;
+
+    BEGIN
+    END.
+  }
+}
+

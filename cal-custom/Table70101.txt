@@ -1,0 +1,512 @@
+OBJECT Table 70101 Procurement Plan Entry
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/04/20;
+    Time=10:23:01 AM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V2;
+  }
+  PROPERTIES
+  {
+    OnInsert=VAR
+               TempDimSetEntry@1000 : TEMPORARY Record 480;
+             BEGIN
+               CheckIfBlocked;
+               //TESTFIELD("Work Plan Project ID");
+               //TESTFIELD("Entry No.");
+               LOCKTABLE;
+               "User ID" := USERID;
+
+
+               {
+               GetGLSetup;
+               DimMgt.GetDimensionSet(TempDimSetEntry,"Dimension Set ID");
+               UpdateDimSet(TempDimSetEntry,GLSetup."Global Dimension 1 Code",Description);
+               UpdateDimSet(TempDimSetEntry,GLSetup."Global Dimension 2 Code","Procurement Type");
+               OnInsertOnAfterUpdateDimSets(TempDimSetEntry,Rec);
+               VALIDATE("Dimension Set ID",DimMgt.GetDimensionSetID(TempDimSetEntry));}
+
+                //Budget Commitment entries added by David 25-01-2018
+                   {bCommitment.RESET;
+                   bCommitment."Entry No.":="Entry No.";
+                   bCommitment."Account No.":="G/L Account No.";
+                   bCommitment."Budget Name":="Budget Name";
+                   VALIDATE(Amount);
+                   bCommitment."Budgeted Amount":=Amount;
+                   bCommitment."Account Name":=Description;
+                   bCommitment."Budget Start Date":=Date;
+                   bCommitment.INSERT;}
+             END;
+
+    OnModify=BEGIN
+               CheckIfBlocked;
+               "User ID" := USERID;
+
+                {bCommitment.SETRANGE(bCommitment."Account No.","G/L Account No.");
+                bCommitment.SETRANGE("Entry No.","Entry No.");
+                   IF bCommitment.FINDSET THEN
+                     BEGIN
+                        VALIDATE(Amount);
+                        bCommitment."Budgeted Amount":=Amount;
+                        bCommitment."Account Name":=Description;
+                        bCommitment.MODIFY;
+                       END;
+                       }
+             END;
+
+    OnDelete=BEGIN
+               CheckIfBlocked;
+
+               { bCommitment.SETRANGE(bCommitment."Account No.","G/L Account No.");
+                bCommitment.SETRANGE("Entry No.","Entry No.");
+                   IF bCommitment.FINDSET THEN
+                     BEGIN
+                     bCommitment.CALCFIELDS("Commited Amount Imprest","Commited Amount Orders","Commited Amount PRN");
+                     totalCommitments:=(bCommitment."Commited Amount Imprest"+bCommitment."Commited Amount Orders"+bCommitment."Commited Amount PRN");
+                     IF totalCommitments<>0 THEN
+                         ERROR(Text57021,totalCommitments)
+                     ELSE
+                         bCommitment.DELETE;
+                     END;}
+
+               DeleteAnalysisViewBudgetEntries;
+             END;
+
+    CaptionML=ENU=Procurement Plan Entry;
+    LookupPageID=Page75012;
+    DrillDownPageID=Page75012;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Procurement Plan ID ;Code20        ;TableRelation="Procurement Plan".Code;
+                                                   CaptionML=ENU=Procurement Plan ID }
+    { 2   ;   ;Entry No.           ;Integer       ;AutoIncrement=Yes;
+                                                   CaptionML=ENU=Entry No. }
+    { 3   ;   ;Planning Category   ;Code50        ;TableRelation="Procurement Category".Code;
+                                                   OnValidate=BEGIN
+                                                                ProcurementCategories.RESET;
+                                                                ProcurementCategories.SETRANGE(Code,"Planning Category");
+                                                                IF ProcurementCategories.FINDSET THEN BEGIN
+                                                                  "Procurement Type":=ProcurementCategories."Procurement Type";
+                                                                  Description:=ProcurementCategories.Description;
+                                                                  //"Funding Source ID":=ProcurementCategories.
+                                                                  Region:=ProcurementCategories."Applicable Location";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Work Plan Project ID;Code30        ;DataClassification=ToBeClassified }
+    { 5   ;   ;Description         ;Text250       ;CaptionML=ENU=Description }
+    { 6   ;   ;Procurement Type    ;Code20        ;TableRelation="Procurement Types".Code;
+                                                   OnValidate=BEGIN
+                                                                IF "Procurement Type"='GOODS' THEN
+                                                                  "Requisition Product Group":="Requisition Product Group"::Goods;
+                                                                IF "Procurement Type"='SERVICES' THEN
+                                                                  "Requisition Product Group":="Requisition Product Group"::Services;
+                                                                IF "Procurement Type"='WORKS' THEN
+                                                                  "Requisition Product Group":="Requisition Product Group"::Works;
+                                                                IF "Procurement Type"='ASSETS' THEN
+                                                                  "Requisition Product Group":="Requisition Product Group"::Assets;
+                                                              END;
+
+                                                   CaptionML=ENU=Procurement Type }
+    { 7   ;   ;Solicitation Type   ;Code50        ;TableRelation="Solicitation Type".Code;
+                                                   DataClassification=ToBeClassified }
+    { 8   ;   ;Procurement Method  ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Open Tender,RFQ,RFP,Two-Stage Tender,Design Competition Tender,Restricted Tender,Direct Procurement,Low Value Procurement,Force Account,Framework Agreement,Reverse Auction;
+                                                   OptionString=,Open Tender,RFQ,RFP,Two-Stage Tender,Design Competition Tender,Restricted Tender,Direct Procurement,Low Value Procurement,Force Account,Framework Agreement,Reverse Auction }
+    { 9   ;   ;Preference/Reservation Code;Code30 ;TableRelation="Special Vendor Category".Code;
+                                                   DataClassification=ToBeClassified }
+    { 10  ;   ;Funding Source ID   ;Code50        ;TableRelation="Funding Source".Code;
+                                                   DataClassification=ToBeClassified }
+    { 11  ;   ;Planning Date       ;Date          ;CaptionML=ENU=Date;
+                                                   ClosingDates=Yes }
+    { 12  ;   ;Quantity            ;Decimal       ;OnValidate=BEGIN
+                                                                "Line Budget Cost":=Quantity*"Unit Cost";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;Unit Cost           ;Decimal       ;OnValidate=BEGIN
+                                                                VALIDATE(Quantity);
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 14  ;   ;Line Budget Cost    ;Decimal       ;DataClassification=ToBeClassified }
+    { 15  ;   ;Region              ;Code30        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Region));
+                                                   DataClassification=ToBeClassified }
+    { 16  ;   ;Directorate         ;Code30        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Directorate));
+                                                   DataClassification=ToBeClassified }
+    { 17  ;   ;Department          ;Code30        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=CONST(Department),
+                                                                                                Direct Reports To=FIELD(Directorate));
+                                                   DataClassification=ToBeClassified }
+    { 18  ;   ;Constituency        ;Code30        ;TableRelation=Constituency.Code;
+                                                   DataClassification=ToBeClassified }
+    { 19  ;   ;Road No.            ;Code20        ;TableRelation="Road Inventory"."Road Code";
+                                                   OnValidate=BEGIN
+                                                                {IF Roadinv.GET("Road No.") THEN
+                                                                  "Road Name":=Roadinv."Link Name";}
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 20  ;   ;Road Name           ;Text250       ;DataClassification=ToBeClassified }
+    { 21  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+
+                                                                GetGLSetup;
+                                                                ValidateDimValue(GLSetup."Global Dimension 1 Code","Global Dimension 1 Code");
+                                                                UpdateDimensionSetId(GLSetup."Global Dimension 1 Code","Global Dimension 1 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 1 Code;
+                                                   CaptionClass='1,1,1' }
+    { 22  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                IF "Global Dimension 2 Code" = xRec."Global Dimension 2 Code" THEN
+                                                                  EXIT;
+                                                                GetGLSetup;
+                                                                ValidateDimValue(GLSetup."Global Dimension 2 Code","Global Dimension 2 Code");
+                                                                UpdateDimensionSetId(GLSetup."Global Dimension 2 Code","Global Dimension 2 Code");
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 2 Code;
+                                                   CaptionClass='1,1,2' }
+    { 23  ;   ;Procurement Start Date;Date        ;CaptionML=ENU=Procurement Start Date;
+                                                   AutoFormatType=1 }
+    { 24  ;   ;Procurement End Date;Date          ;DataClassification=ToBeClassified }
+    { 26  ;   ;Procurement Duration (Days);Decimal;DataClassification=ToBeClassified }
+    { 27  ;   ;Business Unit Code  ;Code20        ;TableRelation="Business Unit";
+                                                   CaptionML=ENU=Business Unit Code }
+    { 28  ;   ;User ID             ;Code50        ;TableRelation=User."User Name";
+                                                   OnLookup=VAR
+                                                              UserMgt@1000 : Codeunit 418;
+                                                            BEGIN
+                                                              UserMgt.LookupUserID("User ID");
+                                                            END;
+
+                                                   TestTableRelation=No;
+                                                   DataClassification=EndUserIdentifiableInformation;
+                                                   CaptionML=ENU=User ID;
+                                                   Editable=No }
+    { 29  ;   ;Last Date Modified  ;Date          ;CaptionML=ENU=Last Date Modified;
+                                                   Editable=No }
+    { 30  ;   ;Workplan Task No.   ;Code30        ;DataClassification=ToBeClassified }
+    { 31  ;   ;Project_Combined Proc Budget;Boolean;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=This is a lookup field that is populated from the Job Table (Job.Combine Procurement Budget). When the Project has combined procurement budget, the system shall not allow for specification of the Task Nos. If the Project does not combine the procurement budget i.e. Procurement planning is done per Task No, then the PP Entries must be mapped to a Task No. }
+    { 33  ;   ;Requisition Product Group;Option   ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Goods,Services,Works,Assets;
+                                                   OptionString=Goods,Services,Works,Assets;
+                                                   Description=New field used to categorize the Items further into Goods, Works, Services and Assets. NB: In most organizations, the Works, Services and Assets shall be setup under TYPE:SERVICE }
+    { 34  ;   ;Procurement Use     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Standard (Internal Use),Project-Specific Use;
+                                                   OptionString=Standard (Internal Use),Project-Specific Use }
+    { 35  ;   ;Total PRN Commitments;Decimal      ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line".Amount WHERE (Document Type=CONST(Purchase Requisition),
+                                                                                                 Status=CONST(Released),
+                                                                                                 Comment=CONST(No),
+                                                                                                 Procurement Plan ID=FIELD(Procurement Plan ID),
+                                                                                                 Procurement Plan Entry No=FIELD(Entry No.))) }
+    { 36  ;   ;Total Contract Commitments;Decimal ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line".Amount WHERE (Document Type=CONST(Blanket Order),
+                                                                                                 Status=CONST(Released),
+                                                                                                 Procurement Plan ID=FIELD(Procurement Plan ID),
+                                                                                                 Procurement Plan Entry No=FIELD(Entry No.))) }
+    { 37  ;   ;Total PO Commitments;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line".Amount WHERE (Document Type=CONST(Order),
+                                                                                                 Status=CONST(Released),
+                                                                                                 Procurement Plan ID=FIELD(Procurement Plan ID),
+                                                                                                 Procurement Plan Entry No=FIELD(Entry No.))) }
+    { 38  ;   ;Total Purchase Commitments;Decimal ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purchase Line".Amount WHERE (Document Type=FILTER(Purchase Requisition|Order|Blanket Order),
+                                                                                                 Status=CONST(Released),
+                                                                                                 Procurement Plan ID=FIELD(Procurement Plan ID),
+                                                                                                 Procurement Plan Entry No=FIELD(Entry No.))) }
+    { 39  ;   ;Total Purchase Invoices;Decimal    ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purch. Inv. Line".Amount WHERE (Field70015=FIELD(Department),
+                                                                                                    Field70016=FIELD(Directorate))) }
+    { 40  ;   ;Total Purchase Credit Memos;Decimal;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Purch. Cr. Memo Line".Amount WHERE (Field70015=FIELD(Procurement Plan ID),
+                                                                                                        Field70016=FIELD(Entry No.))) }
+    { 41  ;   ;Total Actual Costs  ;Decimal       ;DataClassification=ToBeClassified }
+    { 42  ;   ;Available Procurement Budget;Decimal;
+                                                   DataClassification=ToBeClassified }
+    { 43  ;   ;Invitation Notice Type;Option      ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Single  Stage Tender,Two Stage Tender,RFQ,Low Value Procurement;
+                                                   OptionString=,Single  Stage Tender,Two Stage Tender,RFQ,Low Value Procurement }
+    { 480 ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   OnValidate=BEGIN
+                                                                IF NOT DimMgt.CheckDimIDComb("Dimension Set ID") THEN
+                                                                  ERROR(DimMgt.GetDimCombErr);
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              ShowDimensions;
+                                                            END;
+
+                                                   CaptionML=ENU=Dimension Set ID;
+                                                   Editable=No }
+    { 5701;   ;Budget Control Job No;Code20       ;TableRelation=Job.No.;
+                                                   DataClassification=ToBeClassified }
+    { 5702;   ;Budget Control Job Task No.;Code20 ;TableRelation="Job Task"."Job Task No." WHERE (Job No.=FIELD(Budget Control Job No));
+                                                   DataClassification=ToBeClassified }
+    { 50002;  ;Transferred from Item Budget;Boolean;
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Added }
+    { 50022;  ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=New,Pending Approval,Approved,Rejected;
+                                                   OptionString=New,Pending Approval,Approved,Rejected }
+    { 50023;  ;Start Chainage(Km)  ;Decimal       ;DataClassification=ToBeClassified }
+    { 50024;  ;End Chainage(Km)    ;Decimal       ;DataClassification=ToBeClassified }
+    { 50025;  ;Section Length(Km)  ;Decimal       ;DataClassification=ToBeClassified }
+    { 50026;  ;Posted              ;Boolean       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Procurement Plan ID,Entry No.           ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Text000@1000 : TextConst 'ENU=The dimension value %1 has not been set up for dimension %2.';
+      Text001@1001 : TextConst 'ENU=1,5,,Budget Dimension 1 Code';
+      Text002@1002 : TextConst 'ENU=1,5,,Budget Dimension 2 Code';
+      Text003@1003 : TextConst 'ENU=1,5,,Budget Dimension 3 Code';
+      Text004@1004 : TextConst 'ENU=1,5,,Budget Dimension 4 Code';
+      GLBudgetName@1005 : Record 95;
+      GLSetup@1006 : Record 98;
+      DimVal@1009 : Record 349;
+      DimMgt@1008 : Codeunit 408;
+      GLSetupRetrieved@1007 : Boolean;
+      bCommitment@1610 : Record 57021;
+      totalCommitments@1011 : Decimal;
+      Text57021@1012 : TextConst 'ENU=The budget line has commited entries and thefore cannot be deleted.';
+      AnalysisViewBudgetEntryExistsErr@1010 : TextConst 'ENU=You cannot change the amount on this G/L budget entry because one or more related analysis view budget entries exist.\\You must make the change on the related entry in the G/L Budget window.';
+      VoteheadRec@1013 : Record 70006;
+      ProcurementCategories@1014 : Record 70081;
+      Roads@1015 : Record 5600;
+      ProcurementLines@1016 : Record 70100;
+
+    LOCAL PROCEDURE CheckIfBlocked@1();
+    BEGIN
+      {IF "Budget Name" = GLBudgetName.Name THEN
+        EXIT;
+      IF GLBudgetName.Name <> "Budget Name" THEN
+        GLBudgetName.GET("Budget Name");
+      GLBudgetName.TESTFIELD(Blocked,FALSE);}
+    END;
+
+    LOCAL PROCEDURE ValidateDimValue@5(DimCode@1000 : Code[20];VAR DimValueCode@1001 : Code[20]);
+    VAR
+      DimValue@1002 : Record 349;
+    BEGIN
+      IF DimValueCode = '' THEN
+        EXIT;
+
+      DimValue."Dimension Code" := DimCode;
+      DimValue.Code := DimValueCode;
+      DimValue.FIND('=><');
+      IF DimValueCode <> COPYSTR(DimValue.Code,1,STRLEN(DimValueCode)) THEN
+        ERROR(Text000,DimValueCode,DimCode);
+      DimValueCode := DimValue.Code;
+    END;
+
+    LOCAL PROCEDURE GetGLSetup@2();
+    BEGIN
+      IF NOT GLSetupRetrieved THEN BEGIN
+        GLSetup.GET;
+        GLSetupRetrieved := TRUE;
+      END;
+    END;
+
+    LOCAL PROCEDURE OnLookupDimCode@3(DimOption@1000 : 'Global Dimension 1,Global Dimension 2,Budget Dimension 1,Budget Dimension 2,Budget Dimension 3,Budget Dimension 4';DefaultValue@1001 : Code[20]) : Code[20];
+    VAR
+      DimValue@1002 : Record 349;
+      DimValueList@1003 : Page 560;
+    BEGIN
+      {IF DimOption IN [DimOption::"Global Dimension 1",DimOption::"Global Dimension 2"] THEN
+        GetGLSetup
+      ELSE
+        IF GLBudgetName.Procurement Plan ID <> "Entry No." THEN
+          GLBudgetName.GET("Entry No.");
+      CASE DimOption OF
+        DimOption::"Global Dimension 1":
+          DimValue."Dimension Code" := GLSetup."Global Dimension 1 Code";
+        DimOption::"Global Dimension 2":
+          DimValue."Dimension Code" := GLSetup."Global Dimension 2 Code";
+        DimOption::"Budget Dimension 1":
+          DimValue."Dimension Code" := GLBudgetName."Budget Dimension 1 Code";
+        DimOption::"Budget Dimension 2":
+          DimValue."Dimension Code" := GLBudgetName."Budget Dimension 2 Code";
+        DimOption::"Budget Dimension 3":
+          DimValue."Dimension Code" := GLBudgetName."Budget Dimension 3 Code";
+        DimOption::"Budget Dimension 4":
+          DimValue."Dimension Code" := GLBudgetName."Budget Dimension 4 Code";
+      END;
+      DimValue.SETRANGE("Dimension Code",DimValue."Dimension Code");
+      IF DimValue.GET(DimValue."Dimension Code",DefaultValue) THEN;
+      DimValueList.SETTABLEVIEW(DimValue);
+      DimValueList.SETRECORD(DimValue);
+      DimValueList.LOOKUPMODE := TRUE;
+      IF DimValueList.RUNMODAL = ACTION::LookupOK THEN BEGIN
+        DimValueList.GETRECORD(DimValue);
+        EXIT(DimValue.Code);
+      END;
+      EXIT(DefaultValue);
+      }
+    END;
+
+    LOCAL PROCEDURE GetNextEntryNo@4() : Integer;
+    VAR
+      GLBudgetEntry@1000 : Record 70038;
+    BEGIN
+      GLBudgetEntry.SETCURRENTKEY("Entry No.");
+      IF GLBudgetEntry.FINDLAST THEN
+        EXIT(GLBudgetEntry."Entry No." + 1);
+
+      EXIT(1);
+    END;
+
+    [External]
+    PROCEDURE GetCaptionClass@7(BudgetDimType@1000 : Integer) : Text[250];
+    BEGIN
+      IF GETFILTER("Entry No.") <> '' THEN BEGIN
+        GLBudgetName.SETFILTER(Name,GETFILTER("Entry No."));
+        IF NOT GLBudgetName.FINDFIRST THEN
+          CLEAR(GLBudgetName);
+      END;
+      CASE BudgetDimType OF
+        1:
+          BEGIN
+            IF GLBudgetName."Budget Dimension 1 Code" <> '' THEN
+              EXIT('1,5,' + GLBudgetName."Budget Dimension 1 Code");
+
+            EXIT(Text001);
+          END;
+        2:
+          BEGIN
+            IF GLBudgetName."Budget Dimension 2 Code" <> '' THEN
+              EXIT('1,5,' + GLBudgetName."Budget Dimension 2 Code");
+
+            EXIT(Text002);
+          END;
+        3:
+          BEGIN
+            IF GLBudgetName."Budget Dimension 3 Code" <> '' THEN
+              EXIT('1,5,' + GLBudgetName."Budget Dimension 3 Code");
+
+            EXIT(Text003);
+          END;
+        4:
+          BEGIN
+            IF GLBudgetName."Budget Dimension 4 Code" <> '' THEN
+              EXIT('1,5,' + GLBudgetName."Budget Dimension 4 Code");
+
+            EXIT(Text004);
+          END;
+      END;
+    END;
+
+    [External]
+    PROCEDURE ShowDimensions@8();
+    VAR
+      DimSetEntry@1000 : Record 480;
+      OldDimSetID@1001 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet(
+          "Dimension Set ID",STRSUBSTNO('%1 %2 %3',"Entry No.","Planning Category","Procurement Plan ID"));
+
+      IF OldDimSetID = "Dimension Set ID" THEN
+        EXIT;
+
+      GetGLSetup;
+      GLBudgetName.GET("Entry No.");
+      {
+      Description := '';
+      "Procurement Type" := '';
+      Quantity := '';
+      "Unit Cost" := '';
+      "Line Budget Cost" := '';
+      Region := '';}
+
+
+
+      OnAfterShowDimensions(Rec);
+    END;
+
+    [External]
+    PROCEDURE UpdateDimSet@6(VAR TempDimSetEntry@1003 : TEMPORARY Record 480;DimCode@1000 : Code[20];DimValueCode@1001 : Code[20]);
+    BEGIN
+      IF DimCode = '' THEN
+        EXIT;
+      IF TempDimSetEntry.GET("Dimension Set ID",DimCode) THEN
+        TempDimSetEntry.DELETE;
+      IF DimValueCode = '' THEN
+        DimVal.INIT
+      ELSE
+        DimVal.GET(DimCode,DimValueCode);
+      TempDimSetEntry.INIT;
+      TempDimSetEntry."Dimension Set ID" := "Dimension Set ID";
+      TempDimSetEntry."Dimension Code" := DimCode;
+      TempDimSetEntry."Dimension Value Code" := DimValueCode;
+      TempDimSetEntry."Dimension Value ID" := DimVal."Dimension Value ID";
+      TempDimSetEntry.INSERT;
+    END;
+
+    LOCAL PROCEDURE UpdateDimensionSetId@9(DimCode@1002 : Code[20];DimValueCode@1001 : Code[20]);
+    VAR
+      TempDimSetEntry@1000 : TEMPORARY Record 480;
+    BEGIN
+      DimMgt.GetDimensionSet(TempDimSetEntry,"Dimension Set ID");
+      UpdateDimSet(TempDimSetEntry,DimCode,DimValueCode);
+      OnAfterUpdateDimensionSetId(TempDimSetEntry,Rec,xRec);
+      "Dimension Set ID" := DimMgt.GetDimensionSetID(TempDimSetEntry);
+    END;
+
+    LOCAL PROCEDURE DeleteAnalysisViewBudgetEntries@10();
+    VAR
+      AnalysisViewBudgetEntry@1000 : Record 366;
+    BEGIN
+      {AnalysisViewBudgetEntry.SETRANGE("Budget Name","Entry No.");
+      AnalysisViewBudgetEntry.SETRANGE("Entry No.","Procurement Plan ID");
+      AnalysisViewBudgetEntry.DELETEALL;}
+    END;
+
+    LOCAL PROCEDURE VerifyNoRelatedAnalysisViewBudgetEntries@11(GLBudgetEntry@1001 : Record 70101);
+    VAR
+      AnalysisViewBudgetEntry@1000 : Record 366;
+    BEGIN
+      {AnalysisViewBudgetEntry.SETRANGE("Budget Name",GLBudgetEntry."Entry No.");
+      AnalysisViewBudgetEntry.SETRANGE("G/L Account No.",GLBudgetEntry."Planning Category");
+      AnalysisViewBudgetEntry.SETRANGE("Posting Date",GLBudgetEntry."Work Plan Project ID");
+      AnalysisViewBudgetEntry.SETRANGE("Business Unit Code",GLBudgetEntry."Funding Source ID");
+      IF NOT AnalysisViewBudgetEntry.ISEMPTY THEN
+        ERROR(AnalysisViewBudgetEntryExistsErr);
+        }
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnAfterShowDimensions@12(VAR GLBudgetEntry@1000 : Record 70101);
+    BEGIN
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnAfterUpdateDimensionSetId@14(VAR TempDimensionSetEntry@1000 : TEMPORARY Record 480;VAR GLBudgetEntry@1001 : Record 70101;xGLBudgetEntry@1002 : Record 70101);
+    BEGIN
+    END;
+
+    [Integration]
+    LOCAL PROCEDURE OnInsertOnAfterUpdateDimSets@13(VAR TempDimensionSetEntry@1000 : TEMPORARY Record 480;VAR GLBudgetEntry@1001 : Record 70101);
+    BEGIN
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

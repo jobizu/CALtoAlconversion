@@ -1,0 +1,168 @@
+OBJECT Page 69200 HR Disciplinary Cases
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/02/19;
+    Time=[ 3:41:51 PM];
+    Modified=Yes;
+    Version List=Human Resource V1.0(Dynasoft Systems);
+  }
+  PROPERTIES
+  {
+    SourceTable=Table5200;
+    PageType=Card;
+    OnAfterGetRecord=BEGIN
+                                                   HREmp.RESET;
+                                                   IF HREmp.GET("No.") THEN
+                                                   BEGIN
+                                                   EmpNames:=HREmp."First Name" + ' ' + HREmp."Middle Name" + ' ' + HREmp."Last Name";
+                                                   END ELSE BEGIN
+                                                   EmpNames:='';
+                                                   END;
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1102755021;1 ;ActionGroup;
+                      CaptionML=ENU=Functions }
+      { 1102755022;2 ;Action    ;
+                      CaptionML=ENU=&Mark as Closed/Open;
+                      OnAction=BEGIN
+                                 HRDisciplinary.RESET;
+                                 HRDisciplinary.SETRANGE(HRDisciplinary.Selected,TRUE);
+                                 HRDisciplinary.SETRANGE(HRDisciplinary."Employee No","No.");
+                                 IF HRDisciplinary.FIND('-')THEN
+                                  BEGIN
+
+                                  //ENSURE SELECTED RECORDS DO NOT EXCEED ONE
+                                  Number:=0;
+                                  Number:=HRDisciplinary.COUNT;
+                                  IF Number > 1 THEN
+                                  BEGIN
+                                  ERROR('You cannot have more than one application selected');
+                                 // ERROR(FORMAT(Number)+' applications selected');
+
+                                  END;
+                                         IF HRDisciplinary.Status=HRDisciplinary.Status::Open THEN BEGIN
+                                         HRDisciplinary.Status:=HRDisciplinary.Status::Closed;
+                                         HRDisciplinary.MODIFY;
+                                         HRDisciplinary."Closed By":=USERID;
+                                         END ELSE BEGIN
+                                         HRDisciplinary.Status:=HRDisciplinary.Status::Open;
+                                         HRDisciplinary.MODIFY;
+                                         HRDisciplinary."Closed By":=USERID;
+                                         END;
+
+                                 END ELSE BEGIN
+                                 ERROR('No disciplinary case selected');
+                                 END;
+                               END;
+                                }
+      { 2       ;2   ;Action    ;
+                      CaptionML=ENU=Attachments;
+                      RunObject=Page 69181;
+                      RunPageLink=Doc No.=FIELD(No.);
+                      Promoted=Yes;
+                      Visible=false;
+                      Image=Attachments;
+                      PromotedCategory=Category6 }
+      { 3       ;2   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category8;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1001 : Page 1173;
+                                 RecRef@1000 : RecordRef;
+                               BEGIN
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1102755000;1;Group  ;
+                CaptionML=ENU=General }
+
+    { 1102755010;2;Field  ;
+                SourceExpr="No.";
+                Importance=Promoted;
+                Editable=FALSE }
+
+    { 1102755009;2;Field  ;
+                CaptionML=ENU=Name;
+                SourceExpr=EmpNames;
+                Importance=Promoted;
+                Editable=FALSE }
+
+    { 1102755007;2;Field  ;
+                SourceExpr="Job Title";
+                Importance=Promoted;
+                Editable=FALSE }
+
+    { 1102755011;2;Field  ;
+                SourceExpr=Gender;
+                Importance=Promoted;
+                Editable=FALSE }
+
+    { 1102755008;2;Field  ;
+                SourceExpr="Postal Address";
+                Editable=FALSE }
+
+    { 1102755012;2;Field  ;
+                SourceExpr="Post Code";
+                Editable=FALSE }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Phone No." }
+
+    { 1102755002;2;Field  ;
+                SourceExpr="E-Mail";
+                Editable=FALSE }
+
+    { 1102755003;2;Field  ;
+                SourceExpr="Global Dimension 2 Code";
+                Enabled=false;
+                Editable=FALSE }
+
+    { 1102755020;1;Part   ;
+                CaptionML=ENU=Case Details;
+                SubPageLink=Employee No=FIELD(No.);
+                PagePartID=Page69203 }
+
+    { 1000000000;;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000001;1;Part   ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 1000000002;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      HREmp@1102755001 : Record 5200;
+      EmpNames@1102755000 : Text[40];
+      HRDisciplinary@1102755002 : Record 69200;
+      Number@1102755003 : Integer;
+
+    BEGIN
+    END.
+  }
+}
+

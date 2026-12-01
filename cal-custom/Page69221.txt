@@ -1,0 +1,297 @@
+OBJECT Page 69221 Training Application Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/02/19;
+    Time=[ 4:59:18 PM];
+    Modified=Yes;
+    Version List=Training Management V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table69220;
+    PageType=Card;
+    PromotedActionCategoriesML=ENU=New,Process,Reports,Functions,Show;
+    OnInit=BEGIN
+             "Course TitleEditable" := TRUE;
+             "Purpose of TrainingEditable" := TRUE;
+             "Employee DepartmentEditable" := TRUE;
+             "Employee NameEditable" := TRUE;
+             "Employee No.Editable" := TRUE;
+             "Application NoEditable" := TRUE;
+             "Responsibility CenterEditable" := TRUE;
+           END;
+
+    OnAfterGetRecord=BEGIN
+
+                       IF Status=Status::Open THEN BEGIN
+                       "Responsibility CenterEditable" :=TRUE;
+                       "Application NoEditable" :=TRUE;
+                       "Employee No.Editable" :=TRUE;
+                       "Employee NameEditable" :=TRUE;
+                       "Employee DepartmentEditable" :=TRUE;
+                       "Purpose of TrainingEditable" :=TRUE;
+                       "Course TitleEditable" :=TRUE;
+                       END ELSE BEGIN
+                       "Responsibility CenterEditable" :=FALSE;
+                       "Application NoEditable" :=FALSE;
+                       "Employee No.Editable" :=FALSE;
+                       "Employee NameEditable" :=FALSE;
+                       "Employee DepartmentEditable" :=FALSE;
+                       "Purpose of TrainingEditable" :=FALSE;
+                       "Course TitleEditable" :=FALSE;
+                       END;
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 1102755033;1 ;ActionGroup;
+                      CaptionML=ENU=&Show }
+      { 1102755053;2 ;Action    ;
+                      CaptionML=ENU=Comments;
+                      Promoted=Yes;
+                      Image=Comment;
+                      PromotedCategory=Category5;
+                      OnAction=VAR
+                                 DocumentType@1102755000 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Payment Voucher,Petty Cash,Imprest,Requisition,ImprestSurrender,Interbank,Receipt,Staff Claim,Staff Advance,AdvanceSurrender,Bank Slip,Grant,Grant Surrender,Employee Requisition,Leave Application,Training Application,Transport Requisition';
+                               BEGIN
+                                 DocumentType:=DocumentType::"Training Application";
+
+                                 {ApprovalComments.Setfilters(DATABASE::"HR Training Applications",DocumentType,Code);
+                                 ApprovalComments.SetUpLine(DATABASE::"HR Training Applications",DocumentType,Code);
+                                 ApprovalComments.RUN;}
+                               END;
+                                }
+      { 1102755036;1 ;ActionGroup;
+                      CaptionML=ENU=F&unctions }
+      { 1102755037;2 ;Action    ;
+                      CaptionML=ENU=&Approvals;
+                      Promoted=Yes;
+                      Image=Approvals;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 DocumentType@1102755002 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Payment Voucher,Petty Cash,Imprest,Requisition,ImprestSurrender,Interbank,Receipt,Staff Claim,Staff Advance,AdvanceSurrender,Bank Slip,Grant,Grant Surrender,Employee Requisition,Leave Application,Training Application,Transport Requisition';
+                                 ApprovalEntries@1102755001 : Page 658;
+                               BEGIN
+                                 {DocumentType:=DocumentType::"Training Application";
+                                 ApprovalEntries.Setfilters(DATABASE::"HR Training Applications",DocumentType,Code);
+                                 ApprovalEntries.RUN;}
+                               END;
+                                }
+      { 1102755038;2 ;Action    ;
+                      CaptionML=ENU=&Send Approval &Request;
+                      Promoted=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 {TESTFIELDS;
+
+                                 IF ApprovalsMgmt.CheckTrainingAppApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendTrainingAppForApproval(Rec);
+                                 }
+
+                                 Status := Status::Approved;
+                                 MODIFY;
+                               END;
+                                }
+      { 1102755039;2 ;Action    ;
+                      CaptionML=ENU=&Cancel Approval request;
+                      Promoted=Yes;
+                      Image=Cancel;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 IF CONFIRM('Are you sure you want to cancel the approval request',TRUE)=FALSE THEN EXIT;
+                                 //ApprovalMgt.CancelTrainingAppApprovalReq(Rec,TRUE,TRUE);
+                               END;
+                                }
+      { 1102755041;2 ;Action    ;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Image=PrintForm;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 TESTFIELD(Status,Status::Approved);
+
+                                 HRTrainingApplications.SETRANGE(HRTrainingApplications.Code,Code);
+                                 IF HRTrainingApplications.FIND('-') THEN
+                                 REPORT.RUN(69122,TRUE,TRUE,HRTrainingApplications);
+                               END;
+                                }
+      { 1102755042;2 ;Action    ;
+                      Name=<A ction1102755042>;
+                      CaptionML=ENU=Re-Open;
+                      Promoted=Yes;
+                      Visible=false;
+                      Image=ReOpen;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 OpenDoc.ReleaseTrainingApp(Rec)
+                               END;
+                                }
+      { 1000000000;2 ;Action    ;
+                      CaptionML=ENU=Training Participants;
+                      RunObject=Page 69229;
+                      RunPageLink=Training Code=FIELD(Course Title);
+                      Promoted=Yes;
+                      Image=PersonInCharge;
+                      PromotedCategory=Category4 }
+      { 1000000001;2 ;Action    ;
+                      Name=ImportParticipants;
+                      CaptionML=ENU=Import Participants;
+                      OnAction=BEGIN
+                                 RESET;
+                                 SETFILTER(Code,Code);
+                                 REPORT.RUN(69120,TRUE,TRUE,Rec);
+                                 RESET;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1102755000;1;Group  ;
+                CaptionML=ENU=General }
+
+    { 1102755005;2;Field  ;
+                SourceExpr=Code;
+                Editable="Application NoEditable" }
+
+    { 1102755003;2;Field  ;
+                SourceExpr="Application Date" }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Employee No." }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Employee Name" }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Date of First Appointment" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=Designation }
+
+    { 1102755007;2;Field  ;
+                SourceExpr="Course Title";
+                TableRelation="Training Needs";
+                Editable="Course TitleEditable" }
+
+    { 1102755009;2;Field  ;
+                SourceExpr=Description }
+
+    { 1102755025;2;Field  ;
+                SourceExpr="Purpose of Training";
+                Editable=false;
+                MultiLine=No }
+
+    { 1102755019;2;Field  ;
+                SourceExpr=Location }
+
+    { 1102755023;2;Field  ;
+                SourceExpr=Provider }
+
+    { 1102755006;2;Field  ;
+                SourceExpr="Provider Name";
+                Editable=false }
+
+    { 1102755011;2;Field  ;
+                Name=Tentative Start DateTime;
+                SourceExpr="Start DateTime" }
+
+    { 1102755013;2;Field  ;
+                Name=Tentative End DateTime;
+                SourceExpr="End DateTime" }
+
+    { 1102755015;2;Field  ;
+                SourceExpr=Duration }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="Duration Units" }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Approved Cost";
+                Editable=FALSE }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Actual Start Date" }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Actual End Date" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Mode of study" }
+
+    { 1000000007;2;Field  ;
+                CaptionML=ENU=Training Bond Period;
+                SourceExpr="Bondage Period" }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Bondage End Date" }
+
+    { 1102755012;2;Field  ;
+                SourceExpr="No. of Participants";
+                Editable=FALSE }
+
+    { 1102755029;2;Field  ;
+                SourceExpr="Responsibility Center";
+                Editable="Responsibility CenterEditable" }
+
+    { 1102755031;2;Field  ;
+                SourceExpr=Status;
+                Editable=TRUE;
+                Style=StrongAccent;
+                StyleExpr=TRUE }
+
+    { 1102755002;;Container;
+                ContainerType=FactBoxArea }
+
+    { 1102755004;1;Part   ;
+                SubPageLink=Code=FIELD(Code);
+                PagePartID=Page69222;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      HREmp@1102755007 : Record 5200;
+      EmpNames@1102755006 : Text[40];
+      sDate@1102755005 : Date;
+      HRTrainingApplications@1102755004 : Record 69220;
+      ApprovalMgt@1102755000 : Codeunit 1535;
+      ApprovalComments@1102755001 : Page 660;
+      "Responsibility CenterEditable"@19002769 : Boolean INDATASET;
+      "Application NoEditable"@19074051 : Boolean INDATASET;
+      "Employee No.Editable"@19049966 : Boolean INDATASET;
+      "Employee NameEditable"@19000478 : Boolean INDATASET;
+      "Employee DepartmentEditable"@19014948 : Boolean INDATASET;
+      "Purpose of TrainingEditable"@19075142 : Boolean INDATASET;
+      "Course TitleEditable"@19079936 : Boolean INDATASET;
+      HRTrainingNeed@1000000000 : Record 69124;
+      ApprovalsMgmt@1000 : Codeunit 1535;
+      OpenDoc@1001 : Codeunit 50003;
+
+    PROCEDURE TESTFIELDS@1102755000();
+    BEGIN
+      TESTFIELD("Course Title");
+      TESTFIELD("Start DateTime");
+      TESTFIELD("End DateTime");
+      //TESTFIELD("Duration Units");
+      TESTFIELD(Duration);
+      TESTFIELD("Approved Cost");
+      TESTFIELD(Location);
+      TESTFIELD(Provider);
+      TESTFIELD("Purpose of Training");
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

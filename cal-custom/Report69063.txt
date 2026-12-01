@@ -1,0 +1,330 @@
+OBJECT Report 69063 EFT/SFI-Admin
+{
+  OBJECT-PROPERTIES
+  {
+    Date=01/27/16;
+    Time=[ 4:44:54 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    OnPreReport=BEGIN
+
+                    PayPeriodtext:=Employee.GETFILTER("Pay Period Filter");
+                    IF PayPeriodtext='' THEN
+                    ERROR('Pay period must be specified for this report');
+                    EVALUATE(PayPeriodDate,FORMAT(PayPeriodtext));
+
+                  {
+
+                  IF UserRole.GET(USERID,'PAYROLLVIEW',' ')=FALSE THEN
+                  ERROR('You do not have permissions to view this form');
+
+                  }
+                END;
+
+  }
+  DATASET
+  {
+    { 7528;    ;DataItem;                    ;
+               DataItemTable=Table5200;
+               DataItemTableView=SORTING(No.)
+                                 WHERE(Pay Mode=CONST(Bank));
+               OnPreDataItem=BEGIN
+                               LastFieldNo := FIELDNO("No.");
+                               //MakeExcelHeader;
+                             END;
+
+               OnAfterGetRecord=BEGIN
+
+
+
+                                   //PayPeriod.GET("Pay Period Filter");
+                                   //PayPeriod.TESTFIELD(PayPeriod."Pay Date");
+
+                                  PayPeriod.GET(PayPeriodDate);
+                                  PayPeriod.TESTFIELD(PayPeriod."Pay Date");
+                                  PayDate:=PayPeriod."Pay Date";
+
+
+                                   Employee.CALCFIELDS(Employee."Total Allowances1",Employee."Total Deductions");
+                                   NetPay:=0;
+                                   NetPay:=Employee."Total Allowances1"+Employee."Total Deductions";
+
+                                  IF NetPay=0 THEN
+                                  CurrReport.SKIP;
+                                  Name:=Employee."First Name"+ ' '+Employee."Middle Name"+' '+Employee."Last Name";
+
+                                  BankName:='';
+
+                                  BranchName:='';
+
+                                  //filter Non-Agents Banks
+
+                                  EmpBank.GET(Employee."Employee's Bank",Employee."Bank Branch");
+                                  //IF EmpBank.FIND('-') THEN
+                                  //BEGIN
+                                  BankName:=EmpBank."Bank Name";
+                                  BranchName:=EmpBank."Branch Name";
+                                  IF EmpBank.Agent=TRUE THEN
+                                  CurrReport.SKIP;
+                                  //END;
+
+
+                                  //
+                                  NetPay:=payroll.PayrollRounding(NetPay);
+                                  BankCode:='';
+                                  RefNo:='';
+                                  Amount:='';
+                                  EVALUATE(Amount,FORMAT(NetPay));
+                                  Amount:=DELCHR(Amount,'=',',');
+                                  BankCode:=Employee."Employee's Bank";
+                                  BranchCode:=Employee."Bank Branch";
+                                  RefNo:=Employee."No.";
+
+                                  Amtlen:=STRLEN(Amount);
+                                  Space:='';
+                                  i:=0;
+                                  j:=0;
+                                  i:=12-(Amtlen+1);
+                                  IF j<i THEN
+                                   REPEAT
+                                     Space:=Space+' ';
+                                    j:=j+1;
+                                   UNTIL j=i;
+                                  Amount:=Space+Amount;
+
+                                  Amtlen2:=STRLEN(Employee."Bank Account Number");
+                                  Space2:='';
+                                  i:=0;
+                                  j:=0;
+                                  i:=14-(Amtlen2);
+                                  IF j<i THEN
+                                   REPEAT
+                                     IF i=1 THEN
+                                      Space2:=' '
+                                     ELSE
+                                     Space2:=Space2+' ';
+
+                                    j:=j+1;
+                                   UNTIL j=i;
+
+                                  BankAcc:=Space2+DELCHR(Employee."Bank Account Number",'=',' ');
+
+                                  IF NetPay<0 THEN
+                                  ERROR('Employee %1 %2 has a negative pay',Employee."No.",Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name");
+
+
+
+                                  {
+                                  IF NetPay<501 THEN
+                                   CurrDataport.SKIP;
+
+                                  }
+
+                                  MakeExcelDataBody;
+                                  TotalNet:=TotalNet+NetPay;
+                                END;
+
+               OnPostDataItem=BEGIN
+                                MakeExcelFooter;
+                                CreateExcelbook;
+                              END;
+
+               ReqFilterFields=Pay Period Filter }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      LastFieldNo@1000000000 : Integer;
+      FooterPrinted@1000000001 : Boolean;
+      Name@1000000019 : Text[250];
+      NetPay@1000000018 : Decimal;
+      BankCode@1000000017 : Code[20];
+      RefNo@1000000016 : Code[50];
+      Amount@1000000015 : Text[30];
+      payroll@1000000014 : Codeunit 69002;
+      Amtlen@1000000013 : Integer;
+      Space@1000000012 : Text[12];
+      i@1000000011 : Integer;
+      j@1000000010 : Integer;
+      BankAcc@1000000009 : Text[20];
+      Amtlen2@1000000008 : Integer;
+      Space2@1000000007 : Text[15];
+      BankName@1000000006 : Text[50];
+      BranchName@1000000005 : Text[50];
+      EmpBank@1000000004 : Record 69003;
+      ExcelBuf@1000000003 : TEMPORARY Record 370;
+      TotalNet@1000000002 : Decimal;
+      Text002@1000000021 : TextConst 'ENU=PAYROLLEFT';
+      Text001@1000000020 : TextConst 'ENU=CIMBRIA';
+      BranchCode@1000000023 : Code[10];
+      PayPeriod@1000000024 : Record 69000;
+      PayDate@1000000025 : Date;
+      PayPeriodDate@1000000027 : Date;
+      PayPeriodtext@1000000026 : Text[30];
+
+    PROCEDURE CreateExcelbook@1();
+    BEGIN
+      {
+
+      ExcelBuf.CreateBook;
+      ExcelBuf.CreateSheet(Text002,Text001,COMPANYNAME,USERID);
+      ExcelBuf.GiveUserControl;
+      ERROR('');
+
+      }
+
+      //ExcelBuf.CreateBookAndOpenExcel('EFT',Text002,Text001,COMPANYNAME,USERID);
+      ExcelBuf.CreateBookAndOpenExcel('C:\Payroll\EFT.xlsx',Text002,Text001,COMPANYNAME,USERID);
+      ERROR('');
+    END;
+
+    PROCEDURE MakeExcelDataBody@4();
+    VAR
+      BlankFiller@1000 : Text[250];
+    BEGIN
+
+
+      BlankFiller := PADSTR(' ',MAXSTRLEN(BlankFiller),' ');
+      ExcelBuf.NewRow;
+
+      ExcelBuf.AddColumn(PayDate,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(BankCode,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(BranchCode,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(BankAcc,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(Name,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      //ExcelBuf.AddColumn(BranchName,FALSE,'',FALSE,FALSE,FALSE,'@');
+
+      ExcelBuf.AddColumn(Amount,FALSE,'',FALSE,FALSE,FALSE,'',ExcelBuf."Cell Type"::Number);
+      ExcelBuf.AddColumn(RefNo,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+    END;
+
+    PROCEDURE MakeExcelHeader@1000000000();
+    VAR
+      BlankFiller@1000 : Text[250];
+    BEGIN
+      {
+
+      BlankFiller := PADSTR(' ',MAXSTRLEN(BlankFiller),' ');
+      ExcelBuf.NewRow;
+      ExcelBuf.AddColumn('PAY DATE',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('BANK CODE',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('BANK BRANCH',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('EMPLOYEE NAME',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('A/C NUMBER',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('AMOUNT KSHS',FALSE,'',FALSE,FALSE,FALSE,'');
+      ExcelBuf.AddColumn('EMP NO.',FALSE,'',FALSE,FALSE,FALSE,'@');
+      }
+    END;
+
+    PROCEDURE MakeExcelFooter@1000000001();
+    VAR
+      BlankFiller@1000 : Text[250];
+    BEGIN
+
+      BlankFiller := PADSTR(' ',MAXSTRLEN(BlankFiller),' ');
+      ExcelBuf.NewRow;
+      ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      //ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(TotalNet,FALSE,'',FALSE,FALSE,FALSE,'',ExcelBuf."Cell Type"::Number);
+    END;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+    <?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="DataSource">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString />
+      </ConnectionProperties>
+      <rd:SecurityType>None</rd:SecurityType>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="DataSet_Result">
+      <Query>
+        <DataSourceName>DataSource</DataSourceName>
+        <CommandText />
+      </Query>
+    </DataSet>
+  </DataSets>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <Height>2in</Height>
+        <Style />
+      </Body>
+      <Width>6.5in</Width>
+      <Page>
+        <Style />
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <Code>Public Function BlankZero(ByVal Value As Decimal)
+    if Value = 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankPos(ByVal Value As Decimal)
+    if Value &gt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankZeroAndPos(ByVal Value As Decimal)
+    if Value &gt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNeg(ByVal Value As Decimal)
+    if Value &lt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNegAndZero(ByVal Value As Decimal)
+    if Value &lt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+</Code>
+  <Language>=User!Language</Language>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
+  <rd:ReportUnitType>Inch</rd:ReportUnitType>
+</Report>
+    END_OF_RDLDATA
+  }
+}
+

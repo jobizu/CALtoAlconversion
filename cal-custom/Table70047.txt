@@ -1,0 +1,112 @@
+OBJECT Table 70047 Disposal Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/10/19;
+    Time=[ 4:57:37 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF No='' THEN BEGIN
+               SalessSetup.GET;
+               SalessSetup.TESTFIELD("Disposal No.");
+               NoMgt.InitSeries(SalessSetup."Disposal No.",xRec."No Series",0D,No,"No Series");
+               END;
+               "No Series":=SalessSetup."Disposal No.";
+               "Created By":=USERID;
+               "Created Date":=TODAY;
+             END;
+
+    LookupPageID=Page70110;
+    DrillDownPageID=Page70110;
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20        ;OnValidate=BEGIN
+                                                                IF No<>'' THEN
+                                                                  BEGIN
+                                                                    SalessSetup.TESTFIELD("Disposal No.");
+                                                                    NoMgt.TestManual(SalessSetup."Disposal No.");
+                                                                     "No Series":=''
+                                                                    END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Title               ;Text100       ;OnValidate=BEGIN
+                                                                Title:=LOWERCASE(Title);
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Date                ;Date          ;DataClassification=ToBeClassified }
+    { 4   ;   ;Closing Date        ;Date          ;DataClassification=ToBeClassified }
+    { 6   ;   ;Status              ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Approved;
+                                                   OptionString=Open,Pending Approval,Approved }
+    { 7   ;   ;Created By          ;Code30        ;DataClassification=ToBeClassified }
+    { 8   ;   ;Created Date        ;Date          ;DataClassification=ToBeClassified }
+    { 9   ;   ;Rejected By         ;Code30        ;DataClassification=ToBeClassified }
+    { 10  ;   ;Rejected Date       ;Date          ;DataClassification=ToBeClassified }
+    { 11  ;   ;No Series           ;Code20        ;TableRelation="No. Series";
+                                                   DataClassification=ToBeClassified }
+    { 12  ;   ;Reason For Disposal ;Text30        ;OnValidate=BEGIN
+                                                                "Reason For Disposal":=UPPERCASE("Reason For Disposal");
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=FILTER(1),
+                                                                                               Blocked=CONST(No),
+                                                                                               Dimension Value Type=CONST(Standard));
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionClass='1,1,1' }
+    { 14  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2),
+                                                                                               Blocked=CONST(No));
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionClass='1,1,2' }
+    { 15  ;   ;Select Customer     ;Code20        ;TableRelation=Customer;
+                                                   OnValidate=BEGIN
+                                                                IF xRec."Select Customer"<>Rec."Select Customer" THEN
+                                                                  BEGIN
+                                                                  "Customer Name":='';
+                                                                    END;
+                                                                IF Customer.GET("Select Customer") THEN
+                                                                  "Customer Name":=Customer.Name;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 16  ;   ;Customer Name       ;Text30        ;DataClassification=ToBeClassified }
+    { 17  ;   ;Sales Order Created ;Boolean       ;DataClassification=ToBeClassified }
+    { 18  ;   ;Disposal Plan       ;Code20        ;TableRelation="Annual Disposal plan Header".No;
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoMgt@1000 : Codeunit 396;
+      SalessSetup@1001 : Record 311;
+      DisposalLines@1002 : Record 70048;
+      Customer@1003 : Record 18;
+
+    PROCEDURE FnCheckLines@1("DocumentNo."@1001 : Code[20]) : Boolean;
+    VAR
+      DisposalLines@1000 : Record 70048;
+    BEGIN
+      DisposalLines.RESET;
+      DisposalLines.SETRANGE("Document No.","DocumentNo.");
+      EXIT(DisposalLines.FINDFIRST);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

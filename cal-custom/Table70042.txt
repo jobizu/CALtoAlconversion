@@ -1,0 +1,67 @@
+OBJECT Table 70042 Asset Disposal
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/26/19;
+    Time=[ 7:48:33 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Disposal No" = '' THEN BEGIN
+                 PurchSetup.GET;
+                 PurchSetup.TESTFIELD("Asset Disposal Nos");
+                 NoSeriesMgt.InitSeries(PurchSetup."Asset Disposal Nos",xRec."No. Series",0D,"Disposal No","No. Series");
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Disposal No         ;Code10         }
+    { 2   ;   ;Description         ;Text100        }
+    { 3   ;   ;Asset Code          ;Code10        ;TableRelation=IF (Item/Fixed Asset=CONST(Fixed Asset)) "Fixed Asset"
+                                                                 ELSE IF (Item/Fixed Asset=CONST(Store Item)) Item;
+                                                   OnValidate=BEGIN
+                                                                FARec.RESET;
+                                                                IF FARec.GET("Asset Code") THEN
+                                                                 BEGIN
+                                                                  "Asset Name" := FARec.Description;
+                                                                  //"Valuation Amount":= FARec."Valuation Amount";
+                                                                 END;
+                                                              END;
+                                                               }
+    { 4   ;   ;Language Code (Default);Code10      }
+    { 5   ;   ;Attachement         ;Option        ;OptionString=No,Yes }
+    { 6   ;   ;No. Series          ;Code10        ;TableRelation="No. Series" }
+    { 7   ;   ;Committee Code      ;Code10        ;TableRelation="Tender Commitee Appointment1" }
+    { 8   ;   ;Status              ;Option        ;OptionCaptionML=ENU=Open,Released,Pending Approval,Pending Prepayment,Rejected,Payment Processing;
+                                                   OptionString=Open,Released,Pending Approval,Pending Prepayment,Rejected,Payment Processing;
+                                                   Editable=No }
+    { 9   ;   ;Asset Name          ;Text100        }
+    { 10  ;   ;Valuation Amount    ;Decimal        }
+    { 11  ;   ;Committee Recommendations;Text250   }
+    { 12  ;   ;Item/Fixed Asset    ;Option        ;OptionCaptionML=ENU=" ,Store Item,Fixed Asset";
+                                                   OptionString=[ ,Store Item,Fixed Asset] }
+  }
+  KEYS
+  {
+    {    ;Disposal No                             ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      FARec@1000000000 : Record 5600;
+      PurchSetup@1000000001 : Record 312;
+      NoSeriesMgt@1000000002 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,236 @@
+OBJECT Page 69509 Cases solved card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/30/19;
+    Time=[ 9:20:07 PM];
+    Modified=Yes;
+    Version List=CRM V1.0(Surestep Systems);
+  }
+  PROPERTIES
+  {
+    Editable=No;
+    DeleteAllowed=No;
+    SourceTable=Table69502;
+    SourceTableView=WHERE(Status=FILTER(Resolved));
+    PageType=Card;
+    OnInit=BEGIN
+             SETRANGE("Resource Assigned",USERID);
+           END;
+
+    OnOpenPage=BEGIN
+                 SETRANGE("Resource Assigned",USERID);
+               END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000037;0 ;ActionContainer;
+                      ActionContainerType=NewDocumentItems }
+      { 1000000015;1 ;Action    ;
+                      Name=Print Resolved Confirmation Sheet;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Image=PrintAcknowledgement;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 {IF Status<>Status::Resolved THEN
+                                   ERROR('only resolved cases can be printed');
+                                 casep.RESET;
+                                 casep.SETRANGE(casep."Case Number","Case Number");
+                                  IF casep.FINDFIRST THEN BEGIN
+                                   REPORT.RUN(REPORT::"Case solved  confirmation",TRUE,FALSE,casep);
+                                  END;}
+                               END;
+                                }
+      { 1000000007;1 ;Action    ;
+                      Name=Resolved;
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+
+                                 IF Status= Status ::Resolved THEN BEGIN
+                                 ERROR('Customer query has already been %1',Status);
+                                 END ELSE
+
+
+
+                                 //TO ENABLE RESOLUTION OF CUSTOMER QUERIES LOGGED INTO THE SYSTEM
+                                 CustCare.SETRANGE(CustCare.No,"Enquiry Number");
+                                 IF CustCare.FIND('-') THEN BEGIN
+                                 CustCare.Status:=CustCare.Status::Resolved;
+                                 CustCare."Resolved User":=USERID;
+                                 CustCare."Resolved Date":= WORKDATE;
+                                 CustCare."Resolved Time":= TIME;
+                                 CustCare.MODIFY;
+                                 END;
+                                 caseCare.SETRANGE(caseCare."Enquiry Number","Enquiry Number");
+                                 IF caseCare.FIND('-')THEN BEGIN
+                                   caseCare.Status:=caseCare.Status::Resolved;
+                                   caseCare."Resolved User":=USERID;
+                                   caseCare."Resolved Date":=WORKDATE;
+                                   caseCare."Resolved Time":=TIME;
+                                   caseCare.MODIFY;
+                                   smsResolved();
+                                   MESSAGE('The case has been successfully resolved');
+                                   END;
+                                 CurrPage.EDITABLE:=FALSE;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Enquiry Number";
+                Editable=false }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Date of Complaint" }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Type of cases" }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Recommended Action" }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Case Description" }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Resource #2" }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Action Taken" }
+
+    { 1000000010;1;Group  ;
+                Name=Case Information;
+                GroupType=Group }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Date To Settle Case" }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Document Link" }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Solution Remarks" }
+
+    { 1000000014;2;Field  ;
+                SourceExpr=Comments }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Body Handling The Complaint" }
+
+    { 1000000017;2;Field  ;
+                SourceExpr=Recomendations }
+
+    { 1000000019;2;Field  ;
+                SourceExpr="Support Documents" }
+
+    { 1000000021;2;Field  ;
+                SourceExpr=Status }
+
+    { 1000000023;2;Field  ;
+                SourceExpr="Resource Assigned" }
+
+    { 1000000026;2;Field  ;
+                SourceExpr="Responsibility Center" }
+
+    { 1000000027;2;Field  ;
+                SourceExpr="Member No." }
+
+    { 1000000029;2;Field  ;
+                SourceExpr="Account Name." }
+
+    { 1000000030;2;Field  ;
+                SourceExpr="Loan No" }
+
+  }
+  CODE
+  {
+    VAR
+      CustCare@1000000000 : Record 69504;
+      AssignedReas@1000000001 : Record 69502;
+      caseCare@1000000002 : Record 69502;
+      casep@1000000003 : Record 69502;
+
+    LOCAL PROCEDURE sms@1000000004();
+    VAR
+      iEntryNo@1000000000 : Integer;
+    BEGIN
+
+       //SMS MESSAGE
+           { SMSMessages.RESET;
+            IF SMSMessages.FIND('+') THEN BEGIN
+            iEntryNo:=SMSMessages."Entry No";
+            iEntryNo:=iEntryNo+1;
+            END
+            ELSE BEGIN
+            iEntryNo:=1;
+            END;
+
+            SMSMessages.RESET;
+            SMSMessages.INIT;
+            SMSMessages."Entry No":=iEntryNo;
+            SMSMessages."Account No":="Member No.";
+            SMSMessages."Date Entered":=TODAY;
+            SMSMessages."Time Entered":=TIME;
+            SMSMessages.Source:='Cases';
+            SMSMessages."Entered By":=USERID;
+            SMSMessages."Sent To Server":=SMSMessages."Sent To Server"::No;
+            //SMSMessages."Sent To Server":=SMSMessages."Sent To Server::No;
+            SMSMessages."SMS Message":='Your case/complain has been received and assigned to.'+"Resource #2"+
+                                      ' kindly contact the resource for follow ups';
+            Cust.RESET;
+            IF Cust.GET("Member No.") THEN
+            SMSMessages."Telephone No" := Cust."Phone No.";
+            SMSMessages.INSERT;}
+    END;
+
+    LOCAL PROCEDURE smsResolved@1000000001();
+    VAR
+      iEntryNo@1000000000 : Integer;
+    BEGIN
+
+       //SMS MESSAGE
+          {  SMSMessages.RESET;
+            IF SMSMessages.FIND('+') THEN BEGIN
+            iEntryNo:=SMSMessages."Entry No";
+            iEntryNo:=iEntryNo+1;
+            END
+            ELSE BEGIN
+            iEntryNo:=1;
+            END;
+
+            SMSMessages.RESET;
+            SMSMessages.INIT;
+            SMSMessages."Entry No":=iEntryNo;
+            SMSMessages."Account No":="Member No.";
+            SMSMessages."Date Entered":=TODAY;
+            SMSMessages."Time Entered":=TIME;
+            SMSMessages.Source:='Cases';
+            SMSMessages."Entered By":=USERID;
+            SMSMessages."Sent To Server":=SMSMessages."Sent To Server"::No;
+            //SMSMessages."Sent To Server":=SMSMessages."Sent To Server::No;
+            SMSMessages."SMS Message":='Your case/complain has been resolved by.'+"Resolved User"+
+                                      ' Thank you for your being our priority customer';
+            cust.RESET;
+            IF cust.GET("Member No.") THEN
+            SMSMessages."Telephone No" := cust."Phone No.";
+            SMSMessages.INSERT;
+            }
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

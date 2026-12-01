@@ -1,0 +1,747 @@
+OBJECT Report 69009 Process Loans Recovery
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/16/16;
+    Time=11:44:14 AM;
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+  }
+  DATASET
+  {
+    { 1000000000;;DataItem;                  ;
+               DataItemTable=Table69018;
+               OnPreDataItem=BEGIN
+                               {PP:="Loan Repayment Schedule".GETRANGEMIN("Loan Repayment Schedule"."Repayment Date");
+                               //MESSAGE('%1',PP);
+                               IF PayPeriod.GET(PP) THEN BEGIN
+                                 //MESSAGE('%1',PP);
+                                   IF PayPeriod.Closed=TRUE THEN
+                                   ERROR('The selected Payroll Period is closed.Please Check!!');
+                               END;
+
+                               LastFieldNo := FIELDNO("Loan Product Type");
+                               //removing existing ones from payroll
+                               AssignMatrix3.RESET;
+                               AssignMatrix3.SETRANGE(AssignMatrix3."Payroll Period",PP);
+                               AssignMatrix3.SETFILTER(AssignMatrix3.Closed,'No');
+                               AssignMatrix3.SETFILTER(AssignMatrix3.Code,'%1|%2|%3|%4|%5|%6|%7|%8','D010','D011','D012','D013','D021','D022','D023','D024');
+                               IF AssignMatrix3.FINDSET THEN
+                               REPEAT
+                               AssignMatrix3.DELETE;
+                               UNTIL AssignMatrix3.NEXT=0;
+                               //..
+                               AssignMatrix3.RESET;
+                               AssignMatrix3.SETRANGE(AssignMatrix3."Payroll Period",PP);
+                               AssignMatrix3.SETFILTER(AssignMatrix3.Closed,'No');
+                               AssignMatrix3.SETFILTER(AssignMatrix3.Code,'%1|%2','D019','D025');
+                               IF AssignMatrix3.FINDSET THEN
+                               REPEAT
+                               AssignMatrix3.DELETE;
+                               UNTIL AssignMatrix3.NEXT=0;
+                               AssignMatrix3.RESET;
+
+                               }
+                             END;
+
+               OnAfterGetRecord=BEGIN
+                                  {
+                                  IF "Cash Payment" =0 THEN BEGIN  ///.......................to rule out those loans which have been paid off........................
+
+                                  LoanProd.GET("Loan Repayment Schedule"."Loan Product Type");
+                                  LoanProd.TESTFIELD(LoanProd."Deduction Code");
+                                  LoanProd.TESTFIELD(LoanProd."Interest Deduction Code");
+
+                                  //Insert Principal Recovery
+                                  AssignMatrix2.INIT;
+                                  AssignMatrix2."Employee No":="Loan Repayment Schedule"."Employee No.";
+                                  AssignMatrix2.VALIDATE(AssignMatrix2."Employee No");
+                                  AssignMatrix2.Type:=AssignMatrix2.Type::Deduction;
+                                  AssignMatrix2.Code:=LoanProd."Deduction Code";
+
+                                  AssignMatrix2.VALIDATE(Code);
+
+                                  AssignMatrix2.Amount:="Loan Repayment Schedule"."Principal Repayment";
+                                  AssignMatrix2.VALIDATE(Amount);
+                                  AssignMatrix2."Opening Balance":="Loan Repayment Schedule"."Balance B/F";
+                                  AssignMatrix2."Closing Balance":="Loan Repayment Schedule"."Balance C/F";
+                                  AssignMatrix2."Loan Repay":=TRUE;
+                                  AssignMatrix2."Loan Product Type":="Loan Repayment Schedule"."Loan Product Type";
+                                  AssignMatrix2."Loan No":="Loan Repayment Schedule"."Loan No.";
+                                  AssignMatrix2.INSERT;
+
+                                  //Insert Interest Recovery
+                                  AssignMatrix2.INIT;
+                                  AssignMatrix2."Employee No":="Loan Repayment Schedule"."Employee No.";
+                                  AssignMatrix2.VALIDATE(AssignMatrix2."Employee No");
+                                  AssignMatrix2.Type:=AssignMatrix2.Type::Deduction;
+                                  AssignMatrix2.Code:=LoanProd."Interest Deduction Code";
+
+                                  AssignMatrix2.VALIDATE(Code);
+
+                                  AssignMatrix2.Amount:="Loan Repayment Schedule"."Monthly Interest";
+                                  AssignMatrix2.VALIDATE(Amount);
+                                  AssignMatrix2."Loan Repay":=TRUE;
+                                  AssignMatrix2."Loan Product Type":="Loan Repayment Schedule"."Loan Product Type";
+                                  AssignMatrix2."Loan No":="Loan Repayment Schedule"."Loan No.";
+                                  AssignMatrix2.Interest:=TRUE;
+
+                                  AssignMatrix2.INSERT;
+
+
+                                  END;    ///.......................end of ..to rule out those loans which have been paid off........................
+
+                                  }
+                                END;
+
+               ReqFilterFields=Repayment Date,Loan Product Type,Employee No. }
+
+    { 1000000001;1;Column;LoanNo_LoanRepaymentSchedule;
+               SourceExpr="Loan Repayment Schedule"."Loan No." }
+
+    { 1000000002;1;Column;EmployeeNo_LoanRepaymentSchedule;
+               SourceExpr="Loan Repayment Schedule"."Employee No." }
+
+    { 1000000003;1;Column;InstalmentNo_LoanRepaymentSchedule;
+               SourceExpr="Loan Repayment Schedule"."Instalment No" }
+
+    { 1000000004;1;Column;LoanAmount_LoanRepaymentSchedule;
+               SourceExpr="Loan Repayment Schedule"."Loan Amount" }
+
+    { 1000000005;1;Column;RepaymentDate_LoanRepaymentSchedule;
+               SourceExpr="Loan Repayment Schedule"."Repayment Date" }
+
+    { 1000000006;1;Column;PrincipalRepayment_LoanRepaymentSchedule;
+               SourceExpr="Loan Repayment Schedule"."Principal Repayment" }
+
+    { 1000000007;1;Column;MonthlyRepayment_LoanRepaymentSchedule;
+               SourceExpr="Loan Repayment Schedule"."Monthly Repayment" }
+
+    { 1000000008;1;Column;BalanceBF_LoanRepaymentSchedule;
+               SourceExpr="Loan Repayment Schedule"."Balance B/F" }
+
+    { 1000000009;1;Column;BalanceCF_LoanRepaymentSchedule;
+               SourceExpr="Loan Repayment Schedule"."Balance C/F" }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      LastFieldNo@1000000009 : Integer;
+      FooterPrinted@1000000008 : Boolean;
+      AssignMatrix@1000000007 : Record 69009;
+      AssignMatrix2@1000000006 : Record 69009;
+      LoanProd@1000000005 : Record 69010;
+      Emp@1000000004 : Record 5200;
+      EmpPostingGrp@1000000003 : Record 69007;
+      PayPeriod@1000000002 : Record 69000;
+      EmployeeReg@1000000001 : Record 5207;
+      AssignMatrix3@1000000000 : Record 69009;
+      PP@1000000010 : Date;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+    <?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="DataSource">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString />
+      </ConnectionProperties>
+      <rd:SecurityType>None</rd:SecurityType>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="DataSet_Result">
+      <Query>
+        <DataSourceName>DataSource</DataSourceName>
+        <CommandText />
+      </Query>
+      <Fields>
+        <Field Name="LoanNo_LoanRepaymentSchedule">
+          <DataField>LoanNo_LoanRepaymentSchedule</DataField>
+        </Field>
+        <Field Name="EmployeeNo_LoanRepaymentSchedule">
+          <DataField>EmployeeNo_LoanRepaymentSchedule</DataField>
+        </Field>
+        <Field Name="InstalmentNo_LoanRepaymentSchedule">
+          <DataField>InstalmentNo_LoanRepaymentSchedule</DataField>
+        </Field>
+        <Field Name="LoanAmount_LoanRepaymentSchedule">
+          <DataField>LoanAmount_LoanRepaymentSchedule</DataField>
+        </Field>
+        <Field Name="LoanAmount_LoanRepaymentScheduleFormat">
+          <DataField>LoanAmount_LoanRepaymentScheduleFormat</DataField>
+        </Field>
+        <Field Name="RepaymentDate_LoanRepaymentSchedule">
+          <DataField>RepaymentDate_LoanRepaymentSchedule</DataField>
+        </Field>
+        <Field Name="PrincipalRepayment_LoanRepaymentSchedule">
+          <DataField>PrincipalRepayment_LoanRepaymentSchedule</DataField>
+        </Field>
+        <Field Name="PrincipalRepayment_LoanRepaymentScheduleFormat">
+          <DataField>PrincipalRepayment_LoanRepaymentScheduleFormat</DataField>
+        </Field>
+        <Field Name="MonthlyRepayment_LoanRepaymentSchedule">
+          <DataField>MonthlyRepayment_LoanRepaymentSchedule</DataField>
+        </Field>
+        <Field Name="MonthlyRepayment_LoanRepaymentScheduleFormat">
+          <DataField>MonthlyRepayment_LoanRepaymentScheduleFormat</DataField>
+        </Field>
+        <Field Name="BalanceBF_LoanRepaymentSchedule">
+          <DataField>BalanceBF_LoanRepaymentSchedule</DataField>
+        </Field>
+        <Field Name="BalanceBF_LoanRepaymentScheduleFormat">
+          <DataField>BalanceBF_LoanRepaymentScheduleFormat</DataField>
+        </Field>
+        <Field Name="BalanceCF_LoanRepaymentSchedule">
+          <DataField>BalanceCF_LoanRepaymentSchedule</DataField>
+        </Field>
+        <Field Name="BalanceCF_LoanRepaymentScheduleFormat">
+          <DataField>BalanceCF_LoanRepaymentScheduleFormat</DataField>
+        </Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <ReportItems>
+          <Tablix Name="Tablix1">
+            <TablixBody>
+              <TablixColumns>
+                <TablixColumn>
+                  <Width>0.98958in</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>1in</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>1in</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>1.26042in</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>1in</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>1in</Width>
+                </TablixColumn>
+              </TablixColumns>
+              <TablixRows>
+                <TablixRow>
+                  <Height>0.16667in</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox1">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Loan No.</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox1</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox3">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Employee No </Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox3</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox5">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Instalment No.</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox5</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox7">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Loan Amount.</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox7</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox9">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Monthly Repayment.</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox9</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox11">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Balance CF.</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox11</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.22917in</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="LoanNo_LoanRepaymentSchedule">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!LoanNo_LoanRepaymentSchedule.Value</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>LoanNo_LoanRepaymentSchedule</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="EmployeeNo_LoanRepaymentSchedule">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!EmployeeNo_LoanRepaymentSchedule.Value</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>EmployeeNo_LoanRepaymentSchedule</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="InstalmentNo_LoanRepaymentSchedule">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!InstalmentNo_LoanRepaymentSchedule.Value</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>InstalmentNo_LoanRepaymentSchedule</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="LoanAmount_LoanRepaymentScheduleFormat">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!LoanAmount_LoanRepaymentScheduleFormat.Value</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <Format>#,0.00;(#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>LoanAmount_LoanRepaymentScheduleFormat</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="MonthlyRepayment_LoanRepaymentSchedule">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!MonthlyRepayment_LoanRepaymentSchedule.Value</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <Format>#,0.00;(#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>MonthlyRepayment_LoanRepaymentSchedule</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="BalanceCF_LoanRepaymentSchedule">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!BalanceCF_LoanRepaymentSchedule.Value</Value>
+                                  <Style>
+                                    <FontFamily>Maiandra GD</FontFamily>
+                                    <Format>#,0.00;(#,0.00)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>BalanceCF_LoanRepaymentSchedule</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>LightGrey</Color>
+                              <Style>Solid</Style>
+                            </Border>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+            <TablixColumnHierarchy>
+              <TablixMembers>
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+              </TablixMembers>
+            </TablixColumnHierarchy>
+            <TablixRowHierarchy>
+              <TablixMembers>
+                <TablixMember>
+                  <KeepWithGroup>After</KeepWithGroup>
+                </TablixMember>
+                <TablixMember>
+                  <Group Name="Details" />
+                </TablixMember>
+              </TablixMembers>
+            </TablixRowHierarchy>
+            <DataSetName>DataSet_Result</DataSetName>
+            <Top>0.64583in</Top>
+            <Left>0.25in</Left>
+            <Height>0.39584in</Height>
+            <Width>6.25in</Width>
+            <Style>
+              <Border>
+                <Style>None</Style>
+              </Border>
+            </Style>
+          </Tablix>
+        </ReportItems>
+        <Height>2in</Height>
+        <Style />
+      </Body>
+      <Width>6.5in</Width>
+      <Page>
+        <Style />
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <Code>Public Function BlankZero(ByVal Value As Decimal)
+    if Value = 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankPos(ByVal Value As Decimal)
+    if Value &gt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankZeroAndPos(ByVal Value As Decimal)
+    if Value &gt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNeg(ByVal Value As Decimal)
+    if Value &lt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNegAndZero(ByVal Value As Decimal)
+    if Value &lt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+</Code>
+  <Language>=User!Language</Language>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
+  <rd:ReportUnitType>Inch</rd:ReportUnitType>
+</Report>
+    END_OF_RDLDATA
+  }
+}
+

@@ -1,0 +1,477 @@
+OBJECT Table 57001 Imprest Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/26/26;
+    Time=11:55:55 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnModify=BEGIN
+               //Ushindi...Only modify lines if Imprest is OPEN
+               // IF ImprestHeader.GET(No) THEN BEGIN
+               //   IF ImprestHeader.Status=ImprestHeader.Status::"Pending Approval"
+               //     THEN ERROR('%1 is Pending Approval, You are not allowed to modify it!',No);
+               // END;
+             END;
+
+    OnDelete=BEGIN
+               //RESTRICT DELETE OF APPROVED LINES ON IMPREST DAVID
+               TESTFIELD(Status,Status::Open);
+               UpdateEntries(Rec);
+             END;
+
+    LookupPageID=Page57013;
+    DrillDownPageID=Page57013;
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20        ;TableRelation=Payments }
+    { 2   ;   ;Line No             ;Integer       ;AutoIncrement=Yes }
+    { 3   ;   ;Account Type        ;Option        ;OptionCaptionML=ENU=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner,Employee;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner,Employee }
+    { 4   ;   ;Account No.         ;Code20        ;TableRelation=IF (Account Type=CONST(G/L Account)) "G/L Account"
+                                                                 ELSE IF (Account Type=CONST(Fixed Asset)) "Fixed Asset"
+                                                                 ELSE IF (Account Type=CONST(Customer)) Customer
+                                                                 ELSE IF (Account Type=CONST(Bank Account)) "Bank Account Ledger Entry"
+                                                                 ELSE IF (Account Type=CONST(Vendor)) Vendor;
+                                                   OnValidate=BEGIN
+                                                                CASE "Account Type" OF
+                                                                 "Account Type"::"G/L Account":
+                                                                    BEGIN
+                                                                     GLAccount.GET("Account No.");
+                                                                     GLAccount.TESTFIELD("Direct Posting",TRUE);
+                                                                     "Account Name":=GLAccount.Name;
+                                                                    END;
+                                                                 "Account Type"::Vendor:
+                                                                   BEGIN
+                                                                    Vendor.GET("Account No.");
+                                                                    "Account Name":=Vendor.Name;
+                                                                   END;
+                                                                  "Account Type"::Customer:
+                                                                    BEGIN
+                                                                     Customer.GET("Account No.");
+                                                                     "Account Name":=Customer.Name;
+                                                                    END;
+                                                                  "Account Type"::"Bank Account":
+                                                                     BEGIN
+                                                                       Bank.GET("Account No.");
+                                                                       "Account Name":=Bank.Name;
+                                                                     END;
+                                                                  "Account Type"::"Fixed Asset":
+                                                                    BEGIN
+                                                                      FixedAsset.GET("Account No.");
+                                                                      "Account Name":=FixedAsset.Description;
+                                                                    END;
+                                                                END;
+                                                                VALIDATE(Amount);
+                                                              END;
+                                                               }
+    { 5   ;   ;Account Name        ;Text100        }
+    { 6   ;   ;Description         ;Text200        }
+    { 7   ;   ;Amount              ;Decimal       ;OnValidate=VAR
+                                                                GLAccount@1000000004 : Record 15;
+                                                                GenLedSetup@1000000003 : Record 98;
+                                                                BudgetAmount@1000000002 : Decimal;
+                                                                Expenses@1000000001 : Decimal;
+                                                                BudgetAvailable@1000000000 : Decimal;
+                                                                Committments@1000000007 : Record 57007;
+                                                                CommittedAmount@1000000006 : Decimal;
+                                                                CommitmentEntries@1000000005 : Record 57007;
+                                                                ImprestHeader@1000000008 : Record 57000;
+                                                                TotalCommittedAmount@1000000009 : Decimal;
+                                                              BEGIN
+                                                                CashMgt.GET;
+                                                                IF CashMgt."Check for Committment" THEN BEGIN
+                                                                       //Confirm the Amount to be issued does not exceed the budget and amount Committed
+                                                                        //Get Budget for the G/L
+                                                                        CashMgt.GET;
+                                                                        GLAccount.SETFILTER(GLAccount."Budget Filter",CashMgt."Current Budget");
+                                                                        GLAccount.SETRANGE(GLAccount."No.","Account No.");
+                                                                       //Get budget amount avaliable
+                                                                       GLAccount.SETRANGE(GLAccount."Date Filter",CashMgt."Current Budget Start Date",CashMgt."Current Budget End Date");
+                                                                        IF GLAccount.FIND('-') THEN BEGIN
+                                                                         GLAccount.CALCFIELDS(GLAccount."Budgeted Amount",GLAccount."Net Change");
+                                                                         BudgetAmount:=GLAccount."Budgeted Amount";
+                                                                         Expenses:=GLAccount."Net Change";
+                                                                         BudgetAvailable:=GLAccount."Budgeted Amount"-GLAccount."Net Change";
+                                                                        END;
+                                                                     //Get committed Amount
+                                                                     CommittedAmount:=0;
+                                                                     CommitmentEntries.RESET;
+                                                                     CommitmentEntries.SETCURRENTKEY(CommitmentEntries.Account);
+                                                                     CommitmentEntries.SETRANGE(CommitmentEntries.Account,"Account No.");
+
+                                                                      ImprestHeader.RESET;
+                                                                      ImprestHeader.SETRANGE(ImprestHeader."No.",No);
+                                                                      IF ImprestHeader.FIND('-')THEN BEGIN
+                                                                       IF ImprestHeader.Date=0D THEN
+                                                                        ERROR(Text000);
+                                                                        CommitmentEntries.SETRANGE(CommitmentEntries."Commitment Date",CashMgt."Current Budget Start Date",
+                                                                                                  ImprestHeader.Date);
+                                                                        CommitmentEntries.CALCSUMS(CommitmentEntries."Committed Amount");
+                                                                        CommittedAmount:=CommitmentEntries."Committed Amount";
+
+                                                                        {IF LineBudget(No,"Account No.","Line No")THEN
+                                                                           MESSAGE('Line No %1 has been included in the Budget',"Line No")
+                                                                        ELSE}
+                                                                        {
+                                                                     IF Rec."Account Type" = "Account Type"::"G/L Account" THEN
+                                                                         IF CommittedAmount + Amount>BudgetAvailable THEN
+                                                                             ERROR(Text001,"Account No.",ABS(BudgetAvailable - (CommittedAmount+Amount)),BudgetAvailable,CommittedAmount);
+                                                                    END;}
+                                                                 END;
+                                                                 END;
+                                                                 "Remaining Amount":=Amount-"Actual Spent"-"Cash Receipt Amount";
+                                                              END;
+                                                               }
+    { 8   ;   ;Applies- to Doc. No.;Code20         }
+    { 9   ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionClass='1,1,1' }
+    { 10  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionClass='1,1,2' }
+    { 11  ;   ;Actual Spent        ;Decimal       ;OnValidate=BEGIN
+                                                                 //"Remaining Amount":=Amount-"Actual Spent"-"Cash Receipt Amount";
+                                                                //IF "Remaining Amount"<0 THEN
+                                                                 // ERROR('Remaining amount must not be less than 0');
+                                                                // IF "Remaining Amount"<0 THEN
+                                                                //  "Fully Allocated":=TRUE;
+                                                                VALIDATE(Amount);
+                                                              END;
+                                                               }
+    { 12  ;   ;Remaining Amount    ;Decimal        }
+    { 13  ;   ;Committed           ;Boolean        }
+    { 14  ;   ;Advance Type        ;Code20        ;TableRelation="Receipts and Payment Types1" WHERE (Appear on Imprest?=FILTER(Yes));
+                                                   OnValidate=BEGIN
+                                                                IF TransType.GET("Advance Type") THEN BEGIN
+                                                                   "Account Type":=TransType."Account Type";
+                                                                   "Account No.":=TransType."G/L Account";
+                                                                   VALIDATE("Account No.");
+                                                                   Description:=TransType."Transation Remarks";
+                                                                   END;
+                                                                VALIDATE(Amount);
+                                                              END;
+                                                               }
+    { 15  ;   ;Currency Code       ;Code20        ;TableRelation=Currency }
+    { 16  ;   ;Currency Factor     ;Decimal        }
+    { 17  ;   ;Amount LCY          ;Decimal        }
+    { 18  ;   ;Expense Type        ;Option        ;OptionCaptionML=ENU=Accountable Expenses,Non-Accountable Expenses;
+                                                   OptionString=Accountable Expenses,Non-Accountable Expenses }
+    { 19  ;   ;Work Type           ;Code20        ;TableRelation="Work Type" }
+    { 20  ;   ;Resource No.        ;Code20        ;TableRelation=Resource }
+    { 21  ;   ;Task No.            ;Code20        ;TableRelation="Job Task"."Job Task No." WHERE (Job Task Type=CONST(Posting),
+                                                                                                  Job No.=FIELD(Project)) }
+    { 22  ;   ;Project             ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Payments.Project WHERE (No.=FIELD(No))) }
+    { 23  ;   ;Due Date            ;Date           }
+    { 24  ;   ;Imprest Holder      ;Code20        ;TableRelation=Customer.No.;
+                                                   OnValidate=BEGIN
+                                                                {
+                                                                ImprestHeader.RESET;
+                                                                ImprestHeader.SETRANGE(ImprestHeader."No.",No);
+                                                                IF ImprestHeader.FIND('-') THEN
+                                                                REPEAT
+                                                                "Imprest Holder":=ImprestHeader."Account No.";
+                                                                  UNTIL ImprestLines.NEXT=0;
+                                                                  }
+                                                              END;
+
+                                                   Editable=No }
+    { 42  ;   ;Job No.             ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Payments.Project WHERE (No.=FIELD(No)));
+                                                   TableRelation=Job }
+    { 54  ;   ;Purpose             ;Text250       ;NotBlank=Yes }
+    { 79  ;   ;Budgetary Control A/C;Boolean       }
+    { 88  ;   ;Destination         ;Code20        ;TableRelation=Destinations;
+                                                   OnValidate=BEGIN
+                                                                {
+                                                                IF Master.GET(No) AND Subsistence THEN
+                                                                IF Cust.GET(Master."Account No.") THEN
+                                                                IF HREmp.GET(Cust."Staff No.") THEN BEGIN
+                                                                LocalT.GET(Destination);
+                                                                CASE HREmp.Grade OF
+                                                                 LocalT.FIELDNAME(LocalT."1"):
+                                                                      "Daily Rate":=LocalT."1";
+                                                                 LocalT.FIELDNAME(LocalT."2"):
+                                                                       "Daily Rate":=LocalT."2";
+                                                                 LocalT.FIELDNAME(LocalT."3"):
+                                                                       "Daily Rate":=LocalT."3";
+                                                                 LocalT.FIELDNAME(LocalT."4"):
+                                                                       "Daily Rate":=LocalT."4";
+                                                                 LocalT.FIELDNAME(LocalT."5"):
+                                                                       "Daily Rate":=LocalT."5";
+                                                                 LocalT.FIELDNAME(LocalT."6"):
+                                                                       "Daily Rate":=LocalT."6";
+                                                                 LocalT.FIELDNAME(LocalT."7"):
+                                                                       "Daily Rate":=LocalT."7";
+                                                                 LocalT.FIELDNAME(LocalT."8"):
+                                                                       "Daily Rate":=LocalT."8";
+                                                                 LocalT.FIELDNAME(LocalT."9"):
+                                                                       "Daily Rate":=LocalT."9";
+                                                                 LocalT.FIELDNAME(LocalT."10"):
+                                                                       "Daily Rate":=LocalT."10";
+                                                                 LocalT.FIELDNAME(LocalT."11"):
+                                                                       "Daily Rate":=LocalT."11";
+                                                                 LocalT.FIELDNAME(LocalT."12"):
+                                                                       "Daily Rate":=LocalT."12";
+                                                                 LocalT.FIELDNAME(LocalT.A):
+                                                                       "Daily Rate":=LocalT.A;
+                                                                 LocalT.FIELDNAME(LocalT.B):
+                                                                       "Daily Rate":=LocalT.B;
+                                                                 LocalT.FIELDNAME(LocalT.C):
+                                                                       "Daily Rate":=LocalT.C;
+                                                                 LocalT.FIELDNAME(LocalT.D):
+                                                                       "Daily Rate":=LocalT.D;
+                                                                 LocalT.FIELDNAME(LocalT.E):
+                                                                       "Daily Rate":=LocalT.E;
+                                                                 LocalT.FIELDNAME(LocalT.F):
+                                                                       "Daily Rate":=LocalT.F;
+                                                                 LocalT.FIELDNAME(LocalT.G):
+                                                                       "Daily Rate":=LocalT.G;
+                                                                 LocalT.FIELDNAME(LocalT.H):
+                                                                       "Daily Rate":=LocalT.H;
+                                                                 LocalT.FIELDNAME(LocalT.I):
+                                                                       "Daily Rate":=LocalT.I;
+                                                                 LocalT.FIELDNAME(LocalT.J):
+                                                                       "Daily Rate":=LocalT.J;
+                                                                 LocalT.FIELDNAME(LocalT.K):
+                                                                      "Daily Rate":=LocalT.K;
+                                                                 LocalT.FIELDNAME(LocalT.L):
+                                                                       "Daily Rate":=LocalT.L;
+                                                                 LocalT.FIELDNAME(LocalT.M):
+                                                                       "Daily Rate":=LocalT.M;
+                                                                 LocalT.FIELDNAME(LocalT.N):
+                                                                       "Daily Rate":=LocalT.N;
+                                                                 LocalT.FIELDNAME(LocalT.O):
+                                                                       "Daily Rate":=LocalT.O;
+                                                                 LocalT.FIELDNAME(LocalT.P):
+                                                                       "Daily Rate":=LocalT.P;
+                                                                 LocalT.FIELDNAME(LocalT.Q):
+                                                                       "Daily Rate":=LocalT.Q;
+                                                                 LocalT.FIELDNAME(LocalT.R):
+                                                                      "Daily Rate":=LocalT.R;
+                                                                 LocalT.FIELDNAME(LocalT.S):
+                                                                      "Daily Rate":=LocalT.S;
+                                                                 LocalT.FIELDNAME(LocalT.T):
+                                                                       "Daily Rate":=LocalT.T;
+                                                                END;
+                                                                //MODIFY;
+                                                                END;
+                                                                }
+                                                              END;
+                                                               }
+    { 89  ;   ;Daily Rate          ;Decimal        }
+    { 90  ;   ;No. of Days         ;Integer       ;OnValidate=BEGIN
+                                                                {
+                                                                Amount:="No. of Days"*"Daily Rate";
+                                                                VALIDATE(Amount);
+                                                                }
+                                                              END;
+                                                               }
+    { 91  ;   ;Subsistence         ;Boolean        }
+    { 92  ;   ;Cash Receipt Amount ;Decimal       ;OnValidate=BEGIN
+                                                                VALIDATE("Actual Spent");
+                                                                "Remaining Amount":=Amount-"Actual Spent"-"Cash Receipt Amount";
+                                                                // IF "Remaining Amount"<0 THEN
+                                                                //  ReceiptRec."Fully Allocated Imprest":=TRUE;
+                                                              END;
+                                                               }
+    { 93  ;   ;Receipt No.         ;Code20        ;TableRelation="Receipts Header1" WHERE (Fully Allocated Imprest=FILTER(No|Yes),
+                                                                                           Posted=CONST(Yes),
+                                                                                           Fully Allocated=CONST(No));
+                                                   OnValidate=BEGIN
+                                                                ReceiptRec.RESET;
+                                                                ReceiptRec.SETRANGE("No.","Receipt No.");
+                                                                 IF ReceiptRec.FINDFIRST THEN
+                                                                   ReceiptRec.CALCFIELDS(Amount);
+                                                                "Cash Receipt Amount":=ReceiptRec.Amount;
+                                                                "Fully Allocated":=TRUE;
+                                                                VALIDATE("Cash Receipt Amount");
+                                                                //"Remaining Amount":=Amount-"Actual Spent"-"Cash Receipt Amount";
+                                                              END;
+                                                               }
+    { 94  ;   ;Fully Allocated     ;Boolean        }
+    { 1001;   ;Job Task No.        ;Code20        ;TableRelation="Job Task"."Job Task No." WHERE (Job No.=FIELD(Job No.));
+                                                   OnValidate=BEGIN
+                                                                {IF "Job Task No." <> xRec."Job Task No." THEN
+                                                                  VALIDATE("Job Planning Line No.",0);
+                                                                IF "Job Task No." = '' THEN BEGIN
+                                                                  "Job Quantity" := 0;
+                                                                  "Job Currency Factor" := 0;
+                                                                  "Job Currency Code" := '';
+                                                                  "Job Unit Price" := 0;
+                                                                  "Job Total Price" := 0;
+                                                                  "Job Line Amount" := 0;
+                                                                  "Job Line Discount Amount" := 0;
+                                                                  "Job Unit Cost" := 0;
+                                                                  "Job Total Cost" := 0;
+                                                                  "Job Line Discount %" := 0;
+
+                                                                  "Job Unit Price (LCY)" := 0;
+                                                                  "Job Total Price (LCY)" := 0;
+                                                                  "Job Line Amount (LCY)" := 0;
+                                                                  "Job Line Disc. Amount (LCY)" := 0;
+                                                                  "Job Unit Cost (LCY)" := 0;
+                                                                  "Job Total Cost (LCY)" := 0;
+                                                                  EXIT;
+                                                                END;
+
+                                                                IF JobTaskIsSet THEN BEGIN
+                                                                  CreateTempJobJnlLine;
+                                                                  CopyDimensionsFromJobTaskLine;
+                                                                  UpdatePricesFromJobJnlLine;
+                                                                END;
+                                                                }
+                                                              END;
+
+                                                   CaptionML=[ENU=Job Task No.;
+                                                              ESM=N§ tarea proyecto;
+                                                              FRC=Nø tƒche de projet;
+                                                              ENC=Job Task No.] }
+    { 1004;   ;Job Quantity        ;Decimal       ;OnValidate=BEGIN
+                                                                {IF JobTaskIsSet THEN BEGIN
+                                                                  IF "Job Planning Line No." <> 0 THEN
+                                                                    VALIDATE("Job Planning Line No.");
+                                                                  CreateTempJobJnlLine;
+                                                                  UpdatePricesFromJobJnlLine;
+                                                                END;
+                                                                }
+                                                              END;
+
+                                                   AccessByPermission=TableData 167=R;
+                                                   CaptionML=[ENU=Job Quantity;
+                                                              ESM=Cantidad proyecto;
+                                                              FRC=Quantit‚ projet;
+                                                              ENC=Job Quantity];
+                                                   DecimalPlaces=0:5 }
+    { 50000;  ;Status              ;Option        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Payments.Status WHERE (No.=FIELD(No)));
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Pending Prepayment,Released,Rejected,,Closed;
+                                                   OptionString=Open,Pending Approval,Pending Prepayment,Released,Rejected,Closed;
+                                                   Editable=Yes }
+    { 50001;  ;Job Task Description;Text250       ;CaptionML=ENU=Job Task Description;
+                                                   Editable=No }
+    { 50002;  ;Payment Type        ;Option        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Payments."Payment Type" WHERE (No.=FIELD(No)));
+                                                   OptionCaptionML=ENU=Payment Voucher,Imprest,Staff Claim,Imprest Surrender,Petty Cash,Bank Transfer,Petty Cash Surrender,Surrender,Standing Imprest,Warrant Voucher;
+                                                   OptionString=Payment Voucher,Imprest,Staff Claim,Imprest Surrender,Petty Cash,Bank Transfer,Petty Cash Surrender,Surrender,Standing Imprest,Warrant Voucher }
+    { 50003;  ;Imprest Subsistence ;Decimal       ;DataClassification=ToBeClassified }
+    { 50004;  ;Imprest Transport   ;Decimal       ;DataClassification=ToBeClassified }
+    { 50005;  ;Imprest Other Costs ;Decimal       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No,Line No                              ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GLAccount@1000000009 : Record 15;
+      Customer@1000000008 : Record 18;
+      Vendor@1000000007 : Record 23;
+      Bank@1000000006 : Record 270;
+      FixedAsset@1000000005 : Record 5600;
+      CustLedger@1000000004 : Record 21;
+      CustLedger1@1000000003 : Record 21;
+      Amt@1000000002 : Decimal;
+      ImprestHeader@1000000001 : Record 57000;
+      TransType@1000000000 : Record 57014;
+      CashMgt@1000000010 : Record 57004;
+      Text000@1000000011 : TextConst 'ENU=Please insert the imprest date';
+      Text001@1000000012 : TextConst 'ENU=You have Exceeded Budget for G/L Account No %1 By %2 Budget Available %3 CommittedAmount %4';
+      ReceiptRec@1000000013 : Record 56007;
+      Text002@1000000014 : TextConst 'ENU=You cannot delete this document! Document number No. %1 Is already approved or pending approval.';
+      PVHeader@1000 : Record 57000;
+      ImprestLines@1001 : Record 57001;
+
+    PROCEDURE UpdateEntries@1000000000(ImpLines@1000000007 : Record 57001);
+    VAR
+      ProjectMembers@1000000004 : Record 57009;
+      LineNo@1000000003 : Integer;
+      ProjectMembers2@1000000002 : Record 57009;
+      Casuals@1000000001 : Record 57011;
+      OtherCosts@1000000000 : Record 57012;
+      PaymentRec@1000000006 : Record 57000;
+    BEGIN
+      IF PaymentRec.GET(ImpLines.No) THEN;
+      //Fetch Imprest Line based on Employee
+       ProjectMembers.RESET;
+       ProjectMembers.SETRANGE("No.",PaymentRec."Account No.");
+       ProjectMembers.SETRANGE(Posted,TRUE);
+       ProjectMembers.SETRANGE(Linked,TRUE);
+        IF ProjectMembers.FIND('-') THEN
+          BEGIN
+           REPEAT
+             IF NOT ProjectMembers."Project Lead" THEN//Check whether Project lead or not
+              BEGIN
+               IF (ProjectMembers."Work Type"=ImpLines."Work Type") AND (ProjectMembers."No."=ImpLines."Resource No.") THEN
+                 BEGIN
+                  ProjectMembers.Linked:=FALSE;
+                  //ProjectMembers.MODIFY;
+                 END;
+              END ELSE
+              BEGIN
+
+                //Insert Machinery Costs
+                ProjectMembers2.RESET;
+                ProjectMembers2.SETRANGE(Type,ProjectMembers2.Type::Machine);
+                ProjectMembers2.SETRANGE(Posted,TRUE);
+                ProjectMembers2.SETRANGE(Linked,TRUE);
+                 IF ProjectMembers2.FIND('-') THEN
+                   REPEAT
+                    IF (ProjectMembers."Work Type"=ImpLines."Work Type") AND (ProjectMembers2."No."=ImpLines."Resource No.")THEN
+                      BEGIN
+                       ProjectMembers2.Linked:=FALSE;
+                       ProjectMembers2.MODIFY;
+                      END;
+                   UNTIL ProjectMembers2.NEXT=0;
+
+                //Insert Casuals
+                Casuals.RESET;
+                Casuals.SETRANGE("Imprest Memo No.",ProjectMembers."Imprest Memo No.");
+                Casuals.SETRANGE(Posted,TRUE);
+                Casuals.SETRANGE(Linked,TRUE);
+                 IF Casuals.FIND('-') THEN
+                    REPEAT
+                      IF (Casuals."Work Type"=ImpLines."Work Type") AND (Casuals."Resource No."=ImpLines."Resource No.") THEN
+                        BEGIN
+                         Casuals.Linked:=FALSE;
+                         Casuals.MODIFY;
+                        END;
+                    UNTIL Casuals.NEXT=0;
+                //
+
+                //Insert Other Costs
+                OtherCosts.RESET;
+                OtherCosts.SETRANGE("Imprest Memo No.",ProjectMembers."Imprest Memo No.");
+                OtherCosts.SETRANGE(Posted,TRUE);
+                OtherCosts.SETRANGE(Linked,TRUE);
+                 IF OtherCosts.FIND('-') THEN
+                    REPEAT
+                      IF OtherCosts."No."=ImpLines."Account No." THEN
+                        BEGIN
+                         OtherCosts.Linked:=FALSE;
+                         OtherCosts.MODIFY;
+                        END;
+                    UNTIL OtherCosts.NEXT=0;
+                //
+              END;
+              IF (ProjectMembers."Work Type"=ImpLines."Work Type") AND (ProjectMembers."No."=ImpLines."Resource No.") THEN
+                BEGIN
+                 ProjectMembers.Linked:=FALSE;
+                 ProjectMembers.MODIFY;
+                END;
+              UNTIL ProjectMembers.NEXT=0;
+          END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

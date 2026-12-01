@@ -1,0 +1,395 @@
+OBJECT Page 59057 Fleet Requisition Card Ap
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/16/19;
+    Time=[ 3:39:15 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+    Editable=Yes;
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    ModifyAllowed=Yes;
+    SourceTable=Table59003;
+    PageType=Card;
+    OnAfterGetCurrRecord=BEGIN
+                             updatecontrols();
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000031;  ;ActionContainer;
+                      ActionContainerType=NewDocumentItems }
+      { 1000000032;1 ;Action    ;
+                      Name=Send Approval Request;
+                      Promoted=Yes;
+                      Image=SendApprovalRequest;
+                      OnAction=VAR
+                                 ApprovalMgt@1000000000 : Codeunit 1535;
+                               BEGIN
+
+                                   TESTFIELD(Status,Status::Open);
+                                   TESTFIELD( Commencement);
+                                   TESTFIELD(Destination );
+                                   TESTFIELD("Date of Trip");
+                                   TESTFIELD("Purpose of Trip");
+                                   {
+                                   IF ApprovalsMgmt.CheckTransportReqApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendTransportReqForApproval(Rec);
+                                   }
+                               END;
+                                }
+      { 1000000013;1 ;Action    ;
+                      Name=Cancel Approval Request;
+                      Promoted=Yes;
+                      OnAction=BEGIN
+                                 {
+                                 ApprovalsMgmt.OnCancelTransportReqApprovalRequest(Rec)
+                                 }
+                               END;
+                                }
+      { 1000000025;1 ;Action    ;
+                      Name=Send SMS to Driver;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Start;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                  {IF Status<>Status::Approved THEN BEGIN
+                                  ERROR('The status must be approved for you to notify the driver');
+                                  END ELSE BEGIN
+
+                                 SMSMessages.RESET;
+                                 IF SMSMessages.FIND('+') THEN BEGIN
+                                 iEntryNo:=SMSMessages."Entry No";
+                                 iEntryNo:=iEntryNo+1;
+                                 END ELSE BEGIN
+                                 iEntryNo:=1;
+                                 END;
+
+                                 SMSMessages.INIT;
+                                 SMSMessages."Com:=iEntryNo;
+                                 SMSMessages."Global Dimension 2":="Transport Requisition No";
+                                 SMSMessages.Account:=TODAY;
+                                 SMSMessages."Committed Amount":=TIME;
+                                 SMSMessages."Commitment Date":='DRIVERNOT';
+                                 SMSMessages.User:=USERID;
+                                 SMSMessages."Account Name":=TRUE;
+                                 SMSMessages."Account No.":="Transport Requisition No";
+                                 SMSMessages.InvoiceNo:=SMSMessages.InvoiceNo::"0";
+                                 SMSMessages."Document No":='Dear '+"Driver Name"+' you have a job to '+Destination+' on '+FORMAT("Date of Trip")+' at '+FORMAT("Time Requested");
+                                 IF HR.GET("Driver Allocated") THEN BEGIN
+                                 IF HR."Cellular Phone Number"<> '' THEN
+                                 SMSMessages."Commitment Type":=HR."Cellular Phone Number";
+                                 END;
+                                 SMSMessages.INSERT;
+
+                                 END;
+                                 }
+
+                                 MESSAGE('SMS Message sent succesfully');
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Transport Requisition No";
+                Editable=FALSE }
+
+    { 1000000002;2;Field  ;
+                Name=From;
+                SourceExpr=Commencement;
+                Editable=CommencementEditable }
+
+    { 1000000004;2;Field  ;
+                SourceExpr=Destination;
+                Editable=DensitationEditable }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Vehicle Allocated";
+                Editable=VehicleEditable }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Driver Allocated";
+                Editable=DriverEditable;
+                LookupPageID=Fleet Drivers List }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="Driver Name";
+                Editable=DriverNameEditable }
+
+    { 1000000007;2;Field  ;
+                SourceExpr="Requested By";
+                Editable=Requestedby }
+
+    { 1000000026;2;Field  ;
+                SourceExpr=Position;
+                Editable=PositionEditable }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Vehicle Allocated by";
+                Editable=allocatedbyEditable }
+
+    { 1000000014;2;Field  ;
+                SourceExpr=Department;
+                Editable=DepartmentEditable }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Date of Request";
+                Editable=DaterequestedEditable }
+
+    { 1000000021;2;Field  ;
+                SourceExpr="Time Requested";
+                Editable=TimeRequestedEditable }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Date of Trip";
+                Editable=DateofTripEditable }
+
+    { 1000000018;2;Field  ;
+                SourceExpr="Time out";
+                Editable=TimeoutEditable }
+
+    { 1000000019;2;Field  ;
+                SourceExpr="Time In";
+                Editable=TimeInEditable }
+
+    { 1000000020;2;Field  ;
+                SourceExpr="Journey Route";
+                Editable=JourneyEditable }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Opening Odometer Reading";
+                Visible=False;
+                Editable=openingMileageEditable }
+
+    { 1000000022;2;Field  ;
+                SourceExpr="Closing Odometer Reading";
+                Visible=False;
+                Editable=closingMileageEditable }
+
+    { 1000000024;2;Field  ;
+                SourceExpr="No of Days Requested";
+                Editable=NoofDaysEditable }
+
+    { 1000000011;2;Field  ;
+                SourceExpr=Status;
+                Editable=False }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Responsibility Center";
+                Editable=RespEditable }
+
+    { 1000000017;2;Field  ;
+                SourceExpr="Loaded to WorkTicket";
+                Editable=loadedEditable }
+
+    { 1000000023;2;Field  ;
+                SourceExpr="Work Ticket No";
+                Editable=workticketEditable;
+                LookupPageID=Daily Work Ticket List }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr="User Id" }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr="Added On" }
+
+    { 1000000027;1;Group  ;
+                Name=Purpose;
+                Editable=FALSE;
+                GroupType=Group }
+
+    { 1000000028;2;Field  ;
+                SourceExpr="Purpose of Trip";
+                Editable=purposeEditable }
+
+    { 1000000029;2;Field  ;
+                SourceExpr=Comments;
+                Editable=commentsEditable }
+
+    { 1000000030;1;Part   ;
+                Name=Transport Requisition Staff;
+                SubPageLink=Req No=FIELD(Transport Requisition No);
+                PagePartID=Page59017;
+                Editable=line;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      TransportReqEditable@1000000000 : Boolean;
+      CommencementEditable@1000000001 : Boolean;
+      DensitationEditable@1000000002 : Boolean;
+      VehicleEditable@1000000003 : Boolean;
+      DriverEditable@1000000004 : Boolean;
+      DriverNameEditable@1000000005 : Boolean;
+      allocatedbyEditable@1000000006 : Boolean;
+      DepartmentEditable@1000000007 : Boolean;
+      DaterequestedEditable@1000000008 : Boolean;
+      TimeRequestedEditable@1000000009 : Boolean;
+      DateofTripEditable@1000000010 : Boolean;
+      TimeoutEditable@1000000011 : Boolean;
+      TimeInEditable@1000000012 : Boolean;
+      JourneyEditable@1000000013 : Boolean;
+      openingMileageEditable@1000000014 : Boolean;
+      closingMileageEditable@1000000015 : Boolean;
+      NoofDaysEditable@1000000016 : Boolean;
+      loadedEditable@1000000017 : Boolean;
+      workticketEditable@1000000018 : Boolean;
+      purposeEditable@1000000019 : Boolean;
+      authorisedEditable@1000000020 : Boolean;
+      lines@1000000021 : Record 59012;
+      line@1000000022 : Boolean;
+      Requestedby@1000000023 : Boolean;
+      PositionEditable@1000000024 : Boolean;
+      commentsEditable@1000000025 : Boolean;
+      RespEditable@1000000026 : Boolean;
+      ApprovalsMgmt@1000000027 : Codeunit 1535;
+      SMSMessages@1000000028 : Record 57007;
+      iEntryNo@1000000029 : Integer;
+      HR@1000000030 : Record 5200;
+
+    PROCEDURE updatecontrols@1000000001();
+    BEGIN
+
+           IF Status=Status::Open THEN BEGIN
+              TransportReqEditable:=FALSE;
+              CommencementEditable:=TRUE;
+              DensitationEditable:=TRUE;
+              VehicleEditable:=FALSE;
+              DriverEditable:=FALSE;
+              allocatedbyEditable:=TRUE;
+              closingMileageEditable:=FALSE;
+              DriverNameEditable:=FALSE;
+              DepartmentEditable:=FALSE;
+              loadedEditable:=FALSE;
+              workticketEditable:=FALSE;
+              DaterequestedEditable:=TRUE;
+              TimeRequestedEditable:=TRUE;
+              DateofTripEditable:=TRUE;
+              TimeoutEditable:=TRUE;
+              JourneyEditable:=TRUE;
+              openingMileageEditable:=TRUE;
+              NoofDaysEditable:=TRUE;
+              purposeEditable:=TRUE;
+              NoofDaysEditable:=TRUE;
+              purposeEditable:=TRUE;
+              Requestedby:=TRUE;
+              PositionEditable:=TRUE;
+              authorisedEditable:=FALSE;
+             line:=TRUE;
+             commentsEditable:=TRUE;
+             RespEditable:=TRUE;
+       END ELSE
+        IF Status=Status::"Pending Approval" THEN BEGIN
+             TransportReqEditable:=FALSE;
+             CommencementEditable:=FALSE;
+             DensitationEditable:=FALSE;
+             VehicleEditable:=TRUE;
+             DriverEditable:=TRUE;
+             allocatedbyEditable:=FALSE;
+             closingMileageEditable:=FALSE;
+             DriverNameEditable:=FALSE;
+             DepartmentEditable:=FALSE;
+             loadedEditable:=FALSE;
+             workticketEditable:=FALSE;
+             DaterequestedEditable:=FALSE;
+             TimeRequestedEditable:=FALSE;
+             DateofTripEditable:=FALSE;
+             TimeoutEditable:=FALSE;
+             JourneyEditable:=FALSE;
+             openingMileageEditable:=FALSE;
+             NoofDaysEditable:=FALSE;
+             purposeEditable:=FALSE;
+             NoofDaysEditable:=FALSE;
+             purposeEditable:=FALSE;
+             authorisedEditable:=FALSE;
+              Requestedby:=FALSE;
+              PositionEditable:=FALSE;
+              commentsEditable:=FALSE;
+              RespEditable:=FALSE;
+              line:=FALSE;
+             END ELSE
+          IF Status=Status::Approved THEN BEGIN
+             TransportReqEditable:=FALSE;
+             CommencementEditable:=FALSE;
+             DensitationEditable:=FALSE;
+             VehicleEditable:=FALSE;
+             DriverEditable:=FALSE;
+             allocatedbyEditable:=FALSE;
+             closingMileageEditable:=TRUE;
+             DriverNameEditable:=FALSE;
+             DepartmentEditable:=FALSE;
+             loadedEditable:=TRUE;
+             workticketEditable:=TRUE;
+             DaterequestedEditable:=FALSE;
+             TimeRequestedEditable:=FALSE;
+             DateofTripEditable:=FALSE;
+             TimeoutEditable:=FALSE;
+             TimeInEditable:=TRUE;
+             JourneyEditable:=FALSE;
+             openingMileageEditable:=FALSE;
+             NoofDaysEditable:=FALSE;
+             purposeEditable:=FALSE;
+             NoofDaysEditable:=FALSE;
+             purposeEditable:=FALSE;
+             authorisedEditable:=FALSE;
+              Requestedby:=FALSE;
+              PositionEditable:=FALSE;
+               commentsEditable:=FALSE;
+               RespEditable:=FALSE;
+
+             line:=FALSE;
+             END ELSE
+
+       IF Status=Status::Rejected THEN BEGIN
+             TransportReqEditable:=FALSE;
+             CommencementEditable:=FALSE;
+             DensitationEditable:=FALSE;
+             VehicleEditable:=FALSE;
+             DriverEditable:=FALSE;
+             allocatedbyEditable:=FALSE;
+             closingMileageEditable:=FALSE;
+             DriverNameEditable:=FALSE;
+             DepartmentEditable:=FALSE;
+             loadedEditable:=FALSE;
+             workticketEditable:=FALSE;
+             DaterequestedEditable:=FALSE;
+             TimeRequestedEditable:=FALSE;
+             DateofTripEditable:=FALSE;
+             TimeoutEditable:=FALSE;
+             TimeInEditable:=FALSE;
+             JourneyEditable:=FALSE;
+             openingMileageEditable:=FALSE;
+             NoofDaysEditable:=FALSE;
+             purposeEditable:=FALSE;
+             NoofDaysEditable:=FALSE;
+             purposeEditable:=FALSE;
+             authorisedEditable:=FALSE;
+             line:=FALSE;
+              Requestedby:=FALSE;
+              PositionEditable:=FALSE;
+             commentsEditable:=FALSE;
+             RespEditable:=FALSE;
+             END
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

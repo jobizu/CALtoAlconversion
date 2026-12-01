@@ -1,0 +1,270 @@
+OBJECT Page 80034 Annual Strategy Workplan Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/25/19;
+    Time=[ 9:21:37 AM];
+    Modified=Yes;
+    Version List=SPM;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table80019;
+    PageType=Card;
+    OnQueryClosePage=VAR
+                       ExcelBuffer@1000 : Record 370;
+                     BEGIN
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 10      ;    ;ActionContainer;
+                      CaptionML=ENU=Options;
+                      ActionContainerType=NewDocumentItems }
+      { 14      ;1   ;Action    ;
+                      Name=Suggest Activity Lines;
+                      Promoted=Yes;
+                      Image=Suggest;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 StrategicAct.RESET;
+                                 StrategicAct.SETRANGE("Strategic Plan ID","Strategy Plan ID");
+                                 IF StrategicAct.FIND('-') THEN BEGIN
+                                    REPEAT
+                                      WPLines.INIT;
+                                      WPLines.No:=No;
+                                      WPLines."Strategy Plan ID":=StrategicAct."Strategic Plan ID";
+                                      WPLines."Activity ID":=StrategicAct.Code;
+                                      WPLines."Year Reporting Code":="Year Reporting Code";
+                                      WPLines.Description:=StrategicAct.Description;
+                                     // WPLines."Imported Annual Target Qty":=StrategicAct."Strategy Planned Target";
+                                     // WPLines.VALIDATE( WPLines."Imported Annual Target Qty");
+                                     //WPLines."Imported Annual Budget Est.":=StrategicAct."Planned Budget";
+                                     // WPLines.VALIDATE( WPLines."Imported Annual Budget Est.");
+                                      WPLines.INSERT(TRUE);
+                                    UNTIL StrategicAct.NEXT=0;
+                                   END;
+                                 MESSAGE('Work Plan Lines Populated Successfully');
+                               END;
+                                }
+      { 15      ;1   ;Separator  }
+      { 13      ;1   ;Action    ;
+                      Name=Export To Excel;
+                      Promoted=Yes;
+                      Image=ExportToExcel;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 AnnualWorkPlan.RESET;
+                                 AnnualWorkPlan.SETRANGE(No,No);
+                                 IF AnnualWorkPlan.FIND('-') THEN BEGIN
+                                   XMLPORT.RUN(80000,TRUE,FALSE,AnnualWorkPlan);
+                                 END;
+                               END;
+                                }
+      { 16      ;1   ;Separator  }
+      { 18      ;1   ;Action    ;
+                      Name=Import To Excel;
+                      Promoted=Yes;
+                      Image=ImportExcel;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+
+                                   XMLPORT.RUN(80001);
+                               END;
+                                }
+      { 11      ;1   ;Action    ;
+                      Name=Import From Excel_TobeUsed;
+                      RunObject=Report 80000;
+                      Promoted=Yes;
+                      Visible=false;
+                      Image=ImportExcel;
+                      PromotedCategory=Process }
+      { 17      ;1   ;Separator  }
+      { 12      ;1   ;Action    ;
+                      Name=Post Targets;
+                      Promoted=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 WPlanLines.RESET;
+                                 WPlanLines.SETRANGE(No,No);
+                                 IF WPlanLines.FIND('-') THEN BEGIN
+                                    REPEAT
+                                        fnPostPlanEntry(WPlanLines);
+                                      UNTIL WPlanLines.NEXT=0;
+                                   END;
+                                 MESSAGE('Targets Posted Successfully');
+                               END;
+                                }
+      { 19      ;1   ;Separator  }
+      { 20      ;1   ;Action    ;
+                      Name=Print Annual Plan;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Category6;
+                      OnAction=BEGIN
+                                 SETRANGE(No,No);
+                                 REPORT.RUN(80002,TRUE,TRUE,Rec)
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=No;
+                Editable=false }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Strategy Plan ID" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Year Reporting Code" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Start Date" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="End Date" }
+
+    { 9   ;1   ;Part      ;
+                ToolTipML=ENU=<>;
+                SubPageLink=No=FIELD(No);
+                PagePartID=Page80035;
+                PartType=Page }
+
+  }
+  CODE
+  {
+    VAR
+      WPLines@1000 : Record 80020;
+      StrategicAct@1001 : Record 80015;
+      ServerFileName@1002 : Text;
+      SheetName@1003 : Text;
+      FIleManagement@1004 : Codeunit 419;
+      Text0001@1005 : TextConst 'ENU=testing';
+      ExcelExt@1006 : Text;
+      AnnualWorkPlan@1007 : Record 80020;
+      StrategyEntry@1008 : Record 80018;
+      WPlanLines@1009 : Record 80020;
+      I@1010 : Integer;
+      ThemeID@1011 : Code[50];
+      ObjectiveID@1012 : Code[50];
+      StrategicInt@1013 : Record 80015;
+      SourceType@1014 : 'Strategic Plan,Perfomance Contract';
+      YearCode@1015 : Record 80002;
+      QYearCode@1016 : Record 80003;
+      QCount@1017 : Integer;
+      Q1@1018 : Code[20];
+      Q1date@1019 : Date;
+      Q2@1020 : Code[20];
+      Q2date@1021 : Date;
+      Q3@1022 : Code[20];
+      Q3date@1023 : Date;
+      Q4@1024 : Code[20];
+      Q4date@1025 : Date;
+
+    PROCEDURE fnPostPlanEntry@4(WPlanLines@1000 : Record 80020);
+    VAR
+      StrategyEntry@1001 : Record 80018;
+    BEGIN
+          StrategicInt.RESET;
+          StrategicInt.SETRANGE(Code,WPlanLines."Activity ID");
+          IF StrategicInt.FIND('-') THEN BEGIN
+            ThemeID:=StrategicInt."Theme ID";
+            ObjectiveID:=StrategicInt."Objective ID";
+          END;
+
+          QYearCode.RESET;
+          QYearCode.SETRANGE("Year Code",WPlanLines."Year Reporting Code");
+          IF QYearCode.FIND('-')  THEN BEGIN
+            REPEAT
+             QCount:=QCount+1;
+                IF (QCount=1) THEN BEGIN
+                  Q1:=QYearCode.Code;
+                  Q1date:=QYearCode."Reporting Start Date";
+                END;
+                IF (QCount=2) THEN BEGIN
+                  Q2:=QYearCode.Code;
+                  Q2date:=QYearCode."Reporting Start Date";
+                END;
+                IF (QCount=3) THEN BEGIN
+                  Q3:=QYearCode.Code;
+                  Q3date:=QYearCode."Reporting Start Date";
+                END;
+                IF (QCount=4) THEN BEGIN
+                  Q4:=QYearCode.Code;
+                  Q4date:=QYearCode."Reporting Start Date";
+                END;
+            UNTIL QYearCode.NEXT=0;
+          END;
+
+
+         // I:=0;
+          FOR I:=1 TO 4 DO BEGIN
+
+              IF (I=1) THEN BEGIN
+                    FnInsertEntry(WPlanLines."Strategy Plan ID",ThemeID,ObjectiveID,WPlanLines."Strategy Plan ID",WPlanLines."Activity ID",WPlanLines.Description,WPlanLines."Entry Type"::Planned,
+                    "Year Reporting Code",Q1,Q1date,WPlanLines."Primary Directorate",WPlanLines."Primary Department",WPlanLines."Q1 Target",WPlanLines."Q1 Budget",
+                    No,SourceType::"Strategic Plan");
+                 END;
+              IF (I=2) THEN BEGIN
+                    FnInsertEntry(WPlanLines."Strategy Plan ID",ThemeID,ObjectiveID,WPlanLines."Strategy Plan ID",WPlanLines."Activity ID",WPlanLines.Description,WPlanLines."Entry Type"::Planned,
+                    "Year Reporting Code",Q2,Q2date,WPlanLines."Primary Directorate",WPlanLines."Primary Department",WPlanLines."Q2 Target",WPlanLines."Q2 Budget",
+                    No,SourceType::"Strategic Plan");
+                 END;
+
+              IF (I=3) THEN BEGIN
+                    FnInsertEntry(WPlanLines."Strategy Plan ID",ThemeID,ObjectiveID,WPlanLines."Strategy Plan ID",WPlanLines."Activity ID",WPlanLines.Description,WPlanLines."Entry Type"::Planned,
+                    "Year Reporting Code",Q3,Q3date,WPlanLines."Primary Directorate",WPlanLines."Primary Department",WPlanLines."Q3 Target",WPlanLines."Q3 Budget",
+                    No,SourceType::"Strategic Plan");
+
+                 END;
+              IF (I=4) THEN BEGIN
+                    FnInsertEntry(WPlanLines."Strategy Plan ID",ThemeID,ObjectiveID,WPlanLines."Strategy Plan ID",WPlanLines."Activity ID",WPlanLines.Description,WPlanLines."Entry Type"::Planned,
+                    "Year Reporting Code",Q4,Q4date,WPlanLines."Primary Directorate",WPlanLines."Primary Department",WPlanLines."Q4 Target",WPlanLines."Q4 Budget",
+                    No,SourceType::"Strategic Plan");
+                 END;
+          END;
+    END;
+
+    PROCEDURE FnInsertEntry@9(PlanID@1000 : Code[50];ThemeID@1001 : Code[50];ObjectiveID@1002 : Code[50];StrategyID@1003 : Code[50];Actitvityid@1016 : Code[50];Description@1004 : Code[255];EntryType@1005 : 'Planned,Actual';YearCode@1006 : Code[50];QYearCode@1014 : Code[50];PlanningDate@1007 : Date;PrimaryDirectorate@1008 : Code[100];PrimaryDepartment@1009 : Code[100];Quantity@1010 : Decimal;CostAmount@1011 : Decimal;Extdoc@1012 : Code[50];SourceType@1013 : 'Strategic Plan,Perfomance Contract');
+    VAR
+      StrategyEntry@1015 : Record 80018;
+    BEGIN
+
+      StrategyEntry.INIT;
+      StrategyEntry."Strategic Plan ID":=PlanID;
+      StrategyEntry."Theme ID":=ThemeID;
+      StrategyEntry."Objective ID":=ObjectiveID;
+      StrategyEntry."Strategy ID":=StrategyID;
+      StrategyEntry."Activity ID":=Actitvityid;
+      StrategyEntry."Entry Description":=Description;
+      StrategyEntry."Entry Type":=EntryType;
+      StrategyEntry."Year Reporting Code":=YearCode;
+      StrategyEntry."Quarter Reporting Code":=QYearCode;
+      StrategyEntry."Planning Date":=PlanningDate;
+      StrategyEntry."Primary Directorate":=PrimaryDirectorate;
+      StrategyEntry."Primary Department":=PrimaryDepartment;
+      StrategyEntry.Quantity:=Quantity;
+      StrategyEntry."Cost Amount":=CostAmount;
+      StrategyEntry."External Document No":=Extdoc;
+      StrategyEntry."Source Type":=SourceType;
+      StrategyEntry.INSERT(TRUE);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

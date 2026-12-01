@@ -1,0 +1,79 @@
+OBJECT Table 69200 HR Disciplinary Cases
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/18/17;
+    Time=11:49:55 AM;
+    Modified=Yes;
+    Version List=Human Resource V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               //GENERATE NEW NUMBER FOR THE DOCUMENT
+               IF "Case Number" = '' THEN BEGIN
+                 HRSetup.GET;
+                 HRSetup.TESTFIELD(HRSetup."Disciplinary Cases Nos.");
+                 NoSeriesMgt.InitSeries(HRSetup."Disciplinary Cases Nos.",xRec."No. Series",0D,"Case Number","No. Series");
+               END;
+             END;
+
+    OnModify=BEGIN
+                          IF Status=Status::Closed THEN
+                          ERROR('You cannot modify a closed case');
+             END;
+
+    LookupPageID=Page39005608;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Case Number         ;Code20         }
+    { 3   ;   ;Date of Complaint   ;Date           }
+    { 4   ;   ;Type of Disciplinary Case;Code20   ;TableRelation="HR Models".Code WHERE (Type=CONST(Disciplinary Case));
+                                                   NotBlank=Yes }
+    { 5   ;   ;Recommended Action  ;Code20        ;TableRelation="HR Models".Code WHERE (Type=CONST(Disciplinary Action)) }
+    { 6   ;   ;Case Description    ;Text250        }
+    { 7   ;   ;Accuser             ;Code10        ;TableRelation=IF (Accuser Is Staff=CONST(Yes)) Employee.No. }
+    { 8   ;   ;Witness #1          ;Code20        ;TableRelation=IF (Witness#1 Staff=CONST(Yes)) Employee.No. }
+    { 9   ;   ;Witness #2          ;Code20        ;TableRelation=IF (Witness#2 Staff=CONST(Yes)) Employee.No. }
+    { 10  ;   ;Action Taken        ;Code20        ;TableRelation="HR Models".Code WHERE (Type=CONST(Disciplinary Action)) }
+    { 11  ;   ;Date To Discuss Case;Date           }
+    { 12  ;   ;Document Link       ;Text200        }
+    { 13  ;   ;Disciplinary Remarks;Code50         }
+    { 14  ;   ;Comments            ;Text250        }
+    { 15  ;   ;Case Discussion     ;Boolean        }
+    { 16  ;   ;Body Handling The Complaint;Code10  }
+    { 17  ;   ;Recomendations      ;Code10         }
+    { 18  ;   ;HR/Payroll Implications;Integer     }
+    { 19  ;   ;Support Documents   ;Option        ;OptionString=Yes,No }
+    { 20  ;   ;Policy Guidlines In Effect;Code10   }
+    { 21  ;   ;Status              ;Option        ;OptionString=Open,Closed;
+                                                   Editable=No }
+    { 22  ;   ;Mode of Lodging the Complaint;Text30 }
+    { 23  ;   ;No. Series          ;Code20         }
+    { 24  ;   ;Employee No         ;Code30        ;TableRelation=Employee.No. }
+    { 25  ;   ;Selected            ;Boolean        }
+    { 26  ;   ;Closed By           ;Code20         }
+    { 3963;   ;Responsibility Center;Code10       ;TableRelation="Responsibility Center" }
+    { 3964;   ;Accuser Is Staff    ;Boolean        }
+    { 3965;   ;Witness#1 Staff     ;Boolean        }
+    { 3966;   ;Witness#2 Staff     ;Boolean        }
+  }
+  KEYS
+  {
+    {    ;Employee No,Case Number                 ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      HRSetup@1102755000 : Record 5218;
+      NoSeriesMgt@1102755001 : Codeunit 396;
+
+    BEGIN
+    END.
+  }
+}
+

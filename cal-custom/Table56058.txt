@@ -1,0 +1,111 @@
+OBJECT Table 56058 ICT Project
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/24/21;
+    Time=11:30:53 AM;
+    Modified=Yes;
+    Version List=ICT;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "No." = '' THEN BEGIN
+                 ICT.GET;
+                 ICT.TESTFIELD(ICT."ICT Project Nos");
+                 NoSeriesMgt.InitSeries(ICT."ICT Project Nos",xRec."No.Series",0D,"No.","No.Series");
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code10        ;DataClassification=ToBeClassified }
+    { 2   ;   ;Job No              ;Code10        ;TableRelation=Job.No. WHERE (Test CC=CONST(4),
+                                                                                Blocked=CONST(" "));
+                                                   OnValidate=BEGIN
+                                                                Job.RESET;
+                                                                Job.SETRANGE("No.","Job No");
+                                                                IF Job.FINDSET THEN BEGIN
+                                                                  "Internal PM":=Job."Project Manager";
+                                                                  "Contractor No.":=Job."Bill-to Name";
+                                                                  "Contractor Name":=Job."Bill-to Customer No.";
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Primary Purchase Contract ID;Code10;TableRelation="Purchase Header".No. WHERE (Document Type=CONST(Blanket Order),
+                                                                                              Contract Status=CONST(Signed));
+                                                   OnValidate=BEGIN
+                                                                contract.RESET;
+                                                                contract.SETRANGE("No.","Primary Purchase Contract ID");
+                                                                IF contract.FINDSET THEN BEGIN
+                                                                  "IFS Code":=contract."IFS Code";
+                                                                  "Notice of Award No.":=contract."Notice of Award No.";
+                                                                  "External Contract Reference":=contract."Your Reference";
+                                                                  "Awarded Bid No":=contract."Awarded Bid No";
+                                                                  "Contract Amount Inc Taxes":=contract."Award Tender Sum Inc Taxes";
+                                                                  "Contract Start Date":=contract."Contract Start Date";
+                                                                  "Contract End Date":=contract."Contract End Date";
+                                                                  Description:=contract."Contract Description";
+                                                                  Noticeofaward.RESET;
+                                                                  Noticeofaward.SETRANGE(Code,contract."Notice of Award No.");
+                                                                  IF Noticeofaward.FINDSET THEN BEGIN
+                                                                    "Notice of Award Date":=Noticeofaward."Document Date";
+                                                                    END;
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Description         ;Text250       ;DataClassification=ToBeClassified }
+    { 5   ;   ;Internal PM         ;Code30        ;TableRelation="User Setup"."User ID";
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;Contracting Project Manager;Text250;DataClassification=ToBeClassified }
+    { 7   ;   ;Client PM Phone No  ;Integer       ;DataClassification=ToBeClassified }
+    { 8   ;   ;Client PM email Address;Text30     ;DataClassification=ToBeClassified }
+    { 9   ;   ;Responsible ICT Lead;Code30        ;TableRelation="User Setup"."User ID";
+                                                   DataClassification=ToBeClassified }
+    { 11  ;   ;External Contract Reference;Code30 ;DataClassification=ToBeClassified }
+    { 12  ;   ;Contractor No.      ;Code30        ;TableRelation=Vendor.No.;
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;Contractor Name     ;Text250       ;DataClassification=ToBeClassified }
+    { 14  ;   ;Contract Start Date ;Date          ;DataClassification=ToBeClassified }
+    { 15  ;   ;Contract End Date   ;Date          ;DataClassification=ToBeClassified }
+    { 16  ;   ;Notice of Award No. ;Code20        ;TableRelation="Bid Tabulation Header".Code WHERE (Document Type=CONST(Notice of Award));
+                                                   DataClassification=ToBeClassified }
+    { 17  ;   ;Notice of Award Date;Date          ;DataClassification=ToBeClassified }
+    { 18  ;   ;Awarded Bid No      ;Code10        ;TableRelation="Purchase Header".No. WHERE (Document Type=CONST(Quote));
+                                                   DataClassification=ToBeClassified }
+    { 19  ;   ;Contract Amount Inc Taxes;Integer  ;DataClassification=ToBeClassified }
+    { 20  ;   ;IFS Code            ;Code10        ;TableRelation="Standard Purchase Code".Code;
+                                                   DataClassification=ToBeClassified }
+    { 21  ;   ;No. of Filed Project Meetings;Integer;
+                                                   FieldClass=FlowField;
+                                                   CalcFormula=Count("Project Meeting Registrer" WHERE (Project ID=FIELD(No.))) }
+    { 22  ;   ;No. of Daily Work Records;Integer  ;DataClassification=ToBeClassified }
+    { 23  ;   ;No. of Inspections  ;Integer       ;DataClassification=ToBeClassified }
+    { 24  ;   ;No.Series           ;Code10        ;DataClassification=ToBeClassified }
+    { 25  ;   ;Steering Committee  ;Code10        ;TableRelation="IFS Tender Committee"."Document No." WHERE (Reference Number=CONST(1));
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSeriesMgt@1000 : Codeunit 396;
+      ICT@1001 : Record 56056;
+      Job@1002 : Record 167;
+      contract@1003 : Record 38;
+      Noticeofaward@1004 : Record 70181;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,68 @@
+OBJECT Table 69127 Overtime lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/05/17;
+    Time=[ 9:06:39 AM];
+    Modified=Yes;
+    Version List=Overtime;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;EmpNo.              ;Code10         }
+    { 2   ;   ;Day                 ;Date           }
+    { 3   ;   ;Start Time          ;Time          ;OnValidate=BEGIN
+
+                                                                  TESTFIELD(Day);
+                                                                  TESTFIELD("Overtime Type");
+
+                                                                  IF ("End Time"<>0T) AND ("Start Time"<>0T) THEN
+                                                                  value:=("End Time"-"Start Time");
+
+                                                                  IF value<>0 THEN
+                                                                    Hours:=value/3600000 ;
+                                                              END;
+                                                               }
+    { 4   ;   ;End Time            ;Time          ;OnValidate=BEGIN
+
+                                                                  TESTFIELD(Day);
+                                                                  TESTFIELD("Overtime Type");
+
+                                                                  IF "End Time"<"Start Time" THEN
+                                                                    ERROR('End Time can not be less than the start time enter right time');
+
+                                                                  IF "End Time"="Start Time" THEN
+                                                                    ERROR('Time to can not beequal to time from enter right time');
+                                                                    IF ("End Time"<>0T) AND ("Start Time"<>0T) THEN
+                                                                  value:="End Time"-"Start Time";
+                                                                  IF value<>0 THEN
+                                                                   Hours:= value/3600000;
+                                                              END;
+                                                               }
+    { 5   ;   ;Work Done           ;Text150        }
+    { 6   ;   ;Application Code    ;Code10         }
+    { 13  ;   ;Overtime Type       ;Option        ;OptionString=,Weekend,Holiday,Extra Hours }
+    { 14  ;   ;Hours               ;Decimal        }
+  }
+  KEYS
+  {
+    {    ;Application Code,EmpNo.,Day,Start Time  ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Overtim@1000000000 : Record 69126;
+      OvertimD@1000000001 : Record 69127;
+      value@1000000002 : Decimal;
+
+    BEGIN
+    END.
+  }
+}
+

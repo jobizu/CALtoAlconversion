@@ -1,0 +1,468 @@
+page 57058 "Bank Transfer"
+{
+    DeleteAllowed = false;
+    SourceTable = Payments;
+    SourceTableView = where("Payment Type" = const("Bank Transfer"), Posted = const(false));
+    PageType = Card;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; "No.")
+                {
+                    Editable = false;
+                }
+                field(Date; Date)
+                {
+                    Editable = true;
+                }
+                field("Pay Mode"; "Pay Mode")
+                {
+                    Editable = NOT OpenApprovalEntriesExist;
+                }
+                field("Cheque No"; "Cheque No")
+                {
+                    Editable = NOT OpenApprovalEntriesExist;
+                }
+                field("Cheque Date"; "Cheque Date")
+                {
+                    Editable = NOT OpenApprovalEntriesExist;
+                }
+                field("Paying Bank Account"; "Paying Bank Account")
+                {
+                    Caption = 'Transfer From';
+                    Editable = NOT OpenApprovalEntriesExist;
+                }
+                field("Bank Name"; "Bank Name")
+                {
+                }
+                field("Payment Narration"; "Payment Narration")
+                {
+                    Editable = NOT OpenApprovalEntriesExist;
+                }
+                field("Shortcut Dimension 1 Code"; "Shortcut Dimension 1 Code")
+                {
+                    Visible = false;
+                    Editable = NOT OpenApprovalEntriesExist;
+                }
+                field("Department Name"; "Department Name")
+                {
+                    Visible = false;
+                }
+                field("Shortcut Dimension 2 Code"; "Shortcut Dimension 2 Code")
+                {
+                    Visible = false;
+                    Editable = NOT OpenApprovalEntriesExist;
+                }
+                field("Project Name"; "Project Name")
+                {
+                    Visible = false;
+                }
+                field("Shortcut Dimension 3 Code"; "Shortcut Dimension 3 Code")
+                {
+                    Visible = false;
+                }
+                field("Unit  Name"; "Unit  Name")
+                {
+                    Visible = false;
+                }
+                field("Currency Code"; "Currency Code")
+                {
+                    Visible = true;
+                    Editable = NOT OpenApprovalEntriesExist;
+                }
+                field(Amount1; Amount1)
+                {
+                    Caption = 'Total Amount LCY';
+                    Editable = true;
+                }
+                field("Total Amount"; "Total Amount")
+                {
+                }
+                field("Total Payment Amount LCY"; "Total Payment Amount LCY")
+                {
+                    Caption = 'Total Net Amount LCY';
+                    Visible = false;
+                }
+                field(Status; Status)
+                {
+                    Editable = false;
+                }
+                field("Posting Date"; "Posting Date")
+                {
+                    Visible = false;
+                }
+                field(Posted; Posted)
+                {
+                    Visible = false;
+                }
+                field("Posted By"; "Posted By")
+                {
+                    Visible = false;
+                }
+                field("Posted Date"; "Posted Date")
+                {
+                    Visible = false;
+                    Editable = false;
+                }
+            }
+            part(Control1000000021; "Bank Transfer Lines")
+            {
+                SubPageLink = No = field("No.");
+                Editable = NOT OpenApprovalEntriesExist;
+            }
+        }
+        area(FactBoxes)
+        {
+            systempart(Control1000000019; Notes)
+            {
+            }
+            systempart(Control1000000020; Links)
+            {
+            }
+        }
+    }
+
+    actions
+    {
+        area(Navigation)
+        {
+            group(Action1000000051)
+            {
+                Caption = 'Payment Voucher';
+                Image = Order;
+                action(Action1000000050)
+                {
+                    RunObject = page "Comment Sheet";
+                    Caption = 'Co&mments';
+                    RunPageLink = "Table Name" = const(56000), "No." = field("No.");
+                    Image = ViewComments;
+                }
+                action(Dimensions)
+                {
+                    ShortcutKey = 'Shift+Ctrl+D';
+                    Caption = 'Dimensions';
+                    Image = Dimensions;
+
+                    trigger OnAction()
+                    begin
+                        ShowDocDim;
+                        CurrPage.SAVERECORD;
+                    end;
+                }
+                action(Action1000000048)
+                {
+                    Caption = 'Approvals';
+                    Promoted = true;
+                    PromotedIsBig = false;
+                    Image = Approvals;
+                    PromotedCategory = New;
+
+                    trigger OnAction()
+                    var
+                        ApprovalEntries: Page "Approval Entries";
+                    begin
+
+                        ApprovalEntries.Setfilters(DATABASE::Payments,8,"No.");
+                        ApprovalEntries.RUN;
+                    end;
+                }
+            }
+        }
+        area(Processing)
+        {
+            group(Action1000000046)
+            {
+                Caption = 'F&unctions';
+                Image = Action;
+                action(SendApprovalRequest)
+                {
+                    Caption = 'Send A&pproval Request';
+                    Promoted = true;
+                    Enabled = NOT OpenApprovalEntriesExist;
+                    Image = SendApprovalRequest;
+                    PromotedCategory = New;
+
+                    trigger OnAction()
+                    begin
+                        IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
+                          ApprovalsMgmt.OnSendPaymentsForApproval(Rec);
+                    end;
+                }
+                action(CancelApprovalRequest)
+                {
+                    Caption = 'Cancel Approval Re&quest';
+                    Promoted = true;
+                    Enabled = OpenApprovalEntriesExist;
+                    Image = Cancel;
+                    PromotedCategory = New;
+
+                    trigger OnAction()
+                    begin
+                        ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
+                    end;
+                }
+                separator(Action1000000043)
+                {
+                }
+            }
+            group(Action1000000041)
+            {
+                Caption = 'Print';
+                Image = Print;
+                action(DocAttach1)
+                {
+                    Caption = 'Attach Documents';
+                    ToolTip = 'Add a file as an attachment. You can attach images as well as documents.';
+                    ApplicationArea = All;
+                    Promoted = true;
+                    Visible = true;
+                    PromotedIsBig = true;
+                    Image = Attach;
+                    PromotedCategory = Category5;
+                    PromotedOnly = true;
+
+                    trigger OnAction()
+                    var
+                        DocumentAttachmentDetails: Page "Document Attachment Details";
+                        RecRef: RecordRef;
+                    begin
+                        /*RecRef.GETTABLE(Rec);
+                        DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                        DocumentAttachmentDetails.RUN;*/
+                        /*
+                        ELSE
+                        RecRef.GETTABLE(Rec);
+                        DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                        DocumentAttachmentDetails.RUN;
+                        //*/
+                        /*RecRef.GETTABLE(Rec);
+                        DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                        DocumentAttachmentDetails.RUNMODAL;
+                        */
+                        DMSManagement.UploadInterBankDoc("No.",'InterBank Transfer',RECORDID)
+                    end;
+                }
+                action(DocAttach)
+                {
+                    Caption = 'Attachments';
+                    ToolTip = 'Add a file as an attachment. You can attach images as well as documents.';
+                    ApplicationArea = Basic, Suite;
+                    Promoted = true;
+                    Visible = true;
+                    Image = Attach;
+                    PromotedCategory = Process;
+
+                    trigger OnAction()
+                    var
+                        DocumentAttachmentDetails: Page "Document Attachment Details";
+                        RecRef: RecordRef;
+                    begin
+                        RecRef.GETTABLE(Rec);
+                        DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                        DocumentAttachmentDetails.RUNMODAL;
+                    end;
+                }
+                action(Action1000000040)
+                {
+                    Ellipsis = true;
+                    Caption = '&Print';
+                    Promoted = true;
+                    Image = Print;
+                    PromotedCategory = Process;
+
+                    trigger OnAction()
+                    begin
+                        //DocPrint.PrintPurchHeader(Rec);
+
+
+                        SETRANGE("No.","No.");
+                        REPORT.RUN(57006,TRUE,TRUE,Rec)
+                    end;
+                }
+            }
+            group(Action1000000039)
+            {
+                Caption = 'Release';
+                Image = ReleaseDoc;
+                action(Action1000000038)
+                {
+                    ShortcutKey = 'Ctrl+F9';
+                    Caption = 'Re&lease';
+                    Visible = false;
+                    Image = ReleaseDoc;
+
+                    trigger OnAction()
+                    var
+                        ReleasePurchDoc: Codeunit "Release Purchase Document";
+                    begin
+                        //ReleasePurchDoc.PerformManualRelease(Rec);
+                    end;
+                }
+                action(Action1000000037)
+                {
+                    Caption = 'Re&open';
+                    Visible = false;
+                    Image = ReOpen;
+
+                    trigger OnAction()
+                    var
+                        ReleasePurchDoc: Codeunit "Release Purchase Document";
+                    begin
+                        //ReleasePurchDoc.PerformManualReopen(Rec);
+                          //ReleasePurchDoc.ReopenPV(Rec);
+                    end;
+                }
+                separator(Action1000000036)
+                {
+                }
+            }
+            group(Action1000000035)
+            {
+                Caption = 'P&osting';
+                Image = Post;
+                action(Post)
+                {
+                    ShortcutKey = 'F9';
+                    Caption = 'P&ost';
+                    Promoted = true;
+                    Visible = false;
+                    PromotedIsBig = true;
+                    Image = PostOrder;
+                    PromotedCategory = Process;
+
+                    trigger OnAction()
+                    begin
+                        //Post(CODEUNIT::"Sales-Post (Yes/No)");
+
+                        //PVPost."Post Payment Voucher"(Rec);
+                        PaymentsPost."Post Payment Voucher"(Rec);
+                    end;
+                }
+            }
+            group(Action6)
+            {
+                Caption = 'Approval';
+                action(Approve)
+                {
+                    Caption = 'Approve';
+                    ToolTip = 'Approve the requested changes.';
+                    ApplicationArea = Suite;
+                    Promoted = true;
+                    Visible = OpenApprovalEntriesExistForCurrUser;
+                    PromotedIsBig = true;
+                    Image = Approve;
+                    PromotedCategory = Category4;
+                    PromotedOnly = true;
+
+                    trigger OnAction()
+                    var
+                        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                    begin
+                        ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
+                    end;
+                }
+                action(Reject)
+                {
+                    Caption = 'Reject';
+                    ToolTip = 'Reject the requested changes.';
+                    ApplicationArea = Suite;
+                    Promoted = true;
+                    Visible = OpenApprovalEntriesExistForCurrUser;
+                    PromotedIsBig = true;
+                    Image = Reject;
+                    PromotedCategory = Category4;
+                    PromotedOnly = true;
+
+                    trigger OnAction()
+                    var
+                        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                    begin
+                        ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
+                    end;
+                }
+                action(Delegate)
+                {
+                    Caption = 'Delegate';
+                    ToolTip = 'Delegate the requested changes to the substitute approver.';
+                    ApplicationArea = Suite;
+                    Promoted = true;
+                    Visible = OpenApprovalEntriesExistForCurrUser;
+                    Image = Delegate;
+                    PromotedCategory = Category4;
+                    PromotedOnly = true;
+
+                    trigger OnAction()
+                    var
+                        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                    begin
+                        ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
+                    end;
+                }
+                action(Comment)
+                {
+                    Caption = 'Comments';
+                    ToolTip = 'View or add comments for the record.';
+                    ApplicationArea = Suite;
+                    Promoted = true;
+                    Visible = NOT OpenApprovalEntriesExist;
+                    Image = ViewComments;
+                    PromotedCategory = Category4;
+                    PromotedOnly = true;
+
+                    trigger OnAction()
+                    var
+                        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                    begin
+                        ApprovalsMgmt.GetApprovalComment(Rec);
+                    end;
+                }
+            }
+        }
+    }
+
+    var
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        OpenApprovalEntriesExist: Boolean;
+        PaymentsPost: Codeunit "Payments-Post";
+        OpenApprovalEntriesExistForCurrUser: Boolean;
+        DMSManagement: Codeunit "DMS Management";
+
+    local procedure SetControlAppearance()
+    var
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+    begin
+        OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+        OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);
+    end;
+
+    trigger OnInit()
+    begin
+        "Payment Type":="Payment Type"::"Bank Transfer";
+        "Document Type":="Document Type"::"Bank Transfer";
+    end;
+
+    trigger OnOpenPage()
+    begin
+        SetControlAppearance;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        SetControlAppearance;
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        "Payment Type":="Payment Type"::"Bank Transfer";
+        "Document Type":="Document Type"::"Bank Transfer";
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        SetControlAppearance;
+    end;
+}

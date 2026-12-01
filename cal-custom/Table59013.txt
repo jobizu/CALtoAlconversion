@@ -1,0 +1,93 @@
+OBJECT Table 59013 Fuel Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=12/13/17;
+    Time=[ 4:19:58 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-FLEET MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF No= '' THEN BEGIN
+                    FltMgtSetup.GET;
+                    FltMgtSetup.TESTFIELD(FltMgtSetup."Fuel Card No");
+                    NoSeriesMgt.InitSeries(FltMgtSetup."Fuel Card No",xRec."No. Series",0D,No,"No. Series");
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No                  ;Code20         }
+    { 2   ;   ;Receipt No          ;Code20         }
+    { 3   ;   ;Registration No.    ;Code20        ;TableRelation="Fleet Vehicles."."Registration No.";
+                                                   OnValidate=BEGIN
+
+
+                                                                Vehicles.RESET;
+                                                                Vehicles.SETRANGE(Vehicles."Registration No.","Registration No.");
+                                                                IF Vehicles.FIND('-') THEN BEGIN
+
+                                                                Make:=Vehicles.Make;
+                                                                Model:=Vehicles.Model;
+                                                                "Fuel Card No.":=Vehicles."Fuel Card No";
+                                                                "Fuel Card Pin":=Vehicles."Fuel Card Pin";
+                                                                "Allocated vehicle Limit":=Vehicles."Vehicle Limit";
+                                                                 END;
+                                                                //"Total Allocated Limit":=AllocatedAmount."Document No.";
+                                                              END;
+                                                               }
+    { 4   ;   ;Make                ;Text30         }
+    { 5   ;   ;Model               ;Text30         }
+    { 6   ;   ;Fuel Card No.       ;Code20         }
+    { 7   ;   ;Fuel Card Pin       ;Code20         }
+    { 8   ;   ;vehicle Limit       ;Decimal        }
+    { 11  ;   ;Total Allocated Limit;Decimal      ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Limit Types"."Upper Limit");
+                                                   OnValidate=BEGIN
+                                                                 CALCFIELDS("Total Amount Spend");
+                                                                  "Total Balance":="Total Allocated Limit"-Rec."Total Amount Spend";
+                                                              END;
+                                                               }
+    { 12  ;   ;Total Balance       ;Decimal        }
+    { 13  ;   ;Allocated vehicle Limit;Decimal    ;OnValidate=BEGIN
+                                                                     CALCFIELDS("Total Amt Spend per Vehicle");
+                                                                     "Vehicle Balance":="Allocated vehicle Limit"-"Total Amt Spend per Vehicle";
+                                                              END;
+                                                               }
+    { 14  ;   ;Vehicle Balance     ;Decimal        }
+    { 16  ;   ;No. Series          ;Code20         }
+    { 17  ;   ;Total Amount Spend  ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Fuel Card Entries".Amount) }
+    { 18  ;   ;Total Amt Spend per Vehicle;Decimal;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Fuel Card Entries".Amount WHERE (RegNo=FIELD(Registration No.))) }
+    { 19  ;   ;Status              ;Option        ;OptionString=Open,Pending Approval,Approved,Rejected,Posting }
+    { 20  ;   ;Posted              ;Boolean        }
+    { 21  ;   ;check               ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Vehicle Fuel Card Lines".Amount WHERE (No.=FIELD(No))) }
+    { 22  ;   ;lowerlimit          ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Limit Types"."Lower Limit") }
+  }
+  KEYS
+  {
+    {    ;No                                      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      FltMgtSetup@1000000000 : Record 59006;
+      NoSeriesMgt@1000000001 : Codeunit 396;
+      Vehicles@1000000002 : Record 59017;
+      AllocatedAmount@1000000003 : Record 59014;
+      LimitType@1000000004 : Record 59014;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,186 @@
+OBJECT Page 65009 Research Program Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/25/19;
+    Time=10:00:06 AM;
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table65005;
+    PageType=Card;
+    OnAfterGetRecord=BEGIN
+                       WorkDescription := GetWorkDescription;
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 22      ;0   ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 21      ;1   ;ActionGroup;
+                      CaptionML=ENU=&Resp. Ctr.;
+                      Image=Dimensions }
+      { 19      ;2   ;Action    ;
+                      Name=Copy Company Address;
+                      Promoted=Yes;
+                      Image=Copy;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 IF Code='' THEN
+                                   ERROR(Text0001,Code);
+                                   CompInfo.GET();
+                                    Address:=CompInfo.Address;
+                                    "Address 2":=CompInfo."Address 2";
+                                    "Post Code":=CompInfo."Post Code";
+                                    City:=CompInfo.City;
+                                    "Country/Region Code":=CompInfo."Country/Region Code";
+                                    MODIFY;
+
+                                  MESSAGE(Text0002);
+                               END;
+                                }
+      { 20      ;2   ;Action    ;
+                      Name=Grants Profile;
+                      RunObject=Page 65045;
+                      RunPageLink=Primary Research Program ID=FIELD(Code);
+                      Promoted=Yes;
+                      Image=Grid;
+                      PromotedCategory=Category4 }
+      { 23      ;2   ;Action    ;
+                      Name=Project Profile;
+                      RunObject=Page 89;
+                      RunPageLink=Research Program=FIELD(Code);
+                      Promoted=Yes;
+                      Image=Job;
+                      PromotedCategory=Category4 }
+      { 24      ;2   ;Action    ;
+                      Name=Project Areas;
+                      RunObject=Page 65012;
+                      RunPageLink=Research Program ID=FIELD(Code);
+                      Promoted=Yes;
+                      Image=Allocations;
+                      PromotedCategory=Process }
+      { 25      ;2   ;Action    ;
+                      Name=Statistics;
+                      RunObject=Page 65070;
+                      Promoted=Yes;
+                      Image=Statistics;
+                      PromotedCategory=Category4 }
+      { 32      ;2   ;Action    ;
+                      Name=Research Centers;
+                      CaptionML=ENU=Research Centers;
+                      RunObject=Page 65005;
+                      RunPageLink=Program Code=FIELD(Code);
+                      Promoted=Yes;
+                      Image=Allocations;
+                      PromotedCategory=Process }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr=Code }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Name }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr=Address }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Address 2" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr=City }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Post Code" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Country/Region Code" }
+
+    { 26  ;2   ;Group     ;
+                Name=Program Overview Info;
+                CaptionML=ENU=Program Overview Info;
+                GroupType=Group }
+
+    { 15  ;3   ;Field     ;
+                Name=Program Overview;
+                CaptionML=ENU=Program Overview;
+                SourceExpr=WorkDescription;
+                MultiLine=Yes;
+                OnValidate=BEGIN
+                             SetWorkDescription(WorkDescription);
+                           END;
+                            }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Program Director" }
+
+    { 27  ;2   ;Field     ;
+                SourceExpr="Program Director Name";
+                Editable=false }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr=Blocked }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr=Contact }
+
+    { 18  ;1   ;Group     ;
+                Name=Communication;
+                GroupType=Group }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Phone No." }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Fax No." }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="E-Mail" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Home Page" }
+
+    { 31  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 30  ;1   ;Part      ;
+                SubPageLink=Code=FIELD(Code);
+                PagePartID=Page65069;
+                PartType=Page }
+
+    { 29  ;1   ;Part      ;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 28  ;1   ;Part      ;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      Text0001@1001 : TextConst 'ENU=Research Code %1 should not be blank';
+      Text0002@1000 : TextConst 'ENU=Details updated successfully';
+      CompInfo@1002 : Record 79;
+      WorkDescription@1003 : Text;
+
+    BEGIN
+    END.
+  }
+}
+

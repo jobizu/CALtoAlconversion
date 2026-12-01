@@ -1,0 +1,155 @@
+OBJECT Page 57014 Approved Imprest Requisitions
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/23/19;
+    Time=11:24:36 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Editable=Yes;
+    SourceTable=Table57000;
+    SourceTableView=WHERE(Payment Type=CONST(Imprest),
+                          Status=FILTER(Released),
+                          Posted=CONST(No),
+                          Send for Posting=CONST(No),
+                          banked=CONST(No));
+    PageType=List;
+    CardPageID=Approved Imprest Requisition;
+    OnOpenPage=BEGIN
+                 IF UserSetup.GET(USERID) THEN BEGIN
+                 IF UserSetup."Post Requisition" =FALSE THEN
+                 SETRANGE("Created By",USERID);
+                 END;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       IF UserSetup.GET(USERID) THEN BEGIN
+                       IF UserSetup."Post Requisition" =FALSE THEN
+                       SETRANGE("Created By",USERID);
+                       END;
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Imprest Type":="Imprest Type"::"Project Imprest";
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000017;  ;ActionContainer;
+                      ActionContainerType=Reports }
+      { 5       ;    ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 4       ;1   ;ActionGroup;
+                      CaptionML=ENU=P&osting;
+                      Image=Post }
+      { 3       ;2   ;Action    ;
+                      Name=Banked Imprest Requisition;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SendTo;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 Payments.RESET;
+                                 Payments.SETRANGE(Select,TRUE);
+                                 Payments.SETRANGE("Payment Type",Payments."Payment Type"::Imprest);
+                                 IF Payments.FIND('-') THEN BEGIN
+                                   REPEAT
+                                      Payments.banked:=TRUE;
+                                      Payments.MODIFY;
+                                     UNTIL Payments.NEXT=0;
+                                 END;
+                                 MESSAGE('Banked Successfully');
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 2   ;2   ;Field     ;
+                SourceExpr=Select }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No.";
+                Editable=False }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date;
+                Editable=False }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Account Type";
+                Editable=False }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Account No.";
+                Editable=False }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Account Name";
+                Editable=False }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Imprest Amount";
+                Editable=False }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Imprest Deadline";
+                Editable=False }
+
+    { 1000000007;2;Field  ;
+                SourceExpr=Payee;
+                Editable=False }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Created By";
+                Editable=False }
+
+    { 1000000009;2;Field  ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Shortcut Dimension 1 Code";
+                Editable=False }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Shortcut Dimension 2 Code";
+                Editable=False }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr=Job;
+                Editable=False }
+
+    { 1000000014;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000015;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000016;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      UserSetup@1000000000 : Record 91;
+      Payments@1000 : Record 57000;
+
+    BEGIN
+    END.
+  }
+}
+

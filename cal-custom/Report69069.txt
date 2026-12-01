@@ -1,0 +1,3528 @@
+OBJECT Report 69069 Employee Biodata
+{
+  OBJECT-PROPERTIES
+  {
+    Date=01/28/16;
+    Time=[ 6:19:59 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    OnPreReport=BEGIN
+
+                   DateSpecified:=Employee.GETRANGEMIN(Employee."Pay Period Filter");
+
+                   EarnRec.RESET;
+                   EarnRec.SETRANGE(EarnRec."Show on Master Roll",TRUE);
+                   IF EarnRec.FIND('-') THEN
+                   REPEAT
+                   i:=i+1;
+                   Earncode[i]:=EarnRec.Code;
+                   EarnDesc[i]:=EarnRec.Description;
+                   UNTIL EarnRec.NEXT=0;
+
+
+                  DedRec.RESET;
+                   DedRec.SETRANGE(DedRec."Show on Master Roll",TRUE);
+                   IF DedRec.FIND('-') THEN
+                   REPEAT
+                   j:=j+1;
+                   deductcode[j]:=DedRec.Code;
+                   DedDesc[j]:=    DedRec.Description;
+                   UNTIL DedRec.NEXT=0;
+                   CoRec.GET;
+                   CoRec.CALCFIELDS(Picture);
+
+                  //IF PostingGrp='' THEN
+                  //ERROR('YOU MUST SPECIFY POSTING GROUP UNDER OPTIONS!!PLEASE CHECK!');
+
+                  //IF UserRole.GET(USERID,'PAYROLLVIEW',' ')=FALSE THEN
+                  //ERROR('You do not have permissions to view this form');
+                END;
+
+  }
+  DATASET
+  {
+    { 7528;    ;DataItem;                    ;
+               DataItemTable=Table5200;
+               DataItemTableView=SORTING(No.);
+               OnPreDataItem=BEGIN
+                               CurrReport.CREATETOTALS(Allowances,Deductions,OtherEarn,OtherDeduct,NetPay);
+                                HRSetup.GET;
+
+                               MakeExcelHeader;
+                             END;
+
+               OnAfterGetRecord=BEGIN
+                                  GrossPay:=0;
+                                  TaxRelief:=0;
+                                  EmployerPension:=0;
+                                  EmployerNSSF:=0;
+                                  TotalDed:=0;
+                                  Department:='';
+                                  Dep:='';
+                                  ProfitCtr:='';
+                                  Branch1:='';
+                                  PayPoint1:='';
+                                  Classification1:='';
+                                  Rank1:='';
+                                  JobTitle:='';
+
+                                  PayModE:='';
+                                  BankCode:='';
+                                  BankAccount:='';
+                                  NSSF1:='';
+                                  PIN:='';
+                                  ID:='';
+                                  DateJoined:=0D;
+                                  DateLeft:=0D;
+                                  DateBorn:=0D;
+                                  NHIF1:='';
+
+
+                                  HRSetup.GET;
+                                  HRSetup.TESTFIELD(HRSetup."Net Pay Advance Code");
+
+                                  Employee.CALCFIELDS(Employee."Total Allowances",Employee."Total Deductions",Employee."Total Allowances1");
+                                  Employee.CALCFIELDS(Employee.Branch,Employee.Paypoint,Employee."Staffing Group",Employee.Department);
+                                  //IF (Employee."Total Allowances"+Employee."Total Deductions")=0 THEN
+
+                                  IF Assignmat.GET(Employee."No.",Assignmat.Type::Deduction,HRSetup."Net Pay Advance Code",DateSpecified) THEN
+                                  NetPayAdvance:=Assignmat.Amount
+                                  ELSE
+                                  NetPayAdvance:=0;
+
+
+                                  IF (((Employee."Total Allowances1"+Employee."Total Deductions")=0) AND (NetPayAdvance=0))  THEN
+                                  CurrReport.SKIP;
+
+                                  TotalDed:=ABS(Employee."Total Deductions");
+                                  counter:=counter+1;
+                                  NetPay:=Employee."Total Allowances"+Employee."Total Deductions";
+
+                                  NetPay:=Payroll.PayrollRounding(NetPay);
+
+
+                                  FOR i:=1 TO 10 DO
+                                  BEGIN
+                                  CLEAR(Allowances[i]);
+                                  CLEAR(Deductions[i]);
+                                  CLEAR(Allowances2[i]);
+                                  END;
+                                  OtherEarn:=0;
+                                  OtherDeduct:=0;
+                                  Totallowances:=0;
+                                  OtherDeduct:=0;
+                                  TotalDeductions:=0;
+
+
+                                  FOR i:=1 TO 10 DO
+                                  BEGIN
+                                  Assignmat.RESET;
+                                  Assignmat.SETRANGE(Assignmat."Employee No",Employee."No.");
+                                  Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Payment);
+                                  Assignmat.SETRANGE(Assignmat.Code,Earncode[i]);
+                                  Assignmat.SETRANGE(Assignmat."Payroll Period",DateSpecified);
+                                  IF Assignmat.FIND('-') THEN
+                                  Allowances[i]:=Assignmat.Amount;
+                                  Totallowances:=Totallowances+Allowances[i];
+                                  END;
+                                  OtherEarn:=Employee."Total Allowances"-Totallowances;
+
+                                  FOR i:=1 TO 10 DO
+                                  BEGIN
+                                  Assignmat.RESET;
+                                  Assignmat.SETRANGE(Assignmat."Employee No",Employee."No.");
+                                  Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Deduction);
+                                  Assignmat.SETRANGE(Assignmat.Code,deductcode[i]);
+                                  Assignmat.SETRANGE(Assignmat."Payroll Period",DateSpecified);
+                                  IF Assignmat.FIND('-') THEN
+                                  Deductions[i]:=ABS(Assignmat.Amount);
+                                  TotalDeductions:=TotalDeductions+Deductions[i];
+                                  END;
+                                  OtherDeduct:=ABS(Employee."Total Deductions"+TotalDeductions);
+
+
+
+                                  {
+
+                                  //BEGIN
+                                  Assignmat.RESET;
+                                  Assignmat.SETRANGE(Assignmat."Employee No",Employee."No.");
+                                  Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Payment);
+                                  Assignmat.SETRANGE(Assignmat."Payroll Period",DateSpecified);
+                                  IF Assignmat.FIND('-') THEN BEGIN
+                                  Department:=Assignmat."Department Code";
+
+                                  END;
+                                  //END;
+                                  }
+
+
+
+                                  {
+
+                                  EarnRec.RESET;
+                                  EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Normal Earning");
+                                  EarnRec.SETRANGE(EarnRec."Non-Cash Benefit",FALSE);
+                                  IF DateSpecified<>0D THEN
+                                  EarnRec.SETRANGE(EarnRec."Pay Period Filter",DateSpecified);
+                                  IF PostingGrp<>'' THEN
+                                  EarnRec.SETRANGE(EarnRec."Posting Group Filter",PostingGrp);
+                                  EarnRec.CALCFIELDS(EarnRec."Total Amount");
+                                  EarnRec.SETFILTER(EarnRec."Total Amount",'<>%1',0);
+
+
+                                  k:=1;
+                                  IF EarnRec.FIND('-') THEN BEGIN
+                                  REPEAT
+
+                                  IF Assignmat.GET(Employee."No.",Assignmat.Type::Payment,EarnRec.Code,DateSpecified) THEN
+                                  Allowances[k]:=Assignmat.Amount
+                                  ELSE
+                                  Allowances[k]:=0;
+
+                                  IF EarnRec."Show No.of Days"=TRUE THEN BEGIN
+                                   k:=k+1;
+                                  Allowances[k]:=Assignmat."Days Worked/Lost";
+                                  END;
+
+                                  IF EarnRec."Show No.of Hours"=TRUE THEN BEGIN
+                                   k:=k+1;
+                                  Allowances[k]:=Assignmat."No. Of Hours";
+                                  END;
+
+                                   k:=k+1;
+
+                                  UNTIL EarnRec.NEXT=0;
+
+                                  END;
+
+
+                                  //Non-Cash Benefit.
+                                  EarnRec.RESET;
+                                  EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Normal Earning");
+                                  EarnRec.SETRANGE(EarnRec."Non-Cash Benefit",TRUE);
+                                  IF DateSpecified<>0D THEN
+                                  EarnRec.SETRANGE(EarnRec."Pay Period Filter",DateSpecified);
+                                  IF PostingGrp<>'' THEN
+                                  EarnRec.SETRANGE(EarnRec."Posting Group Filter",PostingGrp);
+                                  EarnRec.CALCFIELDS(EarnRec."Total Amount");
+                                  EarnRec.SETFILTER(EarnRec."Total Amount",'<>%1',0);
+
+
+                                  m:=1;
+                                  IF EarnRec.FIND('-') THEN BEGIN
+                                  REPEAT
+
+                                  IF Assignmat.GET(Employee."No.",Assignmat.Type::Payment,EarnRec.Code,DateSpecified) THEN
+                                  Allowances2[m]:=Assignmat.Amount
+                                  ELSE
+                                  Allowances2[m]:=0;
+
+                                  IF EarnRec."Show No.of Days"=TRUE THEN BEGIN
+                                  m:=m+1;
+                                  Allowances2[m]:=Assignmat."Days Worked/Lost";
+                                  END;
+
+                                  IF EarnRec."Show No.of Hours"=TRUE THEN BEGIN
+                                   m:=m+1;
+                                   Allowances2[m]:=0;
+                                  Allowances2[m]:=Assignmat."No. Of Hours";
+                                  END;
+
+                                   m:=m+1;
+
+                                  UNTIL EarnRec.NEXT=0;
+
+                                  END;
+                                  ///end Non-Cash Benefit.
+
+                                  }
+
+
+                                  {
+
+                                  ///Calculate Tax Relief
+                                  EarnRec.RESET;
+                                  EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Tax Relief");
+                                  //EarnRec.SETRANGE(EarnRec."Non-Cash Benefit",FALSE);
+
+                                  IF EarnRec.FIND('-') THEN BEGIN
+                                  REPEAT
+
+                                  //ExcelBuf.AddColumn(EarnRec.Description,FALSE,'',TRUE,FALSE,FALSE,'@');
+                                  //FOR i:=1 TO 10 DO
+                                  //BEGIN
+                                  Assignmat.RESET;
+                                  Assignmat.SETRANGE(Assignmat."Employee No",Employee."No.");
+                                  Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Payment);
+                                  Assignmat.SETRANGE(Assignmat.Code,EarnRec.Code);
+                                  Assignmat.SETRANGE(Assignmat."Payroll Period",DateSpecified);
+                                  IF Assignmat.FIND('-') THEN BEGIN
+
+                                  //Allowances[k]:=Assignmat.Amount;
+                                  //Totallowances:=Totallowances+Allowances[i];
+                                  //END;
+                                  //Dep:=Assignmat."Department Code";
+
+                                  TaxRelief:=TaxRelief+Assignmat.Amount;
+                                  END;
+                                  // k:=k+1;
+                                  UNTIL EarnRec.NEXT=0;
+                                  END;
+
+                                  //end Tax releif
+
+                                  //Employer Pension
+                                  DedRec.RESET;
+                                  //DedRec.SETRANGE();
+                                  IF DateSpecified<>0D THEN
+                                  DedRec.SETRANGE(DedRec."Pay Period Filter",DateSpecified);
+                                  DedRec.SETRANGE(DedRec."Pension Scheme",TRUE);
+                                  IF PostingGrp<>'' THEN
+                                  DedRec.SETRANGE(DedRec."Posting Group Filter",PostingGrp);
+                                  DedRec.SETFILTER(DedRec.Description,'<>%1','NSSF');
+                                  DedRec.CALCFIELDS(DedRec."Total Amount Employer");
+                                  DedRec.SETFILTER(DedRec."Total Amount Employer",'<>%1',0);
+
+
+                                  IF DedRec.FIND('-') THEN BEGIN
+                                  //REPEAT
+                                  REPEAT
+                                  Assignmat.RESET;
+                                  Assignmat.SETRANGE(Assignmat."Employee No",Employee."No.");
+                                  Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Deduction);
+                                  Assignmat.SETRANGE(Assignmat.Code,DedRec.Code);
+                                  Assignmat.SETRANGE(Assignmat."Payroll Period",DateSpecified);
+                                  IF Assignmat.FIND('-') THEN BEGIN
+
+                                  REPEAT
+                                  //Deductions[L]:=Assignmat.Amount;
+
+                                  //Totallowances:=Totallowances+Allowances[i];
+                                  //END;
+                                  EmployerPension:=EmployerPension+Assignmat."Employer Amount";
+                                  //GrossPay:=GrossPay+Assignmat.Amount;
+
+                                  UNTIL Assignmat.NEXT=0;
+                                   END;
+
+                                  UNTIL DedRec.NEXT=0
+                                   END;
+
+                                  //END;
+                                  //end Employer pension
+
+                                  //Employer NSSF
+                                  DedRec.RESET;
+                                  //DedRec.SETRANGE();
+                                  IF DateSpecified<>0D THEN
+                                  DedRec.SETRANGE(DedRec."Pay Period Filter",DateSpecified);
+                                  DedRec.SETRANGE(DedRec."Pension Scheme",TRUE);
+                                  IF PostingGrp<>'' THEN
+                                  DedRec.SETRANGE(DedRec."Posting Group Filter",PostingGrp);
+                                  DedRec.SETFILTER(DedRec.Description,'=%1','NSSF');
+                                  DedRec.CALCFIELDS(DedRec."Total Amount Employer");
+                                  DedRec.SETFILTER(DedRec."Total Amount Employer",'<>%1',0);
+
+
+                                  IF DedRec.FIND('-') THEN BEGIN
+                                  REPEAT
+                                  Assignmat.RESET;
+                                  Assignmat.SETRANGE(Assignmat."Employee No",Employee."No.");
+                                  Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Deduction);
+                                  Assignmat.SETRANGE(Assignmat.Code,DedRec.Code);
+                                  Assignmat.SETRANGE(Assignmat."Payroll Period",DateSpecified);
+                                  IF Assignmat.FIND('-') THEN BEGIN
+
+                                  REPEAT
+                                  //Deductions[L]:=Assignmat.Amount;
+
+                                  //Totallowances:=Totallowances+Allowances[i];
+                                  //END;
+                                  EmployerNSSF:=EmployerNSSF+Assignmat."Employer Amount";
+                                  //GrossPay:=GrossPay+Assignmat.Amount;
+
+                                  UNTIL Assignmat.NEXT=0;
+                                   END;
+
+
+
+
+
+                                  UNTIL DedRec.NEXT=0;
+                                  END;
+                                  //end Employer NSSF
+
+
+                                  ///Calculate Gross pay
+                                  EarnRec.RESET;
+                                  EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Normal Earning");
+                                  EarnRec.SETRANGE(EarnRec."Non-Cash Benefit",FALSE);
+
+                                  IF EarnRec.FIND('-') THEN BEGIN
+                                  REPEAT
+
+                                  //ExcelBuf.AddColumn(EarnRec.Description,FALSE,'',TRUE,FALSE,FALSE,'@');
+                                  //FOR i:=1 TO 10 DO
+                                  //BEGIN
+                                  Assignmat.RESET;
+                                  Assignmat.SETRANGE(Assignmat."Employee No",Employee."No.");
+                                  Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Payment);
+                                  Assignmat.SETRANGE(Assignmat.Code,EarnRec.Code);
+                                  Assignmat.SETRANGE(Assignmat."Payroll Period",DateSpecified);
+                                  IF Assignmat.FIND('-') THEN BEGIN
+
+                                  //Allowances[k]:=Assignmat.Amount;
+                                  //Totallowances:=Totallowances+Allowances[i];
+                                  //END;
+                                  //Dep:=Assignmat."Department Code";
+
+                                  GrossPay:=GrossPay+Assignmat.Amount;
+                                  END;
+                                  // k:=k+1;
+                                  UNTIL EarnRec.NEXT=0;
+                                  END;
+
+
+                                  DedRec.RESET;
+                                  //DedRec.SETRANGE();
+                                  IF DateSpecified<>0D THEN
+                                  DedRec.SETRANGE(DedRec."Pay Period Filter",DateSpecified);
+                                  IF PostingGrp<>'' THEN
+                                  DedRec.SETRANGE(DedRec."Posting Group Filter",PostingGrp);
+                                  DedRec.CALCFIELDS(DedRec."Total Amount");
+                                  DedRec.SETFILTER(DedRec."Total Amount",'<>%1',0);
+
+                                  L:=1;
+                                  IF DedRec.FIND('-') THEN BEGIN
+                                  REPEAT
+                                  Assignmat.RESET;
+                                  Assignmat.SETRANGE(Assignmat."Employee No",Employee."No.");
+                                  Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Deduction);
+                                  Assignmat.SETRANGE(Assignmat.Code,DedRec.Code);
+                                  Assignmat.SETRANGE(Assignmat."Payroll Period",DateSpecified);
+                                  IF Assignmat.FIND('-') THEN BEGIN
+                                  Deductions[L]:=Assignmat.Amount;
+
+                                  //Totallowances:=Totallowances+Allowances[i];
+                                  //END;
+
+                                  //GrossPay:=GrossPay+Assignmat.Amount;
+                                   END;
+                                   L:=L+1;
+
+
+                                  UNTIL DedRec.NEXT=0;
+                                  END;
+                                  }
+
+
+
+
+                                  Dep:=Employee.Department;
+                                  ProfitCtr:=Employee."Global Dimension 2 Code";
+                                  Branch1:=Employee.Branch;
+                                  PayPoint1:=Employee.Paypoint;
+                                  Classification1:=Employee.Classification;
+                                  PayrollGroup:=Employee."Posting Group";
+                                  JobTitle:=Employee."Job Title";
+                                  Rank1:=FORMAT(Employee.Rank);
+
+                                  PayModE:=FORMAT(Employee."Pay Mode");
+                                  BankCode:=Employee."Employee's Bank"+Employee."Bank Branch";
+                                  BankAccount:=Employee."Bank Account Number";
+                                  NSSF1:=Employee."Social Security No.";
+                                  NHIF1:=Employee."N.H.I.F No";
+                                  PIN:=Employee."P.I.N";
+                                  ID:=Employee."ID Number";
+                                  IF Employee."Employment Date"<>0D THEN
+                                  DateJoined:=Employee."Employment Date"
+                                  ELSE
+                                  DateJoined:=Employee."Date Of Join";
+                                  DateLeft:=Employee."Termination Date";
+                                  DateBorn:=Employee."Birth Date";
+
+
+                                  MakeExcelDataBody;
+                                END;
+
+               OnPostDataItem=BEGIN
+                                MakeExcelFooter;
+                                CreateExcelbook;
+                              END;
+
+               ReqFilterFields=Pay Period Filter,No.,Posting Group }
+
+    { 1000000002;1;Column;FORMAT_TODAY_0_4_  ;
+               SourceExpr=FORMAT(TODAY,0,4) }
+
+    { 1000000003;1;Column;COMPANYNAME        ;
+               SourceExpr=COMPANYNAME }
+
+    { 1000000004;1;Column;CurrReport_PAGENO  ;
+               SourceExpr=CurrReport.PAGENO }
+
+    { 1000000006;1;Column;USERID             ;
+               SourceExpr=USERID }
+
+    { 1000000043;1;Column;UPPERCASE_FORMAT_DateSpecified_0___month_text___year4____;
+               SourceExpr=UPPERCASE(FORMAT(DateSpecified,0,'<month text> <year4>')) }
+
+    { 1000000047;1;Column;TIME               ;
+               SourceExpr=TIME }
+
+    { 1000000048;1;Column;CoRec_Picture      ;
+               SourceExpr=CoRec.Picture }
+
+    { 1000000007;1;Column;EarnDesc_1_        ;
+               SourceExpr=EarnDesc[1] }
+
+    { 1000000010;1;Column;EarnDesc_2_        ;
+               SourceExpr=EarnDesc[2] }
+
+    { 1000000011;1;Column;EarnDesc_3_        ;
+               SourceExpr=EarnDesc[3] }
+
+    { 1000000016;1;Column;DedDesc_1_         ;
+               SourceExpr=DedDesc[1] }
+
+    { 1000000019;1;Column;DedDesc_2_         ;
+               SourceExpr=DedDesc[2] }
+
+    { 1000000020;1;Column;DedDesc_3_         ;
+               SourceExpr=DedDesc[3] }
+
+    { 1000000021;1;Column;DedDesc_4_         ;
+               SourceExpr=DedDesc[4] }
+
+    { 1000000027;1;Column;Other_Deductions_  ;
+               SourceExpr='Other Deductions' }
+
+    { 1000000029;1;Column;Net_Pay_           ;
+               SourceExpr='Net Pay' }
+
+    { 1000000030;1;Column;PF_No__            ;
+               SourceExpr='PF No.' }
+
+    { 1000000031;1;Column;Name_              ;
+               SourceExpr='Name' }
+
+    { 1000000017;1;Column;Employee__No__     ;
+               SourceExpr="No." }
+
+    { 1000000000;1;Column;Allowances_1_      ;
+               SourceExpr=Allowances[1] }
+
+    { 1000000012;1;Column;Allowances_2_      ;
+               SourceExpr=Allowances[2] }
+
+    { 1000000013;1;Column;Allowances_3_      ;
+               SourceExpr=Allowances[3] }
+
+    { 1000000014;1;Column;OtherEarn          ;
+               SourceExpr=OtherEarn }
+
+    { 1000000022;1;Column;Deductions_1_      ;
+               SourceExpr=Deductions[1] }
+
+    { 1000000023;1;Column;Deductions_2_      ;
+               SourceExpr=Deductions[2] }
+
+    { 1000000024;1;Column;Deductions_3_      ;
+               SourceExpr=Deductions[3] }
+
+    { 1000000025;1;Column;Deductions_4_      ;
+               SourceExpr=Deductions[4] }
+
+    { 1000000026;1;Column;OtherDeduct        ;
+               SourceExpr=OtherDeduct }
+
+    { 1000000028;1;Column;NetPay             ;
+               SourceExpr=NetPay }
+
+    { 1000000008;1;Column;First_Name_________Middle_Name_______Last_Name_;
+               SourceExpr="First Name" + ' '+"Middle Name"+' '+"Last Name" }
+
+    { 1000000009;1;Column;Allowances_1__Control1000000009;
+               SourceExpr=Allowances[1] }
+
+    { 1000000018;1;Column;Allowances_2__Control1000000018;
+               SourceExpr=Allowances[2] }
+
+    { 1000000032;1;Column;Allowances_3__Control1000000032;
+               SourceExpr=Allowances[3] }
+
+    { 1000000033;1;Column;OtherEarn_Control1000000033;
+               SourceExpr=OtherEarn }
+
+    { 1000000034;1;Column;Deductions_1__Control1000000034;
+               SourceExpr=Deductions[1] }
+
+    { 1000000035;1;Column;Deductions_2__Control1000000035;
+               SourceExpr=Deductions[2] }
+
+    { 1000000036;1;Column;Deductions_3__Control1000000036;
+               SourceExpr=Deductions[3] }
+
+    { 1000000037;1;Column;Deductions_4__Control1000000037;
+               SourceExpr=Deductions[4] }
+
+    { 1000000038;1;Column;OtherDeduct_Control1000000038;
+               SourceExpr=OtherDeduct }
+
+    { 1000000039;1;Column;NetPay_Control1000000039;
+               SourceExpr=NetPay }
+
+    { 1000000042;1;Column;STRSUBSTNO__Employees__1__counter_;
+               SourceExpr=STRSUBSTNO('Employees=%1',counter) }
+
+    { 1000000044;1;Column;Prepared_By______________________________________________________;
+               SourceExpr='Prepared By.....................................................' }
+
+    { 1000000045;1;Column;Approved_By_____________________________________________________;
+               SourceExpr='Approved By....................................................' }
+
+    { 1000000046;1;Column;Approved_By_____________________________________________;
+               SourceExpr='Approved By............................................' }
+
+    { 1000000001;1;Column;MASTER_ROLLCaption ;
+               SourceExpr=MASTER_ROLLCaptionLbl }
+
+    { 1000000005;1;Column;CurrReport_PAGENOCaption;
+               SourceExpr=CurrReport_PAGENOCaptionLbl }
+
+    { 1000000015;1;Column;Other_AllowancesCaption;
+               SourceExpr=Other_AllowancesCaptionLbl }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  LABELS
+  {
+  }
+  CODE
+  {
+    VAR
+      Allowances@1000000000 : ARRAY [200] OF Decimal;
+      Deductions@1000000001 : ARRAY [200] OF Decimal;
+      EarnRec@1000000002 : Record 69005;
+      DedRec@1000000003 : Record 69006;
+      Earncode@1000000004 : ARRAY [20] OF Code[10];
+      deductcode@1000000005 : ARRAY [20] OF Code[10];
+      EarnDesc@1000000006 : ARRAY [20] OF Text[30];
+      DedDesc@1000000007 : ARRAY [20] OF Text[30];
+      i@1000000008 : Integer;
+      j@1000000009 : Integer;
+      Assignmat@1000000010 : Record 69009;
+      DateSpecified@1000000011 : Date;
+      Totallowances@1000000012 : Decimal;
+      TotalDeductions@1000000013 : Decimal;
+      OtherEarn@1000000014 : Decimal;
+      OtherDeduct@1000000015 : Decimal;
+      counter@1000000016 : Integer;
+      HRSetup@1000000017 : Record 5218;
+      NetPay@1000000018 : Decimal;
+      Payroll@1000000019 : Codeunit 69002;
+      CoRec@1000000020 : Record 79;
+      ExcelBuf@1000000021 : TEMPORARY Record 370;
+      Text002@1000000023 : TextConst 'ENU=MASTER ROLL';
+      Text001@1000000022 : TextConst 'ENU=KS';
+      Dep@1000000024 : Code[20];
+      EarningsCount@1000000025 : Integer;
+      DeductionsCount@1000000026 : Integer;
+      k@1000000027 : Integer;
+      GrossPay@1000000028 : Decimal;
+      L@1000000029 : Integer;
+      "S/NO"@1000000030 : Integer;
+      ProfitCtr@1000000031 : Code[20];
+      Branch1@1000000032 : Code[20];
+      PayPoint1@1000000033 : Code[20];
+      EarnCount@1000000035 : Integer;
+      EarnAmount@1000000036 : Decimal;
+      PostingGrp@1000000037 : Code[20];
+      PosGrp@1000000038 : Record 69007;
+      PayrollGroup@1000000039 : Code[20];
+      NetPayAdvance@1000000040 : Decimal;
+      m@1000000041 : Integer;
+      Allowances2@1000000042 : ARRAY [200] OF Decimal;
+      TaxRelief@1000000043 : Decimal;
+      EmployerPension@1000000044 : Decimal;
+      EmployerNSSF@1000000045 : Decimal;
+      TotalDed@1000000046 : Decimal;
+      JobTitle@1000000047 : Text[100];
+      Rank1@1000000048 : Text[100];
+      PayModE@1000000049 : Text[100];
+      BankCode@1000000050 : Code[10];
+      BankAccount@1000000051 : Code[100];
+      NSSF1@1000000052 : Text[50];
+      PIN@1000000053 : Text[50];
+      ID@1000000054 : Text[50];
+      DateJoined@1000000055 : Date;
+      DateLeft@1000000056 : Date;
+      DateBorn@1000000057 : Date;
+      NHIF1@1000000058 : Text[100];
+      Classification1@1000000059 : Code[20];
+      MASTER_ROLLCaptionLbl@1000765254 : TextConst 'ENU=MASTER ROLL';
+      CurrReport_PAGENOCaptionLbl@1000897509 : TextConst 'ENU=Page';
+      Other_AllowancesCaptionLbl@1000742602 : TextConst 'ENU=Other Allowances';
+
+    PROCEDURE CreateExcelbook@1();
+    BEGIN
+      {
+      ExcelBuf.CreateBook;
+      ExcelBuf.CreateSheet(Text002,Text001,COMPANYNAME,USERID);
+      ExcelBuf.GiveUserControl;
+      ERROR('');
+
+      }
+
+      //ExcelBuf.CreateBookAndOpenExcel(Text002,Text001,COMPANYNAME,USERID);
+      ExcelBuf.CreateBookAndOpenExcel('C:\Payroll\Employee Biodata.xlsx',Text002,Text001,COMPANYNAME,USERID);
+      ERROR('');
+    END;
+
+    PROCEDURE MakeExcelDataBody@4();
+    VAR
+      BlankFiller@1000 : Text[250];
+    BEGIN
+
+      BlankFiller := PADSTR(' ',MAXSTRLEN(BlankFiller),' ');
+
+      ExcelBuf.NewRow;
+      ExcelBuf.AddColumn(counter,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Number);
+      ExcelBuf.AddColumn(Employee."No.",FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      //ExcelBuf.AddColumn(Employee."Last Name",FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(Employee."First Name"+' '+Employee."Middle Name"
+      +' '+Employee."Last Name",FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(JobTitle,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(Rank1,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(ProfitCtr,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(Branch1,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(Dep,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(PayPoint1,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(Classification1,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(PayrollGroup,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+
+      ExcelBuf.AddColumn(PayModE,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(BankCode,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(BankAccount,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(NSSF1,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(NHIF1,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(PIN,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(ID,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(DateJoined,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(DateLeft,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(DateBorn,FALSE,'',FALSE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+
+
+      {
+      EarnRec.RESET;
+      EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Normal Earning");
+      EarnRec.SETRANGE(EarnRec."Non-Cash Benefit",FALSE);
+      IF DateSpecified<>0D THEN
+      EarnRec.SETRANGE(EarnRec."Pay Period Filter",DateSpecified);
+      IF PostingGrp<>'' THEN
+      EarnRec.SETRANGE(EarnRec."Posting Group Filter",PostingGrp);
+      EarnRec.CALCFIELDS(EarnRec."Total Amount");
+      EarnRec.SETFILTER(EarnRec."Total Amount",'<>%1',0);
+      k:=1;
+      IF EarnRec.FIND('-') THEN BEGIN
+      REPEAT
+
+      //EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Normal Earning");
+      //FOR k:=1 TO EarnRec.COUNT DO
+      //BEGIN
+      ExcelBuf.AddColumn(Allowances[k],FALSE,'',FALSE,FALSE,FALSE,'');
+      //END;
+
+      IF EarnRec."Show No.of Days"=TRUE THEN BEGIN
+       k:=k+1;
+      ExcelBuf.AddColumn(Allowances[k],FALSE,'',FALSE,FALSE,FALSE,'');
+      END;
+
+      IF EarnRec."Show No.of Hours"=TRUE THEN BEGIN
+       k:=k+1;
+      ExcelBuf.AddColumn(Allowances[k],FALSE,'',FALSE,FALSE,FALSE,'');
+      END;
+
+
+      k:=k+1;
+      UNTIL EarnRec.NEXT=0;
+      END;
+      ///Non-Cash Benefit
+
+
+      EarnRec.RESET;
+      EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Normal Earning");
+      EarnRec.SETRANGE(EarnRec."Non-Cash Benefit",TRUE);
+      IF DateSpecified<>0D THEN
+      EarnRec.SETRANGE(EarnRec."Pay Period Filter",DateSpecified);
+      IF PostingGrp<>'' THEN
+      EarnRec.SETRANGE(EarnRec."Posting Group Filter",PostingGrp);
+      EarnRec.CALCFIELDS(EarnRec."Total Amount");
+      EarnRec.SETFILTER(EarnRec."Total Amount",'<>%1',0);
+      m:=1;
+      IF EarnRec.FIND('-') THEN BEGIN
+      REPEAT
+
+      //EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Normal Earning");
+      //FOR k:=1 TO EarnRec.COUNT DO
+      //BEGIN
+      ExcelBuf.AddColumn(Allowances2[m],FALSE,'',FALSE,FALSE,FALSE,'');
+      //END;
+
+      IF EarnRec."Show No.of Days"=TRUE THEN BEGIN
+       m:=m+1;
+      ExcelBuf.AddColumn(Allowances2[m],FALSE,'',FALSE,FALSE,FALSE,'');
+      END;
+
+      IF EarnRec."Show No.of Hours"=TRUE THEN BEGIN
+       m:=m+1;
+      ExcelBuf.AddColumn(Allowances2[m],FALSE,'',FALSE,FALSE,FALSE,'');
+      END;
+
+
+      m:=m+1;
+      UNTIL EarnRec.NEXT=0;
+      END;
+
+      ///End non-cash benefit
+      ExcelBuf.AddColumn(TaxRelief,FALSE,'',FALSE,FALSE,FALSE,'');
+
+      //Employer Pension
+      DedRec.RESET;
+      //DedRec.SETRANGE();
+      IF DateSpecified<>0D THEN
+      DedRec.SETRANGE(DedRec."Pay Period Filter",DateSpecified);
+      DedRec.SETRANGE(DedRec."Pension Scheme",TRUE);
+      IF PostingGrp<>'' THEN
+      DedRec.SETRANGE(DedRec."Posting Group Filter",PostingGrp);
+      DedRec.SETFILTER(DedRec.Description,'<>%1','NSSF');
+      DedRec.CALCFIELDS(DedRec."Total Amount Employer");
+      DedRec.SETFILTER(DedRec."Total Amount Employer",'<>%1',0);
+
+
+      //IF DedRec.FIND('-') THEN BEGIN
+      //REPEAT
+      IF DedRec.FINDFIRST THEN BEGIN
+      ExcelBuf.AddColumn(EmployerPension,FALSE,'',FALSE,FALSE,FALSE,'');
+
+      //UNTIL DedRec.NEXT=0;
+      END;
+      //end Employer pension
+
+      //Employer NSSF
+      DedRec.RESET;
+      //DedRec.SETRANGE();
+      IF DateSpecified<>0D THEN
+      DedRec.SETRANGE(DedRec."Pay Period Filter",DateSpecified);
+      DedRec.SETRANGE(DedRec."Pension Scheme",TRUE);
+      IF PostingGrp<>'' THEN
+      DedRec.SETRANGE(DedRec."Posting Group Filter",PostingGrp);
+      DedRec.SETFILTER(DedRec.Description,'=%1','NSSF');
+      DedRec.CALCFIELDS(DedRec."Total Amount Employer");
+      DedRec.SETFILTER(DedRec."Total Amount Employer",'<>%1',0);
+
+
+      IF DedRec.FINDFIRST THEN BEGIN
+      //REPEAT
+      ExcelBuf.AddColumn(EmployerNSSF,FALSE,'',FALSE,FALSE,FALSE,'');
+      //UNTIL DedRec.NEXT=0;
+      END;
+      //end Employer NSSF
+
+
+
+      ExcelBuf.AddColumn(GrossPay,FALSE,'',TRUE,FALSE,FALSE,'');
+
+      DedRec.RESET;
+      //DedRec.COUNT;
+      IF DateSpecified<>0D THEN
+      DedRec.SETRANGE(DedRec."Pay Period Filter",DateSpecified);
+      IF PostingGrp<>'' THEN
+      DedRec.SETRANGE(DedRec."Posting Group Filter",PostingGrp);
+      DedRec.CALCFIELDS(DedRec."Total Amount");
+      DedRec.SETFILTER(DedRec."Total Amount",'<>%1',0);
+
+
+      FOR L:=1 TO DedRec.COUNT DO
+      BEGIN
+      ExcelBuf.AddColumn(Deductions[L],FALSE,'',FALSE,FALSE,FALSE,'');
+
+      END;
+
+      ExcelBuf.AddColumn(TotalDed,FALSE,'',TRUE,FALSE,FALSE,'');
+
+      ExcelBuf.AddColumn(NetPay,FALSE,'',TRUE,FALSE,FALSE,'');
+      }
+
+      {
+
+      ExcelBuf.AddColumn(BranchName,FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(BankCode,FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(BranchCode,FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(BankAcc,FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(Amount,FALSE,'',FALSE,FALSE,FALSE,'');
+
+      }
+    END;
+
+    PROCEDURE MakeExcelHeader@1000000000();
+    VAR
+      BlankFiller@1000 : Text[250];
+    BEGIN
+
+      BlankFiller := PADSTR(' ',MAXSTRLEN(BlankFiller),' ');
+      {
+      ExcelBuf.NewRow;
+
+      ExcelBuf.AddColumn('',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn(UPPERCASE(COMPANYNAME),FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+
+      ExcelBuf.NewRow;
+      ExcelBuf.AddColumn('',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('PERIOD: '+UPPERCASE(FORMAT(DateSpecified,0,'<month text> <year4>')),FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+
+      ExcelBuf.NewRow;
+      ExcelBuf.AddColumn('',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('POSTING GROUP: '+Employee.GETFILTER(Employee."Posting Group"),FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+
+
+      ExcelBuf.NewRow;
+      ExcelBuf.AddColumn('',FALSE,'',TRUE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('',FALSE,'',TRUE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('GENERATED ON: '+FORMAT(CURRENTDATETIME),FALSE,'',TRUE,FALSE,FALSE,'@');
+
+      ExcelBuf.NewRow;
+      }
+
+      ExcelBuf.NewRow;
+      ExcelBuf.AddColumn('S/NO.',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('EMP NO.',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('NAME',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('TITLE',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('RANK',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('PROFIT CENTRE',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('BRANCH',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('DEPARTMENT',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('PAYPOINT',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('CLASSIFICATION',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('PAYROLL GROUP',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('PAY MODE',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+
+      ExcelBuf.AddColumn('BANK',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('ACCOUNT',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('NSSF#',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('NHIF#',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('PIN#',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('ID#',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('DATE JOINED',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('DATE LEFT',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+      ExcelBuf.AddColumn('DATE BORN',FALSE,'',TRUE,FALSE,FALSE,'@',ExcelBuf."Cell Type"::Text);
+
+
+      {
+      ExcelBuf.AddColumn(PayModE,FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(BankCode,FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(BankAccount,FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(NSSF1,FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(PIN,FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(ID,FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(DateJoined,FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(DateLeft,FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(DateBorn,FALSE,'',FALSE,FALSE,FALSE,'@');
+      }
+      {
+      EarnRec.RESET;
+      EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Normal Earning");
+      EarnRec.SETRANGE(EarnRec."Non-Cash Benefit",FALSE);
+      IF DateSpecified<>0D THEN
+      EarnRec.SETRANGE(EarnRec."Pay Period Filter",DateSpecified);
+      IF PostingGrp<>'' THEN
+      EarnRec.SETRANGE(EarnRec."Posting Group Filter",PostingGrp);
+      EarnRec.CALCFIELDS(EarnRec."Total Amount");
+      EarnRec.SETFILTER(EarnRec."Total Amount",'<>%1',0);
+
+      IF EarnRec.FIND('-') THEN BEGIN
+      REPEAT
+      ExcelBuf.AddColumn(EarnRec.Description,FALSE,'',TRUE,FALSE,FALSE,'@');
+
+      IF EarnRec."Show No.of Days"=TRUE THEN
+      ExcelBuf.AddColumn(EarnRec.Description+'-DAYS',FALSE,'',TRUE,FALSE,FALSE,'@');
+      IF EarnRec."Show No.of Hours"=TRUE THEN
+      ExcelBuf.AddColumn(EarnRec.Description+'-HRS',FALSE,'',TRUE,FALSE,FALSE,'@');
+
+
+      //end;
+
+      UNTIL EarnRec.NEXT=0;
+      END;
+
+
+      //Non-Cash Benefits
+      EarnRec.RESET;
+      EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Normal Earning");
+      EarnRec.SETRANGE(EarnRec."Non-Cash Benefit",TRUE);
+      IF DateSpecified<>0D THEN
+      EarnRec.SETRANGE(EarnRec."Pay Period Filter",DateSpecified);
+      IF PostingGrp<>'' THEN
+      EarnRec.SETRANGE(EarnRec."Posting Group Filter",PostingGrp);
+      EarnRec.CALCFIELDS(EarnRec."Total Amount");
+      EarnRec.SETFILTER(EarnRec."Total Amount",'<>%1',0);
+
+      IF EarnRec.FIND('-') THEN BEGIN
+      REPEAT
+      ExcelBuf.AddColumn(EarnRec.Description,FALSE,'',TRUE,FALSE,FALSE,'@');
+
+      IF EarnRec."Show No.of Days"=TRUE THEN
+      ExcelBuf.AddColumn(EarnRec.Description+'-DAYS',FALSE,'',TRUE,FALSE,FALSE,'@');
+      IF EarnRec."Show No.of Hours"=TRUE THEN
+      ExcelBuf.AddColumn(EarnRec.Description+'-HRS',FALSE,'',TRUE,FALSE,FALSE,'@');
+
+
+      //end;
+
+      UNTIL EarnRec.NEXT=0;
+      END;
+      //end non-cash benefits
+      ExcelBuf.AddColumn('Tax Relief',FALSE,'',TRUE,FALSE,FALSE,'');
+
+
+      //Employer Pension
+      DedRec.RESET;
+      //DedRec.SETRANGE();
+      IF DateSpecified<>0D THEN
+      DedRec.SETRANGE(DedRec."Pay Period Filter",DateSpecified);
+      DedRec.SETRANGE(DedRec."Pension Scheme",TRUE);
+      IF PostingGrp<>'' THEN
+      DedRec.SETRANGE(DedRec."Posting Group Filter",PostingGrp);
+      DedRec.SETFILTER(DedRec.Description,'<>%1','NSSF');
+      DedRec.CALCFIELDS(DedRec."Total Amount Employer");
+      DedRec.SETFILTER(DedRec."Total Amount Employer",'<>%1',0);
+
+
+      IF DedRec.FINDFIRST THEN BEGIN
+      //REPEAT
+      ExcelBuf.AddColumn('EMPLOYER PENSION',FALSE,'',TRUE,FALSE,FALSE,'');
+
+      //UNTIL DedRec.NEXT=0;
+      END;
+      //end Employer pension
+
+      //Employer NSSF
+      DedRec.RESET;
+      //DedRec.SETRANGE();
+      IF DateSpecified<>0D THEN
+      DedRec.SETRANGE(DedRec."Pay Period Filter",DateSpecified);
+      DedRec.SETRANGE(DedRec."Pension Scheme",TRUE);
+      IF PostingGrp<>'' THEN
+      DedRec.SETRANGE(DedRec."Posting Group Filter",PostingGrp);
+      DedRec.SETFILTER(DedRec.Description,'=%1','NSSF');
+      DedRec.CALCFIELDS(DedRec."Total Amount Employer");
+      DedRec.SETFILTER(DedRec."Total Amount Employer",'<>%1',0);
+
+      IF DedRec.FINDFIRST THEN BEGIN
+      //REPEAT
+      ExcelBuf.AddColumn('EMPLOYER NSSF',FALSE,'',TRUE,FALSE,FALSE,'');
+
+      //UNTIL DedRec.NEXT=0;
+      END;
+
+      //end Employer NSSF
+
+
+
+      ExcelBuf.AddColumn('GROSS PAY',FALSE,'',TRUE,FALSE,FALSE,'');
+
+      DedRec.RESET;
+
+      IF DateSpecified<>0D THEN
+      DedRec.SETRANGE(DedRec."Pay Period Filter",DateSpecified);
+      IF PostingGrp<>'' THEN
+      DedRec.SETRANGE(DedRec."Posting Group Filter",PostingGrp);
+      DedRec.CALCFIELDS(DedRec."Total Amount");
+      DedRec.SETFILTER(DedRec."Total Amount",'<>%1',0);
+
+
+      IF DedRec.FIND('-') THEN BEGIN
+      REPEAT
+      ExcelBuf.AddColumn(DedRec.Description,FALSE,'',TRUE,FALSE,FALSE,'@');
+
+      UNTIL DedRec.NEXT=0;
+      END;
+      ExcelBuf.AddColumn('TOTAL DEDUCTIONS',FALSE,'',TRUE,FALSE,FALSE,'');
+      ExcelBuf.AddColumn('NET PAY',FALSE,'',TRUE,FALSE,FALSE,'');
+      }
+    END;
+
+    PROCEDURE MakeExcelFooter@1000000001();
+    VAR
+      BlankFiller@1000 : Text[250];
+    BEGIN
+      {
+
+      BlankFiller := PADSTR(' ',MAXSTRLEN(BlankFiller),' ');
+
+      {
+
+      ExcelBuf.NewRow;
+      ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn('',FALSE,'',FALSE,FALSE,FALSE,'@');
+      ExcelBuf.AddColumn(TotalNet,FALSE,'',FALSE,FALSE,FALSE,'');
+
+      }
+
+
+      }
+    END;
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+    <?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <AutoRefresh>0</AutoRefresh>
+  <DataSources>
+    <DataSource Name="DataSource">
+      <ConnectionProperties>
+        <DataProvider>SQL</DataProvider>
+        <ConnectString />
+      </ConnectionProperties>
+      <rd:SecurityType>None</rd:SecurityType>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="DataSet_Result">
+      <Query>
+        <DataSourceName>DataSource</DataSourceName>
+        <CommandText />
+      </Query>
+      <Fields>
+        <Field Name="FORMAT_TODAY_0_4_">
+          <DataField>FORMAT_TODAY_0_4_</DataField>
+        </Field>
+        <Field Name="COMPANYNAME">
+          <DataField>COMPANYNAME</DataField>
+        </Field>
+        <Field Name="CurrReport_PAGENO">
+          <DataField>CurrReport_PAGENO</DataField>
+        </Field>
+        <Field Name="USERID">
+          <DataField>USERID</DataField>
+        </Field>
+        <Field Name="UPPERCASE_FORMAT_DateSpecified_0___month_text___year4____">
+          <DataField>UPPERCASE_FORMAT_DateSpecified_0___month_text___year4____</DataField>
+        </Field>
+        <Field Name="TIME">
+          <DataField>TIME</DataField>
+        </Field>
+        <Field Name="CoRec_Picture">
+          <DataField>CoRec_Picture</DataField>
+        </Field>
+        <Field Name="EarnDesc_1_">
+          <DataField>EarnDesc_1_</DataField>
+        </Field>
+        <Field Name="EarnDesc_2_">
+          <DataField>EarnDesc_2_</DataField>
+        </Field>
+        <Field Name="EarnDesc_3_">
+          <DataField>EarnDesc_3_</DataField>
+        </Field>
+        <Field Name="DedDesc_1_">
+          <DataField>DedDesc_1_</DataField>
+        </Field>
+        <Field Name="DedDesc_2_">
+          <DataField>DedDesc_2_</DataField>
+        </Field>
+        <Field Name="DedDesc_3_">
+          <DataField>DedDesc_3_</DataField>
+        </Field>
+        <Field Name="DedDesc_4_">
+          <DataField>DedDesc_4_</DataField>
+        </Field>
+        <Field Name="Other_Deductions_">
+          <DataField>Other_Deductions_</DataField>
+        </Field>
+        <Field Name="Net_Pay_">
+          <DataField>Net_Pay_</DataField>
+        </Field>
+        <Field Name="PF_No__">
+          <DataField>PF_No__</DataField>
+        </Field>
+        <Field Name="Name_">
+          <DataField>Name_</DataField>
+        </Field>
+        <Field Name="Employee__No__">
+          <DataField>Employee__No__</DataField>
+        </Field>
+        <Field Name="Allowances_1_">
+          <DataField>Allowances_1_</DataField>
+        </Field>
+        <Field Name="Allowances_1_Format">
+          <DataField>Allowances_1_Format</DataField>
+        </Field>
+        <Field Name="Allowances_2_">
+          <DataField>Allowances_2_</DataField>
+        </Field>
+        <Field Name="Allowances_2_Format">
+          <DataField>Allowances_2_Format</DataField>
+        </Field>
+        <Field Name="Allowances_3_">
+          <DataField>Allowances_3_</DataField>
+        </Field>
+        <Field Name="Allowances_3_Format">
+          <DataField>Allowances_3_Format</DataField>
+        </Field>
+        <Field Name="OtherEarn">
+          <DataField>OtherEarn</DataField>
+        </Field>
+        <Field Name="OtherEarnFormat">
+          <DataField>OtherEarnFormat</DataField>
+        </Field>
+        <Field Name="Deductions_1_">
+          <DataField>Deductions_1_</DataField>
+        </Field>
+        <Field Name="Deductions_1_Format">
+          <DataField>Deductions_1_Format</DataField>
+        </Field>
+        <Field Name="Deductions_2_">
+          <DataField>Deductions_2_</DataField>
+        </Field>
+        <Field Name="Deductions_2_Format">
+          <DataField>Deductions_2_Format</DataField>
+        </Field>
+        <Field Name="Deductions_3_">
+          <DataField>Deductions_3_</DataField>
+        </Field>
+        <Field Name="Deductions_3_Format">
+          <DataField>Deductions_3_Format</DataField>
+        </Field>
+        <Field Name="Deductions_4_">
+          <DataField>Deductions_4_</DataField>
+        </Field>
+        <Field Name="Deductions_4_Format">
+          <DataField>Deductions_4_Format</DataField>
+        </Field>
+        <Field Name="OtherDeduct">
+          <DataField>OtherDeduct</DataField>
+        </Field>
+        <Field Name="OtherDeductFormat">
+          <DataField>OtherDeductFormat</DataField>
+        </Field>
+        <Field Name="NetPay">
+          <DataField>NetPay</DataField>
+        </Field>
+        <Field Name="NetPayFormat">
+          <DataField>NetPayFormat</DataField>
+        </Field>
+        <Field Name="First_Name_________Middle_Name_______Last_Name_">
+          <DataField>First_Name_________Middle_Name_______Last_Name_</DataField>
+        </Field>
+        <Field Name="Allowances_1__Control1000000009">
+          <DataField>Allowances_1__Control1000000009</DataField>
+        </Field>
+        <Field Name="Allowances_1__Control1000000009Format">
+          <DataField>Allowances_1__Control1000000009Format</DataField>
+        </Field>
+        <Field Name="Allowances_2__Control1000000018">
+          <DataField>Allowances_2__Control1000000018</DataField>
+        </Field>
+        <Field Name="Allowances_2__Control1000000018Format">
+          <DataField>Allowances_2__Control1000000018Format</DataField>
+        </Field>
+        <Field Name="Allowances_3__Control1000000032">
+          <DataField>Allowances_3__Control1000000032</DataField>
+        </Field>
+        <Field Name="Allowances_3__Control1000000032Format">
+          <DataField>Allowances_3__Control1000000032Format</DataField>
+        </Field>
+        <Field Name="OtherEarn_Control1000000033">
+          <DataField>OtherEarn_Control1000000033</DataField>
+        </Field>
+        <Field Name="OtherEarn_Control1000000033Format">
+          <DataField>OtherEarn_Control1000000033Format</DataField>
+        </Field>
+        <Field Name="Deductions_1__Control1000000034">
+          <DataField>Deductions_1__Control1000000034</DataField>
+        </Field>
+        <Field Name="Deductions_1__Control1000000034Format">
+          <DataField>Deductions_1__Control1000000034Format</DataField>
+        </Field>
+        <Field Name="Deductions_2__Control1000000035">
+          <DataField>Deductions_2__Control1000000035</DataField>
+        </Field>
+        <Field Name="Deductions_2__Control1000000035Format">
+          <DataField>Deductions_2__Control1000000035Format</DataField>
+        </Field>
+        <Field Name="Deductions_3__Control1000000036">
+          <DataField>Deductions_3__Control1000000036</DataField>
+        </Field>
+        <Field Name="Deductions_3__Control1000000036Format">
+          <DataField>Deductions_3__Control1000000036Format</DataField>
+        </Field>
+        <Field Name="Deductions_4__Control1000000037">
+          <DataField>Deductions_4__Control1000000037</DataField>
+        </Field>
+        <Field Name="Deductions_4__Control1000000037Format">
+          <DataField>Deductions_4__Control1000000037Format</DataField>
+        </Field>
+        <Field Name="OtherDeduct_Control1000000038">
+          <DataField>OtherDeduct_Control1000000038</DataField>
+        </Field>
+        <Field Name="OtherDeduct_Control1000000038Format">
+          <DataField>OtherDeduct_Control1000000038Format</DataField>
+        </Field>
+        <Field Name="NetPay_Control1000000039">
+          <DataField>NetPay_Control1000000039</DataField>
+        </Field>
+        <Field Name="NetPay_Control1000000039Format">
+          <DataField>NetPay_Control1000000039Format</DataField>
+        </Field>
+        <Field Name="STRSUBSTNO__Employees__1__counter_">
+          <DataField>STRSUBSTNO__Employees__1__counter_</DataField>
+        </Field>
+        <Field Name="Prepared_By______________________________________________________">
+          <DataField>Prepared_By______________________________________________________</DataField>
+        </Field>
+        <Field Name="Approved_By_____________________________________________________">
+          <DataField>Approved_By_____________________________________________________</DataField>
+        </Field>
+        <Field Name="Approved_By_____________________________________________">
+          <DataField>Approved_By_____________________________________________</DataField>
+        </Field>
+        <Field Name="MASTER_ROLLCaption">
+          <DataField>MASTER_ROLLCaption</DataField>
+        </Field>
+        <Field Name="CurrReport_PAGENOCaption">
+          <DataField>CurrReport_PAGENOCaption</DataField>
+        </Field>
+        <Field Name="Other_AllowancesCaption">
+          <DataField>Other_AllowancesCaption</DataField>
+        </Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <ReportItems>
+          <Tablix Name="Table1">
+            <TablixBody>
+              <TablixColumns>
+                <TablixColumn>
+                  <Width>1.725cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>4.2cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>2.1cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>2.025cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>2.025cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>1.95cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>1.95cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>2.025cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>2.025cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>2.25cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>2.25cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>2.325cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>0.2cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>0.2cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>0.2cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>0.2cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>0.2cm</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>0.2cm</Width>
+                </TablixColumn>
+              </TablixColumns>
+              <TablixRows>
+                <TablixRow>
+                  <Height>0.846cm</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="PF_No__">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!PF_No__.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>0cm</Left>
+                          <Height>0.846cm</Height>
+                          <Width>1.65cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Name_">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!Name_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>1.8cm</Left>
+                          <Height>0.846cm</Height>
+                          <Width>4.05cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="EarnDesc_1_">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!EarnDesc_1_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>6cm</Left>
+                          <Height>0.846cm</Height>
+                          <Width>1.95cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="EarnDesc_2_">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!EarnDesc_2_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>8.1cm</Left>
+                          <Height>0.846cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.15cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="EarnDesc_3_">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!EarnDesc_3_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>10.05cm</Left>
+                          <Height>0.846cm</Height>
+                          <Width>1.95cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.15cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Other_AllowancesCaption">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!Other_AllowancesCaption.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>12.15cm</Left>
+                          <Height>0.846cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Bottom</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="DedDesc_1_">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!DedDesc_1_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>14.1cm</Left>
+                          <Height>0.846cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="DedDesc_2_">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!DedDesc_2_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>16.05cm</Left>
+                          <Height>0.846cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.15cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="DedDesc_3_">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!DedDesc_3_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>18.15cm</Left>
+                          <Height>0.846cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.15cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="DedDesc_4_">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!DedDesc_4_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>20.1cm</Left>
+                          <Height>0.846cm</Height>
+                          <Width>2.1cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Other_Deductions_">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!Other_Deductions_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>22.35cm</Left>
+                          <Height>0.846cm</Height>
+                          <Width>2.1cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Net_Pay_">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!Net_Pay_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>24.6cm</Left>
+                          <Height>0.846cm</Height>
+                          <Width>2.25cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox110">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                        <ColSpan>6</ColSpan>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell />
+                    <TablixCell />
+                    <TablixCell />
+                    <TablixCell />
+                    <TablixCell />
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.423cm</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Employee__No__">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Employee__No__.Value</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>0cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.65cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="First_Name_________Middle_Name_______Last_Name_">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!First_Name_________Middle_Name_______Last_Name_.Value</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Left</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>1.8cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>4.05cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Allowances_1_">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Allowances_1_.Value</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=Fields!Allowances_1_Format.Value</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>6cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.95cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Allowances_2_">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Allowances_2_.Value</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=Fields!Allowances_2_Format.Value</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>8.1cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.15cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Allowances_3_">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Allowances_3_.Value</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=Fields!Allowances_3_Format.Value</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>10.2cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.15cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="OtherEarn">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!OtherEarn.Value</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=Fields!OtherEarnFormat.Value</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>12.15cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Deductions_1_">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Deductions_1_.Value</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=Fields!Deductions_1_Format.Value</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>14.1cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Deductions_2_">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Deductions_2_.Value</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=Fields!Deductions_2_Format.Value</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>16.05cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.15cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Deductions_3_">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Deductions_3_.Value</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=Fields!Deductions_3_Format.Value</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>18.15cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.15cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Deductions_4_">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Deductions_4_.Value</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=Fields!Deductions_4_Format.Value</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>20.1cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>2.1cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="OtherDeduct">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!OtherDeduct.Value</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=Fields!OtherDeductFormat.Value</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>22.35cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>2.1cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="NetPay">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!NetPay.Value</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=Fields!NetPayFormat.Value</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0cm</Top>
+                          <Left>24.6cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>2.25cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="CoRec_Picture">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Convert.ToBase64String(Fields!CoRec_Picture.Value)</Value>
+                                  <Style>
+                                    <Color>#ff0000</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Visibility>
+                            <Hidden>true</Hidden>
+                          </Visibility>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="COMPANYNAME">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!COMPANYNAME.Value</Value>
+                                  <Style>
+                                    <Color>#ff0000</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Visibility>
+                            <Hidden>true</Hidden>
+                          </Visibility>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="UPPERCASE_FORMAT_DateSpecified_0___month_text___year4____">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!UPPERCASE_FORMAT_DateSpecified_0___month_text___year4____.Value</Value>
+                                  <Style>
+                                    <Color>#ff0000</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Visibility>
+                            <Hidden>true</Hidden>
+                          </Visibility>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TIME">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!TIME.Value</Value>
+                                  <Style>
+                                    <Color>#ff0000</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Visibility>
+                            <Hidden>true</Hidden>
+                          </Visibility>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="MASTER_ROLLCaption">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!MASTER_ROLLCaption.Value</Value>
+                                  <Style>
+                                    <Color>#ff0000</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Visibility>
+                            <Hidden>true</Hidden>
+                          </Visibility>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="CurrReport_PAGENOCaption">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!CurrReport_PAGENOCaption.Value</Value>
+                                  <Style>
+                                    <Color>#ff0000</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Visibility>
+                            <Hidden>true</Hidden>
+                          </Visibility>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.423cm</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="STRSUBSTNO__Employees__1__counter_">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!STRSUBSTNO__Employees__1__counter_.Value)</Value>
+                                  <Style>
+                                    <FontSize>9pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0.423cm</Top>
+                          <Left>0cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>2.55cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox1">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Allowances_1__Control1000000009">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Allowances_1_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=First(Fields!Allowances_1__Control1000000009Format.Value)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0.423cm</Top>
+                          <Left>5.4cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>2.55cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Allowances_2__Control1000000018">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Allowances_2_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=First(Fields!Allowances_2__Control1000000018Format.Value)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0.423cm</Top>
+                          <Left>8.1cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.15cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Allowances_3__Control1000000032">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Allowances_3_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=First(Fields!Allowances_3__Control1000000032Format.Value)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0.423cm</Top>
+                          <Left>10.05cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.95cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.15cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="OtherEarn_Control1000000033">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!OtherEarn.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=First(Fields!OtherEarn_Control1000000033Format.Value)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0.423cm</Top>
+                          <Left>12.15cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Deductions_1__Control1000000034">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Deductions_1_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=First(Fields!Deductions_1__Control1000000034Format.Value)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0.423cm</Top>
+                          <Left>14.1cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Deductions_2__Control1000000035">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Deductions_2_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=First(Fields!Deductions_2__Control1000000035Format.Value)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0.423cm</Top>
+                          <Left>16.05cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>1.8cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.15cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Deductions_3__Control1000000036">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Deductions_3_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=First(Fields!Deductions_3__Control1000000036Format.Value)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0.423cm</Top>
+                          <Left>17.85cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>2.1cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.15cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Deductions_4__Control1000000037">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!Deductions_4_.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=First(Fields!Deductions_4__Control1000000037Format.Value)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0.423cm</Top>
+                          <Left>20.1cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>2.1cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="OtherDeduct_Control1000000038">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!OtherDeduct.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=First(Fields!OtherDeduct_Control1000000038Format.Value)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0.423cm</Top>
+                          <Left>22.35cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>2.1cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="NetPay_Control1000000039">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Sum(Fields!NetPay.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                    <Format>=First(Fields!NetPay_Control1000000039Format.Value)</Format>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>0.423cm</Top>
+                          <Left>24.6cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>2.25cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox111">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                        <ColSpan>6</ColSpan>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell />
+                    <TablixCell />
+                    <TablixCell />
+                    <TablixCell />
+                    <TablixCell />
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.423cm</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox11">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Prepared_By______________________________________________________">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!Prepared_By______________________________________________________.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>1.692cm</Top>
+                          <Left>0cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>6.6cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.075cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox12">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox13">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Approved_By_____________________________________________________">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!Approved_By_____________________________________________________.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>1.692cm</Top>
+                          <Left>7.05cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>6.6cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.15cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox14">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox15">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox16">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Approved_By_____________________________________________">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=First(Fields!Approved_By_____________________________________________.Value)</Value>
+                                  <Style>
+                                    <FontSize>8pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Right</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Top>1.692cm</Top>
+                          <Left>14.4cm</Left>
+                          <Height>0.423cm</Height>
+                          <Width>8.25cm</Width>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>0.15cm</PaddingLeft>
+                            <PaddingRight>0.075cm</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox17">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox18">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox19">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="TextBox112">
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value />
+                                  <Style />
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                        <ColSpan>6</ColSpan>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell />
+                    <TablixCell />
+                    <TablixCell />
+                    <TablixCell />
+                    <TablixCell />
+                  </TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+            <TablixColumnHierarchy>
+              <TablixMembers>
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
+              </TablixMembers>
+            </TablixColumnHierarchy>
+            <TablixRowHierarchy>
+              <TablixMembers>
+                <TablixMember>
+                  <KeepWithGroup>After</KeepWithGroup>
+                  <RepeatOnNewPage>true</RepeatOnNewPage>
+                  <KeepTogether>true</KeepTogether>
+                </TablixMember>
+                <TablixMember>
+                  <Group Name="Table1_Details_Group">
+                    <DataElementName>Detail</DataElementName>
+                  </Group>
+                  <TablixMembers>
+                    <TablixMember />
+                  </TablixMembers>
+                  <DataElementName>Detail_Collection</DataElementName>
+                  <DataElementOutput>Output</DataElementOutput>
+                  <KeepTogether>true</KeepTogether>
+                </TablixMember>
+                <TablixMember>
+                  <KeepWithGroup>Before</KeepWithGroup>
+                  <KeepTogether>true</KeepTogether>
+                </TablixMember>
+                <TablixMember>
+                  <KeepWithGroup>Before</KeepWithGroup>
+                  <KeepTogether>true</KeepTogether>
+                </TablixMember>
+              </TablixMembers>
+            </TablixRowHierarchy>
+            <DataSetName>DataSet_Result</DataSetName>
+            <Top>0cm</Top>
+            <Height>2.115cm</Height>
+          </Tablix>
+        </ReportItems>
+        <Height>2.115cm</Height>
+      </Body>
+      <Width>28.05cm</Width>
+      <Page>
+        <PageHeader>
+          <Height>2.961cm</Height>
+          <PrintOnFirstPage>true</PrintOnFirstPage>
+          <PrintOnLastPage>true</PrintOnLastPage>
+          <ReportItems>
+            <Textbox Name="PageNumberTextBox">
+              <KeepTogether>true</KeepTogether>
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>=Globals!PageNumber</Value>
+                      <Style>
+                        <FontSize>7pt</FontSize>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style>
+                    <TextAlign>Right</TextAlign>
+                  </Style>
+                </Paragraph>
+              </Paragraphs>
+              <Top>0.423cm</Top>
+              <Left>26.4cm</Left>
+              <Height>0.423cm</Height>
+              <Width>0.45cm</Width>
+              <Style>
+                <VerticalAlign>Middle</VerticalAlign>
+              </Style>
+            </Textbox>
+            <Textbox Name="UserIdTextBox">
+              <KeepTogether>true</KeepTogether>
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>=User!UserID</Value>
+                      <Style>
+                        <FontSize>7pt</FontSize>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style>
+                    <TextAlign>Right</TextAlign>
+                  </Style>
+                </Paragraph>
+              </Paragraphs>
+              <Top>0.846cm</Top>
+              <Left>23.6cm</Left>
+              <Height>0.423cm</Height>
+              <Width>3.25cm</Width>
+              <Style>
+                <VerticalAlign>Middle</VerticalAlign>
+              </Style>
+            </Textbox>
+            <Textbox Name="ExecutionTimeTextBox">
+              <KeepTogether>true</KeepTogether>
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>=Globals!ExecutionTime</Value>
+                      <Style>
+                        <FontSize>7pt</FontSize>
+                        <Format>g</Format>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style>
+                    <TextAlign>Right</TextAlign>
+                  </Style>
+                </Paragraph>
+              </Paragraphs>
+              <Top>0cm</Top>
+              <Left>23.7cm</Left>
+              <Height>0.423cm</Height>
+              <Width>3.15cm</Width>
+              <Style>
+                <VerticalAlign>Middle</VerticalAlign>
+              </Style>
+            </Textbox>
+            <Image Name="CoRec_Picture1">
+              <Source>Database</Source>
+              <Value>=Convert.FromBase64String(ReportItems!CoRec_Picture.Value)</Value>
+              <MIMEType>image/bmp</MIMEType>
+              <Top>0cm</Top>
+              <Left>3.75cm</Left>
+              <Height>2.961cm</Height>
+              <Width>3.15cm</Width>
+            </Image>
+            <Textbox Name="COMPANYNAME1">
+              <KeepTogether>true</KeepTogether>
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>=ReportItems!COMPANYNAME.Value</Value>
+                      <Style>
+                        <FontWeight>Bold</FontWeight>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                </Paragraph>
+              </Paragraphs>
+              <Top>0.423cm</Top>
+              <Left>0cm</Left>
+              <Height>0.423cm</Height>
+              <Width>3.75cm</Width>
+              <Style>
+                <VerticalAlign>Middle</VerticalAlign>
+              </Style>
+            </Textbox>
+            <Textbox Name="UPPERCASE_FORMAT_DateSpecified_0___month_text___year4____1">
+              <KeepTogether>true</KeepTogether>
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>=ReportItems!UPPERCASE_FORMAT_DateSpecified_0___month_text___year4____.Value</Value>
+                      <Style>
+                        <FontSize>9pt</FontSize>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                </Paragraph>
+              </Paragraphs>
+              <Top>2.115cm</Top>
+              <Left>0cm</Left>
+              <Height>0.423cm</Height>
+              <Width>3.6cm</Width>
+              <Style>
+                <VerticalAlign>Middle</VerticalAlign>
+              </Style>
+            </Textbox>
+            <Textbox Name="TIME1">
+              <KeepTogether>true</KeepTogether>
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>=ReportItems!TIME.Value</Value>
+                      <Style>
+                        <FontSize>7pt</FontSize>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                  <Style>
+                    <TextAlign>Right</TextAlign>
+                  </Style>
+                </Paragraph>
+              </Paragraphs>
+              <Top>1.269cm</Top>
+              <Left>24.6cm</Left>
+              <Height>0.423cm</Height>
+              <Width>2.25cm</Width>
+              <Style>
+                <VerticalAlign>Middle</VerticalAlign>
+              </Style>
+            </Textbox>
+            <Textbox Name="MASTER_ROLLCaption1">
+              <KeepTogether>true</KeepTogether>
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>=ReportItems!MASTER_ROLLCaption.Value</Value>
+                      <Style>
+                        <FontSize>9pt</FontSize>
+                        <FontWeight>Bold</FontWeight>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                </Paragraph>
+              </Paragraphs>
+              <Top>0cm</Top>
+              <Left>0cm</Left>
+              <Height>0.423cm</Height>
+              <Width>3.75cm</Width>
+              <Style>
+                <VerticalAlign>Middle</VerticalAlign>
+              </Style>
+            </Textbox>
+            <Textbox Name="CurrReport_PAGENOCaption1">
+              <KeepTogether>true</KeepTogether>
+              <Paragraphs>
+                <Paragraph>
+                  <TextRuns>
+                    <TextRun>
+                      <Value>=ReportItems!CurrReport_PAGENOCaption.Value</Value>
+                      <Style>
+                        <FontSize>7pt</FontSize>
+                      </Style>
+                    </TextRun>
+                  </TextRuns>
+                </Paragraph>
+              </Paragraphs>
+              <Top>0.423cm</Top>
+              <Left>25.65cm</Left>
+              <Height>0.423cm</Height>
+              <Width>0.75cm</Width>
+              <Style>
+                <VerticalAlign>Middle</VerticalAlign>
+              </Style>
+            </Textbox>
+          </ReportItems>
+        </PageHeader>
+        <PageHeight>29.7cm</PageHeight>
+        <PageWidth>29.25cm</PageWidth>
+        <LeftMargin>0.5cm</LeftMargin>
+        <RightMargin>0cm</RightMargin>
+        <TopMargin>0.5cm</TopMargin>
+        <BottomMargin>2cm</BottomMargin>
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <Code>Public Function BlankZero(ByVal Value As Decimal)
+    if Value = 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankPos(ByVal Value As Decimal)
+    if Value &gt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankZeroAndPos(ByVal Value As Decimal)
+    if Value &gt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNeg(ByVal Value As Decimal)
+    if Value &lt; 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+
+Public Function BlankNegAndZero(ByVal Value As Decimal)
+    if Value &lt;= 0 then
+        Return ""
+    end if
+    Return Value
+End Function
+</Code>
+  <Language>=User!Language</Language>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
+  <rd:ReportUnitType>Invalid</rd:ReportUnitType>
+</Report>
+    END_OF_RDLDATA
+  }
+}
+

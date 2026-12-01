@@ -1,0 +1,156 @@
+OBJECT Page 69008 Pay Periods
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/01/18;
+    Time=12:19:27 PM;
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table69000;
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 1000000020;0 ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000018;1 ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Create Period;
+                      RunObject=Report 69003;
+                      Promoted=Yes;
+                      Image=CreateYear;
+                      PromotedCategory=Process }
+      { 1000000017;1 ;Action    ;
+                      CaptionML=ENU=C&lose Period;
+                      Promoted=Yes;
+                      Image=CloseYear;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //IF Rec.Status<>Status::Released THEN
+                                  // ERROR('Payroll period must be APPROVED before closing. Please check!!');
+                                 IF Rec.Closed=TRUE THEN
+                                   ERROR('Payroll period has already been closed.Please Check!!');
+
+                                 IF NOT CONFIRM('You are about to close the current Pay period are you sure you want to do this?'+ //
+                                 ' Make sure all reports are correct before closing the current pay period, Go ahead?',FALSE) THEN
+                                 EXIT;
+
+
+
+                                 ClosingFunction.GetCurrentPeriod(Rec);
+                                 ClosingFunction.RUN;
+                               END;
+                                }
+      { 1000000023;1 ;ActionGroup;
+                      CaptionML=[ENU=F&unctions;
+                                 ESM=Acci&ones;
+                                 FRC=F&onctions;
+                                 ENC=F&unctions];
+                      Image=Action }
+      { 1000000022;2 ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=[ENU=Send A&pproval Request;
+                                 ESM=Enviar solicitud a&probaci¢n;
+                                 FRC=Envoyer demande d'a&pprobation;
+                                 ENC=Send A&pproval Request];
+                      Promoted=Yes;
+                      Visible=true;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 IF ApprovalsMgmt.CheckPayPeriodApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendPayPeriodForApproval(Rec);
+                               END;
+                                }
+      { 1000000021;2 ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=[ENU=Cancel Approval Re&quest;
+                                 ESM=&Cancelar solicitud aprobaci¢n;
+                                 FRC=Annuler demande d'appro&bation;
+                                 ENC=Cancel Approval Re&quest];
+                      Promoted=Yes;
+                      Visible=FALSE;
+                      Image=Cancel;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 ApprovalsMgmt.OnCancelPayPeriodApprovalRequest(Rec);
+                               END;
+                                }
+      { 1000000019;2 ;Separator  }
+      { 1000000024;2 ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      PromotedCategory=New;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+
+                                 ApprovalEntries.Setfilters(DATABASE::"Payroll PeriodX",8,FORMAT(Rec."Starting Date"));
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="Starting Date" }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Name }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="New Fiscal Year" }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Pay Date" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr=Status;
+                Enabled=FALSE;
+                Editable=FALSE }
+
+    { 1000000006;2;Field  ;
+                SourceExpr=Closed }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Close Pay" }
+
+    { 1000000013;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000014;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000015;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000016;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      ClosingFunction@1000000000 : Report 69006;
+      ApprovalsMgmt@1000000001 : Codeunit 1535;
+
+    BEGIN
+    END.
+  }
+}
+

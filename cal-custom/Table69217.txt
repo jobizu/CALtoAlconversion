@@ -1,0 +1,195 @@
+OBJECT Table 69217 HR Leave Planner Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/20/17;
+    Time=[ 2:50:26 PM];
+    Modified=Yes;
+    Version List=Human Resource V1(Dynasoft );
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               //GENERATE NEW NUMBER FOR THE DOCUMENT
+               IF "Application Code" = '' THEN BEGIN
+                 HRSetup.GET;
+                 HRSetup.TESTFIELD(HRSetup."Leave Planner Nos.");
+                 NoSeriesMgt.InitSeries(HRSetup."Leave Planner Nos.",xRec."No series",0D,"Application Code","No series");
+               END;
+
+               //GET APPLICANT DETAILS FROM HR EMPLOYEES TABLE AND COPY THEM TO THE LEAVE APPLICATION TABLE
+               HREmp.RESET;
+               HREmp.SETRANGE(HREmp."User ID",USERID);
+               IF HREmp.FIND('-') THEN BEGIN
+               "Employee No":=HREmp."No.";
+               Names:=HREmp.FullName;
+               "Job Tittle":=HREmp."Job Title";
+               HREmp.GET(HREmp."No.");
+               HREmp.CALCFIELDS(HREmp.Picture);
+               Picture:=HREmp.Picture;
+               "User ID":=USERID;
+               END ELSE BEGIN
+               ERROR('User id'+' '+'['+USERID+']'+' has not been assigned to any employee. Please consult the HR officer for assistance')
+               END;
+               //GET LEAVE APPROVER DETAILS FROM USER SETUP TABLE COPY THEM TO THE LEAVE APPLICATION TABLE
+               UserSetup.RESET;
+               IF UserSetup.GET(USERID)THEN BEGIN
+               UserSetup.TESTFIELD(UserSetup."Approver ID");
+               Supervisor:=UserSetup."Approver ID";
+               UserSetup.RESET;
+               IF UserSetup.GET(Supervisor) THEN
+               "Supervisor Email":=UserSetup."E-Mail";
+               END;
+             END;
+
+    LookupPageID=Page39005556;
+    DrillDownPageID=Page39005556;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Application Code    ;Code20        ;OnValidate=BEGIN
+                                                                //TEST IF MANUAL NOs ARE ALLOWED
+                                                                IF "Application Code" <> xRec."Application Code" THEN BEGIN
+                                                                  HRSetup.GET;
+                                                                  NoSeriesMgt.TestManual(HRSetup."Leave Planner Nos.");
+                                                                  "No series" := '';
+                                                                END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Status              ;Option        ;OptionCaptionML=ENU=New,Pending Approval,HOD Approval,HR Approval,Final Approval,Rejected,Canceled,Approved,On leave,Resumed,Posted;
+                                                   OptionString=New,Pending Approval,HOD Approval,HR Approval,MDApproval,Rejected,Canceled,Approved,On leave,Resumed,Posted;
+                                                   Editable=No }
+    { 3   ;   ;No series           ;Code30         }
+    { 4   ;   ;Picture             ;BLOB           }
+    { 5   ;   ;Names               ;Text100        }
+    { 6   ;   ;Supervisor Email    ;Text50         }
+    { 7   ;   ;Job Tittle          ;Text50         }
+    { 8   ;   ;User ID             ;Code50         }
+    { 9   ;   ;Employee No         ;Code20         }
+    { 10  ;   ;Supervisor          ;Code20        ;TableRelation="User Setup"."User ID" }
+    { 11  ;   ;Responsibility Center;Code10       ;TableRelation=Table39005929.Field1 }
+    { 13  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                {
+                                                                DimVal.RESET;
+                                                                DimVal.SETRANGE(DimVal."Global Dimension No.",1);
+                                                                DimVal.SETRANGE(DimVal.Code,"Global Dimension 1 Code");
+                                                                 IF DimVal.FIND('-') THEN
+                                                                    "Function Name":=DimVal.Name;
+                                                                 UpdateLines;
+                                                                 }
+                                                              END;
+
+                                                   CaptionML=ENU=Department Code;
+                                                   NotBlank=No;
+                                                   Description=Stores the reference to the first global dimension in the database;
+                                                   CaptionClass='1,1,1' }
+    { 14  ;   ;Shortcut Dimension 2 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+
+                                                                {DimVal.RESET;
+                                                                DimVal.SETRANGE(DimVal."Global Dimension No.",2);
+                                                                DimVal.SETRANGE(DimVal.Code,"Shortcut Dimension 2 Code");
+                                                                 IF DimVal.FIND('-') THEN
+                                                                    "Budget Center Name":=DimVal.Name ;
+                                                                UpdateLines
+                                                                }
+                                                              END;
+
+                                                   CaptionML=ENU=Shortcut Dimension 2 Code;
+                                                   NotBlank=No;
+                                                   Description=Stores the reference of the second global dimension in the database;
+                                                   CaptionClass='1,2,2' }
+    { 15  ;   ;Shortcut Dimension 3 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(3));
+                                                   OnValidate=BEGIN
+                                                                {
+                                                                DimVal.RESET;
+                                                                //DimVal.SETRANGE(DimVal."Global Dimension No.",2);
+                                                                DimVal.SETRANGE(DimVal.Code,"Shortcut Dimension 3 Code");
+                                                                 IF DimVal.FIND('-') THEN
+                                                                    Dim3:=DimVal.Name
+                                                                }
+                                                              END;
+
+                                                   CaptionML=ENU=Shortcut Dimension 3 Code;
+                                                   Description=Stores the reference of the Third global dimension in the database;
+                                                   CaptionClass='1,2,3' }
+    { 16  ;   ;Shortcut Dimension 4 Code;Code20   ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(4));
+                                                   OnValidate=BEGIN
+                                                                {
+                                                                DimVal.RESET;
+                                                                //DimVal.SETRANGE(DimVal."Global Dimension No.",2);
+                                                                DimVal.SETRANGE(DimVal.Code,"Shortcut Dimension 4 Code");
+                                                                 IF DimVal.FIND('-') THEN
+                                                                    Dim4:=DimVal.Name
+                                                                  }
+                                                              END;
+
+                                                   CaptionML=ENU=Shortcut Dimension 4 Code;
+                                                   Description=Stores the reference of the Third global dimension in the database;
+                                                   CaptionClass='1,2,4' }
+    { 17  ;   ;Job Description     ;Text100        }
+    { 18  ;   ;Document Type       ;Option        ;OptionCaptionML=ENU=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Payment Voucher,Petty Cash,Imprest,Requisition,ImprestSurrender,Interbank,Receipt,Staff Claim,Staff Advance,AdvanceSurrender,Store Requisition,Employee Requisition,Leave Application,Transport Requisition,Training Requisition,Job Approval,Induction Approval,Disciplinary Approvals,Activity Approval,Exit Approval,Medical Claim Approval,Jv,BackToOffice ,Training Needs,EmpTransfer,LeavePlanner;
+                                                   OptionString=Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,None,Payment Voucher,Petty Cash,Imprest,Requisition,ImprestSurrender,Interbank,Receipt,Staff Claim,Staff Advance,AdvanceSurrender,Store Requisition,Employee Requisition,Leave Application,Transport Requisition,Training Requisition,Job Approval,Induction Approval,Disciplinary Approvals,Activity Approval,Exit Approval,Medical Claim Approval,Jv,BackToOffice ,Training Needs,EmpTransfer,LeavePlanner }
+  }
+  KEYS
+  {
+    {    ;Application Code                        ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      HRSetup@1102755001 : Record 5218;
+      NoSeriesMgt@1102755000 : Codeunit 396;
+      UserSetup@1102755002 : Record 91;
+      HREmp@1102755008 : Record 5200;
+      varDaysApplied@1102755003 : Integer;
+      HRLeaveTypes@1102755004 : Record 69206;
+      BaseCalendarChange@1102755006 : Record 7601;
+      ReturnDateLoop@1102755005 : Boolean;
+      mSubject@1102755007 : Text[250];
+      ApplicantsEmail@1102755009 : Text[30];
+      SMTP@1102755010 : Codeunit 400;
+      LeaveGjline@1102755011 : Record 69212;
+      "LineNo."@1102755012 : Integer;
+      ApprovalComments@1102755013 : Record 455;
+      URL@1102755014 : Text[500];
+      sDate@1102755015 : Record 2000000007;
+      Customized@1102755016 : Record 7600;
+      HREmailParameters@1102755017 : Record 69213;
+      HRLeavePeriods@1102755018 : Record 69214;
+      HRJournalBatch@1102755019 : Record 69209;
+      DimVal@1000000000 : Record 349;
+      TEXT001@1000000001 : TextConst 'ENU=Days Approved cannot be more than applied days';
+
+    PROCEDURE NotifyApplicant@1102755001();
+    BEGIN
+      HREmp.GET("Employee No");
+      HREmp.TESTFIELD(HREmp."Company E-Mail");
+
+      //GET E-MAIL PARAMETERS FOR GENERAL E-MAILS
+      HREmailParameters.RESET;
+      HREmailParameters.SETRANGE(HREmailParameters."Associate With",HREmailParameters."Associate With"::General);
+      IF HREmailParameters.FIND('-') THEN
+      BEGIN
+
+
+           HREmp.TESTFIELD(HREmp."Company E-Mail");
+           SMTP.CreateMessage(HREmailParameters."Sender Name",HREmailParameters."Sender Address",HREmp."Company E-Mail",
+           HREmailParameters.Subject,'Dear'+' '+ HREmp."First Name" +' '+
+           HREmailParameters.Body+' '+"Application Code"+' '+ HREmailParameters."Body 2",TRUE);
+           SMTP.Send();
+
+
+      MESSAGE('Leave applicant has been notified successfully');
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,308 @@
+OBJECT Table 70014 Procurement Request Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/24/24;
+    Time=[ 3:29:01 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF ReqHeader.GET("Requisition No") THEN
+               BEGIN
+                "Procurement Plan":=ReqHeader."Procurement Plan";
+                "Global Dimension 1 Code":=ReqHeader."Global Dimension 1 Code";
+
+                //added by Shawn for Portal
+                "Requisition No.":= procRequests."Requisition No";
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Requisition No      ;Code50        ;TableRelation="Procurement Request";
+                                                   OnValidate=BEGIN
+
+                                                                IF ReqHeader.GET("Requisition No") THEN
+                                                                BEGIN
+                                                                 "Procurement Plan":=ReqHeader."Procurement Plan";
+                                                                 "Global Dimension 1 Code":=ReqHeader."Global Dimension 1 Code";
+
+                                                                END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Line No             ;Integer       ;OnValidate=BEGIN
+                                                                IF ReqHeader.GET("Requisition No") THEN
+                                                                BEGIN
+                                                                 "Procurement Plan":=ReqHeader."Procurement Plan";
+                                                                 "Global Dimension 1 Code":=ReqHeader."Global Dimension 1 Code";
+
+                                                                END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Type                ;Option        ;OptionCaptionML=ENU=" ,Non Stock Item,Item,,Fixed Asset";
+                                                   OptionString=[ ,Non Stock Item,Item,,Fixed Asset] }
+    { 4   ;   ;No                  ;Code10        ;TableRelation=IF (Type=CONST(Non Stock Item)) "G/L Account"
+                                                                 ELSE IF (Type=CONST(Item)) Item
+                                                                 ELSE IF (Type=CONST(Fixed Asset)) "Fixed Asset";
+                                                   OnValidate=BEGIN
+                                                                items.RESET;
+                                                                IF items.GET(No) THEN BEGIN
+                                                                  Description:=items.Description;
+                                                                  END;
+                                                              END;
+                                                               }
+    { 5   ;   ;Description         ;Text250        }
+    { 6   ;   ;Quantity            ;Decimal        }
+    { 7   ;   ;Unit of Measure     ;Code50        ;TableRelation="Unit of Measure" }
+    { 8   ;   ;Unit Price          ;Decimal       ;OnValidate=BEGIN
+                                                                 Amount:=Quantity*"Unit Price";
+                                                                 "Amount LCY":=Quantity*"Unit Price";
+                                                              END;
+                                                               }
+    { 9   ;   ;Amount              ;Decimal        }
+    { 10  ;   ;Procurement Plan    ;Code10        ;TableRelation="Procurement Header" }
+    { 11  ;   ;Procurement Plan Item;Code10       ;TableRelation="Procurement Plan 1"."Plan Item No" WHERE (Plan Year=FIELD(Procurement Plan));
+                                                   OnValidate=BEGIN
+                                                                 IF ProcurementPlan.GET("Procurement Plan","Global Dimension 1 Code","Procurement Plan Item") THEN
+                                                                 BEGIN
+                                                                 IF ProcurementPlan."Procurement Type"=ProcurementPlan."Procurement Type"::Goods THEN
+                                                                 BEGIN
+                                                                  Type:=Type::Item;
+                                                                 END;
+                                                                 {
+                                                                 IF ProcurementPlan."Procurement Type"=ProcurementPlan."Procurement Type"::Goods THEN
+                                                                 BEGIN
+                                                                  Type:=Type::"Fixed Asset";
+                                                                 END;
+                                                                  }
+                                                                 IF ProcurementPlan."Procurement Type"<>ProcurementPlan."Procurement Type"::Goods THEN
+                                                                 BEGIN
+                                                                  Type:=Type::"Non Stock Item";
+                                                                  No:=ProcurementPlan."Source of Funds";
+                                                                 END;
+                                                                  "Budget Line":=ProcurementPlan."Source of Funds";
+                                                                   Description:=ProcurementPlan."Item Description";
+                                                                 END;
+                                                              END;
+                                                               }
+    { 12  ;   ;Budget Line         ;Code10         }
+    { 13  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 1 Code":="Global Dimension 1 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                END;
+
+                                                                PurchaseReqDet.VALIDATE(PurchaseReqDet."No."); }
+                                                              END;
+
+                                                   CaptionML=ENU=Department;
+                                                   CaptionClass='1,1,1' }
+    { 14  ;   ;Amount LCY          ;Decimal        }
+    { 15  ;   ;Select              ;Boolean        }
+    { 16  ;   ;Request Generated   ;Boolean        }
+    { 17  ;   ;Supplier Category   ;Code20        ;TableRelation="Supplier Category";
+                                                   DataClassification=ToBeClassified }
+    { 18  ;   ;Vendor No           ;Code30        ;TableRelation=Vendor;
+                                                   DataClassification=ToBeClassified }
+    { 19  ;   ;Ordered             ;Boolean       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 20  ;   ;Order Date          ;Date          ;DataClassification=ToBeClassified }
+    { 34  ;   ;Activity Type       ;Option        ;OnValidate=BEGIN
+                                                                  IF ReqHeader.GET("Requisition No") THEN BEGIN
+                                                                  IF ReqHeader.Status<>ReqHeader.Status::Open THEN
+                                                                  ERROR('You cannot Modify the Activity Type at this stage');
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,WorkPlan,Admin & PE,Proc Plan;
+                                                   OptionString=,WorkPlan,Admin & PE,Proc Plan }
+    { 35  ;   ;Current Budget      ;Code100       ;TableRelation="G/L Budget Name";
+                                                   DataClassification=ToBeClassified }
+    { 36  ;   ;Activity            ;Code20        ;OnValidate=BEGIN
+                                                                {
+                                                                    IF ReqHeader.GET("Requisition No") THEN BEGIN
+                                                                  IF ReqHeader.Status<>ReqHeader.Status::Open THEN
+                                                                  ERROR('You cannot Modify the Activity at this stage');
+                                                                  END;
+
+                                                                GLSetup.GET;
+
+                                                                CASE "Activity Type" OF
+                                                                 "Activity Type"::WorkPlan:
+                                                                  BEGIN
+                                                                  WorkPlan.RESET;
+                                                                  WorkPlan.SETRANGE(Code,Activity);
+                                                                  WorkPlan.SETFILTER("Budget Filter",GLSetup."Current Budget");
+                                                                  IF WorkPlan.FIND('+') THEN BEGIN
+                                                                    Activity:=WorkPlan.Code;
+                                                                    Type:=Type::"G/L Account";
+                                                                    No:=WorkPlan."G/L Account";
+                                                                     VALIDATE(No);
+                                                                     //Description:=WorkPlan.Name;
+                                                                   // "Global Dimension 1 Code":=WorkPlan."Global Dimension 1 Code";
+                                                                    //"Global Dimension 2 Code":=WorkPlan."Global Dimension 2 Code";
+                                                                     "Available amount":=WorkPlan.Amount;
+                                                                   END;
+                                                                  END;
+                                                                  "Activity Type"::"Admin & PE":
+                                                                   BEGIN
+
+                                                                   AdminPlan.RESET;
+                                                                   AdminPlan.SETRANGE("PE Activity Code",Activity);
+                                                                   AdminPlan.SETFILTER("Budget Filter",GLSetup."Current Budget");
+                                                                   IF AdminPlan.FIND('+') THEN BEGIN
+                                                                    Activity:=AdminPlan."PE Activity Code";
+                                                                    Type:=Type::"G/L Account";
+                                                                    No:=AdminPlan."G/L Account";
+                                                                     VALIDATE(No);
+                                                                     //Description:=AdminPlan.Name;
+                                                                    //"Global Dimension 1 Code":=AdminPlan."Global Dimension 1 Code";
+                                                                    //"Global Dimension 2 Code":=AdminPlan."Global Dimension 2 Code";
+                                                                    "Available amount":=AdminPlan.Amount;
+                                                                   END;
+                                                                   END;
+                                                                  "Activity Type"::"Proc Plan":
+                                                                   BEGIN
+                                                                   ProcurementPlan.RESET;
+                                                                   ProcurementPlan.SETRANGE("Plan Item No",Activity);
+                                                                   //ProcurementPlan.SETRANGE(Type,"Procurement Type"); //Add Department Filter
+                                                                   ProcurementPlan.SETFILTER("Budget Filter",GLSetup."Current Budget");
+                                                                   IF ProcurementPlan.FIND('+') THEN BEGIN
+                                                                    Activity:=ProcurementPlan."Plan Item No";
+                                                                    No:=ProcurementPlan."No.";
+                                                                    VALIDATE(No);
+                                                                     Description:=ProcurementPlan."Item Description";
+                                                                     //"Commitment Amount":=;
+                                                                     "Unit Price":=ProcurementPlan."Unit Price";
+                                                                    //"Global Dimension 1 Code":=ProcurementPlan."Global Dimension 1 Code";
+                                                                    //"Global Dimension 2 Code":=ProcurementPlan."Global Dimension 2 Code";
+                                                                    "Available amount":=ProcurementPlan."Estimated Cost";
+                                                                   END;
+                                                                   END;
+
+                                                                 END;
+                                                                 }
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 70029;  ;Specifications      ;Text250       ;FieldClass=Normal }
+    { 70030;  ;Requisition No.     ;Code20        ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup("Procurement Request"."Requisition No" WHERE (No=FIELD(Requisition No)));
+                                                   OnValidate=BEGIN
+                                                                purcHeader.RESET;
+                                                                IF purcHeader.GET("Requisition No.") THEN BEGIN
+                                                                  Specifications:=purcHeader.Description;
+                                                                  END;
+                                                              END;
+                                                               }
+    { 70031;  ;Job No.             ;Code20        ;TableRelation=Job;
+                                                   OnValidate=VAR
+                                                                Job@1000 : Record 167;
+                                                              BEGIN
+                                                                {TESTFIELD("Drop Shipment",FALSE);
+                                                                TESTFIELD("Special Order",FALSE);
+                                                                TESTFIELD("Receipt No.",'');
+                                                                IF "Document Type" = "Document Type"::Order THEN
+                                                                  TESTFIELD("Quantity Received",0);
+
+                                                                IF ReservEntryExist THEN
+                                                                  TESTFIELD("Job No.",'');
+
+                                                                IF "Job No." <> xRec."Job No." THEN BEGIN
+                                                                  VALIDATE("Job Task No.",'');
+                                                                  VALIDATE("Job Planning Line No.",0);
+                                                                END;
+
+                                                                IF "Job No." = '' THEN BEGIN
+                                                                  CreateDim(
+                                                                    DATABASE::Job,"Job No.",
+                                                                    DimMgt.TypeToTableID3(Type),"No.",
+                                                                    DATABASE::"Responsibility Center","Responsibility Center",
+                                                                    DATABASE::"Work Center","Work Center No.");
+                                                                  EXIT;
+                                                                END;
+
+                                                                IF NOT (Type IN [Type::Item,Type::"G/L Account"]) THEN
+                                                                  FIELDERROR("Job No.",STRSUBSTNO(Text012,FIELDCAPTION(Type),Type));
+                                                                Job.GET("Job No.");
+                                                                Job.TestBlocked;
+                                                                "Job Currency Code" := Job."Currency Code";
+
+                                                                CreateDim(
+                                                                  DATABASE::Job,"Job No.",
+                                                                  DimMgt.TypeToTableID3(Type),"No.",
+                                                                  DATABASE::"Responsibility Center","Responsibility Center",
+                                                                  DATABASE::"Work Center","Work Center No.");
+                                                                  }
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Job No.;
+                                                   Description=Job No from PRN to RFQ 28.11.2019 }
+    { 70032;  ;Job Task No.        ;Code20        ;OnValidate=BEGIN
+                                                                {TESTFIELD("Receipt No.",'');
+
+                                                                IF "Job Task No." <> xRec."Job Task No." THEN BEGIN
+                                                                  VALIDATE("Job Planning Line No.",0);
+                                                                  IF "Document Type" = "Document Type"::Order THEN
+                                                                    TESTFIELD("Quantity Received",0);
+                                                                END;
+
+                                                                IF "Job Task No." = '' THEN BEGIN
+                                                                  CLEAR(TempJobJnlLine);
+                                                                  "Job Line Type" := "Job Line Type"::" ";
+                                                                  UpdateJobPrices;
+                                                                  CreateDim(
+                                                                    DimMgt.TypeToTableID3(Type),"No.",
+                                                                    DATABASE::Job,"Job No.",
+                                                                    DATABASE::"Responsibility Center","Responsibility Center",
+                                                                    DATABASE::"Work Center","Work Center No.");
+                                                                  EXIT;
+                                                                END;
+
+                                                                JobSetCurrencyFactor;
+                                                                IF JobTaskIsSet THEN BEGIN
+                                                                  CreateTempJobJnlLine(TRUE);
+                                                                  UpdateJobPrices;
+                                                                END;
+                                                                UpdateDimensionsFromJobTask;}
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Job Task No.;
+                                                   Description=Job Task no from PRN to RFQ 28.11.2019 }
+  }
+  KEYS
+  {
+    {    ;Requisition No,Line No                  ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ReqHeader@1000000000 : Record 70019;
+      ProcurementPlan@1000000001 : Record 70008;
+      procRequests@1000 : Record 70002;
+      items@1001 : Record 27;
+      purcHeader@1002 : Record 38;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,243 @@
+OBJECT Table 69619 Recruitment Requisition Header
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/15/24;
+    Time=[ 9:08:35 PM];
+    Modified=Yes;
+    Version List=DBSL-HR  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Document Type"="Document Type"::"Job Vacancy" THEN BEGIN
+                 HumanResourcesSetup.GET;
+                 HumanResourcesSetup.TESTFIELD("Applicant Template Nos.");
+                 IF "Document No."='' THEN
+                 NoSeriesMgt.InitSeries(HumanResourcesSetup."Applicant Template Nos.",xRec."No. Series",0D,"Document No.","No. Series");
+
+               END;
+
+                 IF "Document Type"="Document Type"::"Recruitment Requisition" THEN BEGIN
+                   HumanResourcesSetup.GET;
+                 HumanResourcesSetup.TESTFIELD("Recruitment Requsition Nos.");
+                 IF "Document No."='' THEN
+                 NoSeriesMgt.InitSeries(HumanResourcesSetup."Recruitment Requsition Nos.",xRec."No. Series",0D,"Document No.","No. Series");
+
+               END;
+
+
+               UserSetup.RESET;
+               IF UserSetup.GET(USERID) THEN BEGIN
+                 UserSetup.TESTFIELD("Employee No.");
+                 Employee.RESET;
+                 Employee.SETRANGE("No.",UserSetup."Employee No.");
+                 IF Employee.FINDFIRST THEN BEGIN
+                   "Requester Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
+                    "Requester Staff No":=Employee."No.";
+                    Department:=Employee."Department Code";
+                    Directorate:=Employee."Directorate Code";
+
+                 END;
+               END;
+               "Requester ID":=USERID;
+               "Created On":=TODAY;
+               "Created Time":=TIME;
+               "Created By":=USERID;
+               "Document Date":=TODAY;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No.        ;Code30        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 2   ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 3   ;   ;Recruitment Plan ID ;Code30        ;TableRelation=Table69613 WHERE (Field19=FIELD(Recruitment Plan Type));
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Recruitment Plan Type;Option       ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Annual HR Plan,Special Recruitment,Project Recruitment;
+                                                   OptionString=Annual HR Plan,Special Recruitment,Project Recruitment }
+    { 5   ;   ;Position ID         ;Code30        ;TableRelation=IF (Recruitment Plan Type=CONST(Annual HR Plan)) Table69616.Field2 WHERE (Field1=FIELD(Recruitment Plan ID),
+                                                                                                                                           Field42=CONST(0));
+                                                   OnValidate=BEGIN
+                                                                CompanyPositions.RESET;
+                                                                CompanyPositions.SETRANGE("Position ID","Position ID");
+                                                                IF CompanyPositions.FINDFIRST THEN BEGIN
+                                                                  "Hierarchically Reports To":=CompanyPositions."Directly Reports To";
+                                                                  "Functionally  Reports To":=CompanyPositions."Indirectly Reports To";
+                                                                  "Job Grade ID":=CompanyPositions."Job Grade ID";
+                                                                  "Job Title/Designation":=CompanyPositions."Job Title";
+                                                                  "Duty Station ID":=CompanyPositions."Default Duty Station";
+                                                                  "Overall Appointment Authority":=CompanyPositions."Overall Appointment Authority";
+                                                                  "Seniority Level":=CompanyPositions."Seniority Level";
+                                                                  Department:=CompanyPositions.Department;
+                                                                  Directorate:=CompanyPositions.Directorate;
+                                                                  "Default Terms of Service Code":=CompanyPositions."Default Terms of Service";
+                                                                  "Current Headcount":=CompanyPositions."No of Active Contracts";
+                                                                 "Staff Establishment":=CompanyPositions."Approved Establishment";
+                                                                END;
+                                                                PlanningLine.RESET;
+                                                                PlanningLine.SETRANGE("Position ID","Position ID");
+                                                                IF PlanningLine.FINDSET THEN BEGIN
+                                                                  "No of Openings":=PlanningLine."No. of Planned New Hires";
+                                                                  "Sourcing Method":=PlanningLine."Sourcing Method";
+                                                                  "Recruitment Cycle Type":=PlanningLine."Recruitment Cycle Type";
+                                                                  "Recruitment Justification":=PlanningLine."Recruitment Justification";
+                                                                  "Recruitment Lead Time":=PlanningLine."Recruitment Lead Time";
+                                                                  "Recruitment Line Budget Cost":=PlanningLine."Recruitment Line Budget Cost";
+                                                                  "Planned Recruitment Start Date":=PlanningLine."Planned Employment Start Date";
+                                                                  "Planned Recruitment End Date":=PlanningLine."Planned Employment End Date";
+                                                                  Department:=PlanningLine.Department;
+                                                                  Directorate:=PlanningLine.Directorate;
+                                                                  Region:=PlanningLine."Region ID";
+                                                                  "Estimate Annual Salary":=PlanningLine."Estimate Annual Salary";
+                                                                  "Job No.":=PlanningLine."Job No.";
+                                                                  "Job Task No.":=PlanningLine."Job Task No.";
+                                                                  "Funding Source ID":=PlanningLine."Funding Source ID";
+
+                                                                END
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 6   ;   ;Requester ID        ;Code30        ;TableRelation="User Setup";
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 7   ;   ;Requester Staff No  ;Code30        ;TableRelation=Employee;
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 8   ;   ;Requester Name      ;Text30        ;TableRelation=Employee;
+                                                   ValidateTableRelation=No;
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 9   ;   ;Directorate         ;Code30        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=FILTER(Directorate));
+                                                   DataClassification=ToBeClassified }
+    { 10  ;   ;Department          ;Code30        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=FILTER(Department));
+                                                   DataClassification=ToBeClassified }
+    { 11  ;   ;Region              ;Code30        ;TableRelation="Responsibility Center" WHERE (Operating Unit Type=FILTER(Region));
+                                                   DataClassification=ToBeClassified }
+    { 12  ;   ;Finacial Year Code  ;Code30        ;TableRelation="Financial Year Code";
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;Approval Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released }
+    { 14  ;   ;Created By          ;Code30        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 15  ;   ;Created On          ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 16  ;   ;Created Time        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 17  ;   ;Staff Establishment ;Integer       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 18  ;   ;Current Headcount   ;Integer       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 19  ;   ;No of Openings      ;Integer       ;DataClassification=ToBeClassified }
+    { 20  ;   ;Primary Recruitment Reason;Code30  ;TableRelation=Table69612;
+                                                   DataClassification=ToBeClassified }
+    { 21  ;   ;Recruitment Justification;Text100  ;DataClassification=ToBeClassified }
+    { 22  ;   ;Target Candidate Source;Option     ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Limited-Internal Staff,Limited-External Staff;
+                                                   OptionString=Open,Limited-Internal Staff,Limited-External Staff }
+    { 23  ;   ;Sourcing Method     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=" ,Recruitment Agency,Direct Hire";
+                                                   OptionString=[ ,Recruitment Agency,Direct Hire] }
+    { 24  ;   ;Recruitment Cycle Type;Option      ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Standard,Expedited;
+                                                   OptionString=Standard,Expedited }
+    { 25  ;   ;Recruitment Lead Time;DateFormula  ;DataClassification=ToBeClassified }
+    { 26  ;   ;Planned Recruitment Start Date;Date;DataClassification=ToBeClassified }
+    { 27  ;   ;Planned Recruitment End Date;Date  ;DataClassification=ToBeClassified }
+    { 28  ;   ;Planned Employment Start Date;Date ;DataClassification=ToBeClassified }
+    { 29  ;   ;Planned Employment End Date;Date   ;DataClassification=ToBeClassified }
+    { 30  ;   ;Job No.             ;Code30        ;TableRelation=Job;
+                                                   DataClassification=ToBeClassified }
+    { 31  ;   ;Job Task No.        ;Code30        ;TableRelation="Job Task"."Job Task No." WHERE (Job No.=FIELD(Job No.));
+                                                   OnValidate=BEGIN
+                                                                Job.RESET;
+                                                                Job.SETRANGE("Job No.","Job No.");
+                                                                Job.SETRANGE("Job Task No.","Job Task No.");
+                                                                IF Job.FINDFIRST THEN
+                                                                  //"Funding Source ID":=Job."Funding Source";
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 32  ;   ;Funding Source ID   ;Code30        ;TableRelation="Dimension Value"."Dimension Code";
+                                                   DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 33  ;   ;Recruitment Line Budget Cost;Decimal;
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Recruitment Line Budget Cost(LCY) }
+    { 34  ;   ;Average Cost/Hire   ;Decimal       ;DataClassification=ToBeClassified }
+    { 35  ;   ;Estimate Annual Salary;Decimal     ;DataClassification=ToBeClassified }
+    { 36  ;   ;Hierarchically Reports To;Code30   ;TableRelation="Company Positions";
+                                                   DataClassification=ToBeClassified }
+    { 37  ;   ;Functionally  Reports To;Code30    ;TableRelation="Company Positions";
+                                                   DataClassification=ToBeClassified }
+    { 38  ;   ;Job Grade ID        ;Code30        ;TableRelation="Salary Scales";
+                                                   DataClassification=ToBeClassified }
+    { 39  ;   ;Overall Appointment Authority;Code30;
+                                                   TableRelation="Responsibility Center";
+                                                   DataClassification=ToBeClassified }
+    { 40  ;   ;Seniority Level     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Entry-Level,Mid-Level,Senior-Level,Executive;
+                                                   OptionString=,Entry-Level,Mid-Level,Senior-Level,Executive }
+    { 41  ;   ;Default Terms of Service Code;Code30;
+                                                   TableRelation=Table69617;
+                                                   DataClassification=ToBeClassified }
+    { 42  ;   ;Employment Type     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Permanent,Contract,Casual,Internship,Attachment;
+                                                   OptionString=Permanent,Contract,Casual,Internship,Attachment }
+    { 43  ;   ;Dimension Set ID    ;Code30        ;DataClassification=ToBeClassified }
+    { 44  ;   ;Vacancy No          ;Code30        ;DataClassification=ToBeClassified }
+    { 45  ;   ;Vacancy Status      ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Draft,Published,Evaluation,Closed,Cancelled;
+                                                   OptionString=Draft,Published,Evaluation,Closed,Cancelled }
+    { 46  ;   ;Vacancy Announcement ID;Code30     ;DataClassification=ToBeClassified }
+    { 47  ;   ;Date Published      ;Date          ;DataClassification=ToBeClassified }
+    { 48  ;   ;Application Closing Date;Date      ;DataClassification=ToBeClassified }
+    { 49  ;   ;Application Closing Time;Time      ;DataClassification=ToBeClassified }
+    { 50  ;   ;No. of Applications ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Job Applications" WHERE (Vacancy Id=FIELD(Document No.)));
+                                                   Editable=No }
+    { 51  ;   ;No of Filled Posts  ;Integer       ;DataClassification=ToBeClassified }
+    { 52  ;   ;Job Title/Designation;Text50       ;DataClassification=ToBeClassified }
+    { 53  ;   ;Duty Station ID     ;Code30        ;TableRelation=Table69606;
+                                                   DataClassification=ToBeClassified }
+    { 54  ;   ;Work Location Details;Text300      ;DataClassification=ToBeClassified }
+    { 55  ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Recruitment Requisition,Job Vacancy;
+                                                   OptionString=Recruitment Requisition,Job Vacancy }
+    { 56  ;   ;Published           ;Boolean       ;DataClassification=ToBeClassified }
+    { 57  ;   ;No. Series          ;Code30        ;DataClassification=ToBeClassified }
+    { 58  ;   ;Vacancy Created     ;Boolean       ;DataClassification=ToBeClassified }
+    { 59  ;   ;Requisition ID      ;Code30        ;TableRelation="Recruitment Requisition Header" WHERE (Document Type=FILTER(Recruitment Requisition));
+                                                   DataClassification=ToBeClassified }
+    { 60  ;   ;Position Category   ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Employee,Resource;
+                                                   OptionString=Employee,Resource }
+  }
+  KEYS
+  {
+    {    ;Document No.                            ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Document No.,Job Title/Designation,Department,Planned Employment Start Date }
+  }
+  CODE
+  {
+    VAR
+      UserSetup@1000 : Record 91;
+      Employee@1001 : Record 5200;
+      PlanningLine@1002 : Record 69616;
+      CompanyPositions@1003 : Record 69600;
+      HumanResourcesSetup@1004 : Record 5218;
+      NoSeriesMgt@1005 : Codeunit 396;
+      Job@1006 : Record 1001;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,117 @@
+OBJECT Table 69156 HR Learning Intervention
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/25/14;
+    Time=[ 1:20:22 PM];
+    Modified=Yes;
+    Version List=V1.03;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+                     OK:= Employee.GET("Employee No.");
+                     IF OK THEN BEGIN
+                      "Employee First Name":= Employee."Known As";
+                      "Employee Last Name":= Employee."Last Name";
+                     END;
+                     "Calendar Year":= DATE2DMY(WORKDATE,3);
+             END;
+
+    LookupPageID=Page52091;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Employee No.        ;Code20        ;OnValidate=BEGIN
+                                                                      OK:= Employee.GET("Employee No.");
+                                                                      IF OK THEN BEGIN
+                                                                       "Employee First Name":= Employee."Known As";
+                                                                       "Employee Last Name":= Employee."Last Name";
+                                                                      END;
+                                                              END;
+                                                               }
+    { 2   ;   ;EduTC               ;Decimal       ;OnValidate=BEGIN
+                                                                       TotalTC:= EduTC + TrainTC;
+                                                                       //CALCSUMS(EduAC);
+                                                                       EduVar:= EduTC - EduAC;
+                                                                       //CALCSUMS(TrainAC);
+                                                                       TrainVar:= TrainTC - TrainAC;
+                                                                       TotalVar:= TotalTC - TotalAC;
+                                                              END;
+                                                               }
+    { 3   ;   ;EduAC               ;Decimal       ;FieldClass=Normal }
+    { 4   ;   ;EduVar              ;Decimal        }
+    { 5   ;   ;TrainTC             ;Decimal       ;OnValidate=BEGIN
+                                                                        //CALCSUMS(EduAC);
+                                                                        //CALCSUMS(TrainAC);
+                                                                        TotalTC:= EduTC + TrainTC;
+                                                                        EduVar:= EduTC - EduAC;
+                                                                        TrainVar:= TrainTC - TrainAC;
+                                                                        TotalVar:= TotalTC - TotalAC;
+                                                              END;
+                                                               }
+    { 6   ;   ;TrainAC             ;Decimal       ;FieldClass=Normal }
+    { 7   ;   ;TrainVar            ;Decimal        }
+    { 8   ;   ;TotalTC             ;Decimal       ;OnValidate=BEGIN
+                                                                        TotalTC:= EduTC + TrainTC;
+                                                              END;
+                                                               }
+    { 9   ;   ;TotalAC             ;Decimal        }
+    { 10  ;   ;TotalVar            ;Decimal        }
+    { 11  ;   ;Budget              ;Decimal       ;OnValidate=BEGIN
+                                                                       Remaining:= Budget - Used;
+                                                                       //CALCSUMS(EduAC);
+                                                                       EduVar:= EduTC - EduAC;
+                                                                       //CALCSUMS(TrainAC);
+                                                                       TrainVar:= TrainTC - TrainAC;
+                                                                       TotalVar:= TotalTC - TotalAC;
+                                                              END;
+                                                               }
+    { 12  ;   ;Used                ;Decimal       ;FieldClass=Normal;
+                                                   OnValidate=BEGIN
+                                                                       Remaining:= Budget - Used;
+                                                                       TrainVar:= TrainTC - TrainAC;
+                                                                       TotalVar:= TotalTC - TotalAC;
+                                                              END;
+                                                               }
+    { 13  ;   ;Remaining           ;Decimal       ;OnValidate=BEGIN
+                                                                        Remaining:= Budget - Used;
+                                                                        TrainVar:= TrainTC - TrainAC;
+                                                                        TotalVar:= TotalTC - TotalAC;
+                                                              END;
+                                                               }
+    { 14  ;   ;Calendar Year       ;Integer       ;FieldClass=Normal }
+    { 15  ;   ;Employee First Name ;Text30        ;FieldClass=Normal }
+    { 16  ;   ;Employee Last Name  ;Text30         }
+    { 17  ;   ;A Development Plan Costs Used;Decimal }
+    { 18  ;   ;Development Plan Costs Total;Decimal }
+    { 19  ;   ;E Development Plan Costs Used;Decimal;
+                                                   FieldClass=Normal }
+    { 20  ;   ;Used In Education Assistance;Decimal;
+                                                   FieldClass=FlowField;
+                                                   CalcFormula=Sum(Table69150.Field73 WHERE (Field74=FIELD(Calendar Year))) }
+    { 21  ;   ;Comment             ;Boolean       ;Editable=No }
+    { 22  ;   ;Other Training Costs;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("HR Company or Other Training".Results WHERE (Field25=FIELD(Calendar Year))) }
+    { 23  ;   ;Line No             ;Integer        }
+  }
+  KEYS
+  {
+    {    ;Employee No.,Calendar Year,Line No      ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      OK@1000000001 : Boolean;
+      Employee@1000000002 : Record 5200;
+      eVal@1000000003 : Boolean;
+      tVal@1000000004 : Boolean;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,324 @@
+OBJECT Page 65046 Grant Funding Application Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/27/19;
+    Time=[ 4:51:08 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-GRANT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table65022;
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 51      ;    ;ActionContainer;
+                      Name=Options;
+                      ActionContainerType=NewDocumentItems }
+      { 56      ;1   ;Action    ;
+                      Name=Grant Research Objectives;
+                      RunObject=Page 65055;
+                      RunPageLink=Grant Application ID=FIELD(Application No);
+                      Promoted=Yes;
+                      Image=Production;
+                      PromotedCategory=Category4 }
+      { 55      ;1   ;Action    ;
+                      Name=Proposed Grant Budget;
+                      RunObject=Page 65054;
+                      RunPageLink=Grant Application ID=FIELD(Application No);
+                      Promoted=Yes;
+                      Image=CopyBudget;
+                      PromotedCategory=Category4 }
+      { 58      ;1   ;Separator  }
+      { 59      ;1   ;Action    ;
+                      Name=Research Teams }
+      { 60      ;1   ;Action    ;
+                      Name=Administrative Tasks;
+                      RunObject=Page 65047;
+                      RunPageLink=Sourec Document No.=FIELD(Application No);
+                      Promoted=Yes;
+                      Image=Task;
+                      PromotedCategory=Category4 }
+      { 26      ;1   ;Action    ;
+                      Name=Secondary  Programs;
+                      RunObject=Page 65125;
+                      RunPageLink=GFA No=FIELD(Application No),
+                                  Research Center=FIELD(Research Center);
+                      Promoted=Yes;
+                      Image=TeamSales;
+                      PromotedCategory=Category5 }
+      { 61      ;1   ;Separator  }
+      { 62      ;1   ;Action    ;
+                      Name=Approvals;
+                      Promoted=Yes;
+                      Image=Approval;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                  ApprovalsMgmt.OpenApprovalEntriesPage(RECORDID);
+                               END;
+                                }
+      { 64      ;1   ;Action    ;
+                      Name=Send Approval Request;
+                      Promoted=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category5;
+                      OnAction=VAR
+                                 ApprovalMgt@1000000000 : Codeunit 1535;
+                               BEGIN
+                                 TESTFIELD("Approval Status","Approval Status"::Open);//status must be open.
+                                 TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                  IF ApprovalsMgmt.CheckGFAApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendGFAForApproval(Rec);
+                               END;
+                                }
+      { 63      ;1   ;Action    ;
+                      Name=Cancel Approval Request;
+                      Promoted=Yes;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                 TESTFIELD("Approval Status","Approval Status"::"Pending Approval");//status must be open.
+                                 TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                 ApprovalsMgmt.""(Rec);
+                               END;
+                                }
+      { 65      ;1   ;Separator  }
+      { 66      ;1   ;Action    ;
+                      Name=Research Approval Committees }
+      { 27      ;1   ;Action    ;
+                      Name=Attachments;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category9;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1001 : Page 1173;
+                                 RecRef@1002 : RecordRef;
+                               BEGIN
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;
+                               END;
+                                }
+      { 57      ;1   ;Separator  }
+      { 52      ;1   ;Action    ;
+                      Name=Print Grant Proposal;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Category6;
+                      OnAction=BEGIN
+                                 SETRANGE("Application No","Application No");
+                                 REPORT.RUN(65021,TRUE,TRUE,Rec)
+                               END;
+                                }
+      { 53      ;1   ;Action    ;
+                      Name=Send Grant Proposal;
+                      Promoted=Yes;
+                      Image=SendAsPDF;
+                      PromotedCategory=Category6;
+                      OnAction=BEGIN
+                                 MESSAGE('Send Summary to research team');
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Application No";
+                Editable=false }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Document Date" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="FOA ID" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="External Document No";
+                Editable=false }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr=Description }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Opportunity  Title";
+                Editable=false }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Call Type";
+                Editable=False }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Grant Type";
+                Editable=false }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Justification for Application" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Research Center" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Primary Research Program ID" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Primary Research Area" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Principal Investigator" }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr="Grant Admin Team Code" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Application Status" }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Approval Status" }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr="Created By";
+                Editable=False }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="Created On";
+                Editable=False }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr="Closed Date" }
+
+    { 22  ;1   ;Group     ;
+                Name=Award Info;
+                GroupType=Group }
+
+    { 54  ;2   ;Field     ;
+                SourceExpr="Posting Date" }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr="Currency Code";
+                OnValidate=BEGIN
+                             CurrPage.SAVERECORD;
+                             //SalesCalcDiscountByType.ApplyDefaultInvoiceDiscount(0,Rec);
+                           END;
+
+                OnAssistEdit=BEGIN
+                               CLEAR(ChangeExchangeRate);
+                               IF "Posting Date" <> 0D THEN
+                                 ChangeExchangeRate.SetParameter("Currency Code","Currency Factor","Posting Date")
+                               ELSE
+                                 ChangeExchangeRate.SetParameter("Currency Code","Currency Factor",WORKDATE);
+                               IF ChangeExchangeRate.RUNMODAL = ACTION::OK THEN BEGIN
+                                 VALIDATE("Currency Factor",ChangeExchangeRate.GetParameter);
+                                 CurrPage.UPDATE;
+                               END;
+                               CLEAR(ChangeExchangeRate);
+                             END;
+                              }
+
+    { 24  ;2   ;Field     ;
+                SourceExpr="Requested Grant Amount" }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="Requested Grant Amount(LCY)" }
+
+    { 50  ;1   ;Group     ;
+                Name=Deadlines && Dates;
+                GroupType=Group }
+
+    { 41  ;2   ;Field     ;
+                SourceExpr="Application Due Date" }
+
+    { 42  ;2   ;Field     ;
+                SourceExpr="Application Submitted Date" }
+
+    { 43  ;2   ;Field     ;
+                SourceExpr="Estimated Award Date" }
+
+    { 49  ;1   ;Group     ;
+                Name=Grantor Information;
+                GroupType=Group }
+
+    { 44  ;2   ;Field     ;
+                SourceExpr="Grantor No." }
+
+    { 28  ;2   ;Field     ;
+                SourceExpr="Grantor Name";
+                Editable=false }
+
+    { 29  ;2   ;Field     ;
+                SourceExpr=Address }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr=Address2 }
+
+    { 31  ;2   ;Field     ;
+                SourceExpr="Post Code" }
+
+    { 32  ;2   ;Field     ;
+                SourceExpr=City }
+
+    { 33  ;2   ;Field     ;
+                SourceExpr="Phone No" }
+
+    { 34  ;2   ;Field     ;
+                SourceExpr="Mobile Phone No" }
+
+    { 35  ;2   ;Field     ;
+                SourceExpr="Grantor Research Contact ID" }
+
+    { 36  ;2   ;Field     ;
+                SourceExpr="Grantor Research Reviewer";
+                Editable=false }
+
+    { 37  ;2   ;Field     ;
+                SourceExpr="Grantor Admin Contact ID" }
+
+    { 38  ;2   ;Field     ;
+                SourceExpr="Grantor Admin Name";
+                Editable=false }
+
+    { 39  ;2   ;Field     ;
+                SourceExpr="Grantor Finance Contact ID" }
+
+    { 40  ;2   ;Field     ;
+                SourceExpr="Grantor Finance Contact";
+                Editable=false }
+
+    { 45  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 46  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 47  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 48  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+  }
+  CODE
+  {
+    VAR
+      ChangeExchangeRate@1000 : Page 511;
+      ApprovalsMgmt@1001 : Codeunit 1535;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,87 @@
+OBJECT Page 59060 M&E  Activities
+{
+  OBJECT-PROPERTIES
+  {
+    Date=01/30/20;
+    Time=12:41:01 PM;
+    Modified=Yes;
+    Version List=M&E;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Activities;
+    SourceTable=Table9054;
+    PageType=CardPart;
+    RefreshOnActivate=Yes;
+    OnOpenPage=BEGIN
+                 RESET;
+                 IF NOT GET THEN BEGIN
+                   INIT;
+                   INSERT;
+                 END;
+
+
+                 SETFILTER("User ID Filter",USERID);
+
+                 SETFILTER("User ID Filter",'=%1',USERID);
+                 ShowCheckForOCR := OCRServiceMgt.OcrServiceIsEnable;
+               END;
+
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 33  ;1   ;Group     ;
+                CaptionML=ENU=Document Approvals;
+                GroupType=CueGroup }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr="Requests to Approve";
+                DrillDownPageID=Requests to Approve }
+
+    { 29  ;2   ;Field     ;
+                SourceExpr="Requests Sent for Approval";
+                DrillDownPageID=Approval Entries }
+
+    { 2   ;1   ;Group     ;
+                CaptionML=ENU=Incoming Documents;
+                GroupType=CueGroup;
+                ActionList=ACTIONS
+                {
+                  { 12      ;    ;Action    ;
+                                  Name=CheckForOCR;
+                                  CaptionML=ENU=Receive from OCR Service;
+                                  ToolTipML=ENU=Process new incoming electronic documents that have been created by the OCR service and that you can convert to, for example, purchase invoices.;
+                                  ApplicationArea=#Basic,#Suite;
+                                  RunObject=Codeunit 881;
+                                  Visible=ShowCheckForOCR;
+                                  RunPageMode=View }
+                }
+                 }
+
+    { 8   ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the number of new incoming documents in the company. The documents are filtered by today's date.;
+                ApplicationArea=#Basic,#Suite;
+                SourceExpr="New Incoming Documents";
+                DrillDownPageID=Incoming Documents }
+
+    { 10  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the number of approved incoming documents in the company. The documents are filtered by today's date.;
+                ApplicationArea=#Suite;
+                SourceExpr="Approved Incoming Documents";
+                DrillDownPageID=Incoming Documents }
+
+  }
+  CODE
+  {
+    VAR
+      OCRServiceMgt@1001 : Codeunit 1294;
+      ShowCheckForOCR@1000 : Boolean;
+
+    BEGIN
+    END.
+  }
+}
+

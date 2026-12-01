@@ -1,0 +1,86 @@
+OBJECT Table 69131 Holidays_Off Days
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/18/11;
+    Time=[ 3:35:39 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+                 FindMaturityDate;
+                "Maturity Date":=Maturitydate;
+                "No. of Days":=1;
+                 HRSetup.GET;
+                 IF HRSetup."Off Days Code"='' THEN
+                 ERROR('You must select the off days code on human resource setup');
+                 "Leave Type":=HRSetup."Off Days Code";
+             END;
+
+    LookupPageID=Page69165;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Date                ;Date          ;OnValidate=BEGIN
+                                                                 GeneralOptions.GET;
+
+                                                                 IF NOT CalendarMgmt.CheckDateStatus(GeneralOptions."Base Calendar Code",Date,Description) THEN
+                                                                 ERROR('You can only enter a holiday or weekend');
+                                                              END;
+
+                                                   NotBlank=Yes }
+    { 2   ;   ;Description         ;Text150        }
+    { 3   ;   ;Employee No.        ;Code20        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                 IF Emp.GET("Employee No.") THEN
+                                                                 BEGIN
+                                                                 "Employee Name":=Emp."First Name"+' '+Emp."Middle Name"+' '+Emp."Last Name";
+                                                                 END;
+                                                              END;
+                                                               }
+    { 4   ;   ;Employee Name       ;Text50         }
+    { 5   ;   ;Leave Type          ;Code20        ;TableRelation="Leave Types" }
+    { 6   ;   ;Maturity Date       ;Date           }
+    { 7   ;   ;No. of Days         ;Decimal        }
+    { 8   ;   ;Reason for Off      ;Text250        }
+    { 9   ;   ;Approved to Work    ;Code20        ;TableRelation=Employee }
+  }
+  KEYS
+  {
+    {    ;Employee No.,Date                       ;Clustered=Yes }
+    {    ;Employee No.,Leave Type,Maturity Date   ;SumIndexFields=No. of Days }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Emp@1000000000 : Record 5200;
+      FiscalStart@1000000001 : Date;
+      Maturitydate@1000000002 : Date;
+      CalendarMgmt@1000000003 : Codeunit 7600;
+      GeneralOptions@1000000004 : Record 79;
+      HRSetup@1000000005 : Record 5218;
+
+    PROCEDURE FindMaturityDate@1000000001();
+    VAR
+      AccPeriod@1000000000 : Record 69000;
+    BEGIN
+      AccPeriod.RESET;
+      AccPeriod.SETRANGE(AccPeriod."Starting Date",0D,TODAY);
+      AccPeriod.SETRANGE(AccPeriod."New Fiscal Year",TRUE);
+      IF AccPeriod.FIND('+') THEN
+      BEGIN
+      FiscalStart:=AccPeriod."Starting Date";
+      Maturitydate:=CALCDATE('1Y',AccPeriod."Starting Date")-1;
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,98 @@
+OBJECT Table 70024 Tender Suppliers
+{
+  OBJECT-PROPERTIES
+  {
+    Date=04/16/19;
+    Time=12:45:50 PM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Reference No.       ;Code50        ;TableRelation="Procurement Request";
+                                                   OnValidate=BEGIN
+                                                                 IF ProcurementRequest.GET("Reference No.") THEN
+                                                                 BEGIN
+                                                                 "Supplier Category":=ProcurementRequest."Supplier Category";
+                                                                 END;
+                                                              END;
+                                                               }
+    { 2   ;   ;Supplier Name       ;Text100       ;TableRelation=Bidders.Name WHERE (Ref No.=FIELD(Reference No.)) }
+    { 3   ;   ;Supplier Category   ;Code10         }
+    { 4   ;   ;Awarded             ;Boolean        }
+    { 5   ;   ;Supplier No         ;Code20        ;OnValidate=BEGIN
+                                                                //Bidder.RESET;
+                                                                //Bidder.SETRANGE(Bidder.Name);
+                                                                //IF Vendor.GET("Supplier No") THEN
+                                                                //  "Supplier Name":=Vendor.Name;
+                                                              END;
+                                                               }
+    { 6   ;   ;Remarks             ;Text250        }
+  }
+  KEYS
+  {
+    {    ;Reference No.,Supplier No               ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementRequest@1000000000 : Record 70002;
+      Vendor@1000000001 : Record 23;
+      Bidder@1000000002 : Record 70018;
+
+    PROCEDURE CreateQuote@1000000000(VAR SupplierSelection@1000000000 : Record 70024);
+    VAR
+      PurchaseHeader@1000000001 : Record 38;
+      PurchaseLine@1000000002 : Record 39;
+      PurchaseRequest@1000000003 : Record 70002;
+      PreQualifiedList@1000000004 : Record 70001;
+      ProcurementRequestLine@1000000005 : Record 70014;
+    BEGIN
+      { Create a supplier from the list of Pre-Qualified Suppliers }
+      IF Awarded THEN
+      BEGIN
+      PurchaseHeader.INIT;
+      PurchaseHeader."Document Type":=PurchaseHeader."Document Type"::Quote;
+      PurchaseHeader."No.":='';
+      PurchaseHeader."Buy-from Vendor No.":="Supplier No";
+      PurchaseHeader.VALIDATE(PurchaseHeader."Buy-from Vendor No.");
+      //PurchaseHeader."Procurement Plan Year":=
+      PurchaseHeader.INSERT(TRUE);
+
+      ProcurementRequestLine.RESET;
+      ProcurementRequestLine.SETRANGE(ProcurementRequestLine."Requisition No",SupplierSelection."Reference No.");
+      IF ProcurementRequestLine.FIND('-') THEN
+      REPEAT
+
+      PurchaseLine.INIT;
+      PurchaseLine."Document Type":=PurchaseHeader."Document Type";
+      PurchaseLine."Document No.":=PurchaseHeader."No.";
+      PurchaseLine."Line No.":=ProcurementRequestLine."Line No";
+      PurchaseLine.Type:=ProcurementRequestLine.Type;
+      PurchaseLine."No.":=ProcurementRequestLine.No;
+      //MESSAGE('pURCHASE nO. %1',PurchaseLine."No.");
+      PurchaseLine.VALIDATE(PurchaseLine."No.");
+      PurchaseLine.Description:=ProcurementRequestLine.Description;
+      PurchaseLine."Unit of Measure":=ProcurementRequestLine."Unit of Measure";
+      PurchaseLine.Quantity:=ProcurementRequestLine.Quantity;
+      PurchaseLine.VALIDATE(Quantity);
+      PurchaseLine."Direct Unit Cost":=ProcurementRequestLine."Unit Price";
+      PurchaseLine.VALIDATE("Direct Unit Cost");
+      PurchaseLine.INSERT;
+
+
+      UNTIL ProcurementRequestLine.NEXT=0;
+      END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

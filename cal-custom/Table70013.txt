@@ -1,0 +1,94 @@
+OBJECT Table 70013 Commitment Entries1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/31/19;
+    Time=[ 3:35:44 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page70018;
+    DrillDownPageID=Page70018;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Entry No            ;Integer        }
+    { 2   ;   ;Commitment Date     ;Date           }
+    { 3   ;   ;Document No.        ;Code20         }
+    { 4   ;   ;Amount              ;Decimal        }
+    { 5   ;   ;Budget Line         ;Code10         }
+    { 6   ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   CaptionML=ENU=Department;
+                                                   CaptionClass='1,1,1' }
+    { 7   ;   ;Commitment Type     ;Option        ;OptionString=[ ,LPO,LSO,IMPREST] }
+    { 8   ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   CaptionML=ENU=Department;
+                                                   CaptionClass='1,1,2' }
+    { 9   ;   ;Budget Year         ;Code10        ;TableRelation="G/L Budget Name" }
+    { 10  ;   ;User ID             ;Code50         }
+    { 11  ;   ;Time Stamp          ;Time           }
+    { 12  ;   ;Description         ;Text150        }
+    { 13  ;   ;Commitment No       ;Code20         }
+    { 15  ;   ;Type                ;Option        ;OptionString=Committed,Reversal }
+    { 16  ;   ;GLAccount           ;Code20        ;TableRelation="G/L Account" }
+    { 18  ;   ;InvoiceNo           ;Code20         }
+    { 19  ;   ;No. Series          ;Code10        ;TableRelation="No. Series";
+                                                   CaptionML=ENU=No. Series;
+                                                   Editable=No }
+    { 20  ;   ;No                  ;Code20         }
+    { 24  ;   ;Line No.            ;Integer        }
+    { 25  ;   ;Account No.         ;Code20        ;TableRelation=IF (Account Type=CONST(G/L Account)) "G/L Account"
+                                                                 ELSE IF (Account Type=CONST(Customer)) Customer
+                                                                 ELSE IF (Account Type=CONST(Vendor)) Vendor
+                                                                 ELSE IF (Account Type=CONST(Fixed Asset)) "Fixed Asset" }
+    { 26  ;   ;Account Name        ;Text100        }
+    { 28  ;   ;Account Type        ;Option        ;OptionCaptionML=ENU=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner,Employee;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner,Employee }
+    { 29  ;   ;Uncommittment Date  ;Date           }
+    { 30  ;   ;Vote Item           ;Code50         }
+    { 31  ;   ;PE Admin Code       ;Code50         }
+    { 32  ;   ;Procurement Plan    ;Code50         }
+    { 33  ;   ;Created             ;Boolean        }
+    { 34  ;   ;Source Type         ;Option        ;CaptionML=ENU=Type;
+                                                   OptionCaptionML=ENU=" ,G/L Account,Item,,Fixed Asset,Charge (Item)";
+                                                   OptionString=[ ,G/L Account,Item,,Fixed Asset,Charge (Item)] }
+    { 35  ;   ;Unit Cost           ;Decimal        }
+    { 36  ;   ;Quantity            ;Integer        }
+    { 37  ;   ;Remaining Quanity   ;Integer        }
+    { 38  ;   ;Item Budget Entry   ;Boolean        }
+    { 39  ;   ;BD Test280617       ;Boolean        }
+    { 40  ;   ;Last Entry          ;Boolean        }
+    { 41  ;   ;Remaining in Batch  ;Integer        }
+    { 50001;  ;Quantity_           ;Decimal        }
+    { 50002;  ;Posted?             ;Boolean       ;FieldClass=FlowField;
+                                                   CalcFormula=Exist("Item Ledger Entry" WHERE (Item No.=FIELD(Procurement Plan),
+                                                                                                Posting Date=FIELD(Commitment Date),
+                                                                                                Positive=CONST(Yes),
+                                                                                                Invoiced Quantity=FIELD(Quantity_))) }
+    { 50003;  ;Purchase Posted     ;Boolean        }
+    { 50004;  ;Job                 ;Code50        ;TableRelation=Job;
+                                                   DataClassification=ToBeClassified }
+    { 50005;  ;Job Task No         ;Code50        ;TableRelation="Job Task"."Job Task No." WHERE (Job No.=FIELD(Job));
+                                                   DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Entry No                                ;Clustered=Yes }
+    {    ;Budget Line,Global Dimension 1 Code,Global Dimension 2 Code,Commitment Date,Budget Year;
+                                                   SumIndexFields=Amount }
+    {    ;Procurement Plan,Commitment Date         }
+  }
+  FIELDGROUPS
+  {
+    { 1   ;DropDown            ;Entry No,Document No.,Remaining in Batch }
+  }
+  CODE
+  {
+
+    BEGIN
+    END.
+  }
+}
+

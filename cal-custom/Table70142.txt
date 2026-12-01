@@ -1,0 +1,145 @@
+OBJECT Table 70142 IFS Tender Committee Member
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/25/26;
+    Time=[ 9:16:11 AM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No.        ;Code20        ;TableRelation="IFS Tender Committee"."Document No.";
+                                                   DataClassification=ToBeClassified }
+    { 2   ;   ;Committee Type      ;Code20        ;TableRelation="Procurement Committee Types"."Committee Type";
+                                                   DataClassification=ToBeClassified }
+    { 3   ;   ;Line No             ;Integer       ;AutoIncrement=Yes;
+                                                   DataClassification=ToBeClassified }
+    { 4   ;   ;Role                ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Member,Chairperson,Secretary,Consultant;
+                                                   OptionString=Member,Chairperson,Secretary,Consultant }
+    { 5   ;   ;Member No.          ;Code50        ;TableRelation=Resource.No.;
+                                                   OnValidate=BEGIN
+
+
+                                                                Resources.GET;
+                                                                Resources.SETRANGE("No.","Member No.");
+                                                                IF Resources.FINDSET THEN BEGIN
+                                                                  "Member Name":=Resources.Name;
+                                                                  Emp.RESET;
+                                                                  Emp.SETRANGE("No.","Member No.");
+                                                                  IF Emp.FINDSET THEN BEGIN
+                                                                    "Staff  No.":=Emp."No.";
+                                                                    END;
+
+                                                                  END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Linked to Resource Table (This shall support definition of both staff and non-staff (e.g. Experts and Consultants) who form the committee }
+    { 6   ;   ;Member Name         ;Text60        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 7   ;   ;Designation         ;Text60        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 8   ;   ;ID/Passport No      ;Code30        ;DataClassification=ToBeClassified }
+    { 9   ;   ;Tax Registration (PIN) No.;Code30  ;DataClassification=ToBeClassified }
+    { 10  ;   ;Member Email        ;Text80        ;DataClassification=ToBeClassified }
+    { 11  ;   ;Telephone No.       ;Text50        ;DataClassification=ToBeClassified }
+    { 12  ;   ;Staff  No.          ;Code20        ;TableRelation=Employee;
+                                                   OnValidate=BEGIN
+                                                                Emp.RESET;
+                                                                  Emp.SETRANGE("No.","Staff  No.");
+                                                                  IF Emp.FINDSET THEN BEGIN
+                                                                    Emp.CALCFIELDS("Job Title");
+                                                                    Designation:=Emp."Job Title";
+                                                                    "ID/Passport No":=Emp."ID Number";
+                                                                    "Tax Registration (PIN) No.":=Emp."P.I.N";
+                                                                    "Member Email":=Emp."E-Mail";
+                                                                    END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 13  ;   ;IFS Code            ;Code20        ;TableRelation="Standard Purchase Code".Code;
+                                                   DataClassification=ToBeClassified }
+    { 14  ;   ;Notified on Email   ;Boolean       ;DataClassification=ToBeClassified }
+    { 15  ;   ;Date/Time Notified  ;DateTime      ;DataClassification=ToBeClassified }
+    { 16  ;   ;Destination         ;Code100       ;TableRelation="Work Type" WHERE (Category=FILTER(Project Team));
+                                                   DataClassification=ToBeClassified }
+    { 17  ;   ;No. of Days         ;Integer       ;OnValidate=BEGIN
+
+                                                                IfsCommitte.RESET;
+                                                                IfsCommitte.SETRANGE("Document No.","Document No.");
+                                                                IF IfsCommitte.FINDSET THEN BEGIN
+                                                                  IF IfsCommitte."Primary Region"<>'' THEN BEGIN
+                                                                  IF Destination<>IfsCommitte."Primary Region" THEN
+                                                                    ERROR(TXT002,IfsCommitte."Primary Region");
+                                                                  END;
+                                                                  END;
+                                                                  HumanResourcesSetup.GET;
+                                                                    IF ResourceRec.GET("Member No.") THEN BEGIN
+                                                                    ResourceRec.RESET;
+                                                                    ResourceRec.SETRANGE("No.","Member No.");
+                                                                    IF ResourceRec.FINDSET THEN BEGIN
+                                                                        ResourceCost.SETRANGE(Code,ResourceRec."Resource Group No.");
+                                                                        ResourceCost.SETRANGE("Work Type Code",Destination);
+                                                                            IF ResourceCost.FINDSET THEN BEGIN
+                                                                            "Unit Amount":=ResourceCost."Direct Unit Cost";
+
+                                                                            END;
+
+
+                                                                          "Total Amount":="Unit Amount"*"No. of Days";
+                                                                    END;
+
+
+                                                                 END;
+                                                                 //END
+
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 18  ;   ;Total Amount        ;Decimal       ;DataClassification=ToBeClassified }
+    { 19  ;   ;Type                ;Code100       ;TableRelation="Receipts and Payment Types1" WHERE (Type=FILTER(Imprest));
+                                                   OnValidate=BEGIN
+                                                                {IF AdvanceTypes.GET(Type) THEN
+                                                                  "G/l Account":=AdvanceTypes."G/L Account";}
+                                                              END;
+
+                                                   DataClassification=ToBeClassified }
+    { 20  ;   ;Unit Amount         ;Decimal       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Document No.,Committee Type,Line No     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1001 : Record 70060;
+      NoMgt@1000 : Codeunit 396;
+      Resources@1002 : Record 156;
+      Emp@1003 : Record 5200;
+      HRemp@1008 : Record 5200;
+      ResourceRec@1007 : Record 156;
+      ResourceCost@1006 : Record 202;
+      AdvanceTypes@1005 : Record 57014;
+      WorkType@1004 : Record 200;
+      IfsCommitteMembers@1009 : Record 70142;
+      IfsCommitte@1010 : Record 70141;
+      TXT001@1012 : TextConst 'ENU=The training course %1,is only allowed for the job group %2';
+      TXT002@1011 : TextConst 'ENU=The destination selected is not in the training region selected,Kindly select %1';
+      HumanResourcesSetup@1013 : Record 5218;
+      ProcCommType@1014 : Record 70133;
+      NoOfMembers@1015 : Integer;
+
+    BEGIN
+    END.
+  }
+}
+

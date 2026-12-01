@@ -1,0 +1,235 @@
+OBJECT Page 69012 Loan Applications Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/12/19;
+    Time=[ 6:15:07 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    Editable=Yes;
+    SourceTable=Table69011;
+    ActionList=ACTIONS
+    {
+      { 1000000023;0 ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000021;1 ;Action    ;
+                      CaptionML=ENU=Create Schedule;
+                      Promoted=Yes;
+                      Image=CreateDocument;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                    LM.GenerateRepaymentSchedule(Rec);
+                               END;
+                                }
+      { 1000000018;1 ;Action    ;
+                      CaptionML=ENU=Preview Schedule;
+                      RunObject=Page 69026;
+                      RunPageView=SORTING(Loan No.,Instalment No,Employee No.)
+                                  ORDER(Ascending);
+                      RunPageLink=Loan No.=FIELD(Loan No),
+                                  Employee No.=FIELD(Employee No);
+                      Promoted=Yes;
+                      Image=Timesheet;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //   LM.GenerateRepaymentSchedule(Rec);
+                               END;
+                                }
+      { 1000000013;1 ;Action    ;
+                      CaptionML=ENU=Issue Loan;
+                      Promoted=Yes;
+                      Image=IssueFinanceCharge;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //   LM.GenerateRepaymentSchedule(Rec);
+
+
+                                 IF "Loan Status"="Loan Status"::Issued THEN
+                                  ERROR('Loan Already Issued');
+
+                                 IF "Issued Date"=0D THEN
+                                 ERROR('You must specify the issue date before issuing the loan');
+
+                                 IF "Approved Amount"=0 THEN
+                                 ERROR('You must specify the Approved amount before issuing the loan');
+
+
+
+                                 IF "Opening Loan"=FALSE THEN BEGIN
+                                 {Schedule.RESET;
+                                 Schedule.SETRANGE("Loan No","Loan No");
+                                 Schedule.SETRANGE(Schedule."Employee No","Employee No");
+                                 IF NOT Schedule.FIND('-') THEN
+                                   ERROR('No schedule created yet'); }
+                                 Emp.GET("Employee No");
+                                 AssMatrix.INIT;
+                                 AssMatrix."Employee No":="Employee No";
+                                 AssMatrix.Type:=AssMatrix.Type::Deduction;
+                                 AssMatrix."Reference No":="Loan No";
+                                 IF "Deduction Code"='' THEN
+                                 ERROR('Loan %1 must be associated with a deduction',"Loan Product Type")
+                                 ELSE
+                                 AssMatrix.Code:="Deduction Code";
+                                 AssMatrix."Payroll Period":="Issued Date";
+
+                                 AssMatrix.Description:=Description;
+                                 AssMatrix."Payroll Group":=Emp."Posting Group";
+                                 AssMatrix."Department Code":=Emp."Global Dimension 1 Code";
+                                 AssMatrix.Amount:=Repayment;
+                                 AssMatrix."Next Period Entry":=TRUE;
+                                 AssMatrix.VALIDATE(AssMatrix.Amount);
+                                 AssMatrix.INSERT;
+
+                                 "Loan Status":="Loan Status"::Issued;
+                                  MODIFY;
+                                  MESSAGE('Loan Issued');
+                                  END ELSE BEGIN
+
+                                 Emp.GET("Employee No");
+                                 AssMatrix.INIT;
+                                 AssMatrix."Employee No":="Employee No";
+                                 AssMatrix.Type:=AssMatrix.Type::Deduction;
+                                 AssMatrix.Code:="Deduction Code";
+                                 AssMatrix."Payroll Period":="Issued Date";
+                                 AssMatrix."Reference No":="Loan No";
+                                 AssMatrix.Description:=Description;
+                                 AssMatrix."Payroll Group":=Emp."Posting Group";
+                                 AssMatrix."Department Code":=Emp."Global Dimension 1 Code";
+                                 AssMatrix.Amount:=Repayment;
+                                 AssMatrix.VALIDATE(AssMatrix.Amount);
+                                 AssMatrix."Next Period Entry":=TRUE;
+                                 AssMatrix.INSERT;
+
+                                 "Loan Status":="Loan Status"::Issued;
+                                  MODIFY;
+                                  MESSAGE('Loan Issued');
+
+                                  END;
+                               END;
+                                }
+      { 1000000003;1 ;Action    ;
+                      CaptionML=ENU=Delete Schedule;
+                      Promoted=Yes;
+                      Image=Delete;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                   // LM.GenerateRepaymentSchedule(Rec);
+                                    LM.DeleteRepaymentSchedule(Rec);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;;Container;
+                Name=Loan Applications;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Field  ;
+                SourceExpr="Loan No" }
+
+    { 1000000041;1;Field  ;
+                SourceExpr="Description." }
+
+    { 1000000016;1;Field  ;
+                SourceExpr="Employee No" }
+
+    { 1000000015;1;Field  ;
+                SourceExpr="Employee Name" }
+
+    { 1000000002;1;Field  ;
+                SourceExpr="Application Date" }
+
+    { 1000000004;1;Field  ;
+                SourceExpr="Amount Requested" }
+
+    { 1000000005;1;Field  ;
+                SourceExpr="Approved Amount" }
+
+    { 1000000006;1;Field  ;
+                SourceExpr="Loan Status" }
+
+    { 1000000007;1;Field  ;
+                SourceExpr="Issued Date" }
+
+    { 1000000008;1;Field  ;
+                SourceExpr=Instalment }
+
+    { 1000000009;1;Field  ;
+                SourceExpr=Repayment }
+
+    { 1000000010;1;Field  ;
+                SourceExpr="Flat Rate Principal" }
+
+    { 1000000011;1;Field  ;
+                SourceExpr="Flat Rate Interest" }
+
+    { 1000000012;1;Field  ;
+                SourceExpr="Interest Rate" }
+
+    { 1000000014;1;Field  ;
+                SourceExpr="Interest Calculation Method" }
+
+    { 1000000017;1;Field  ;
+                SourceExpr="Payroll Group" }
+
+    { 1000000019;1;Field  ;
+                SourceExpr="Opening Loan" }
+
+    { 1000000020;1;Field  ;
+                SourceExpr="Total Repayment" }
+
+    { 1000000022;1;Field  ;
+                SourceExpr="Period Repayment" }
+
+    { 1000000031;1;Field  ;
+                SourceExpr="Interest Amount" }
+
+    { 1000000032;1;Field  ;
+                SourceExpr="External Document No" }
+
+    { 1000000033;1;Field  ;
+                SourceExpr=Receipts }
+
+    { 1000000034;1;Field  ;
+                SourceExpr="HELB No." }
+
+    { 1000000035;1;Field  ;
+                SourceExpr="University Name" }
+
+    { 1000000036;1;Field  ;
+                SourceExpr="Stop Loan" }
+
+    { 1   ;1   ;Field     ;
+                SourceExpr="Deduction Code" }
+
+    { 1000000037;1;Field  ;
+                SourceExpr="Refinanced From Loan:" }
+
+  }
+  CODE
+  {
+    VAR
+      LoanProduct@1000000013 : Record 69010;
+      EmpRec@1000000012 : Record 5200;
+      PreviewShedule@1000000011 : Record 69012;
+      RunningDate@1000000010 : Date;
+      AssMatrix@1000000009 : Record 69009;
+      Schedule@1000000008 : Record 69012;
+      Emp@1000000007 : Record 5200;
+      LM@1000000006 : Codeunit 69004;
+      GroupCode@1000000005 : Code[20];
+      CUser@1000000004 : Code[20];
+      PayPeriod@1000000003 : Record 69000;
+      PayPeriodtext@1000000002 : Text[30];
+      BeginDate@1000000001 : Date;
+      EmpRec2@1000000000 : Record 5200;
+
+    BEGIN
+    END.
+  }
+}
+

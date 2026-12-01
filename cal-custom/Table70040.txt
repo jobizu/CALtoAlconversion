@@ -1,0 +1,80 @@
+OBJECT Table 70040 RFQ Evaluation Lists
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/21/19;
+    Time=[ 2:52:55 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               //ERROR('%1..%2..%3',"RFP No.","Evaluation Type","Line No");
+               evallist.RESET;
+               evallist.SETFILTER(evallist."RFP No.","RFP No.");
+               evallist.SETFILTER(evallist."Evaluation Type",'%1',"Evaluation Type");
+               IF evallist.FINDLAST THEN BEGIN
+                  // message('...');
+                  //"Line No":=evallist."Line No"+1;
+               END;
+               IF NOT evallist.FINDLAST THEN BEGIN
+                 // "Line No":=1;
+               END;
+
+
+
+               rfprec.RESET;
+               rfprec.SETFILTER(rfprec.No,"RFP No.");
+               rfprec.SETFILTER(rfprec.Status,'<>%1',rfprec.Status::Open);
+               IF rfprec.FINDSET THEN BEGIN
+                  ERROR('You can Only Add to Open Entries!!');
+               END;
+             END;
+
+    OnModify=BEGIN
+               rfprec.RESET;
+               rfprec.SETFILTER(rfprec.No,"RFP No.");
+               rfprec.SETFILTER(rfprec.Status,'<>%1',rfprec.Status::Open);
+               IF rfprec.FINDSET THEN BEGIN
+                  ERROR('You can Only Modify Open Entries!!');
+               END;
+             END;
+
+    OnDelete=BEGIN
+               rfprec.RESET;
+               rfprec.SETFILTER(rfprec.No,"RFP No.");
+               rfprec.SETFILTER(rfprec.Status,'<>%1',rfprec.Status::Open);
+               IF rfprec.FINDSET THEN BEGIN
+                  ERROR('You can Only Delete Open Entries!!');
+               END;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;RFP No.             ;Code20         }
+    { 2   ;   ;Evaluation Type     ;Option        ;OptionString=,Mandatory,Technical,Financial }
+    { 3   ;   ;Line No             ;Integer       ;AutoIncrement=Yes }
+    { 4   ;   ;Description         ;Text250        }
+    { 5   ;   ;Score               ;Decimal        }
+    { 6   ;   ;Maximum Score       ;Decimal        }
+  }
+  KEYS
+  {
+    {    ;RFP No.,Evaluation Type,Line No         ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      evallist@1000 : Record 70040;
+      rfprec@1001 : Record 70002;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,123 @@
+OBJECT Table 50004 Document E-mail Log
+{
+  OBJECT-PROPERTIES
+  {
+    Date=09/24/16;
+    Time=[ 5:46:34 PM];
+    Modified=Yes;
+    Version List=KK;
+  }
+  PROPERTIES
+  {
+  }
+  FIELDS
+  {
+    { 1   ;   ;Entry No            ;Integer       ;AutoIncrement=Yes }
+    { 2   ;   ;Customer No         ;Code20        ;TableRelation=Customer;
+                                                   OnValidate=BEGIN
+                                                                //
+                                                              END;
+                                                               }
+    { 3   ;   ;Document            ;BLOB           }
+    { 4   ;   ;E-mailed To         ;Text80         }
+    { 5   ;   ;Date                ;Date           }
+    { 6   ;   ;Document Type       ;Option        ;OptionCaptionML=ENU=" ,Customer Statement,Sales Invoice,Credit Memo,Vendor Invoice,Letter,Payslip";
+                                                   OptionString=[ ,Customer Statement,Sales Invoice,Credit Memo,Vendor Invoice,Letter,Payslip] }
+    { 7   ;   ;File Extension      ;Text250       ;CaptionML=ENU=File Extension }
+    { 8   ;   ;Document No         ;Code20         }
+    { 9   ;   ;Time                ;Time           }
+    { 10  ;   ;S/no                ;Integer        }
+    { 11  ;   ;Vendor No           ;Code10         }
+    { 12  ;   ;Profit Centre       ;Code50         }
+    { 13  ;   ;Branch code         ;Code50         }
+    { 14  ;   ;Sender ID           ;Code50         }
+    { 15  ;   ;Customer Name       ;Text250       ;FieldClass=FlowField;
+                                                   CalcFormula=Lookup(Customer.Name WHERE (No.=FIELD(Customer No))) }
+  }
+  KEYS
+  {
+    {    ;Entry No                                ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      Text002@1102754013 : TextConst 'ENU=The attachment is empty.';
+      Text003@1102754012 : TextConst 'ENU=Attachment is already in use on this machine.';
+      Text004@1102754011 : TextConst 'ENU=When you have saved your document, click Yes to import the document.';
+      Text005@1102754010 : TextConst 'ENU=Export Attachment';
+      Text006@1102754009 : TextConst 'ENU=Import Attachment';
+      Text007@1102754008 : TextConst 'ENU=All Files (*.*)|*.*';
+      Text008@1102754007 : TextConst 'ENU=Error during copying file.';
+      Text009@1102754006 : TextConst 'ENU=Do you want to remove %1?';
+      Text010@1102754005 : TextConst 'ENU=External file could not be removed.';
+      Text012@1102754004 : TextConst 'ENU=\Doc';
+      Text013@1102754003 : TextConst 'ENU=You can only print Microsoft Word documents.';
+      Text014@1102754002 : TextConst 'ENU=You can only fax Microsoft Word documents.';
+      Text015@1102754001 : TextConst 'ENU=The e-mail has been deleted.';
+      Text016@1102754000 : TextConst 'ENU=When you have finished working with a document, you should delete the associated temporary file. Please note that this will not delete the document.\\Do you want to delete the temporary file?';
+
+    PROCEDURE ExportAttachment@2(ExportToFile@1000 : Text[260]) : Boolean;
+    VAR
+      FileName@1002 : Text[260];
+      FileFilter@1003 : Text[260];
+    BEGIN
+      {CALCFIELDS(Document);
+      IF Document.HASVALUE THEN BEGIN
+        IF ExportToFile = '' THEN BEGIN
+          FileFilter := UPPERCASE("File Extension") + ' ';
+          FileFilter := FileFilter + '(*.' + "File Extension" + ')|*.' + "File Extension";
+          FileName := CommonDialogMgt.OpenFile(Text005,'',4,FileFilter,1);
+        END ELSE
+          FileName := ExportToFile;
+        IF FileName <> '' THEN BEGIN
+          Document.EXPORT(FileName);
+          EXIT(TRUE);
+        END ELSE
+          EXIT(FALSE)
+      END ELSE
+        EXIT(FALSE)
+       }
+    END;
+
+    PROCEDURE DeleteFile@10(FileName@1001 : Text[260]) : Boolean;
+    VAR
+      I@1002 : Integer;
+    BEGIN
+      {IF FileName = '' THEN
+        EXIT(FALSE);
+
+      IF NOT EXISTS(FileName) THEN
+        EXIT(TRUE);
+
+      REPEAT
+        SLEEP(250);
+        I := I + 1;
+      UNTIL ERASE(FileName) OR (I = 25);
+      EXIT(NOT EXISTS(FileName));
+       }
+    END;
+
+    PROCEDURE ConstFilename@9() FileName@1000 : Text[260];
+    VAR
+      I@1001 : Integer;
+      DocNo@1002 : Text[30];
+    BEGIN
+      {REPEAT
+        IF I <> 0 THEN
+          DocNo := FORMAT(I);
+        FileName := ENVIRON('TEMP') + Text012 + DocNo + '.' + "File Extension";
+        IF NOT EXISTS(FileName) THEN
+          EXIT;
+        I := I +1;
+      UNTIL I=999;
+      }
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

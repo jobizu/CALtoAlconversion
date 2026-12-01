@@ -1,0 +1,77 @@
+OBJECT Table 70051 Quotation Bids Per Line 1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/10/19;
+    Time=[ 3:50:55 PM];
+    Modified=Yes;
+    Version List=PROC;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page70113;
+    DrillDownPageID=Page70113;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Requisition No      ;Code50        ;TableRelation="Procurement Request" }
+    { 2   ;   ;Line No             ;Integer        }
+    { 3   ;   ;Type                ;Option        ;OptionCaptionML=ENU=" ,Non Stock Item,Item,G/L Account,Fixed Asset";
+                                                   OptionString=[ ,Non Stock Item,Item,G/L Account,Fixed Asset] }
+    { 4   ;   ;No                  ;Code20        ;TableRelation=IF (Type=CONST(Non Stock Item)) "G/L Account"
+                                                                 ELSE IF (Type=CONST(Item)) Item
+                                                                 ELSE IF (Type=CONST(Fixed Asset)) "Fixed Asset" }
+    { 5   ;   ;Description         ;Text250        }
+    { 6   ;   ;Quantity            ;Decimal        }
+    { 7   ;   ;Unit of Measure     ;Code10        ;TableRelation="Unit of Measure" }
+    { 8   ;   ;Unit Price          ;Decimal       ;OnValidate=BEGIN
+
+                                                                  Amount:=Quantity*"Unit Price";
+                                                              END;
+                                                               }
+    { 9   ;   ;Amount              ;Decimal        }
+    { 10  ;   ;Budget Line         ;Code10         }
+    { 12  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 1 Code":="Global Dimension 1 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                END;
+
+                                                                PurchaseReqDet.VALIDATE(PurchaseReqDet."No."); }
+                                                              END;
+
+                                                   CaptionML=ENU=Department;
+                                                   CaptionClass='1,1,1' }
+    { 13  ;   ;Amount LCY          ;Decimal        }
+    { 14  ;   ;Request Generated   ;Boolean        }
+    { 15  ;   ;Supplier Category   ;Code20        ;TableRelation="Supplier Category" }
+    { 16  ;   ;Vendor No           ;Code30        ;TableRelation=Vendor }
+    { 17  ;   ;Quoted Amount       ;Decimal       ;DataClassification=ToBeClassified }
+  }
+  KEYS
+  {
+    {    ;Requisition No,Line No                  ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ReqHeader@1000000000 : Record 70019;
+      ProcurementPlan@1000000001 : Record 70012;
+      RFQHDR@1000 : Record 70019;
+
+    BEGIN
+    END.
+  }
+}
+

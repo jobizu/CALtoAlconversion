@@ -1,0 +1,191 @@
+OBJECT Page 57099 Posted Direct Voucher
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/14/22;
+    Time=10:34:24 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    Editable=No;
+    DeleteAllowed=No;
+    SourceTable=Table56007;
+    SourceTableView=WHERE(Posted=CONST(Yes));
+    PageType=Card;
+    ActionList=ACTIONS
+    {
+      { 1000000013;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000018;1 ;Action    ;
+                      Name=Post;
+                      Promoted=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 PaymentPost.PostReceipt(Rec);
+                               END;
+                                }
+      { 1000000008;1 ;Action    ;
+                      Name=Print report;
+                      Promoted=Yes;
+                      Image=Print;
+                      OnAction=BEGIN
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(56003,TRUE,TRUE,Rec);
+                               END;
+                                }
+      { 4       ;1   ;Action    ;
+                      CaptionML=ENU=&Navigate;
+                      Promoted=Yes;
+                      Image=Navigate;
+                      PromotedCategory=Process;
+                      Scope=Repeater;
+                      OnAction=VAR
+                                 Navigate@1002 : Page 344;
+                                 UserSetup@1001 : Record 91;
+                                 GL@1000 : Record 17;
+                               BEGIN
+                                 Navigate.SetDoc(Date,"No.");
+                                 Navigate.RUN;
+                               END;
+                                }
+      { 1       ;1   ;Action    ;
+                      Name=General Ledger Entries;
+                      RunObject=Page 20;
+                      RunPageLink=Document No.=FIELD(No.),
+                                  Posting Date=FIELD(Cheque Date);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=LedgerBook;
+                      PromotedCategory=Process }
+      { 2       ;1   ;Action    ;
+                      Name=ReverseTransaction;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Reverse Transaction;
+                      ToolTipML=ENU=Reverse a posted general ledger entry.;
+                      ApplicationArea=#Basic,#Suite;
+                      Image=ReverseRegister;
+                      Scope=Repeater;
+                      OnAction=VAR
+                                 ReversalEntry@1000 : Record 179;
+                                 GL@1001 : Record 17;
+                               BEGIN
+                                 //check if receipt is allocated
+
+
+                                 CLEAR(ReversalEntry);
+                                 CALCFIELDS(Reversed);
+                                 GL.RESET;
+                                 GL.SETRANGE("Document No.","No.");
+                                 IF GL.FINDSET THEN BEGIN
+                                 IF Reversed THEN
+                                   ReversalEntry.AlreadyReversedEntry(TABLECAPTION,GL."Entry No.");
+                                 {IF GL."Journal Batch Name" = '' THEN
+                                   ReversalEntry.TestFieldError;}
+                                 GL.TESTFIELD("Transaction No.");
+                                 ReversalEntry.ReverseTransaction(GL."Transaction No.")
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No.";
+                Editable=false }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date;
+                Visible=true;
+                Editable=false }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Pay Mode" }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Cheque No" }
+
+    { 1000000006;2;Field  ;
+                SourceExpr="Cheque Date" }
+
+    { 1000000007;2;Field  ;
+                SourceExpr=Amount }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="Bank Code" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Received From" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="On Behalf Of" }
+
+    { 1000000012;2;Field  ;
+                SourceExpr=Cashier;
+                Editable=false }
+
+    { 1000000014;2;Field  ;
+                SourceExpr="Posted Date";
+                Editable=false }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="Posted Time";
+                Editable=false }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Posted By";
+                Editable=false }
+
+    { 3   ;2   ;Field     ;
+                CaptionML=ENU=Income Account;
+                SourceExpr="Expense Account" }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Payment Reference" }
+
+    { 1000000017;1;Part   ;
+                SubPageLink=Receipt No.=FIELD(No.);
+                PagePartID=Page57066;
+                PartType=Page }
+
+    { 1000000022;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000023;1;Part   ;
+                PartType=System;
+                SystemPartID=Outlook }
+
+    { 1000000024;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000025;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000026;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      PaymentPost@1000000000 : Codeunit 57000;
+      "Document-Print"@1000000001 : Codeunit 229;
+
+    BEGIN
+    END.
+  }
+}
+

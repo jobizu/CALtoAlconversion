@@ -1,0 +1,94 @@
+OBJECT Table 56038 Court Attendance Return
+{
+  OBJECT-PROPERTIES
+  {
+    Date=06/06/17;
+    Time=[ 6:36:42 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "No."= '' THEN BEGIN
+                 NoSetup.GET;
+                 NoSetup.TESTFIELD(NoSetup."Court Attendance Nos");
+                 NoSeriesMgt.InitSeries(NoSetup."Court Attendance Nos",xRec."No. Series",0D,"No.","No. Series");
+               END;
+
+               "Date Created":=TODAY;
+               "Created By":=USERID;
+               "Time Created":=TIME;
+               "Document Date":=TODAY;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;No.                 ;Code20        ;OnValidate=BEGIN
+                                                                IF "No."<> xRec."No." THEN BEGIN
+                                                                NoSetup.GET;
+                                                                NoSeriesMgt.TestManual(NoSetup."Court Attendance Nos");
+                                                                "No. Series" := '';
+                                                                END;
+                                                              END;
+
+                                                   Editable=No }
+    { 2   ;   ;Registration Entry No;Code20       ;TableRelation="Document registration"."Entry No";
+                                                   OnValidate=BEGIN
+                                                                IF DocReg.GET("Registration Entry No") THEN BEGIN
+                                                                  "Case ID":=DocReg."Case ID";
+                                                                  "Accused Name":=DocReg."Accused Name";
+                                                                  "Case Title":=DocReg."Case Title";
+                                                                  "Court Station":=DocReg."Court Station";
+                                                                  "Court Rank":=DocReg."Court Rank";
+                                                                END;
+                                                              END;
+                                                               }
+    { 3   ;   ;Case ID             ;Code20        ;Editable=No }
+    { 4   ;   ;Document Date       ;Date           }
+    { 5   ;   ;Verdict             ;Text30         }
+    { 6   ;   ;Next Court Date     ;Date           }
+    { 7   ;   ;Prosecutor No.      ;Code20        ;TableRelation="Case Investigator"."Employee No" WHERE (Case No=FIELD(Case ID)) }
+    { 8   ;   ;Next Cause of Action;Text60         }
+    { 9   ;   ;Court Attendance Date;Date          }
+    { 10  ;   ;Start time          ;Time           }
+    { 11  ;   ;End Time            ;Time           }
+    { 12  ;   ;Before Type         ;Option        ;OptionCaptionML=ENU=Judge,Magistrate,Arbitrator;
+                                                   OptionString=Judge,Magistrate,Arbitrator }
+    { 13  ;   ;Before Name         ;Text30         }
+    { 14  ;   ;Date Created        ;Date          ;Editable=No }
+    { 15  ;   ;Time Created        ;Time          ;Editable=No }
+    { 16  ;   ;Created By          ;Code30        ;Editable=No }
+    { 17  ;   ;No. Series          ;Code20         }
+    { 18  ;   ;Case Title          ;Text60        ;Editable=No }
+    { 19  ;   ;Accused Name        ;Text50        ;Editable=No }
+    { 20  ;   ;Accused Counsel     ;Text50         }
+    { 21  ;   ;Intrested Party Counsel;Text50      }
+    { 22  ;   ;Nature Of Application;Text50        }
+    { 23  ;   ;Outcome of Proceedings;Text50       }
+    { 24  ;   ;Court Rank          ;Code30        ;Editable=No }
+    { 25  ;   ;Court Station       ;Code30        ;Editable=No }
+    { 26  ;   ;RegistrationType    ;Option        ;OptionCaptionML=ENU=Document,Return;
+                                                   OptionString=Document,Return }
+  }
+  KEYS
+  {
+    {    ;No.                                     ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      NoSetup@1002 : Record 56019;
+      NoSeriesMgt@1001 : Codeunit 396;
+      proceed@1000 : Record 56029;
+      DocReg@1003 : Record 56041;
+
+    BEGIN
+    END.
+  }
+}
+

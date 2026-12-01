@@ -1,0 +1,126 @@
+OBJECT Table 69052 Directors Earnings
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/26/16;
+    Time=[ 6:49:33 PM];
+    Modified=Yes;
+    Version List=Board;
+  }
+  PROPERTIES
+  {
+    DataCaptionFields=Code,Description;
+    OnDelete=BEGIN
+               DirectorLedgerEntry.RESET;
+               DirectorLedgerEntry.SETRANGE(Type,DirectorLedgerEntry.Type::Payment);
+               DirectorLedgerEntry.SETRANGE(Code,Code);
+               IF DirectorLedgerEntry.FIND('+') THEN
+               ERROR('You cannot delete this earning because it has entries');
+             END;
+
+    LookupPageID=Page69090;
+    DrillDownPageID=Page69090;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code20        ;NotBlank=Yes }
+    { 2   ;   ;Description         ;Text50         }
+    { 3   ;   ;Pay Type            ;Option        ;OptionCaptionML=ENU=Recurring,Non-recurring;
+                                                   OptionString=Recurring,Non-recurring }
+    { 4   ;   ;Start Date          ;Date           }
+    { 5   ;   ;End Date            ;Date           }
+    { 6   ;   ;Taxable             ;Boolean        }
+    { 7   ;   ;Calculation Method  ;Option        ;OptionCaptionML=ENU=Flat amount,% of Basic pay,% of Gross pay,% of Insurance Amount,% of Taxable income,% of Basic after tax,Based on Hourly Rate,Based on Daily Rate;
+                                                   OptionString=Flat amount,% of Basic pay,% of Gross pay,% of Insurance Amount,% of Taxable income,% of Basic after tax,Based on Hourly Rate,Based on Daily Rate }
+    { 8   ;   ;Flat Amount         ;Decimal        }
+    { 9   ;   ;Percentage          ;Decimal        }
+    { 10  ;   ;G/L Account         ;Code10        ;TableRelation="G/L Account" }
+    { 11  ;   ;Total Amount        ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Director Ledger Entry".Amount WHERE (Type=CONST(Payment),
+                                                                                                         Code=FIELD(Code),
+                                                                                                         Posting Group Filter=FIELD(Posting Group Filter),
+                                                                                                         Payroll Period=FIELD(Pay Period Filter),
+                                                                                                         Department Code=FIELD(Department Filter),
+                                                                                                         Pay Mode=FIELD(Pay Mode Filter)));
+                                                   Editable=No }
+    { 12  ;   ;Date Filter         ;Date           }
+    { 13  ;   ;Posting Group Filter;Code200       ;FieldClass=FlowFilter;
+                                                   TableRelation="Vendor Posting Group" }
+    { 14  ;   ;Pay Period Filter   ;Date          ;FieldClass=FlowFilter;
+                                                   TableRelation="Payroll PeriodX";
+                                                   ClosingDates=No }
+    { 15  ;   ;Non-Cash Benefit    ;Boolean        }
+    { 16  ;   ;Minimum Limit       ;Decimal        }
+    { 17  ;   ;Maximum Limit       ;Decimal        }
+    { 18  ;   ;Reduces Tax         ;Boolean        }
+    { 19  ;   ;Director Filter     ;Code20        ;FieldClass=FlowFilter;
+                                                   TableRelation=Vendor }
+    { 20  ;   ;Counter             ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Director Ledger Entry" WHERE (Payroll Period=FIELD(Pay Period Filter),
+                                                                                                    Director No=FIELD(Director Filter),
+                                                                                                    Code=FIELD(Code))) }
+    { 21  ;   ;Show Balance        ;Boolean        }
+    { 22  ;   ;CoinageRounding     ;Boolean        }
+    { 23  ;   ;Opening Balance     ;Decimal       ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Director Ledger Entry"."Opening Balance" WHERE (Type=CONST(Payment),
+                                                                                                                    Code=FIELD(Code),
+                                                                                                                    Director No=FIELD(Director Filter))) }
+    { 24  ;   ;Department Filter   ;Code20        ;FieldClass=FlowFilter;
+                                                   TableRelation="Dimension Value".Code WHERE (Dimension Code=CONST(DEPARTMENT)) }
+    { 25  ;   ;Months              ;Decimal       ;Description=Used to cater for taxation based on annual bracket eg 1,12 months (the default is 1month) FOR NEPAL }
+    { 26  ;   ;Show on Report      ;Boolean        }
+    { 27  ;   ;Earning Type        ;Option        ;OptionCaptionML=ENU=Normal Earning,Owner Occupier,Home Savings,Low Interest,Tax Relief,Insurance Relief;
+                                                   OptionString=Normal Earning,Owner Occupier,Home Savings,Low Interest,Tax Relief,Insurance Relief }
+    { 28  ;   ;Applies to All      ;Boolean        }
+    { 29  ;   ;Show on Master Roll ;Boolean        }
+    { 30  ;   ;Block               ;Boolean        }
+    { 31  ;   ;No of Entries       ;Integer       ;FieldClass=FlowField;
+                                                   CalcFormula=Count("Assignment Matrix-X" WHERE (Type=CONST(Payment),
+                                                                                                  Code=FIELD(Code),
+                                                                                                  Payroll Period=FIELD(Pay Period Filter),
+                                                                                                  Pay Mode=FIELD(Pay Mode Filter))) }
+    { 32  ;   ;Pay Mode Filter     ;Code20        ;FieldClass=FlowFilter;
+                                                   TableRelation="Payroll Pay Mode" }
+    { 33  ;   ;Account Type        ;Option        ;OptionCaptionML=ENU=G/L Account,Customer,Vendor,Bank Account,Fixed Asset;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset;
+                                                   Editable=Yes }
+    { 34  ;   ;Account No.         ;Code20        ;TableRelation=IF (Account Type=CONST(G/L Account)) "G/L Account"
+                                                                 ELSE IF (Account Type=CONST(Fixed Asset)) "Fixed Asset"
+                                                                 ELSE IF (Account Type=CONST(Customer)) Customer
+                                                                 ELSE IF (Account Type=CONST(Bank Account)) "Bank Account Ledger Entry"
+                                                                 ELSE IF (Account Type=CONST(Vendor)) Vendor;
+                                                   OnValidate=BEGIN
+
+                                                                // CASE "Account Type" OF
+                                                                //  "Account Type":::
+                                                                //    BEGIN
+                                                                //     IF Customer.GET("Account No.") THEN
+                                                                //       BEGIN
+                                                                //         "Account Name":=Customer.Name;
+                                                                //         Payee:=Customer.Name;
+                                                                //         END;
+                                                                //    END;
+                                                                // END;
+                                                              END;
+                                                               }
+    { 35  ;   ;Per Diem            ;Boolean        }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+    {    ;Show on Master Roll                      }
+    {    ;Account Type                             }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      DirectorLedgerEntry@1000000000 : Record 69051;
+
+    BEGIN
+    END.
+  }
+}
+

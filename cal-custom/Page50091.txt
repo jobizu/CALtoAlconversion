@@ -1,0 +1,280 @@
+OBJECT Page 50091 Approved Purchase Req Lines
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/17/19;
+    Time=[ 2:01:03 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table39;
+    SourceTableView=WHERE(Document Type=FILTER(Purchase Requisition),
+                          Ordered=CONST(No),
+                          Status=CONST(Released),
+                          Fully Issued=CONST(No));
+  }
+  CONTROLS
+  {
+    { 1   ;    ;Container ;
+                CaptionML=ENU=test;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                GroupType=Group }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr=Select2 }
+
+    { 29  ;2   ;Field     ;
+                SourceExpr="Dimension Set ID";
+                Visible=FALSE }
+
+    { 28  ;2   ;Field     ;
+                SourceExpr="Document Type";
+                Visible=FALSE }
+
+    { 27  ;2   ;Field     ;
+                SourceExpr=Ordered;
+                Visible=FALSE }
+
+    { 26  ;2   ;Field     ;
+                SourceExpr=Decision;
+                Visible=FALSE }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="PO Type" }
+
+    { 24  ;2   ;Field     ;
+                SourceExpr="Vote Item" }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr="Buy-from Vendor No." }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="PO Number";
+                Visible=FALSE }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr="Selected By";
+                Editable=false }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr="Document No.";
+                Editable=FALSE }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr="Requestor ID" }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr=Category;
+                Editable=FALSE }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Service/Item Code";
+                Editable=FALSE }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr=Type;
+                Editable=FALSE }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="No.";
+                Editable=FALSE;
+                OnValidate=BEGIN
+                             ShowShortcutDimCode(ShortcutDimCode);
+                             NoOnAfterValidate;
+                           END;
+                            }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Type of Vehicle" }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Vehicle Description" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr=Description;
+                Editable=FALSE }
+
+    { 11  ;2   ;Field     ;
+                BlankZero=Yes;
+                SourceExpr="Direct Unit Cost";
+                Editable=FALSE }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Unit Cost (LCY)";
+                Visible=FALSE;
+                Editable=FALSE }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="VAT %";
+                Editable=FALSE }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Gen. Bus. Posting Group" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Gen. Prod. Posting Group" }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="VAT Prod. Posting Group";
+                Editable=FALSE }
+
+    { 5   ;2   ;Field     ;
+                BlankZero=Yes;
+                SourceExpr="Line Amount";
+                Editable=FALSE }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Amount }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Amount Including VAT" }
+
+  }
+  CODE
+  {
+    VAR
+      TransferExtendedText@1021 : Codeunit 378;
+      ItemAvailFormsMgt@1020 : Codeunit 353;
+      ShortcutDimCode@1019 : ARRAY [8] OF Code[20];
+      UpdateAllowedVar@1018 : Boolean;
+      PurchHeader@1017 : Record 38;
+      PurchPriceCalcMgt@1016 : Codeunit 7010;
+      PO@1015 : Record 38;
+      PURCHLINE@1014 : Record 39;
+      ReqLine@1013 : Record 39;
+      ReqLine2@1012 : Record 39;
+      LineNo@1011 : Integer;
+      Acct@1010 : Record 15;
+      DocDim@1009 : Record 480;
+      DocDim2@1008 : Record 480;
+      GLSetup@1007 : Record 312;
+      NoSeriesMgt@1006 : Codeunit 396;
+      LineNo2@1005 : Code[20];
+      gCuNoSeriesMngmnt@1004 : Codeunit 396;
+      PurchaseHeader@1003 : Record 38;
+      purchaseLine@1002 : Record 39;
+      RequsitionManager@1001 : Codeunit 50007;
+      UserSetup@1000 : Record 91;
+      Text000@1028 : TextConst 'ENU=Unable to execute this function while in view only mode.';
+      Text001@1027 : TextConst 'ENU=You cannot use the Explode BOM function because a prepayment of the purchase order has been invoiced.';
+      Text002@1026 : TextConst 'ENU=The seleceted lines will be assigned to the specified LPO/LSO. Are you sure this is what you want?';
+      Text003@1025 : TextConst 'ENU=The seleceted lines will be used to create LPO/LSO. Are you sure this is what you want?';
+      Text004@1024 : TextConst 'ENU=Do you want to proceed and perform the selected action on the purchase requisition lines?';
+      Text005@1023 : TextConst 'ENU=Purchase Review process completed';
+      Text006@1022 : TextConst 'ENU=Access to approved purchase Lines is denied!';
+
+    PROCEDURE ApproveCalcInvDisc@7();
+    BEGIN
+      CODEUNIT.RUN(CODEUNIT::"Purch.-Disc. (Yes/No)",Rec);
+    END;
+
+    PROCEDURE CalcInvDisc@1();
+    BEGIN
+      CODEUNIT.RUN(CODEUNIT::"Purch.-Calc.Discount",Rec);
+    END;
+
+    PROCEDURE ExplodeBOM@3();
+    BEGIN
+      IF "Prepmt. Amt. Inv." <> 0 THEN
+        ERROR(Text001);
+      CODEUNIT.RUN(CODEUNIT::"Purch.-Explode BOM",Rec);
+    END;
+
+    PROCEDURE OpenSalesOrderForm@5();
+    VAR
+      SalesHeader@1000 : Record 36;
+      SalesOrder@1001 : Page 42;
+    BEGIN
+      TESTFIELD("Sales Order No.");
+      SalesHeader.SETRANGE("No.","Sales Order No.");
+      SalesOrder.SETTABLEVIEW(SalesHeader);
+      SalesOrder.EDITABLE := FALSE;
+      SalesOrder.RUN;
+    END;
+
+    PROCEDURE InsertExtendedText@6(Unconditionally@1000 : Boolean);
+    BEGIN
+      IF TransferExtendedText.PurchCheckIfAnyExtText(Rec,Unconditionally) THEN BEGIN
+        CurrPage.SAVERECORD;
+        TransferExtendedText.InsertPurchExtText(Rec);
+      END;
+      IF TransferExtendedText.MakeUpdate THEN
+        UpdateForm(TRUE);
+    END;
+
+    PROCEDURE ShowTracking@10();
+    VAR
+      TrackingForm@1000 : Page 99000822;
+    BEGIN
+      TrackingForm.SetPurchLine(Rec);
+      TrackingForm.RUNMODAL;
+    END;
+
+    PROCEDURE OpenSpecOrderSalesOrderForm@12();
+    VAR
+      SalesHeader@1000 : Record 36;
+      SalesOrder@1001 : Page 42;
+    BEGIN
+      TESTFIELD("Special Order Sales No.");
+      SalesHeader.SETRANGE("No.","Special Order Sales No.");
+      SalesOrder.SETTABLEVIEW(SalesHeader);
+      SalesOrder.EDITABLE := FALSE;
+      SalesOrder.RUN;
+    END;
+
+    PROCEDURE UpdateForm@13(SetSaveRecord@1000 : Boolean);
+    BEGIN
+      CurrPage.UPDATE(SetSaveRecord);
+    END;
+
+    PROCEDURE SetUpdateAllowed@14(UpdateAllowed@1000 : Boolean);
+    BEGIN
+      UpdateAllowedVar := UpdateAllowed;
+    END;
+
+    PROCEDURE UpdateAllowed@4() : Boolean;
+    BEGIN
+      IF UpdateAllowedVar = FALSE THEN BEGIN
+        MESSAGE(Text000);
+        EXIT(FALSE);
+      END;
+      EXIT(TRUE);
+    END;
+
+    PROCEDURE ShowPrices@17();
+    BEGIN
+      PurchHeader.GET("Document Type","Document No.");
+      CLEAR(PurchPriceCalcMgt);
+      PurchPriceCalcMgt.GetPurchLinePrice(PurchHeader,Rec);
+    END;
+
+    PROCEDURE ShowLineDisc@16();
+    BEGIN
+      PurchHeader.GET("Document Type","Document No.");
+      CLEAR(PurchPriceCalcMgt);
+      PurchPriceCalcMgt.GetPurchLineLineDisc(PurchHeader,Rec);
+    END;
+
+    LOCAL PROCEDURE NoOnAfterValidate@19066594();
+    BEGIN
+      InsertExtendedText(FALSE);
+      IF (Type = Type::"Charge (Item)") AND ("No." <> xRec."No.") AND
+         (xRec."No." <> '')
+      THEN
+        CurrPage.SAVERECORD;
+    END;
+
+    LOCAL PROCEDURE CrossReferenceNoOnAfterValidat@19048248();
+    BEGIN
+      InsertExtendedText(FALSE);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

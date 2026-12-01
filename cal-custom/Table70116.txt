@@ -1,0 +1,171 @@
+OBJECT Table 70116 Vendor Debarment Voucher
+{
+  OBJECT-PROPERTIES
+  {
+    Date=07/22/20;
+    Time=11:05:26 AM;
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V2;
+  }
+  PROPERTIES
+  {
+    OnInsert=BEGIN
+               IF "Document No"='' THEN BEGIN
+               ProcurementSetup.GET;
+                 IF "Document Type"="Document Type"::Debarment THEN BEGIN
+               ProcurementSetup.TESTFIELD("Vendor Debarment No. series");
+               NoMgt.InitSeries(ProcurementSetup."Vendor Debarment No. series",xRec."No. Series",0D,"Document No","No. Series");
+               END ELSE BEGIN
+                 ProcurementSetup.TESTFIELD("Vendor Reinstatement Nos");
+               NoMgt.InitSeries(ProcurementSetup."Vendor Reinstatement Nos",xRec."No. Series",0D,"Document No","No. Series");
+               END;
+               END;
+
+               "Created By":=USERID;
+               "Created Date":=TODAY;
+               "Created Time":=TIME;
+             END;
+
+  }
+  FIELDS
+  {
+    { 1   ;   ;Document No         ;Code30        ;OnValidate=BEGIN
+                                                                IF "Document No"<>'' THEN
+                                                                  BEGIN
+                                                                    IF "Document Type"="Document Type"::Debarment THEN BEGIN
+                                                                    ProcurementSetup.TESTFIELD("Vendor Debarment No. series");
+                                                                    NoMgt.TestManual(ProcurementSetup."Vendor Debarment No. series");
+                                                                     "No. Series":=''
+                                                                    END ELSE BEGIN
+                                                                    ProcurementSetup.TESTFIELD("Vendor Reinstatement Nos");
+                                                                    NoMgt.TestManual(ProcurementSetup."Vendor Reinstatement Nos");
+                                                                    "No. Series":=''
+                                                                      END;
+                                                                END;
+                                                              END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   Description=Linked to Vendor Debarment & Vendor Reinstatement Voucher No. Series }
+    { 2   ;   ;Document Type       ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Debarment,Reinstatement;
+                                                   OptionString=Debarment,Reinstatement;
+                                                   Description=This field shall have different captions on Debarment ("Blacklisted By") or Reinstatement ("Reinstated By) vouchers }
+    { 3   ;   ;Source Type         ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=,Internal(Procuring Entity),Procurement Regulator,External 3rd Party;
+                                                   OptionString=,Internal(Procuring Entity),Procurement Regulator,External 3rd Party }
+    { 4   ;   ;Description         ;Text80        ;DataClassification=ToBeClassified }
+    { 5   ;   ;Document Date       ;Date          ;DataClassification=ToBeClassified }
+    { 6   ;   ;External Document No;Code30        ;DataClassification=ToBeClassified;
+                                                   Description=For external references such as Memo etc }
+    { 7   ;   ;Approval Status     ;Option        ;DataClassification=ToBeClassified;
+                                                   OptionCaptionML=ENU=Open,Pending Approval,Released;
+                                                   OptionString=Open,Pending Approval,Released;
+                                                   Editable=No }
+    { 8   ;   ;Posted              ;Boolean       ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 9   ;   ;Created By          ;Code50        ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 10  ;   ;Created Date        ;Date          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 11  ;   ;Created Time        ;Time          ;DataClassification=ToBeClassified;
+                                                   Editable=No }
+    { 12  ;   ;No. Series          ;Code20        ;DataClassification=ToBeClassified }
+    { 36  ;   ;Global Dimension 1 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(1));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 1 Code":="Global Dimension 1 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                END;
+
+                                                                PurchaseReqDet.VALIDATE(PurchaseReqDet."No."); }
+                                                              END;
+
+                                                   CaptionML=ENU=Department;
+                                                   CaptionClass='1,1,1' }
+    { 37  ;   ;Global Dimension 2 Code;Code20     ;TableRelation="Dimension Value".Code WHERE (Global Dimension No.=CONST(2));
+                                                   OnValidate=BEGIN
+                                                                //ValidateShortcutDimCode(1,"Global Dimension 1 Code");
+
+                                                                {PurchaseReqDet.RESET;
+                                                                PurchaseReqDet.SETRANGE(PurchaseReqDet."Requistion No.","Requisition No.");
+
+                                                                IF PurchaseReqDet.FIND('-') THEN  BEGIN
+                                                                REPEAT
+                                                                PurchaseReqDet."Global Dimension 2 Code":="Global Dimension 2 Code";
+                                                                PurchaseReqDet.MODIFY;
+                                                                UNTIL PurchaseReqDet.NEXT=0;
+                                                                 END;}
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 1 Code;
+                                                   CaptionClass='1,1,2' }
+    { 38  ;   ;Global Dimension 3 Code;Code20     ;OnValidate=BEGIN
+                                                                Dimen:="Global Dimension 3 Code";
+                                                                Dimen:=COPYSTR(Dimen, 1, 3);
+                                                                "Global Dimension 2 Code":=Dimen;
+                                                                Dimens:="Global Dimension 3 Code";
+                                                                Dimens:=COPYSTR(Dimens, 1 , 1);
+                                                                "Global Dimension 1 Code":=Dimens;
+                                                              END;
+
+                                                   CaptionML=ENU=Global Dimension 3 Code;
+                                                   CaptionClass='1,2,3' }
+    { 480 ;   ;Dimension Set ID    ;Integer       ;TableRelation="Dimension Set Entry";
+                                                   OnValidate=BEGIN
+                                                                DimMgt.UpdateGlobalDimFromDimSetID("Dimension Set ID","Global Dimension 1 Code","Global Dimension 2 Code");
+                                                              END;
+
+                                                   OnLookup=BEGIN
+                                                              ShowDocDim;
+                                                            END;
+
+                                                   DataClassification=ToBeClassified;
+                                                   CaptionML=ENU=Dimension Set ID;
+                                                   Editable=No }
+  }
+  KEYS
+  {
+    {    ;Document No,Document Type               ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      ProcurementSetup@1000 : Record 70060;
+      NoMgt@1001 : Codeunit 396;
+      DimMgt@1002 : Codeunit 408;
+      Dimen@1003 : Text;
+      Dimens@1004 : Text;
+
+    [External]
+    PROCEDURE ShowDocDim@32();
+    VAR
+      OldDimSetID@1000 : Integer;
+    BEGIN
+      OldDimSetID := "Dimension Set ID";
+      "Dimension Set ID" :=
+        DimMgt.EditDimensionSet2(
+          "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type","Document No"),
+          "Global Dimension 1 Code","Global Dimension 2 Code");
+
+      {IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+        MODIFY;
+        IF PurchLinesExist THEN
+          UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+      END;}
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

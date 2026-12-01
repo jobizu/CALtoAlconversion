@@ -1,0 +1,564 @@
+OBJECT Page 56016 Posted Authentication Devices
+{
+  OBJECT-PROPERTIES
+  {
+    Date=01/22/19;
+    Time=[ 4:05:36 PM];
+    Modified=Yes;
+    Version List=NAVW110.0;
+  }
+  PROPERTIES
+  {
+    Editable=No;
+    CaptionML=ENU=Posted Sales Invoices;
+    SourceTable=Table112;
+    SourceTableView=SORTING(Posting Date)
+                    ORDER(Descending);
+    PageType=List;
+    CardPageID=Posted Authentication Sales;
+    RefreshOnActivate=Yes;
+    PromotedActionCategoriesML=ENU=New,Process,Report,Invoice,Navigate,Correct;
+    OnInit=BEGIN
+             DocExchStatusVisible := FALSE;
+           END;
+
+    OnOpenPage=VAR
+                 CRMIntegrationManagement@1000 : Codeunit 5330;
+                 OfficeMgt@1001 : Codeunit 1630;
+               BEGIN
+                 SetSecurityFilterOnRespCenter;
+                 CRMIntegrationEnabled := CRMIntegrationManagement.IsCRMIntegrationEnabled;
+                 IF FINDFIRST THEN;
+                 IsOfficeAddin := OfficeMgt.IsAvailable;
+               END;
+
+    OnAfterGetRecord=VAR
+                       SalesInvoiceHeader@1000 : Record 112;
+                     BEGIN
+                       DocExchStatusStyle := GetDocExchStatusStyle;
+
+                       SalesInvoiceHeader.COPYFILTERS(Rec);
+                       SalesInvoiceHeader.SETFILTER("Document Exchange Status",'<>%1',"Document Exchange Status"::"Not Sent");
+                       DocExchStatusVisible := NOT SalesInvoiceHeader.ISEMPTY;
+                     END;
+
+    OnAfterGetCurrRecord=VAR
+                           CRMCouplingManagement@1000 : Codeunit 5331;
+                         BEGIN
+                           DocExchStatusStyle := GetDocExchStatusStyle;
+                           CurrPage.IncomingDocAttachFactBox.PAGE.LoadDataFromRecord(Rec);
+                           CRMIsCoupledToRecord := CRMIntegrationEnabled AND CRMCouplingManagement.IsRecordCoupledToCRM(RECORDID);
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 19      ;1   ;ActionGroup;
+                      CaptionML=ENU=&Invoice;
+                      Image=Invoice }
+      { 31      ;2   ;Action    ;
+                      Name=Statistics;
+                      ShortCutKey=F7;
+                      CaptionML=ENU=Statistics;
+                      RunObject=Page 397;
+                      RunPageLink=No.=FIELD(No.);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Statistics;
+                      PromotedCategory=Category4 }
+      { 32      ;2   ;Action    ;
+                      CaptionML=ENU=Co&mments;
+                      RunObject=Page 67;
+                      RunPageLink=Document Type=CONST(Posted Invoice),
+                                  No.=FIELD(No.);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=ViewComments;
+                      PromotedCategory=Category4 }
+      { 1102601000;2 ;Action    ;
+                      AccessByPermission=TableData 348=R;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      ToolTipML=ENU=View or edit dimensions, such as area, project, or department, that you can assign to sales and purchase documents to distribute costs and analyze transaction history.;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Dimensions;
+                      PromotedCategory=Category4;
+                      OnAction=BEGIN
+                                 ShowDimensions;
+                               END;
+                                }
+      { 9       ;2   ;Action    ;
+                      Name=IncomingDoc;
+                      AccessByPermission=TableData 130=R;
+                      CaptionML=ENU=Incoming Document;
+                      Promoted=Yes;
+                      Image=Document;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 IncomingDocument@1000 : Record 130;
+                               BEGIN
+                                 IncomingDocument.ShowCard("No.","Posting Date");
+                               END;
+                                }
+      { 16      ;1   ;ActionGroup;
+                      Name=ActionGroupCRM;
+                      CaptionML=ENU=Dynamics CRM;
+                      Visible=CRMIntegrationEnabled }
+      { 14      ;2   ;Action    ;
+                      Name=CRMGotoInvoice;
+                      CaptionML=ENU=Invoice;
+                      ToolTipML=ENU=Open the coupled Microsoft Dynamics CRM account.;
+                      ApplicationArea=#All;
+                      Enabled=CRMIsCoupledToRecord;
+                      Image=CoupledSalesInvoice;
+                      OnAction=VAR
+                                 CRMIntegrationManagement@1000 : Codeunit 5330;
+                               BEGIN
+                                 CRMIntegrationManagement.ShowCRMEntityFromRecordID(RECORDID);
+                               END;
+                                }
+      { 12      ;2   ;Action    ;
+                      Name=CreateInCRM;
+                      CaptionML=ENU=Create Invoice in Dynamics CRM;
+                      ToolTipML=ENU=Generate the document in the coupled Microsoft Dynamics CRM account.;
+                      ApplicationArea=#All;
+                      Enabled=NOT CRMIsCoupledToRecord;
+                      Image=NewSalesInvoice;
+                      OnAction=VAR
+                                 SalesInvoiceHeader@1003 : Record 112;
+                                 CRMIntegrationManagement@1000 : Codeunit 5330;
+                                 SalesInvoiceHeaderRecordRef@1002 : RecordRef;
+                               BEGIN
+                                 CurrPage.SETSELECTIONFILTER(SalesInvoiceHeader);
+                                 SalesInvoiceHeader.NEXT;
+
+                                 IF SalesInvoiceHeader.COUNT = 1 THEN
+                                   CRMIntegrationManagement.CreateNewRecordInCRM(RECORDID,FALSE)
+                                 ELSE BEGIN
+                                   SalesInvoiceHeaderRecordRef.GETTABLE(SalesInvoiceHeader);
+                                   CRMIntegrationManagement.CreateNewRecordsInCRM(SalesInvoiceHeaderRecordRef);
+                                 END;
+                               END;
+                                }
+      { 1900000004;0 ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 7       ;1   ;Action    ;
+                      Name=SendCustom;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Send;
+                      ToolTipML=ENU=Prepare to send the document according to the customer's sending profile, such as attached to an email. The Send document to window opens where you can confirm or select a sending profile.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=SendToMultiple;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 SalesInvHeader@1000 : Record 112;
+                               BEGIN
+                                 SalesInvHeader := Rec;
+                                 CurrPage.SETSELECTIONFILTER(SalesInvHeader);
+                                 SalesInvHeader.SendRecords;
+                               END;
+                                }
+      { 20      ;1   ;Action    ;
+                      Name=Print;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      ToolTipML=ENU=Prepare to print the document. A report request window for the document opens where you can specify what to include on the print-out.;
+                      ApplicationArea=#Basic,#Suite;
+                      Visible=NOT IsOfficeAddin;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 SalesInvHeader@1102 : Record 112;
+                               BEGIN
+                                 SalesInvHeader := Rec;
+                                 CurrPage.SETSELECTIONFILTER(SalesInvHeader);
+                                 SalesInvHeader.PrintRecords(TRUE);
+                               END;
+                                }
+      { 3       ;1   ;Action    ;
+                      Name=Email;
+                      CaptionML=ENU=Send by &Email;
+                      ToolTipML=ENU=Prepare to send the document by email. The Send Email window opens prefilled for the customer where you can add or change information before you send the email.;
+                      ApplicationArea=#Basic,#Suite;
+                      Image=Email;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 SalesInvHeader@1000 : Record 112;
+                               BEGIN
+                                 SalesInvHeader := Rec;
+                                 CurrPage.SETSELECTIONFILTER(SalesInvHeader);
+                                 SalesInvHeader.EmailRecords(TRUE);
+                               END;
+                                }
+      { 25      ;1   ;Action    ;
+                      Name=Navigate;
+                      CaptionML=ENU=&Navigate;
+                      ToolTipML=ENU=Find all entries and documents that exist for the document number and posting date on the selected entry or document.;
+                      ApplicationArea=#Basic,#Suite;
+                      Visible=NOT IsOfficeAddin;
+                      Image=Navigate;
+                      PromotedCategory=Category5;
+                      OnAction=BEGIN
+                                 Navigate;
+                               END;
+                                }
+      { 10      ;1   ;Action    ;
+                      Name=ActivityLog;
+                      CaptionML=ENU=Activity Log;
+                      ToolTipML=ENU=View the status and any errors if the document was sent as an electronic document or OCR file through the document exchange service.;
+                      ApplicationArea=#Basic,#Suite;
+                      Image=Log;
+                      OnAction=VAR
+                                 ActivityLog@1002 : Record 710;
+                               BEGIN
+                                 ActivityLog.ShowEntries(RECORDID);
+                               END;
+                                }
+      { 38      ;1   ;ActionGroup;
+                      CaptionML=ENU=Correct }
+      { 36      ;2   ;Action    ;
+                      Name=CorrectInvoice;
+                      CaptionML=ENU=Correct;
+                      ToolTipML=ENU=Reverse this posted invoice and automatically create a new invoice with the same information that you can correct before posting. This posted invoice will automatically be canceled.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Undo;
+                      PromotedCategory=Category6;
+                      PromotedOnly=Yes;
+                      Scope=Repeater;
+                      OnAction=BEGIN
+                                 CODEUNIT.RUN(CODEUNIT::"Correct PstdSalesInv (Yes/No)",Rec);
+                               END;
+                                }
+      { 34      ;2   ;Action    ;
+                      Name=CancelInvoice;
+                      CaptionML=ENU=Cancel;
+                      ToolTipML=ENU=Create and post a sales credit memo that reverses this posted sales invoice. This posted sales invoice will be canceled.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Cancel;
+                      PromotedCategory=Category6;
+                      PromotedOnly=Yes;
+                      Scope=Repeater;
+                      OnAction=BEGIN
+                                 CODEUNIT.RUN(CODEUNIT::"Cancel PstdSalesInv (Yes/No)",Rec);
+                               END;
+                                }
+      { 30      ;2   ;Action    ;
+                      Name=CreateCreditMemo;
+                      CaptionML=ENU=Create Corrective Credit Memo;
+                      ToolTipML=ENU=Create a credit memo for this posted invoice that you complete and post manually to reverse the posted invoice.;
+                      ApplicationArea=#Basic,#Suite;
+                      Image=CreateCreditMemo;
+                      PromotedCategory=Category6;
+                      Scope=Repeater;
+                      OnAction=VAR
+                                 SalesHeader@1001 : Record 36;
+                                 CorrectPostedSalesInvoice@1000 : Codeunit 1303;
+                               BEGIN
+                                 CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(Rec,SalesHeader);
+                                 PAGE.RUN(PAGE::"Sales Credit Memo",SalesHeader);
+                               END;
+                                }
+      { 42      ;1   ;ActionGroup;
+                      CaptionML=ENU=Invoice;
+                      Image=Invoice }
+      { 41      ;2   ;Action    ;
+                      ShortCutKey=Shift+F7;
+                      CaptionML=ENU=Customer;
+                      ToolTipML=ENU=View or edit detailed information about the customer.;
+                      ApplicationArea=#Basic,#Suite;
+                      RunObject=Page 21;
+                      RunPageLink=No.=FIELD(Sell-to Customer No.);
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Customer;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      Scope=Repeater }
+      { 40      ;2   ;Action    ;
+                      Name=ShowCreditMemo;
+                      CaptionML=ENU=Show Canceled/Corrective Credit Memo;
+                      ToolTipML=ENU=Open the posted sales credit memo that was created when you canceled the posted sales invoice. If the posted sales invoice is the result of a canceled sales credit memo, then canceled sales credit memo will open.;
+                      ApplicationArea=#Basic,#Suite;
+                      Enabled=Cancelled OR Corrective;
+                      Image=CreditMemo;
+                      PromotedCategory=Category4;
+                      Scope=Repeater;
+                      OnAction=BEGIN
+                                 ShowCanceledOrCorrCrMemo;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                GroupType=Repeater }
+
+    { 2   ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the posted invoice number.;
+                ApplicationArea=#Basic,#Suite;
+                SourceExpr="No." }
+
+    { 4   ;2   ;Field     ;
+                CaptionML=ENU=Customer No.;
+                ToolTipML=ENU=Specifies the number of the customer the invoice concerns.;
+                SourceExpr="Sell-to Customer No." }
+
+    { 6   ;2   ;Field     ;
+                CaptionML=ENU=Customer;
+                ToolTipML=ENU=Specifies the name of the customer that you shipped the items on the invoice to.;
+                ApplicationArea=#Basic,#Suite;
+                SourceExpr="Sell-to Customer Name" }
+
+    { 37  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the currency code of the invoice.;
+                SourceExpr="Currency Code" }
+
+    { 24  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the date on which the invoice is due for payment.;
+                ApplicationArea=#Basic,#Suite;
+                SourceExpr="Due Date" }
+
+    { 13  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the total, in the currency of the invoice, of the amounts on all the invoice lines. The amount does not include VAT.;
+                ApplicationArea=#Basic,#Suite;
+                SourceExpr=Amount;
+                OnDrillDown=BEGIN
+                              SETRANGE("No.");
+                              PAGE.RUNMODAL(PAGE::"Posted Sales Invoice",Rec)
+                            END;
+                             }
+
+    { 15  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the total of the amounts in all the amount fields on the invoice, in the currency of the invoice. The amount includes VAT.;
+                ApplicationArea=#Basic,#Suite;
+                SourceExpr="Amount Including VAT";
+                OnDrillDown=BEGIN
+                              SETRANGE("No.");
+                              PAGE.RUNMODAL(PAGE::"Posted Sales Invoice",Rec)
+                            END;
+                             }
+
+    { 22  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the amount that remains to be paid for the posted sales invoice.;
+                ApplicationArea=#Basic,#Suite;
+                SourceExpr="Remaining Amount" }
+
+    { 27  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the postal code of the address.;
+                SourceExpr="Sell-to Post Code";
+                Visible=FALSE }
+
+    { 23  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the country/region code of the address.;
+                SourceExpr="Sell-to Country/Region Code";
+                Visible=FALSE }
+
+    { 35  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the name of the person to contact when you communicate with the customer that you shipped the items to.;
+                SourceExpr="Sell-to Contact";
+                Visible=FALSE }
+
+    { 147 ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the number of the customer the invoice was sent to.;
+                SourceExpr="Bill-to Customer No.";
+                Visible=FALSE }
+
+    { 145 ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the name of the customer that the invoice was sent to.;
+                SourceExpr="Bill-to Name";
+                Visible=FALSE }
+
+    { 33  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the postal code of the address.;
+                SourceExpr="Bill-to Post Code";
+                Visible=FALSE }
+
+    { 29  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the country/region code of the address.;
+                SourceExpr="Bill-to Country/Region Code";
+                Visible=FALSE }
+
+    { 129 ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the name of the person you regularly contact when you communicate with the customer to whom the invoice was sent.;
+                SourceExpr="Bill-to Contact";
+                Visible=FALSE }
+
+    { 125 ;2   ;Field     ;
+                ToolTipML=ENU=This field is used with shipments to customers with multiple ship-to addresses.;
+                SourceExpr="Ship-to Code";
+                Visible=FALSE }
+
+    { 123 ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the name of the customer that the items were shipped to.;
+                SourceExpr="Ship-to Name";
+                Visible=FALSE }
+
+    { 21  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the postal code of the address.;
+                SourceExpr="Ship-to Post Code";
+                Visible=FALSE }
+
+    { 17  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the country/region code of the address.;
+                SourceExpr="Ship-to Country/Region Code";
+                Visible=FALSE }
+
+    { 113 ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the name of the person you regularly contact at the customer to whom the items were shipped.;
+                SourceExpr="Ship-to Contact";
+                Visible=FALSE }
+
+    { 109 ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the date when the invoice was posted.;
+                SourceExpr="Posting Date";
+                Visible=FALSE }
+
+    { 69  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies which salesperson is associated with the invoice.;
+                SourceExpr="Salesperson Code";
+                Visible=FALSE }
+
+    { 91  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the dimension value code associated with the invoice.;
+                SourceExpr="Shortcut Dimension 1 Code";
+                Visible=FALSE }
+
+    { 89  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the dimension value code associated with the invoice.;
+                SourceExpr="Shortcut Dimension 2 Code";
+                Visible=FALSE }
+
+    { 93  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the code for the location from which the items were shipped.;
+                SourceExpr="Location Code" }
+
+    { 8   ;2   ;Field     ;
+                ToolTipML=ENU=Specifies how many times the invoice has been printed.;
+                ApplicationArea=#Basic,#Suite;
+                SourceExpr="No. Printed" }
+
+    { 1102601001;2;Field  ;
+                ToolTipML=ENU=Specifies the date when you created the sales document.;
+                SourceExpr="Document Date";
+                Visible=FALSE }
+
+    { 1102601003;2;Field  ;
+                ToolTipML=ENU=Specifies a formula that calculates the payment due date, payment discount date, and payment discount amount on the purchase document.;
+                SourceExpr="Payment Terms Code";
+                Visible=FALSE }
+
+    { 1102601009;2;Field  ;
+                ToolTipML=ENU=Specifies the payment discount percentage granted if payment is made by the date entered in the Pmt. Discount Date field.;
+                SourceExpr="Payment Discount %";
+                Visible=FALSE }
+
+    { 1102601011;2;Field  ;
+                ToolTipML=ENU=Specifies the code that represents the shipment method for the invoice.;
+                SourceExpr="Shipment Method Code";
+                Visible=FALSE }
+
+    { 39  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies which shipping agent is used to transport the items on the sales document to the customer.;
+                ApplicationArea=#Suite;
+                SourceExpr="Shipping Agent Code";
+                Visible=FALSE }
+
+    { 26  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies if the posted sales invoice is paid. The check box will also be selected if a credit memo for the remaining amount has been applied.;
+                ApplicationArea=#Basic,#Suite;
+                SourceExpr=Closed }
+
+    { 28  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies if the posted sales invoice has been either corrected or canceled.;
+                ApplicationArea=#Basic,#Suite;
+                SourceExpr=Cancelled;
+                HideValue=NOT Cancelled;
+                Style=Unfavorable;
+                StyleExpr=Cancelled;
+                OnDrillDown=BEGIN
+                              ShowCorrectiveCreditMemo;
+                            END;
+                             }
+
+    { 44  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies if the posted sales invoice is a corrective document.;
+                ApplicationArea=#Basic,#Suite;
+                SourceExpr=Corrective;
+                HideValue=NOT Corrective;
+                Style=Unfavorable;
+                StyleExpr=Corrective;
+                OnDrillDown=BEGIN
+                              ShowCancelledCreditMemo;
+                            END;
+                             }
+
+    { 1102601013;2;Field  ;
+                ToolTipML=ENU=Copies the date for this field from the Shipment Date field on the sales header, which is used for planning purposes.;
+                SourceExpr="Shipment Date";
+                Visible=FALSE }
+
+    { 11  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the status of the document if you are using a document exchange service to send it as an electronic document. The status values are reported by the document exchange service.;
+                ApplicationArea=#Basic,#Suite;
+                SourceExpr="Document Exchange Status";
+                Visible=DocExchStatusVisible;
+                StyleExpr=DocExchStatusStyle;
+                OnDrillDown=BEGIN
+                              //DocExchStatusDrillDown;
+                            END;
+                             }
+
+    { 18  ;2   ;Field     ;
+                Name=<Document Exchange Status>;
+                ToolTipML=ENU=Specifies that the posted sales order is coupled to a sales order in Microsoft CRM.;
+                ApplicationArea=#All;
+                SourceExpr="Coupled to CRM";
+                Visible=CRMIntegrationEnabled }
+
+    { 1900000007;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 5   ;1   ;Part      ;
+                Name=IncomingDocAttachFactBox;
+                PagePartID=Page193;
+                Visible=NOT IsOfficeAddin;
+                PartType=Page;
+                ShowFilter=No }
+
+    { 1900383207;1;Part   ;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 1905767507;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      DocExchStatusStyle@1111 : Text;
+      CRMIntegrationEnabled@1222 : Boolean;
+      CRMIsCoupledToRecord@1001 : Boolean;
+      DocExchStatusVisible@1000 : Boolean;
+      IsOfficeAddin@1002 : Boolean;
+
+    BEGIN
+    END.
+  }
+}
+

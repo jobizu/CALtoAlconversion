@@ -1,0 +1,85 @@
+OBJECT Table 69038 Claim Line
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/11/11;
+    Time=10:45:58 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page69032;
+    DrillDownPageID=Page69032;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Claim No            ;Code20         }
+    { 2   ;   ;Line No             ;Integer        }
+    { 3   ;   ;Patient No          ;Integer       ;TableRelation="Medical Scheme Lines"."Line No." WHERE (Employee Code=FIELD(Employee No));
+                                                   OnValidate=BEGIN
+                                                                  MedSchemeLines.RESET;
+                                                                  MedSchemeLines.SETRANGE(MedSchemeLines."Employee Code","Employee No");
+                                                                  MedSchemeLines.SETRANGE(MedSchemeLines."Line No.","Patient No");
+                                                                  IF MedSchemeLines.FIND('+') THEN
+                                                                  "Patient Name":=MedSchemeLines."Other Names"+' '+MedSchemeLines.SurName;
+                                                              END;
+                                                               }
+    { 4   ;   ;Patient Name        ;Text50         }
+    { 5   ;   ;Hospital/Specialist ;Text50         }
+    { 6   ;   ;Invoice Number      ;Code20         }
+    { 7   ;   ;Amount              ;Decimal       ;OnValidate=BEGIN
+                                                                 "Approved Amount":=Amount;
+                                                                 MedicalSheme.RESET;
+                                                                 MedicalSheme.SETRANGE(MedicalSheme."Employee No","Employee No");
+                                                                 IF MedicalSheme.FIND('+') THEN
+                                                                 BEGIN
+                                                                  MedicalSheme.CALCFIELDS(MedicalSheme."In-Patient Claims",MedicalSheme."Out-Patient Claims");
+                                                                  IF Amount+MedicalSheme."In-Patient Claims">MedicalSheme."Entitlement -Inpatient"  THEN
+                                                                  MESSAGE('By Accepting this claim you will be exceed the in-patient limit');
+
+                                                                  IF Amount+MedicalSheme."Out-Patient Claims">MedicalSheme."Entitlement -OutPatient"  THEN
+                                                                  MESSAGE('By Accepting this claim you will be exceed the out-patient limit');
+
+
+                                                                 END;
+                                                              END;
+                                                               }
+    { 8   ;   ;Approved Amount     ;Decimal        }
+    { 9   ;   ;Employee No         ;Code20        ;TableRelation=Employee }
+    { 10  ;   ;Medical Scheme      ;Code20         }
+    { 11  ;   ;Status              ;Option        ;OptionString=[ ,Approved,Rejected,Part Payment] }
+    { 12  ;   ;Amount Spend (In-Patient);Decimal  ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Claim Line"."Approved Amount" WHERE (Employee No=FIELD(Employee No),
+                                                                                                         Patient No=FIELD(Patient No),
+                                                                                                         Claim Type=CONST(In-Patient))) }
+    { 13  ;   ;Amout Spend (Out-Patient);Decimal  ;FieldClass=FlowField;
+                                                   CalcFormula=Sum("Claim Line"."Approved Amount" WHERE (Employee No=FIELD(Employee No),
+                                                                                                         Patient No=FIELD(Patient No),
+                                                                                                         Claim Type=CONST(Out-Patient))) }
+    { 14  ;   ;Claim Type          ;Option        ;OptionString=[ ,In-Patient,Out-Patient] }
+    { 15  ;   ;Balance (In-Patient);Decimal        }
+    { 16  ;   ;Balance (Out-Patient);Decimal       }
+    { 17  ;   ;Visit Date          ;Date           }
+    { 18  ;   ;Employee Name       ;Text50         }
+    { 19  ;   ;Relationship        ;Text30         }
+  }
+  KEYS
+  {
+    {    ;Claim No,Line No                        ;Clustered=Yes }
+    {    ;Claim Type,Employee No,Patient No       ;SumIndexFields=Approved Amount,Amount }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      MedSchemeLines@1000000000 : Record 69036;
+      MedicalSheme@1000000001 : Record 69035;
+
+    BEGIN
+    END.
+  }
+}
+

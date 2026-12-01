@@ -1,0 +1,750 @@
+OBJECT Page 57033 Imprest Memo
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/27/26;
+    Time=11:30:34 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    DeleteAllowed=No;
+    SourceTable=Table57008;
+    SourceTableView=WHERE(Status=FILTER(Open|Pending Approval),
+                          Posted=CONST(No));
+    PageType=Card;
+    OnOpenPage=BEGIN
+                 Show:=((Status=Status::Released));
+                 SetControlAppearance;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       Show:=((Status=Status::Released));
+                       SetControlAppearance;
+                       CALCFIELDS("Terms of Reference",Objective);
+                       "Terms of Reference".CREATEINSTREAM(Instr);
+                       TOR.READ(Instr);
+                       TORText:=FORMAT(TOR);
+
+
+                       Objective.CREATEINSTREAM(ObjInstr);
+                       Obj.READ(ObjInstr);
+                       ObjText:=FORMAT(Obj);
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Document Type":="Document Type"::"Imprest Memo";
+                END;
+
+    OnAfterGetCurrRecord=BEGIN
+                           SetControlAppearance;
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000024;  ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000026;1 ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=[ENU=Send A&pproval Request;
+                                 ESM=Enviar solicitud a&probaci¢n;
+                                 FRC=Envoyer demande d'a&pprobation;
+                                 ENC=Send A&pproval Request];
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 editTransport:=FALSE;
+                                 TESTFIELD(Status,Status::Open);//status must be open.
+                                 //TESTFIELD("User ID",USERID); //control so that only the initiator of the document can send for approval
+                                 TESTFIELD(Objective);
+                                 TESTFIELD(Subject);
+                                 TESTFIELD(Date);
+                                 TESTFIELD("Shortcut Dimension 1 Code");
+                                 TESTFIELD("Shortcut Dimension 4 Code");
+                                 TESTFIELD("Return Date");
+                                 TESTFIELD("Imprest Naration");
+                                 TESTFIELD(Job);
+                                 TESTFIELD("Job  Task");
+                                 Safari.RESET;
+                                 Safari.SETRANGE("Imprest Memo No.","No.");
+                                 IF Safari.FINDSET THEN BEGIN
+                                   IF Safari."Vote Item"=''
+                                     THEN BEGIN
+                                       //ERROR('Kindly fill in the Vote Item before Sending Document for Approval');
+                                       END
+                                   END;
+
+                                 //Check if employees under other cost are on the safari team
+                                 OtherCosts.RESET;
+                                 OtherCosts.SETRANGE("Imprest Memo No.","No.");
+                                 IF OtherCosts.FINDSET THEN BEGIN
+                                   REPEAT
+                                     Safari.RESET;
+                                     Safari.SETRANGE("Imprest Memo No.","No.");
+                                     Safari.SETRANGE("No.",OtherCosts."Employee No.");
+                                     IF NOT Safari.FINDSET THEN BEGIN
+                                       ERROR('Employee %1 under other cost must be included in the safari team',OtherCosts."Employee No.");
+
+                                     END;
+                                     UNTIL OtherCosts.NEXT=0;
+                                     END;
+
+                                 //check if the requester is part of the team
+
+
+                                 //****Commented by Morris*****//
+                                 ProjectTeam.RESET;
+                                 ProjectTeam.SETRANGE(ProjectTeam."No.",Requestor);
+                                 IF ProjectTeam.FINDFIRST= FALSE THEN
+                                   ERROR(Text001);
+
+                                   //ensure at least one safari team exists to do the surrender
+
+                                   //
+
+                                 CALCFIELDS("Total Subsistence Allowance","Total Fuel Costs","Total Maintenance Costs","Total Casuals Cost","Total Other Costs");
+                                 TotalImprestAmount:="Total Subsistence Allowance"+"Total Fuel Costs"+"Total Maintenance Costs"+"Total Casuals Cost"+"Total Other Costs";
+                                  // CashMgmtSetup.GET;
+                                  // IF (CashMgmtSetup."Check Budget Vailability"=TRUE) THEN BEGIN
+                                   IF (TotalImprestAmount>"Job Task Remaining Amount") THEN
+                                      ERROR('Applied imprest Memo of Amount (%1) is more than Available Amount (%2)',TotalImprestAmount,"Job Task Remaining Amount");
+                                  // END;
+
+
+                                 IF ApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendImpMemoForApproval(Rec);
+                               END;
+                                }
+      { 1000000025;1 ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=[ENU=Cancel Approval Re&quest;
+                                 ESM=&Cancelar solicitud aprobaci¢n;
+                                 FRC=Annuler demande d'appro&bation;
+                                 ENC=Cancel Approval Re&quest];
+                      Promoted=Yes;
+                      Enabled=OpenApprovalEntriesExist;
+                      Image=Cancel;
+                      PromotedCategory=Category9;
+                      OnAction=BEGIN
+                                 TESTFIELD(Status,Status::"Pending Approval");//status must be open.
+                                 //TESTFIELD("User ID",USERID); //control so that only the initiator of the document can send for approval
+                                 ApprovalsMgmt.OnCancelImpMemoApprovalRequest(Rec);
+                               END;
+                                }
+      { 35      ;1   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category5;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1000 : Page 1173;
+                                 RecRef@1001 : RecordRef;
+                               BEGIN
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;
+                                 {
+                                 ELSE
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;
+                                 //}
+                                 {RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;
+                                 }
+                               END;
+                                }
+      { 1000000028;1 ;Action    ;
+                      Name=Post;
+                      Promoted=Yes;
+                      Visible=False;
+                      Enabled=Show;
+                      PromotedIsBig=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+
+                                 PaymentPost.PostImprestMemo(Rec);
+                               END;
+                                }
+      { 1000000032;1 ;Action    ;
+                      Name=Print;
+                      Promoted=Yes;
+                      Visible=TRUE;
+                      PromotedIsBig=Yes;
+                      Image=Report;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+
+                                  SETRANGE("No.","No.");
+                                  REPORT.RUN(57001,TRUE,TRUE,Rec);
+                               END;
+                                }
+      { 1000000047;1 ;Action    ;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      PromotedCategory=New;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+                                 ///Showing Approvals 16.10.2019 Hunaina
+                                 ApprovalEntries.Setfilters(DATABASE::"Imprest Memo","Document Type","No.");
+                                 ApprovalEntries.Setfilters(DATABASE::"Imprest Memo",6,"No.");
+                                 ApprovalEntries.RUN;
+                                 ///End 16.10.2019 Hunaina
+
+                                 {ApprovalEntries.Setfilters(DATABASE::"Imprest Memo",6,"No.");
+                                 ApprovalEntries.RUN;}
+                                  //ApprovalsMgmt.OpenApprovalEntriesPage(RECORDID);
+                               END;
+                                }
+      { 1000000048;1 ;Action    ;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      Promoted=Yes;
+                      Image=ReleaseDoc;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 415;
+                               BEGIN
+                                 TESTFIELD("Reason to Reopen");
+                                 usersetup.GET(USERID);
+                                 usersetup.TESTFIELD(usersetup."Reopen Document",usersetup."Reopen Document"=TRUE);
+                                 TESTFIELD("Reason to Reopen");
+                                 IF NOT CONFIRM('Are you sure you want to Release this document?', TRUE) THEN BEGIN
+                                   ERROR('Document not Released!');
+                                   END;
+                                   Status:=Status::Released;
+                                   MODIFY;
+                                   MESSAGE('Released Successfully!');
+                                 //Releasememo.PerformManualRelease(Rec);
+                               END;
+                                }
+      { 11      ;1   ;Action    ;
+                      Name=Dimensions;
+                      AccessByPermission=TableData 348=R;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      ToolTipML=ENU=View or edit dimensions, such as area, project, or department, that you can assign to sales and purchase documents to distribute costs and analyze transaction history.;
+                      ApplicationArea=#Dimensions;
+                      Promoted=Yes;
+                      Enabled="No." <> '';
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 33      ;1   ;ActionGroup;
+                      CaptionML=ENU=Approval }
+      { 32      ;2   ;Action    ;
+                      Name=Approve;
+                      CaptionML=ENU=Approve;
+                      ToolTipML=ENU=Approve the requested changes.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      PromotedIsBig=Yes;
+                      Image=Approve;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 31      ;2   ;Action    ;
+                      Name=Reject;
+                      CaptionML=ENU=Reject;
+                      ToolTipML=ENU=Reject the requested changes.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      PromotedIsBig=Yes;
+                      Image=Reject;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 30      ;2   ;Action    ;
+                      Name=Delegate;
+                      CaptionML=ENU=Delegate;
+                      ToolTipML=ENU=Delegate the requested changes to the substitute approver.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      Image=Delegate;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 29      ;2   ;Action    ;
+                      Name=Comment;
+                      CaptionML=ENU=Comments;
+                      ToolTipML=ENU=View or add comments for the record.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=NOT OpenApprovalEntriesExist;
+                      Image=ViewComments;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.GetApprovalComment(Rec);
+                               END;
+                                }
+      { 40      ;2   ;Action    ;
+                      Name=DocAttach1;
+                      CaptionML=ENU=Attach Documents;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      Visible=False;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category5;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1000 : Page 1173;
+                                 RecRef@1001 : RecordRef;
+                               BEGIN
+                                 {RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;}
+                                 {
+                                 ELSE
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUN;
+                                 //}
+                                 {RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;
+                                 }
+                                 DMSManagement.UploadImprestDocuments("No.",'Imprest Applications',RECORDID)
+                               END;
+                                }
+      { 44      ;2   ;Action    ;
+                      Name=Archieve Document;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=AddAction;
+                      PromotedCategory=Process;
+                      PromotedOnly=Yes;
+                      OnAction=BEGIN
+                                 IF CONFIRM('Are you sure you want to Archieve this Document??',FALSE) =TRUE THEN BEGIN
+                                   "Archive Document":=TRUE;
+                                   MESSAGE('Action Complete!');
+                                   END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=Imprest Request Memo;
+                GroupType=Group }
+
+    { 1000000002;2;Field  ;
+                SourceExpr="No." }
+
+    { 1000000003;2;Field  ;
+                SourceExpr=Date;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000004;2;Field  ;
+                SourceExpr=Project;
+                Importance=Promoted;
+                Visible=FALSE;
+                ShowMandatory=TRUE }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Project Description";
+                Visible=FALSE;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1   ;2   ;Field     ;
+                SourceExpr=Subject;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000006;2;Field  ;
+                Name=Objective;
+                SourceExpr=ObjText;
+                Importance=Standard;
+                Editable=NOT OpenApprovalEntriesExist;
+                MultiLine=Yes;
+                OnValidate=BEGIN
+                             CALCFIELDS(Objective);
+                             Objective.CREATEINSTREAM(ObjInstr);
+                             Obj.READ(ObjInstr);
+
+                             IF ObjText<>FORMAT(Obj) THEN
+                             BEGIN
+                              CLEAR(Objective);
+                              CLEAR(Obj);
+                              Obj.ADDTEXT(ObjText);
+                              Objective.CREATEOUTSTREAM(ObjOutStr);
+                              Obj.WRITE(ObjOutStr);
+                              //MODIFY;
+                             END;
+                           END;
+
+                ShowMandatory=TRUE }
+
+    { 1000000007;2;Field  ;
+                Name=Terms of Reference;
+                SourceExpr=TORText;
+                Importance=Standard;
+                Visible=FALSE;
+                Editable=NOT OpenApprovalEntriesExist;
+                MultiLine=Yes;
+                OnValidate=BEGIN
+
+                             CALCFIELDS("Terms of Reference");
+                             "Terms of Reference".CREATEINSTREAM(Instr);
+                             TOR.READ(Instr);
+
+                             IF TORText<>FORMAT(TOR) THEN
+                             BEGIN
+                              CLEAR("Terms of Reference");
+                              CLEAR(TOR);
+                              TOR.ADDTEXT(TORText);
+                              "Terms of Reference".CREATEOUTSTREAM(OutStr);
+                              TOR.WRITE(OutStr);
+                              //MODIFY;
+                             END;
+                           END;
+
+                ShowMandatory=TRUE }
+
+    { 2   ;2   ;Field     ;
+                CaptionML=ENU=Destination Narations;
+                SourceExpr="Imprest Naration";
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000039;2;Field  ;
+                CaptionML=ENU=Raised By;
+                SourceExpr="User ID";
+                Editable=false }
+
+    { 1000000009;2;Field  ;
+                SourceExpr=Requestor;
+                Editable=NOT OpenApprovalEntriesExist }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Requestor Name" }
+
+    { 23  ;2   ;Field     ;
+                SourceExpr=HOD;
+                Visible=false;
+                Editable=False }
+
+    { 1000000045;2;Field  ;
+                CaptionML=ENU=Destination Code:;
+                SourceExpr="Shortcut Dimension 5 Code";
+                Visible=false }
+
+    { 1000000046;2;Field  ;
+                SourceExpr="Destination Name";
+                Visible=false;
+                Editable=FALSE }
+
+    { 3   ;2   ;Field     ;
+                CaptionML=ENU=Travel Date;
+                SourceExpr="Start Date";
+                Visible=true }
+
+    { 5   ;2   ;Field     ;
+                NotBlank=Yes;
+                Numeric=Yes;
+                SourceExpr="No. of days" }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="End Date";
+                Visible=FALSE }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Return Date";
+                Visible=True }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Due Date" }
+
+    { 1000000010;2;Field  ;
+                SourceExpr="Total Subsistence Allowance" }
+
+    { 36  ;2   ;Field     ;
+                SourceExpr="Total Transport Costs";
+                Editable=false }
+
+    { 1000000030;2;Field  ;
+                SourceExpr="Total Fuel Costs" }
+
+    { 1000000031;2;Field  ;
+                SourceExpr="Total Maintenance Costs" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Total Casuals Cost";
+                Visible=True }
+
+    { 1000000012;2;Field  ;
+                SourceExpr="Total Other Costs" }
+
+    { 13  ;2   ;Field     ;
+                NotBlank=Yes;
+                SourceExpr=Job }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Job Name";
+                Editable=FALSE }
+
+    { 14  ;2   ;Field     ;
+                NotBlank=Yes;
+                SourceExpr="Job  Task" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Job Task Name";
+                Editable=FALSE }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Job Task Budget";
+                Editable=false }
+
+    { 28  ;2   ;Field     ;
+                SourceExpr=Commitments }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Job Task Remaining Amount";
+                Editable=false }
+
+    { 37  ;2   ;Field     ;
+                SourceExpr="Vote Item";
+                Editable=true }
+
+    { 38  ;2   ;Field     ;
+                SourceExpr="Vote Amount" }
+
+    { 39  ;2   ;Field     ;
+                SourceExpr="Actual to Date" }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 1 Code";
+                Visible=false;
+                Editable=false }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Shortcut Dimension 2 Code";
+                Visible=false }
+
+    { 1000000035;2;Field  ;
+                CaptionML=ENU=Section Name;
+                SourceExpr="Unit  Name";
+                Visible=false }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Department Code";
+                Editable=false }
+
+    { 34  ;2   ;Field     ;
+                SourceExpr="Department Name";
+                Visible=false }
+
+    { 24  ;2   ;Field     ;
+                NotBlank=Yes;
+                SourceExpr="Directorate Code";
+                Editable=false }
+
+    { 41  ;2   ;Field     ;
+                NotBlank=Yes;
+                SourceExpr="Global Dimension 1 Code" }
+
+    { 26  ;2   ;Field     ;
+                NotBlank=Yes;
+                SourceExpr="Global Dimension 2 Code" }
+
+    { 27  ;2   ;Field     ;
+                NotBlank=Yes;
+                SourceExpr="Shortcut Dimension 3 Code" }
+
+    { 42  ;2   ;Field     ;
+                NotBlank=Yes;
+                SourceExpr="Shortcut Dimension 4 Code" }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr=Division;
+                Editable=FALSE }
+
+    { 1000000027;2;Field  ;
+                SourceExpr="Project Budget";
+                Visible=FALSE }
+
+    { 1000000040;2;Field  ;
+                SourceExpr="Actual Project Costs";
+                Visible=FALSE }
+
+    { 1000000041;2;Field  ;
+                SourceExpr="PO Commitments";
+                Visible=FALSE }
+
+    { 1000000042;2;Field  ;
+                SourceExpr="Store Requisition Commitments";
+                Visible=FALSE }
+
+    { 1000000043;2;Field  ;
+                SourceExpr="Imprest Application Commitment";
+                Visible=FALSE }
+
+    { 1000000013;2;Field  ;
+                SourceExpr=Status;
+                Editable=false }
+
+    { 43  ;2   ;Field     ;
+                SourceExpr="Archive Document";
+                Editable=false }
+
+    { 18  ;1   ;Group     ;
+                Name=Travel Details;
+                Visible=FALSE;
+                GroupType=Group }
+
+    { 19  ;2   ;Field     ;
+                SourceExpr=From }
+
+    { 20  ;2   ;Field     ;
+                SourceExpr=Destination }
+
+    { 21  ;2   ;Field     ;
+                SourceExpr="Time Out" }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="Journey Route" }
+
+    { 1000000020;1;Part   ;
+                CaptionML=ENU=Team;
+                SubPageLink=Imprest Memo No.=FIELD(No.),
+                            Type=CONST(Person);
+                PagePartID=Page57034;
+                PartType=Page;
+                UpdatePropagation=Both }
+
+    { 1000000029;1;Part   ;
+                Name=Fuel/Maintenance;
+                SubPageLink=Imprest Memo No.=FIELD(No.),
+                            Type=CONST(Machine);
+                PagePartID=Page57052;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page;
+                UpdatePropagation=Both }
+
+    { 1000000021;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57035;
+                Visible=False;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page;
+                UpdatePropagation=Both }
+
+    { 1000000022;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57036;
+                Visible=TRUE;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page;
+                UpdatePropagation=Both }
+
+    { 1000000023;1;Part   ;
+                SubPageLink=Imprest Memo No.=FIELD(No.);
+                PagePartID=Page57037;
+                Editable=NOT OpenApprovalEntriesExist;
+                PartType=Page;
+                UpdatePropagation=Both }
+
+    { 1000000016;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 1000000017;1;Part   ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 1000000018;1;Part   ;
+                PartType=System;
+                SystemPartID=MyNotes }
+
+    { 1000000019;1;Part   ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      OpenApprovalEntriesExist@1000000000 : Boolean;
+      ApprovalsMgmt@1000000001 : Codeunit 1535;
+      PaymentPost@1000000002 : Codeunit 57000;
+      Show@1000000003 : Boolean INDATASET;
+      TOR@1000000004 : BigText;
+      Instr@1000000005 : InStream;
+      OutStr@1000000006 : OutStream;
+      TORText@1000000007 : Text;
+      Obj@1000000011 : BigText;
+      ObjInstr@1000000010 : InStream;
+      ObjOutStr@1000000009 : OutStream;
+      ObjText@1000000008 : Text;
+      ProjectTeam@1000000012 : Record 57009;
+      Text001@1000000013 : TextConst 'ENU=The Requestor Must Be Part Of the Project  Team on The Memo';
+      Text002@1000000014 : TextConst 'ENU=The Imprest Memo must be fully approved before printing';
+      Text003@1000000015 : TextConst 'ENU=You do no have rights to post Imprest memo surrender. Please Seek Assistance from Accounts';
+      usersetup@1000000016 : Record 91;
+      Releasememo@1000000017 : Codeunit 57002;
+      pteam@1000000018 : Record 57009;
+      impmemo@1000000019 : Record 57008;
+      exeplan@1000000020 : Record 57010;
+      editTransport@1000 : Boolean;
+      safariteam@1001 : Page 57034;
+      TotalImprestAmount@1002 : Decimal;
+      OpenApprovalEntriesExistForCurrUser@1003 : Boolean;
+      Purch@1004 : Record 57008;
+      Safari@1005 : Record 57009;
+      CashMgmtSetup@1006 : Record 57004;
+      DocumentServiceManagement@1007 : Codeunit 9510;
+      DMSManagement@1008 : Codeunit 50009;
+      OtherCosts@1009 : Record 57012;
+
+    LOCAL PROCEDURE SetControlAppearance@6();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+      OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,346 @@
+OBJECT Page 70001 Pre Qualified Suppliers
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/22/23;
+    Time=[ 5:08:54 PM];
+    Modified=Yes;
+    Version List=DBSL-PROCUREMENT  MNGMT V1;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Pre Qualified Received;
+    SourceTable=Table70001;
+    PageType=List;
+    OnOpenPage=BEGIN
+
+                 //Message('%1',bdno2);
+                 seetitbl:=TRUE;
+                 recit.RESET;
+                 IF recit.GET(bdno2) THEN BEGIN
+                   IF recit.Status<>recit.Status::Open THEN BEGIN
+                      seetitbl:=FALSE;
+                   END;
+                   IF recit."Quotation Evaluation"=TRUE THEN BEGIN
+                      seetit2:=TRUE;
+                   END;
+                 END;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       IF bdno2<>"Ref No." THEN BEGIN
+                         Selected:=FALSE;
+                         "Ref No.":='';
+                       END;
+                     END;
+
+    ActionList=ACTIONS
+    {
+      { 19      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 20      ;1   ;Action    ;
+                      Name=Start Evaluation;
+                      Promoted=Yes;
+                      Visible=seetit2;
+                      PromotedIsBig=Yes;
+                      Image=SetupPayment;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 rec2@1000 : Record 70039;
+                                 rec3@1001 : Record 70002;
+                                 rec5@1009 : Record 70002;
+                                 rec7@1008 : Record 70039;
+                                 rec8@1007 : Record 70039;
+                                 reqlines@1006 : Record 70014;
+                                 rec9@1005 : Record 70039;
+                                 rec10@1004 : Record 70039;
+                                 I@1003 : Integer;
+                                 J@1002 : Integer;
+                                 rec51@1010 : Record 70039;
+                               BEGIN
+                                 rec3.RESET;
+                                 IF rec3.GET(bdno2) THEN BEGIN
+                                     IF rec3."In Technical?"=TRUE THEN BEGIN
+                                       // ERROR('Technical Evaluation has already happened for this Quotation...');
+                                     END;
+                                 END;
+                                 rec2.RESET;
+                                 Rec.SETRANGE("Ref No.","Ref No.");
+                                 Rec.SETFILTER(Selected,'%1',TRUE);
+                                 IF Rec.FINDSET THEN BEGIN
+                                   REPEAT
+                                    rec2.INIT;
+                                    rec2.TRANSFERFIELDS(Rec);
+                                    rec2."Ref No.":=bdno2;
+                                    rec2.INSERT;
+
+                                 //added to be pushed to bidders
+                                 ProcurementLines.RESET;
+                                 ProcurementLines.SETRANGE(ProcurementLines."Requisition No","Ref No.");
+                                 //ProcurementLines.SETRANGE(ProcurementLines."Requisition No",No);
+                                 IF ProcurementLines.FIND('-') THEN BEGIN
+                                  REPEAT
+                                  //ProcurementLines.CALCFIELDS(Specifications); 28.11.2019 Hunaina
+                                   TenderBids.RESET;
+                                   TenderBids.SETRANGE(contactNo,"Contact No");
+                                   TenderBids.SETRANGE("Requisition No","Ref No.");
+                                   TenderBids.SETFILTER(Amount,'<>%1',0);
+                                   IF TenderBids.FINDSET THEN BEGIN
+
+                                   TenderBids."Bidder Name":=Name;
+                                   TenderBids."Bidder Email":="E-mail";
+                                   TenderBids.Type:=ProcurementLines.Type;
+                                   TenderBids.No:=ProcurementLines.No;
+                                   TenderBids.Description:=ProcurementLines.Specifications;
+                                  // TenderBids.Description:=ProcurementLines.Description;//commented for Nacosti
+                                   //IF NOT TenderBids.GET(TenderBids."Requisition No",TenderBids."Bidder Name",TenderBids."Bidder Email") THEN
+                                   TenderBids.MODIFY;
+                                   END ELSE BEGIN
+                                   //MESSAGE('Req No %1,Bidder Name %2,Bidder Email %3,No%4',"Ref No.",Name,"E-mail",ProcurementLines.No);
+                                   TenderBids.INIT;
+                                   TenderBids."Requisition No":="Ref No.";
+                                   TenderBids."Bidder Name":=Name;
+                                   TenderBids."Bidder Email":="E-mail";
+                                   TenderBids."Line No":=ProcurementLines."Line No";
+                                   TenderBids.Type:=ProcurementLines.Type;
+                                   TenderBids.No:=ProcurementLines.No;
+                                   TenderBids.Description:=ProcurementLines.Specifications;
+                                   //TenderBids.Description:=ProcurementLines.Description;//commented for Nacosti
+                                   IF NOT TenderBids.GET(TenderBids."Requisition No",TenderBids."Bidder Name",TenderBids."Bidder Email",TenderBids."Line No") THEN
+                                   TenderBids.INSERT;
+                                   END;
+                                 UNTIL ProcurementLines.NEXT=0;
+                                 END;
+                                 UNTIL Rec.NEXT=0;
+                                 END;
+
+
+
+                                 MESSAGE('Evaluation can begin in a separate Menu...');
+
+
+                                 rec3.RESET;
+                                 rec3.GET(bdno2);
+                                 rec3."In Technical?":=TRUE;
+                                 rec3.MODIFY;
+
+
+
+                                 IF rec3."Does Not Require TOR"=TRUE THEN BEGIN
+                                                         //==========================================================================================================================
+                                                         rec5.RESET;
+                                                         rec5.GET("Ref No.");
+
+                                                         IF rec5."In Financial?"=TRUE THEN BEGIN
+                                                            ERROR('The Quotation is already in Financial stage. Please Find it in the next stage.');
+                                                         END;
+                                                         //ERROR('%1',"Ref No.");
+                                                         rec51.RESET;
+                                                         rec51.SETFILTER(rec51."Ref No.","Ref No.");
+                                                         rec51.SETFILTER("Passes Technical?",'%1',TRUE);
+                                                         IF Rec.FINDSET THEN BEGIN
+                                                            MESSAGE('Finanncial Evaluation can begin in a separate Menu..');
+                                                            rec5.RESET;
+                                                            rec5.GET("Ref No.");
+                                                            rec5."In Financial?":=TRUE;
+                                                            rec5.MODIFY;
+                                                            //====================================================
+                                                                 rec7.RESET;
+                                                                 rec7.SETFILTER(rec7."Ref No.","Ref No.");
+                                                                 rec7.SETFILTER(rec7."Passes Technical?",'%1',TRUE);
+                                                                 rec7.SETFILTER(rec7.created,'%1',FALSE);
+                                                                 IF rec7.FINDSET THEN
+                                                                 BEGIN
+                                                                 I:=10;
+                                                                 REPEAT
+                                                                             dialogbd.OPEN('Creating Entries for ##1');
+                                                                             reqlines.RESET;
+                                                                             reqlines.SETFILTER(reqlines."Requisition No",Rec."Ref No.");
+                                                                             reqlines.SETFILTER(reqlines.Description,'<>%1','');
+                                                                             IF reqlines.FINDSET THEN REPEAT
+                                                                               rec9.INIT;
+                                                                               rec9.COPY(rec7);
+                                                                               rec9.entryno:=I;
+                                                                               rec9."Item Description":=reqlines.Description;
+                                                                               rec9.created:=TRUE;
+                                                                               rec9.INSERT;
+                                                                               dialogbd.UPDATE(1, rec9.Name);
+                                                                               SLEEP(1000);
+                                                                               //MESSAGE('%1..%2..%3',rec9.Name,rec9."Item Description",i);
+                                                                               I+=10;
+                                                                              UNTIL reqlines.NEXT=0;
+                                                                              dialogbd.CLOSE;
+                                                                 UNTIL rec7.NEXT=0;
+                                                                 END;
+                                                            //====================================================
+                                                            CurrPage.CLOSE;
+                                                         END;
+                                                         IF NOT Rec.FINDSET THEN BEGIN
+                                                            ERROR('No Supplier has passed Technical Specification...!!!');
+                                                         END;
+
+
+                                                         //==========================================================================================================================
+                                 END;
+                                 CurrPage.CLOSE;
+                               END;
+                                }
+      { 21      ;1   ;Action    ;
+                      Name=Bidders;
+                      RunObject=Page 70028;
+                      Visible=FALSE }
+      { 23      ;1   ;Action    ;
+                      CaptionML=ENU=Create;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=CustomerContact;
+                      OnAction=BEGIN
+                                     IF "Pre Qualified"=TRUE THEN
+                                     CreateVend(Rec);
+                               END;
+                                }
+      { 24      ;1   ;Action    ;
+                      Name=Load Prequalified Suppliers;
+                      Promoted=Yes;
+                      Image=Lock;
+                      OnAction=BEGIN
+                                 LoadPreQualifiedVend(Rec);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 25  ;2   ;Field     ;
+                SourceExpr="Vendor No" }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Fiscal Year";
+                Editable=seetitbl }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Name;
+                Editable=seetitbl }
+
+    { 18  ;2   ;Field     ;
+                SourceExpr=Selected;
+                OnValidate=VAR
+                             rec1@1000 : Record 70015;
+                           BEGIN
+                             IF Selected=TRUE THEN BEGIN
+                                   IF bdno2<>'' THEN BEGIN
+                                      //ERROR('...1');
+                                      "Ref No.":=bdno2;
+                                      VALIDATE("Ref No.");
+                                       rec1.RESET;
+                                       rec1.INIT;
+                                       rec1."Reference No.":="Ref No.";
+                                       rec1."Supplier Name":=Name;
+                                       rec1."Supplier Category":=Category;
+                                       rec1.INSERT;
+                                       "Ref No.":=bdno2;
+
+                                   END;
+                             END;
+                             IF Selected=TRUE THEN BEGIN
+                                //"Ref No.":='';
+                             END;
+
+                             IF Selected=FALSE THEN BEGIN
+                               IF bdno2<>'' THEN BEGIN
+                                   rec1.RESET;
+                                   rec1.SETFILTER(rec1."Reference No.","Ref No.");
+                                   rec1.SETFILTER(rec1."Supplier Name",'%1',Name);
+                                   rec1.SETFILTER(rec1."Supplier Category",'%1',Category);
+                                   IF rec1.FINDSET THEN BEGIN
+                                    rec1.DELETE;
+                                   END;
+                              END;
+                             END;
+                           END;
+                            }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="E-mail";
+                Editable=seetitbl }
+
+    { 6   ;2   ;Field     ;
+                SourceExpr="Contact Person";
+                Editable=seetitbl }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Company PIN No";
+                Editable=seetitbl }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Physical Address";
+                Editable=seetitbl }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr=City;
+                Editable=seetitbl }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Mobile No";
+                Editable=seetitbl }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr=Category;
+                Editable=seetitbl }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr="Category Name";
+                Editable=seetitbl }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Supplier Type";
+                Editable=seetitbl }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Director 1 Name";
+                Editable=seetitbl }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Director 2 Name";
+                Editable=seetitbl }
+
+    { 17  ;2   ;Field     ;
+                SourceExpr="Director 3 Name";
+                Editable=seetitbl }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Ref No.";
+                Editable=seetitbl }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr="Pre Qualified" }
+
+  }
+  CODE
+  {
+    VAR
+      bdno2@1000 : Code[50];
+      seetitbl@1001 : Boolean;
+      recit@1002 : Record 70002;
+      seetit2@1003 : Boolean;
+      dialogbd@1004 : Dialog;
+      ProcurementLines@1005 : Record 70014;
+      TenderBids@1006 : Record 70022;
+
+    PROCEDURE GetRefnopg@1(bdno@1000 : Code[50]);
+    BEGIN
+      bdno2:=bdno;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

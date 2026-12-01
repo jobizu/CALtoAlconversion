@@ -1,0 +1,344 @@
+OBJECT Page 57101 Approved  Warrant Voucher
+{
+  OBJECT-PROPERTIES
+  {
+    Date=11/27/26;
+    Time=11:23:25 AM;
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    InsertAllowed=Yes;
+    DeleteAllowed=No;
+    SourceTable=Table57000;
+    PageType=Card;
+    OnNewRecord=BEGIN
+                  "Payment Type":="Payment Type"::"Warrant Voucher";
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 23      ;    ;ActionContainer;
+                      Name=New;
+                      ActionContainerType=NewDocumentItems }
+      { 29      ;1   ;ActionGroup;
+                      CaptionML=[ENU=Payment Voucher;
+                                 ESM=&Pedido;
+                                 FRC=C&ommande;
+                                 ENC=O&rder];
+                      Image=Order }
+      { 28      ;2   ;Action    ;
+                      CaptionML=[ENU=Co&mments;
+                                 ESM=C&omentarios;
+                                 FRC=Co&mmentaires;
+                                 ENC=Co&mments];
+                      RunObject=Page 124;
+                      RunPageLink=Table Name=CONST(56000),
+                                  No.=FIELD(No.);
+                      Image=ViewComments }
+      { 42      ;2   ;Action    ;
+                      Name=Dimensions;
+                      AccessByPermission=TableData 348=R;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      ToolTipML=ENU=View or edit dimensions, such as area, project, or department, that you can assign to sales and purchase documents to distribute costs and analyze transaction history.;
+                      ApplicationArea=#Dimensions;
+                      Promoted=Yes;
+                      Enabled="No." <> '';
+                      Image=Dimensions;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 26      ;1   ;ActionGroup;
+                      CaptionML=ENU=P&osting;
+                      Image=Post }
+      { 25      ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      RunObject=Report 57012;
+                      Promoted=Yes;
+                      Visible=false;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+                                 // IF Status<>Status::Released THEN
+                                 // ERROR(Txt0001);
+                                 // IF Status=Status::Released THEN BEGIN
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(57004,TRUE,TRUE,Rec)
+                               END;
+                                }
+      { 24      ;2   ;Action    ;
+                      Name=Post Voucher;
+                      Promoted=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 UserSetup.GET(USERID);
+                                 IF UserSetup."Post Requisition"=FALSE THEN
+                                 ERROR(Text001);
+                                 PaymentPost.PostWarrantVoucher(Rec);
+                                 //ProcurementProcessing.FnDeCommitImprestWarrantVoucher(Rec);
+                                 //check if entries are in the register
+                                     BankAccountLedgerEntry.RESET;
+                                     BankAccountLedgerEntry.SETRANGE("External Document No.",Rec."No.");
+                                     IF BankAccountLedgerEntry.FINDSET THEN BEGIN
+                                           Rec.Posted:=TRUE;
+                                           Rec."Posted By":=USERID;
+                                           Rec."Posted Date":=TODAY;
+                                           Rec."Time Posted":=TIME;
+                                           Rec.MODIFY(TRUE);
+
+                                     END;
+                               END;
+                                }
+      { 41      ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Print Bank Schedule;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+                                 RESET;
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(57013,TRUE,FALSE,Rec)
+                               END;
+                                }
+      { 40      ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      Promoted=Yes;
+                      Visible=True;
+                      Image=Print;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 //DocPrint.PrintPurchHeader(Rec);
+
+                                 // IF Status<>Status::Released THEN
+                                 // ERROR(Txt0001);
+                                 // IF Status=Status::Released THEN BEGIN
+                                 SETRANGE("No.","No.");
+                                 REPORT.RUN(57012,TRUE,TRUE,Rec)
+                               END;
+                                }
+      { 35      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 34      ;1   ;ActionGroup;
+                      CaptionML=[ENU=F&unctions;
+                                 ESM=Acci&ones;
+                                 FRC=F&onctions;
+                                 ENC=F&unctions];
+                      Image=Action }
+      { 33      ;2   ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=[ENU=Send A&pproval Request;
+                                 ESM=Enviar solicitud a&probaci¢n;
+                                 FRC=Envoyer demande d'a&pprobation;
+                                 ENC=Send A&pproval Request];
+                      Promoted=Yes;
+                      Visible=false;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 TESTFIELD(Status,Status::Open);//status must be open.
+                                 TESTFIELD("Payment Narration");
+                                 TESTFIELD("Posting Date");
+                                 TESTFIELD("Shortcut Dimension 1 Code");
+                                 TESTFIELD("Pay Mode");
+                                 TESTFIELD("Paying Bank Account");
+                                 TESTFIELD("Shortcut Dimension 2 Code");
+                                 TESTFIELD("Cheque No");
+                                 TESTFIELD("Cheque Date");
+
+                                 pvheader.RESET;
+                                 pvheader.SETRANGE(pvheader."No.","No.");
+                                 IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendPaymentsForApproval(Rec);
+                               END;
+                                }
+      { 32      ;2   ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=[ENU=Cancel Approval Re&quest;
+                                 ESM=&Cancelar solicitud aprobaci¢n;
+                                 FRC=Annuler demande d'appro&bation;
+                                 ENC=Cancel Approval Re&quest];
+                      Promoted=Yes;
+                      Visible=false;
+                      Enabled=OpenApprovalEntriesExist;
+                      Image=Cancel;
+                      PromotedCategory=New;
+                      OnAction=BEGIN
+                                 TESTFIELD(Status,Status::"Pending Approval");//status must be open.
+                                 //TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
+                                 ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
+                               END;
+                                }
+      { 31      ;2   ;Separator  }
+      { 38      ;2   ;Action    ;
+                      Name=Approvals;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      Visible=false;
+                      PromotedIsBig=No;
+                      Image=Approvals;
+                      PromotedCategory=New;
+                      OnAction=VAR
+                                 ApprovalEntries@1001 : Page 658;
+                               BEGIN
+                                 ApprovalEntries.Setfilters(DATABASE::Payments,23,"No.");
+                                 ApprovalEntries.RUN;
+                               END;
+                                }
+      { 27      ;2   ;Action    ;
+                      Name=ReOpen;
+                      Promoted=Yes;
+                      Image=Post;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 UserSetup.GET(USERID);
+                                 IF UserSetup."Post Requisition"=FALSE THEN
+                                 ERROR(Text001);
+                                 //PaymentPost.PostWarrantVoucher(Rec);
+                                 IF CONFIRM('Are you sure you want to reopen this Warrant Voucher???',FALSE) =TRUE THEN BEGIN
+                                   TESTFIELD("Reasons to Reopen");
+                                  Rec.Status:= Rec.Status::Open;
+                                 Rec.MODIFY;
+                                   END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=General;
+                GroupType=Group }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="No." }
+
+    { 22  ;2   ;Field     ;
+                SourceExpr=Date }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr="Pay Mode" }
+
+    { 5   ;2   ;Field     ;
+                CaptionML=ENU=Transaction No.;
+                SourceExpr="Cheque No" }
+
+    { 6   ;2   ;Field     ;
+                CaptionML=ENU=Transaction Date;
+                SourceExpr="Cheque Date" }
+
+    { 30  ;2   ;Field     ;
+                SourceExpr="Posting Date" }
+
+    { 7   ;2   ;Field     ;
+                SourceExpr="Imprest Memo No" }
+
+    { 10  ;2   ;Field     ;
+                SourceExpr="Payment Narration" }
+
+    { 9   ;2   ;Field     ;
+                SourceExpr="Paying Bank Account" }
+
+    { 8   ;2   ;Field     ;
+                SourceExpr="Department Name" }
+
+    { 36  ;2   ;Field     ;
+                CaptionML=ENU=Funding Source;
+                SourceExpr="Shortcut Dimension 2 Code" }
+
+    { 21  ;2   ;Field     ;
+                CaptionML=ENU=Source of Funds;
+                SourceExpr="Project Name";
+                Visible=false }
+
+    { 11  ;2   ;Field     ;
+                SourceExpr=Job;
+                Editable=FALSE }
+
+    { 13  ;2   ;Field     ;
+                SourceExpr="Job Name";
+                Editable=FALSE }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Job Task No";
+                Editable=FALSE }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Job Task Name" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Job Task Budget";
+                Editable=FALSE }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr="Job Task Remaining Amount";
+                Editable=FALSE }
+
+    { 44  ;2   ;Field     ;
+                SourceExpr="Reasons to Reopen" }
+
+    { 43  ;2   ;Field     ;
+                SourceExpr="Reopened by" }
+
+    { 37  ;2   ;Field     ;
+                SourceExpr=Status;
+                Editable=FALSE }
+
+    { 39  ;2   ;Field     ;
+                SourceExpr="Imprest Voucher Amount" }
+
+    { 17  ;1   ;Part      ;
+                SubPageLink=No=FIELD(No.);
+                PagePartID=Page57050;
+                PartType=Page }
+
+    { 20  ;0   ;Container ;
+                ContainerType=FactBoxArea }
+
+    { 19  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=Notes }
+
+    { 18  ;1   ;Part      ;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+  }
+  CODE
+  {
+    VAR
+      UserSetup@1000 : Record 91;
+      Text001@1001 : TextConst 'ENU=Kindly consult the System administrator to give you the relevant permissions';
+      PaymentPost@1002 : Codeunit 57000;
+      ApprovalsMgmt@1010 : Codeunit 1535;
+      OpenApprovalEntriesExist@1009 : Boolean;
+      PaymentsPost@1008 : Codeunit 57000;
+      pvLines@1007 : Record 57006;
+      pvheader@1006 : Record 57000;
+      ReopenPV@1005 : Codeunit 57003;
+      isFactBoxVisible@1003 : Boolean;
+      text0001@1011 : TextConst 'ENU=The customer Account Number Must have a value. Cannot be empty If advance recovery is more than the user.';
+      text0002@1004 : TextConst 'ENU=This Payment Voucher can only be edited by the initiator';
+      ProcurementProcessing@1012 : Codeunit 70000;
+      BankAccountLedgerEntry@1013 : Record 271;
+
+    BEGIN
+    END.
+  }
+}
+

@@ -1,0 +1,473 @@
+OBJECT Report 69007 Import payroll details
+{
+  OBJECT-PROPERTIES
+  {
+    Date=10/13/21;
+    Time=[ 1:54:10 PM];
+    Modified=Yes;
+    Version List=DYNASOFT-HR-PAYROLL;
+  }
+  PROPERTIES
+  {
+    ProcessingOnly=Yes;
+    OnPreReport=BEGIN
+                   SalaryvoucherNo:="Payroll Header".GETFILTER("No.");
+                   DateSpecified:=Employee.GETRANGEMIN(Employee."Pay Period Filter");
+                   PG:=Employee.GETFILTER("Posting Group");
+                   EarnRec.RESET;
+                   //EarnRec.SETRANGE("Show on Master Roll",TRUE);
+                   EarnRec.SETRANGE("Non-Cash Benefit",FALSE);
+                   EarnRec.SETRANGE("Pay Period Filter",DateSpecified);
+                   IF EarnRec.FIND('-') THEN
+                   REPEAT
+                   EarnRec.CALCFIELDS("Total Amount");
+                   IF EarnRec."Total Amount"<>0 THEN
+                   BEGIN
+                   i:=i+1;
+                   Earncode[i]:=EarnRec.Code;
+                   EarnDesc[i]:=EarnRec.Description;
+                   NoOfEarnings:=NoOfEarnings+1;
+                   END;
+                   UNTIL EarnRec.NEXT=0;
+
+                   //Add other earnings
+                   NoOfEarnings:=NoOfEarnings+1;
+                   i:=i+1;
+                   Earncode[i]:='Basic Arrears';
+                   EarnDesc[i]:='Basic Arrears';
+                   NoOfEarnings:=NoOfEarnings+1;
+                   i:=i+1;
+                   Earncode[i]:='Gross Pay';
+                   EarnDesc[i]:='Gross Pay';
+
+                   //
+
+                   DedRec.RESET;
+                   DedRec.SETRANGE(DedRec."Show on Master Roll",TRUE);
+                   DedRec.SETRANGE("Pay Period Filter",DateSpecified);
+                   IF DedRec.FIND('-') THEN
+                   REPEAT
+
+                   DedRec.CALCFIELDS("Total Amount");
+                   IF DedRec."Total Amount"<>0 THEN
+                   BEGIN
+                   i:=i+1;
+                   Earncode[i]:=DedRec.Code;
+                   EarnDesc[i]:=DedRec.Description;
+                   NoOfDeductions:=NoOfDeductions+1;
+                   END;
+                   UNTIL DedRec.NEXT=0;
+
+
+                  //Add other deductions and Net Pay
+                   NoOfDeductions:=NoOfDeductions+1;
+                   i:=i+1;
+                   Earncode[i]:='OTHER DEDUCTIONS';
+                   EarnDesc[i]:='OTHER DEDUCTIONS';
+
+                   NoOfDeductions:=NoOfDeductions+1;
+                   i:=i+1;
+                   Earncode[i]:='NET PAY';
+                   EarnDesc[i]:='NET PAY';
+                   //
+                END;
+
+  }
+  DATASET
+  {
+    { 1000000000;;DataItem;                  ;
+               DataItemTable=Table5200;
+               OnPreDataItem=BEGIN
+                               //PayPeriod:="Dimension Value".GETRANGEMIN("Pay Period Filter");
+                                PayPeriod:=DateSpecified;
+                               //"Dimension Value".SETRANGE("Dimension Value"."Dimension Code",'DEPARTMENT');
+                               //MESSAGE('%1',PayPeriod);
+
+                               IF PayPeriodX.GET(PayPeriod) THEN
+                                 PayPeriodtext1:=PayPeriodX.Name;
+                                Year:=DATE2DMY(PayPeriod,3);
+                                PayPeriodtext1:='PAYROLL SUMMARY '+UPPERCASE(PayPeriodtext1)+'-'+ FORMAT(Year);
+                                //MESSAGE('%1',PayPeriodtext1);
+                               //Net Pay
+                               ///Calculate Gross pay
+                               EarnRec.RESET;
+                               EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Normal Earning");
+                               EarnRec.SETRANGE(EarnRec."Non-Cash Benefit",FALSE);
+                               EarnRec.SETRANGE(EarnRec."Pay Period Filter",PayPeriod);
+                               //EarnRec.SETRANGE(EarnRec."Payroll Grouping Filter",EarnRec."Payroll Grouping Filter"::Management);
+
+                               IF EarnRec.FIND('-') THEN BEGIN
+                               REPEAT
+                               EarnRec.CALCFIELDS(EarnRec."Total Amount");
+                               GrossPay2:=GrossPay2+EarnRec."Total Amount";
+                               UNTIL EarnRec.NEXT=0;
+                               END;
+
+                               Ded.RESET;
+                               Ded.SETRANGE(Ded."Pay Period Filter",PayPeriod);
+                               //Ded.SETRANGE(Ded."Payroll Grouping Filter",Ded."Payroll Grouping Filter"::Management);
+                               IF Ded.FIND('-') THEN BEGIN
+                               REPEAT
+                               Ded.CALCFIELDS(Ded."Total Amount");
+                               Totalded:=Totalded+Ded."Total Amount";
+                               UNTIL Ded.NEXT=0;
+                               END;
+
+                               NetPay2:=ABS(GrossPay2+Totalded);
+
+                               PayrollHeader.RESET;
+                               PayrollHeader.SETRANGE("No.",SalaryvoucherNo);
+                               PayrollHeader.SETRANGE(PayrollHeader."Payroll Period",DateSpecified);
+                               IF PayrollHeader.FIND('-') THEN BEGIN
+                                 PayrollLines.RESET;
+                                 PayrollLines.SETRANGE("Payroll Header",SalaryvoucherNo);
+                                 PayrollLines.SETRANGE(PayrollLines."Payroll Period",PayrollHeader."Payroll Period");
+                                 IF PayrollLines.FIND('-') THEN
+                                 PayrollLines.DELETEALL
+                               END;
+                             END;
+
+               OnAfterGetRecord=BEGIN
+                                  CompanyInfo.GET;
+                                  CompanyInfo.CALCFIELDS(Picture);
+                                  //exclude deceased pensioner
+                                  IF Employee.Status=Employee.Status::"12" THEN
+                                  CurrReport.SKIP;
+                                  //MESSAGE('%1',PG);
+                                  Employee.SETRANGE("Posting Group",PG);
+                                  Employee.CALCFIELDS(Employee."Total Allowances",Employee."Total Deductions");
+                                  //IF (Employee."Total Allowances"+Employee."Total Deductions")=0 THEN
+                                  IF Employee."Total Allowances"=0 THEN
+                                  CurrReport.SKIP;
+                                  counter:=counter+1;
+                                  NetPay:=Employee."Total Allowances"+Employee."Total Deductions";
+
+                                  CLEAR(Allowances);
+                                  CLEAR(Deductions);
+                                  CLEAR(OtherEarn);
+                                  CLEAR(OtherDeduct);
+                                  CLEAR(BasicPay);
+
+                                  Totallowances:=0;
+                                  TotalDeductions:=0;
+                                  //BasicPay := 0;
+
+                                  FOR i:=1 TO NoOfEarnings DO
+                                  BEGIN
+                                  Assignmat.RESET;
+                                  Assignmat.SETRANGE(Assignmat."Employee No",Employee."No.");
+                                  Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Payment);
+                                  Assignmat.SETRANGE(Assignmat.Code,Earncode[i]);
+                                  Assignmat.SETRANGE(Assignmat."Payroll Period",DateSpecified);
+                                  IF Assignmat.FIND('-') THEN BEGIN
+                                  Assignmat.CALCSUMS(Amount);
+                                  Allowances[i]:=Assignmat.Amount;
+                                  Totallowances:=Totallowances+Allowances[i];
+                                  END ELSE BEGIN
+                                     IF Earncode[i]='OTHER EARNINGS' THEN BEGIN
+                                      Allowances[i]:=Employee."Total Allowances"-Totallowances;
+                                      END
+                                     ELSE IF Earncode[i]='GROSS PAY' THEN
+                                      Allowances[i]:=Employee."Total Allowances";
+                                    END;
+                                    Employee.CALCFIELDS(Employee."Basic Salary");
+                                    BasicPay := Employee."Basic Salary";
+                                  END;
+
+
+                                  FOR i:=NoOfEarnings+1 TO NoOfEarnings+NoOfDeductions DO
+                                  BEGIN
+                                  Assignmat.RESET;
+                                  Assignmat.SETRANGE(Assignmat."Employee No",Employee."No.");
+                                  Assignmat.SETRANGE(Assignmat.Type,Assignmat.Type::Deduction);
+                                  Assignmat.SETRANGE(Assignmat.Code,Earncode[i]);
+                                  Assignmat.SETRANGE(Assignmat."Payroll Period",DateSpecified);
+                                  IF Assignmat.FIND('-') THEN BEGIN
+                                  Assignmat.CALCSUMS(Amount);
+                                  Allowances[i]:=Assignmat.Amount;
+                                  TotalDeductions:=TotalDeductions+Allowances[i];
+                                  END ELSE BEGIN
+                                     IF Earncode[i]='OTHER DEDUCTIONS' THEN
+                                     Allowances[i]:=ABS(Employee."Total Deductions"-TotalDeductions)
+                                     ELSE IF Earncode[i]='NET PAY' THEN
+                                    Allowances[i]:=Employee."Total Allowances"+Employee."Total Deductions";
+                                    END;
+                                  END;
+
+
+
+                                  PayrollHeader.RESET;
+                                  PayrollHeader.SETRANGE("No.",SalaryvoucherNo);
+                                  PayrollHeader.SETRANGE(PayrollHeader."Payroll Period",DateSpecified);
+                                  IF PayrollHeader.FIND('-') THEN BEGIN
+                                  LineNo:=LineNo+1000;
+                                     PayrollLines."Line No":=LineNo;
+                                     PayrollLines."Payroll Header":=PayrollHeader."No.";
+                                     PayrollLines."Payroll Group":=Assignmat."Posting Group Filter";
+                                     PayrollLines."Employee Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
+                                     //PayrollLines."Basic Arrears":=Assignmat."Basic Pay Arrears";
+                                     PayrollLines."Basic Salary":=BasicPay;
+                                     PayrollLines."Gross Pay":=Totallowances;
+                                     PayrollLines.Netpay:=NetPay;
+                                     PayrollLines."Total Deduction":="Total Deductions";
+                                     PayrollLines."Personal No.":=Assignmat."Employee No";
+                                     PayrollLines."Payroll Period":=PayrollHeader."Payroll Period";
+                                     PayrollLines.INSERT;
+                                  END;
+                                END;
+
+               ReqFilterFields=Pay Period Filter,Posting Group,No. }
+
+    { 1000000002;1;Column;No_Employee        ;
+               SourceExpr=Employee."No." }
+
+    { 1000000003;1;Column;Employee_Name      ;
+               SourceExpr="First Name" + ' '+"Middle Name"+' '+"Last Name" }
+
+    { 1000000007;1;Column;DateSpecified      ;
+               SourceExpr=DateSpecified }
+
+    { 1000000008;1;Column;Dept               ;
+               SourceExpr=Employee.Department }
+
+    { 1000000009;1;Column;counter            ;
+               SourceExpr=counter }
+
+    { 1000000017;1;Column;PayPeriodtext1     ;
+               SourceExpr=PayPeriodtext1 }
+
+    { 1000000018;1;Column;NetPay2            ;
+               SourceExpr=NetPay2 }
+
+    { 1000000020;1;Column;GrossPay           ;
+               SourceExpr=GrossPay2 }
+
+    { 1000000019;1;Column;Totalded           ;
+               SourceExpr=Totalded }
+
+    { 1   ;1   ;Column  ;USERID              ;
+               SourceExpr=USERID }
+
+    { 1000000001;1;DataItem;                 ;
+               DataItemTable=Table2000000026;
+               DataItemTableView=SORTING(Number);
+               OnPreDataItem=BEGIN
+                                Integer.SETRANGE(Number,1,i);
+                             END;
+                              }
+
+    { 1000000004;2;Column;Allowances_Number_ ;
+               SourceExpr=Allowances[Number] }
+
+    { 1000000005;2;Column;EarnDesc_Number_   ;
+               SourceExpr=EarnDesc[Number] }
+
+    { 1000000026;2;Column;CompanyInfoName    ;
+               SourceExpr=CompanyInfo.Name }
+
+    { 1000000029;2;Column;CompanyInfoPicture ;
+               SourceExpr=CompanyInfo.Picture }
+
+    { 2   ;    ;DataItem;                    ;
+               DataItemTable=Table69030;
+               ReqFilterFields=No. }
+
+    { 1000000025;;DataItem;                  ;
+               DataItemTable=Table349;
+               DataItemTableView=SORTING(Dimension Code,Code)
+                                 ORDER(Ascending)
+                                 WHERE(Dimension Code=CONST(PAYROLLGROUP));
+               OnPreDataItem=BEGIN
+                               //PayPeriod:="Dimension Value".GETRANGEMIN("Pay Period Filter");
+                                PayPeriod:=DateSpecified;
+                               "Dimension Value".SETRANGE("Dimension Value"."Dimension Code",'PAYROLLGROUP');
+                               //MESSAGE('%1',PayPeriod);
+
+                               IF PayPeriodX.GET(PayPeriod) THEN
+                                 PayPeriodtext1:=PayPeriodX.Name;
+                                Year:=DATE2DMY(PayPeriod,3);
+                                PayPeriodtext1:='PAYROLL SUMMARY '+UPPERCASE(PayPeriodtext1)+'-'+ FORMAT(Year);
+                                //MESSAGE('%1',PayPeriodtext1);
+                               //Net Pay
+                               ///Calculate Gross pay
+                               EarnRec.RESET;
+                               EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Normal Earning");
+                               EarnRec.SETRANGE(EarnRec."Non-Cash Benefit",FALSE);
+                               EarnRec.SETRANGE(EarnRec."Pay Period Filter",PayPeriod);
+                               //EarnRec.SETRANGE(EarnRec."Payroll Grouping Filter",EarnRec."Payroll Grouping Filter"::Management);
+
+                               IF EarnRec.FIND('-') THEN BEGIN
+                               REPEAT
+                               EarnRec.CALCFIELDS(EarnRec."Total Amount");
+                               GrossPay2:=GrossPay2+EarnRec."Total Amount";
+                               UNTIL EarnRec.NEXT=0;
+                               END;
+
+                               Ded.RESET;
+                               Ded.SETRANGE(Ded."Pay Period Filter",PayPeriod);
+                               //Ded.SETRANGE(Ded."Payroll Grouping Filter",Ded."Payroll Grouping Filter"::Management);
+                               IF Ded.FIND('-') THEN BEGIN
+                               REPEAT
+                               Ded.CALCFIELDS(Ded."Total Amount");
+                               Totalded:=Totalded+Ded."Total Amount";
+                               UNTIL Ded.NEXT=0;
+                               END;
+
+                               NetPay2:=ABS(GrossPay2+Totalded);
+
+                               //MESSAGE('%1',GrossPay);
+                               ///MESSAGE('%1',Totalded);
+
+
+                               //MESSAGE('%1',NetPay2);
+                             END;
+
+               OnAfterGetRecord=BEGIN
+                                  DepTotals:=0;
+                                  DepName:="Dimension Value".Code+' GROSS PAY';
+
+                                  {
+                                  AssMatrix.RESET
+                                  AssMatrix.SETRANGE(AssMatrix."Payroll Period",PayPeriod);
+                                  AssMatrix.SETRANGE(AssMatrix."Department Code","Dimension Value".Code);
+                                  AssMatrix.
+
+                                  }
+
+
+                                  EarnRec.RESET;
+                                  EarnRec.SETRANGE(EarnRec."Earning Type",EarnRec."Earning Type"::"Normal Earning");
+                                  EarnRec.SETRANGE(EarnRec."Non-Cash Benefit",FALSE);
+                                  EarnRec.SETRANGE(EarnRec."Pay Period Filter",PayPeriod);
+                                  EarnRec.SETRANGE(EarnRec."Department Filter","Dimension Value".Code);
+
+                                  IF EarnRec.FIND('-') THEN BEGIN
+                                  REPEAT
+                                  EarnRec.CALCFIELDS(EarnRec."Total Amount");
+                                  DepTotals:=DepTotals+EarnRec."Total Amount";
+                                  TotalGross:=TotalGross+EarnRec."Total Amount";
+                                  UNTIL EarnRec.NEXT=0;
+                                  END;
+
+                                  IF DepTotals=0 THEN
+                                  CurrReport.SKIP;
+                                END;
+                                 }
+
+    { 1000000024;1;Column;Code_DimensionValue;
+               SourceExpr="Dimension Value".Code }
+
+    { 1000000023;1;Column;Name_DimensionValue;
+               SourceExpr="Dimension Value".Name }
+
+    { 1000000022;1;Column;DepName            ;
+               SourceExpr=DepName }
+
+    { 1000000021;1;Column;DepTotals          ;
+               SourceExpr=DepTotals }
+
+    { 1000000013;;DataItem;                  ;
+               DataItemTable=Table69006;
+               OnPreDataItem=BEGIN
+                               DeductionsX.SETRANGE(DeductionsX."Pay Period Filter",PayPeriod);
+                             END;
+
+               OnAfterGetRecord=BEGIN
+
+                                  DeductionsX.CALCFIELDS(DeductionsX."Total Amount");
+                                  DeductionTotals:=ABS(DeductionsX."Total Amount");
+                                  //Totalded:=Totalded+DeductionsX."Total Amount";
+                                END;
+                                 }
+
+    { 1000000011;1;Column;Code_DeductionsX   ;
+               SourceExpr=DeductionsX.Code }
+
+    { 1000000031;1;Column;Description_DeductionsX;
+               SourceExpr=DeductionsX.Description }
+
+    { 1000000010;1;Column;DeductionTotals    ;
+               SourceExpr=DeductionTotals }
+
+    { 1000000014;1;DataItem;                 ;
+               DataItemTable=Table79 }
+
+    { 1000000016;2;Column;Picture_CompanyInformation;
+               SourceExpr="Company Information".Picture }
+
+    { 1000000015;2;Column;Name_CompanyInformation;
+               SourceExpr="Company Information".Name }
+
+  }
+  REQUESTPAGE
+  {
+    PROPERTIES
+    {
+    }
+    CONTROLS
+    {
+    }
+  }
+  LABELS
+  {
+    { 1000000006;MasterRoll    ;CaptionML=ENU=MASTER ROLL }
+  }
+  CODE
+  {
+    VAR
+      Allowances@1000000026 : ARRAY [1000] OF Decimal;
+      Deductions@1000000025 : ARRAY [1000] OF Decimal;
+      EarnRec@1000000024 : Record 69005;
+      DedRec@1000000023 : Record 69006;
+      Earncode@1000000022 : ARRAY [1000] OF Code[20];
+      deductcode@1000000021 : ARRAY [1000] OF Code[20];
+      EarnDesc@1000000020 : ARRAY [1000] OF Text[150];
+      DedDesc@1000000019 : ARRAY [1000] OF Text[150];
+      i@1000000018 : Integer;
+      j@1000000017 : Integer;
+      Assignmat@1000000016 : Record 69009;
+      DateSpecified@1000000015 : Date;
+      Totallowances@1000000014 : Decimal;
+      TotalDeductions@1000000013 : Decimal;
+      OtherEarn@1000000012 : ARRAY [1000] OF Decimal;
+      OtherDeduct@1000000011 : ARRAY [1000] OF Decimal;
+      counter@1000000010 : Integer;
+      HRSetup@1000000009 : Record 5218;
+      NetPay@1000000008 : Decimal;
+      Payroll@1000000007 : Codeunit 69002;
+      ExcelBuf@1000000006 : TEMPORARY Record 370;
+      PrintToExcel@1000000005 : Boolean;
+      NoOfEarnings@1000000004 : Integer;
+      NoOfDeductions@1000000003 : Integer;
+      PG@1000000002 : Code[20];
+      Dpt@1000000001 : Code[20];
+      Emp@1000000000 : Code[20];
+      GrossPay@1000000027 : ARRAY [1000] OF Decimal;
+      DepName@1000000040 : Text[100];
+      PayPeriod@1000000039 : Date;
+      AssMatrix@1000000038 : Record 69009;
+      DepTotals@1000000036 : Decimal;
+      TotalGross@1000000035 : Decimal;
+      DeductionTotals@1000000034 : Decimal;
+      Totalded@1000000032 : Decimal;
+      Ded@1000000031 : Record 69006;
+      PayPeriodX@1000000029 : Record 69000;
+      Year@1000000028 : Integer;
+      PayPeriodtext1@1000000030 : Text[100];
+      GrossPay2@1000000033 : Decimal;
+      NetPay2@1000000037 : Decimal;
+      CompanyInfo@1000000041 : Record 79;
+      PayrollLines@1000 : Record 69031;
+      PayrollHeader@1001 : Record 69030;
+      LineNo@1002 : Integer;
+      BasicPay@1000000042 : Decimal;
+      SalaryvoucherNo@1003 : Code[50];
+
+    BEGIN
+    END.
+  }
+  RDLDATA
+  {
+  }
+}
+

@@ -1,0 +1,1159 @@
+OBJECT Page 75253 Bid Response Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=08/17/20;
+    Time=10:29:49 AM;
+    Modified=Yes;
+    Version List=NAVW114.00;
+  }
+  PROPERTIES
+  {
+    CaptionML=ENU=Purchase Quote;
+    SourceTable=Table38;
+    SourceTableView=WHERE(Document Type=FILTER(Quote));
+    PageType=Document;
+    RefreshOnActivate=Yes;
+    PromotedActionCategoriesML=ENU=New,Process,Report,Approve,Request Approval,Print/Send,Quote,Release,Navigate;
+    OnInit=BEGIN
+             ShowShippingOptionsWithLocation := ApplicationAreaMgmtFacade.IsLocationEnabled OR ApplicationAreaMgmtFacade.IsAllDisabled;
+           END;
+
+    OnOpenPage=BEGIN
+                 IF UserMgt.GetPurchasesFilter <> '' THEN BEGIN
+                   FILTERGROUP(2);
+                   SETRANGE("Responsibility Center",UserMgt.GetPurchasesFilter);
+                   FILTERGROUP(0);
+                 END;
+
+                 ActivateFields;
+
+                 SetDocNoVisible;
+               END;
+
+    OnAfterGetRecord=BEGIN
+                       CalculateCurrentShippingAndPayToOption;
+                     END;
+
+    OnNewRecord=BEGIN
+                  "Responsibility Center" := UserMgt.GetPurchasesFilter;
+
+                  IF (NOT DocNoVisible) AND ("No." = '') THEN
+                    SetBuyFromVendorFromFilter;
+
+                  CalculateCurrentShippingAndPayToOption;
+                END;
+
+    OnDeleteRecord=BEGIN
+                     CurrPage.SAVERECORD;
+                     EXIT(ConfirmDeletion);
+                   END;
+
+    OnAfterGetCurrRecord=BEGIN
+                           SetControlAppearance;
+                           CurrPage.IncomingDocAttachFactBox.PAGE.LoadDataFromRecord(Rec);
+                           CurrPage.ApprovalFactBox.PAGE.UpdateApprovalEntriesFromSourceRecord(RECORDID);
+                           ShowWorkflowStatus := CurrPage.WorkflowStatus.PAGE.SetFilterOnWorkflowRecord(RECORDID);
+                         END;
+
+    ActionList=ACTIONS
+    {
+      { 1900000003;0 ;ActionContainer;
+                      ActionContainerType=RelatedInformation }
+      { 59      ;1   ;ActionGroup;
+                      CaptionML=ENU=&Quote;
+                      Image=Quote }
+      { 4       ;2   ;Action    ;
+                      Name=AttachDocuments;
+                      CaptionML=ENU=Attach Document;
+                      Promoted=Yes;
+                      Visible=true;
+                      PromotedIsBig=Yes;
+                      Image=Attach;
+                      PromotedCategory=Process;
+                      PromotedOnly=Yes;
+                      OnAction=BEGIN
+                                 DMSManagement.UploadDocument(DMSDocuments."Document Type"::"Imprest Memo","No.",'Imprest Memo',RECORDID);
+                               END;
+                                }
+      { 61      ;2   ;Action    ;
+                      Name=Statistics;
+                      ShortCutKey=F7;
+                      CaptionML=ENU=Statistics;
+                      ToolTipML=ENU=View statistical information, such as the value of posted entries, for the record.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Statistics;
+                      PromotedCategory=Category7;
+                      OnAction=BEGIN
+                                 CalcInvDiscForHeader;
+                                 COMMIT;
+                                 PAGE.RUNMODAL(PAGE::"Purchase Statistics",Rec);
+                                 PurchCalcDiscByType.ResetRecalculateInvoiceDisc(Rec);
+                               END;
+                                }
+      { 62      ;2   ;Action    ;
+                      ShortCutKey=Shift+F7;
+                      CaptionML=ENU=Vendor;
+                      ToolTipML=ENU=View or edit detailed information about the vendor on the purchase document.;
+                      ApplicationArea=#Suite;
+                      RunObject=Page 26;
+                      RunPageLink=No.=FIELD(Buy-from Vendor No.);
+                      Promoted=Yes;
+                      Enabled="Buy-from Vendor No." <> '';
+                      Image=Vendor;
+                      PromotedCategory=Category9 }
+      { 63      ;2   ;Action    ;
+                      CaptionML=ENU=Co&mments;
+                      ToolTipML=ENU=View or add comments for the record.;
+                      ApplicationArea=#Comments;
+                      RunObject=Page 66;
+                      RunPageLink=Document Type=FIELD(Document Type),
+                                  No.=FIELD(No.),
+                                  Document Line No.=CONST(0);
+                      Promoted=Yes;
+                      Image=ViewComments;
+                      PromotedCategory=Category7 }
+      { 111     ;2   ;Action    ;
+                      AccessByPermission=TableData 348=R;
+                      ShortCutKey=Shift+Ctrl+D;
+                      CaptionML=ENU=Dimensions;
+                      ToolTipML=ENU=View or edit dimensions, such as area, project, or department, that you can assign to sales and purchase documents to distribute costs and analyze transaction history.;
+                      ApplicationArea=#Dimensions;
+                      Promoted=Yes;
+                      Enabled="No." <> '';
+                      PromotedIsBig=Yes;
+                      Image=Dimensions;
+                      PromotedCategory=Category7;
+                      OnAction=BEGIN
+                                 ShowDocDim;
+                                 CurrPage.SAVERECORD;
+                               END;
+                                }
+      { 37      ;2   ;Action    ;
+                      Name=Approvals;
+                      AccessByPermission=TableData 454=R;
+                      CaptionML=ENU=Approvals;
+                      ToolTipML=ENU=View a list of the records that are waiting to be approved. For example, you can see who requested the record to be approved, when it was sent, and when it is due to be approved.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Image=Approvals;
+                      PromotedCategory=Category7;
+                      OnAction=VAR
+                                 WorkflowsEntriesBuffer@1001 : Record 832;
+                               BEGIN
+                                 WorkflowsEntriesBuffer.RunWorkflowEntriesPage(RECORDID,DATABASE::"Purchase Header","Document Type","No.");
+                               END;
+                                }
+      { 71      ;2   ;Action    ;
+                      Name=DocAttach;
+                      CaptionML=ENU=Attachments;
+                      ToolTipML=ENU=Add a file as an attachment. You can attach images as well as documents.;
+                      ApplicationArea=#All;
+                      Promoted=Yes;
+                      Image=Attach;
+                      PromotedCategory=Category7;
+                      OnAction=VAR
+                                 DocumentAttachmentDetails@1001 : Page 1173;
+                                 RecRef@1000 : RecordRef;
+                               BEGIN
+                                 RecRef.GETTABLE(Rec);
+                                 DocumentAttachmentDetails.OpenForRecRef(RecRef);
+                                 DocumentAttachmentDetails.RUNMODAL;
+                               END;
+                                }
+      { 9       ;2   ;Action    ;
+                      Name=Owners/Directors;
+                      RunObject=Page 75139;
+                      RunPageLink=No=FIELD(No.);
+                      Promoted=Yes;
+                      Image=Absence;
+                      PromotedCategory=Category7 }
+      { 11      ;2   ;Action    ;
+                      Name=Preference & Reservation;
+                      RunObject=Page 75255;
+                      RunPageLink=Document No.=FIELD(No.);
+                      Promoted=Yes;
+                      Image=Reserve;
+                      PromotedCategory=Category8 }
+      { 20      ;2   ;Action    ;
+                      Name=Litigation History;
+                      RunObject=Page 75148;
+                      RunPageLink=No.=FIELD(No.);
+                      Promoted=Yes;
+                      Image=History;
+                      PromotedCategory=Category7 }
+      { 22      ;2   ;Action    ;
+                      CaptionML=ENU=Bank Accounts;
+                      ToolTipML=ENU=View or set up the vendor's bank accounts. You can set up any number of bank accounts for each vendor.;
+                      ApplicationArea=#Basic,#Suite;
+                      RunObject=Page 75146;
+                      RunPageLink=No.=FIELD(No.);
+                      Promoted=Yes;
+                      Image=BankAccount;
+                      PromotedCategory=Category7 }
+      { 24      ;2   ;Action    ;
+                      Name=Past Experience;
+                      RunObject=Page 75143;
+                      RunPageLink=No.=FIELD(No.);
+                      Promoted=Yes;
+                      Image=Relationship;
+                      PromotedCategory=Category7 }
+      { 28      ;2   ;Action    ;
+                      Name=Audited Balance Sheet;
+                      RunObject=Page 75144;
+                      RunPageLink=No.=FIELD(No.);
+                      Promoted=Yes;
+                      Image=Balance;
+                      PromotedCategory=Category7 }
+      { 26      ;2   ;Action    ;
+                      Name=Audited Income Statement;
+                      RunObject=Page 75145;
+                      RunPageLink=No.=FIELD(No.);
+                      Promoted=Yes;
+                      Image=GLAccountBalance;
+                      PromotedCategory=Category7 }
+      { 30      ;2   ;Action    ;
+                      Name=Tender Security;
+                      RunObject=Page 75151;
+                      RunPageLink=No.=FIELD(No.),
+                                  IFS No=FIELD(Invitation For Supply No),
+                                  Vendor No.=FIELD(Vendor No.);
+                      Promoted=Yes;
+                      Image=SocialSecurity;
+                      PromotedCategory=Category7 }
+      { 36      ;2   ;Action    ;
+                      Name=Proposed Personnel Specification;
+                      RunObject=Page 75140;
+                      RunPageLink=No.=FIELD(No.);
+                      Promoted=Yes;
+                      Image=SalesPerson;
+                      PromotedCategory=Category4 }
+      { 38      ;2   ;Action    ;
+                      Name=Personnel Compliance Checklist;
+                      RunObject=Page 75256;
+                      RunPageLink=Document No.=FIELD(No.);
+                      Promoted=Yes;
+                      Image=CheckList;
+                      PromotedCategory=Category4 }
+      { 40      ;2   ;Action    ;
+                      Name=Proposed Equipment Specification;
+                      RunObject=Page 75150;
+                      RunPageLink=No.=FIELD(No.);
+                      Promoted=Yes;
+                      Image=MachineCenterLoad;
+                      PromotedCategory=Category4 }
+      { 42      ;2   ;Action    ;
+                      Name=Equipment Compliance Checklist;
+                      RunObject=Page 75149;
+                      RunPageLink=No.=FIELD(No.);
+                      Promoted=Yes;
+                      Image=CheckList;
+                      PromotedCategory=Category4 }
+      { 44      ;2   ;Action    ;
+                      Name=Filed Bid Response Documents;
+                      RunObject=Page 75153;
+                      RunPageLink=No.=FIELD(No.),
+                                  Vendor No=FIELD(Vendor No.);
+                      Promoted=Yes;
+                      Image=Filed;
+                      PromotedCategory=Category4 }
+      { 1900000004;0 ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 23      ;1   ;ActionGroup;
+                      CaptionML=ENU=Approval }
+      { 21      ;2   ;Action    ;
+                      Name=Approve;
+                      CaptionML=ENU=Approve;
+                      ToolTipML=ENU=Approve the requested changes.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      PromotedIsBig=Yes;
+                      Image=Approve;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 18      ;2   ;Action    ;
+                      Name=Reject;
+                      CaptionML=ENU=Reject;
+                      ToolTipML=ENU=Reject to approve the incoming document. Note that this is not related to approval workflows.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      PromotedIsBig=Yes;
+                      Image=Reject;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 17      ;2   ;Action    ;
+                      Name=Delegate;
+                      CaptionML=ENU=Delegate;
+                      ToolTipML=ENU=Delegate the approval to a substitute approver.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      Image=Delegate;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
+                               END;
+                                }
+      { 15      ;2   ;Action    ;
+                      Name=Comment;
+                      CaptionML=ENU=Comments;
+                      ToolTipML=ENU=View or add comments for the record.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Visible=OpenApprovalEntriesExistForCurrUser;
+                      Image=ViewComments;
+                      PromotedCategory=Category4;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1000 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.GetApprovalComment(Rec);
+                               END;
+                                }
+      { 92      ;1   ;ActionGroup;
+                      CaptionML=ENU=Print }
+      { 70      ;2   ;Action    ;
+                      Name=Print;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=&Print;
+                      ToolTipML=ENU=Prepare to print the document. A report request window for the document opens where you can specify what to include on the print-out.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Image=Print;
+                      PromotedCategory=Category6;
+                      OnAction=VAR
+                                 LinesInstructionMgt@1000 : Codeunit 1320;
+                               BEGIN
+                                 IF ApplicationAreaMgmtFacade.IsFoundationEnabled THEN
+                                   LinesInstructionMgt.PurchaseCheckAllLinesHaveQuantityAssigned(Rec);
+
+                                 DocPrint.PrintPurchHeader(Rec);
+                               END;
+                                }
+      { 93      ;2   ;Action    ;
+                      Name=Send;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Send;
+                      ToolTipML=ENU=Prepare to send the document according to the vendor's sending profile, such as attached to an email. The Send document to window opens first so you can confirm or select a sending profile.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      Image=SendToMultiple;
+                      PromotedCategory=Category6;
+                      OnAction=VAR
+                                 PurchaseHeader@1000 : Record 38;
+                               BEGIN
+                                 PurchaseHeader := Rec;
+                                 CurrPage.SETSELECTIONFILTER(PurchaseHeader);
+                                 PurchaseHeader.SendRecords;
+                               END;
+                                }
+      { 3       ;1   ;ActionGroup;
+                      CaptionML=ENU=Release;
+                      Image=ReleaseDoc }
+      { 148     ;2   ;Separator  }
+      { 118     ;2   ;Action    ;
+                      Name=Release;
+                      ShortCutKey=Ctrl+F9;
+                      CaptionML=ENU=Re&lease;
+                      ToolTipML=ENU=Release the document to the next stage of processing. When a document is released, it will be included in all availability calculations from the expected receipt date of the items. You must reopen the document before you can make changes to it.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=ReleaseDoc;
+                      PromotedCategory=Category8;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1000 : Codeunit 415;
+                               BEGIN
+                                 ReleasePurchDoc.PerformManualRelease(Rec);
+                               END;
+                                }
+      { 119     ;2   ;Action    ;
+                      Name=Reopen;
+                      CaptionML=ENU=Re&open;
+                      ToolTipML=ENU=Reopen the document to change it after it has been approved. Approved documents have the Released status and must be opened before they can be changed;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Enabled=Status <> Status::Open;
+                      Image=ReOpen;
+                      PromotedCategory=Category8;
+                      PromotedOnly=Yes;
+                      OnAction=VAR
+                                 ReleasePurchDoc@1001 : Codeunit 415;
+                               BEGIN
+                                 ReleasePurchDoc.PerformManualReopen(Rec);
+                               END;
+                                }
+      { 64      ;1   ;ActionGroup;
+                      CaptionML=ENU=F&unctions;
+                      Image=Action }
+      { 65      ;2   ;Action    ;
+                      Name=CalculateInvoiceDiscount;
+                      AccessByPermission=TableData 24=R;
+                      CaptionML=ENU=Calculate &Invoice Discount;
+                      ToolTipML=ENU=Calculate the invoice discount for the purchase quote.;
+                      ApplicationArea=#Suite;
+                      Image=CalculateInvoiceDiscount;
+                      OnAction=BEGIN
+                                 ApproveCalcInvDisc;
+                                 PurchCalcDiscByType.ResetRecalculateInvoiceDisc(Rec);
+                               END;
+                                }
+      { 144     ;2   ;Separator  }
+      { 143     ;2   ;Action    ;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Get St&d. Vend. Purchase Codes;
+                      ToolTipML=ENU=View a list of the standard purchase lines that have been assigned to the vendor to be used for recurring purchases.;
+                      ApplicationArea=#Suite;
+                      Image=VendorCode;
+                      OnAction=VAR
+                                 StdVendPurchCode@1000 : Record 175;
+                               BEGIN
+                                 StdVendPurchCode.InsertPurchLines(Rec);
+                               END;
+                                }
+      { 146     ;2   ;Separator  }
+      { 66      ;2   ;Action    ;
+                      Name=CopyDocument;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Copy Document;
+                      ToolTipML=ENU=Copy document lines and header information from another sales document to this document. You can copy a posted sales invoice into a new sales invoice to quickly create a similar document.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      Enabled="No." <> '';
+                      Image=CopyDocument;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+                                 CopyPurchDoc.SetPurchHeader(Rec);
+                                 CopyPurchDoc.RUNMODAL;
+                                 CLEAR(CopyPurchDoc);
+                                 IF GET("Document Type","No.") THEN;
+                               END;
+                                }
+      { 138     ;2   ;Action    ;
+                      Name=Archive Document;
+                      CaptionML=ENU=Archi&ve Document;
+                      ToolTipML=ENU=Send the document to the archive, for example because it is too soon to delete it. Later, you delete or reprocess the archived document.;
+                      ApplicationArea=#Suite;
+                      Image=Archive;
+                      OnAction=BEGIN
+                                 ArchiveManagement.ArchivePurchDocument(Rec);
+                                 CurrPage.UPDATE(FALSE);
+                               END;
+                                }
+      { 35      ;2   ;ActionGroup;
+                      Name=IncomingDocument;
+                      CaptionML=ENU=Incoming Document;
+                      ActionContainerType=NewDocumentItems;
+                      Image=Documents }
+      { 33      ;3   ;Action    ;
+                      Name=IncomingDocCard;
+                      CaptionML=ENU=View Incoming Document;
+                      ToolTipML=ENU=View any incoming document records and file attachments that exist for the entry or document, for example for auditing purposes;
+                      ApplicationArea=#Suite;
+                      Enabled=HasIncomingDocument;
+                      Image=ViewOrder;
+                      OnAction=VAR
+                                 IncomingDocument@1000 : Record 130;
+                               BEGIN
+                                 IncomingDocument.ShowCardFromEntryNo("Incoming Document Entry No.");
+                               END;
+                                }
+      { 31      ;3   ;Action    ;
+                      Name=SelectIncomingDoc;
+                      AccessByPermission=TableData 130=R;
+                      CaptionML=ENU=Select Incoming Document;
+                      ToolTipML=ENU=Select an incoming document record and file attachment that you want to link to the entry or document.;
+                      ApplicationArea=#Suite;
+                      Image=SelectLineToApply;
+                      OnAction=VAR
+                                 IncomingDocument@1000 : Record 130;
+                               BEGIN
+                                 VALIDATE("Incoming Document Entry No.",IncomingDocument.SelectIncomingDocument("Incoming Document Entry No.",RECORDID));
+                               END;
+                                }
+      { 29      ;3   ;Action    ;
+                      Name=IncomingDocAttachFile;
+                      Ellipsis=Yes;
+                      CaptionML=ENU=Create Incoming Document from File;
+                      ToolTipML=ENU=Create an incoming document from a file that you select from the disk. The file will be attached to the incoming document record.;
+                      ApplicationArea=#Suite;
+                      Enabled=("Incoming Document Entry No." = 0) AND ("No." <> '');
+                      Image=Attach;
+                      OnAction=VAR
+                                 IncomingDocumentAttachment@1000 : Record 133;
+                               BEGIN
+                                 IncomingDocumentAttachment.NewAttachmentFromPurchaseDocument(Rec);
+                               END;
+                                }
+      { 25      ;3   ;Action    ;
+                      Name=RemoveIncomingDoc;
+                      CaptionML=ENU=Remove Incoming Document;
+                      ToolTipML=ENU=Remove any incoming document records and file attachments.;
+                      ApplicationArea=#Suite;
+                      Enabled=HasIncomingDocument;
+                      Image=RemoveLine;
+                      OnAction=VAR
+                                 IncomingDocument@1000 : Record 130;
+                               BEGIN
+                                 IF IncomingDocument.GET("Incoming Document Entry No.") THEN
+                                   IncomingDocument.RemoveLinkToRelatedRecord;
+                                 "Incoming Document Entry No." := 0;
+                                 MODIFY(TRUE);
+                               END;
+                                }
+      { 39      ;1   ;ActionGroup;
+                      CaptionML=ENU=Request Approval }
+      { 153     ;2   ;Action    ;
+                      Name=SendApprovalRequest;
+                      CaptionML=ENU=Send A&pproval Request;
+                      ToolTipML=ENU=Request approval of the document.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      Enabled=NOT OpenApprovalEntriesExist;
+                      PromotedIsBig=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category5;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 IF  ApprovalsMgmt.CheckPurchaseApprovalPossible(Rec) THEN
+                                   ApprovalsMgmt.OnSendPurchaseDocForApproval(Rec);
+                               END;
+                                }
+      { 154     ;2   ;Action    ;
+                      Name=CancelApprovalRequest;
+                      CaptionML=ENU=Cancel Approval Re&quest;
+                      ToolTipML=ENU=Cancel the approval request.;
+                      ApplicationArea=#Basic,#Suite;
+                      Promoted=Yes;
+                      Enabled=CanCancelApprovalForRecord;
+                      Image=CancelApprovalRequest;
+                      PromotedCategory=Category5;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 ApprovalsMgmt.OnCancelPurchaseApprovalRequest(Rec);
+                               END;
+                                }
+      { 7       ;1   ;ActionGroup;
+                      CaptionML=ENU=Make Order;
+                      Image=MakeOrder }
+      { 69      ;2   ;Action    ;
+                      Name=MakeOrder;
+                      CaptionML=ENU=Make &Order;
+                      ToolTipML=ENU=Convert the purchase quote to a purchase order.;
+                      ApplicationArea=#Suite;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=MakeOrder;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 ApprovalsMgmt@1001 : Codeunit 1535;
+                               BEGIN
+                                 IF ApprovalsMgmt.PrePostApprovalCheckPurch(Rec) THEN
+                                   CODEUNIT.RUN(CODEUNIT::"Purch.-Quote to Order (Yes/No)",Rec);
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1900000001;0;Container;
+                ContainerType=ContentArea }
+
+    { 1   ;1   ;Group     ;
+                CaptionML=ENU=General }
+
+    { 2   ;2   ;Field     ;
+                CaptionML=ENU=Bid Response No.;
+                ToolTipML=ENU=Specifies the number of the involved entry or record, according to the specified number series.;
+                ApplicationArea=#Suite;
+                SourceExpr="No.";
+                Importance=Promoted;
+                Visible=DocNoVisible;
+                Editable=FALSE;
+                OnAssistEdit=BEGIN
+                               IF AssistEdit(xRec) THEN
+                                 CurrPage.UPDATE;
+                             END;
+                              }
+
+    { 19  ;2   ;Field     ;
+                ToolTipML=ENU=Specifies the date when the related document was created.;
+                ApplicationArea=#Suite;
+                SourceExpr="Document Date";
+                Editable=TRUE }
+
+    { 99  ;2   ;Field     ;
+                SourceExpr="Invitation For Supply No" }
+
+    { 45  ;2   ;Field     ;
+                SourceExpr="Vendor No." }
+
+    { 6   ;2   ;Field     ;
+                CaptionML=ENU=Vendor Name;
+                ToolTipML=ENU=Specifies the name of the vendor who delivers the products.;
+                ApplicationArea=#Suite;
+                SourceExpr="Buy-from Vendor Name";
+                Importance=Promoted;
+                Editable=FALSE;
+                OnValidate=BEGIN
+                             OnAfterValidateBuyFromVendorNo(Rec,xRec);
+                             CurrPage.UPDATE;
+                           END;
+
+                ShowMandatory=TRUE }
+
+    { 97  ;2   ;Field     ;
+                CaptionML=ENU=Tax Registration (PIN) No.;
+                SourceExpr="VAT Registration No." }
+
+    { 43  ;2   ;Group     ;
+                CaptionML=ENU=Buy-from;
+                GroupType=Group }
+
+    { 72  ;3   ;Field     ;
+                CaptionML=ENU=Address;
+                ToolTipML=ENU=Specifies the address of the vendor who delivered the items.;
+                ApplicationArea=#Suite;
+                SourceExpr="Buy-from Address";
+                Importance=Additional;
+                QuickEntry=FALSE }
+
+    { 74  ;3   ;Field     ;
+                CaptionML=ENU=Address 2;
+                ToolTipML=ENU=Specifies an additional part of the address of the vendor who delivered the items.;
+                ApplicationArea=#Suite;
+                SourceExpr="Buy-from Address 2";
+                Importance=Additional;
+                QuickEntry=FALSE }
+
+    { 79  ;3   ;Group     ;
+                Visible=IsBuyFromCountyVisible;
+                GroupType=Group }
+
+    { 75  ;4   ;Field     ;
+                CaptionML=ENU=County;
+                ApplicationArea=#Suite;
+                SourceExpr="Buy-from County";
+                Importance=Additional;
+                QuickEntry=FALSE }
+
+    { 77  ;3   ;Field     ;
+                CaptionML=ENU=Post Code;
+                ToolTipML=ENU=Specifies the post code of the vendor who delivered the items.;
+                ApplicationArea=#Suite;
+                SourceExpr="Buy-from Post Code";
+                Importance=Additional;
+                QuickEntry=FALSE }
+
+    { 76  ;3   ;Field     ;
+                CaptionML=ENU=City;
+                ToolTipML=ENU=Specifies the city of the vendor who delivered the items.;
+                ApplicationArea=#Suite;
+                SourceExpr="Buy-from City";
+                Importance=Additional;
+                QuickEntry=FALSE }
+
+    { 78  ;3   ;Field     ;
+                CaptionML=ENU=Country/Region;
+                ApplicationArea=#Suite;
+                SourceExpr="Buy-from Country/Region Code";
+                Importance=Additional;
+                OnValidate=BEGIN
+                             IsBuyFromCountyVisible := FormatAddress.UseCounty("Buy-from Country/Region Code");
+                           END;
+
+                QuickEntry=FALSE }
+
+    { 139 ;3   ;Field     ;
+                CaptionML=ENU=Contact No.;
+                ToolTipML=ENU=Specifies the number of contact person of the vendor who delivered the items.;
+                ApplicationArea=#Suite;
+                SourceExpr="Buy-from Contact No.";
+                Importance=Additional }
+
+    { 8   ;2   ;Field     ;
+                CaptionML=ENU=Contact;
+                ToolTipML=ENU=Specifies the contact person at the vendor who delivered the items.;
+                ApplicationArea=#Suite;
+                SourceExpr="Buy-from Contact";
+                Editable="Buy-from Vendor No." <> '' }
+
+    { 95  ;2   ;Field     ;
+                SourceExpr="Bidder Type" }
+
+    { 101 ;2   ;Field     ;
+                SourceExpr="Joint Venture Partner" }
+
+    { 103 ;2   ;Field     ;
+                SourceExpr="Invitation Notice Type" }
+
+    { 104 ;2   ;Field     ;
+                SourceExpr="Bid Envelope Type" }
+
+    { 105 ;2   ;Field     ;
+                SourceExpr="Tender Description" }
+
+    { 106 ;2   ;Field     ;
+                SourceExpr="Responsibility Center" }
+
+    { 108 ;2   ;Field     ;
+                SourceExpr="Location Code" }
+
+    { 109 ;2   ;Field     ;
+                SourceExpr="Bidder Representative Name" }
+
+    { 112 ;2   ;Field     ;
+                SourceExpr="Bidder Representative Desgn" }
+
+    { 114 ;2   ;Field     ;
+                SourceExpr="Bidder Representative Address" }
+
+    { 115 ;2   ;Field     ;
+                SourceExpr="Bidder Witness Name" }
+
+    { 117 ;2   ;Field     ;
+                SourceExpr="Bidder Witness Designation" }
+
+    { 120 ;2   ;Field     ;
+                SourceExpr="Bidder Witness Address" }
+
+    { 121 ;2   ;Field     ;
+                SourceExpr="Tender Document Source" }
+
+    { 122 ;2   ;Field     ;
+                SourceExpr="Bid Charge Code" }
+
+    { 123 ;2   ;Field     ;
+                SourceExpr="Bid Charge (LCY)" }
+
+    { 124 ;2   ;Field     ;
+                SourceExpr="Payment Reference No." }
+
+    { 125 ;2   ;Field     ;
+                SourceExpr="Posted Direct Income Voucher" }
+
+    { 113 ;2   ;Field     ;
+                SourceExpr="Language Code" }
+
+    { 126 ;2   ;Field     ;
+                SourceExpr="Purchaser Code" }
+
+    { 127 ;2   ;Field     ;
+                SourceExpr="Currency Code" }
+
+    { 128 ;2   ;Field     ;
+                SourceExpr=Amount }
+
+    { 129 ;2   ;Field     ;
+                SourceExpr="Amount Including VAT" }
+
+    { 130 ;2   ;Field     ;
+                SourceExpr="No. of Addendum Notices issued" }
+
+    { 131 ;2   ;Field     ;
+                SourceExpr="Last Addendum Notice No." }
+
+    { 132 ;2   ;Field     ;
+                SourceExpr="Document Status" }
+
+    { 107 ;2   ;Field     ;
+                ToolTipML=ENU=Specifies whether the record is open, waiting to be approved, invoiced for prepayment, or released to the next stage of processing.;
+                ApplicationArea=#Suite;
+                SourceExpr=Status;
+                Importance=Additional }
+
+    { 58  ;1   ;Part      ;
+                Name=PurchLines;
+                ApplicationArea=#Suite;
+                SubPageLink=Document No.=FIELD(No.);
+                PagePartID=Page75254;
+                Enabled="Buy-from Vendor No." <> '';
+                Editable="Buy-from Vendor No." <> '';
+                PartType=Page;
+                UpdatePropagation=Both }
+
+    { 10  ;1   ;Group     ;
+                CaptionML=ENU=Confidential Business Questionnaire;
+                GroupType=Group }
+
+    { 12  ;2   ;Field     ;
+                SourceExpr="Building/House No" }
+
+    { 14  ;2   ;Field     ;
+                SourceExpr="Plot No" }
+
+    { 16  ;2   ;Field     ;
+                SourceExpr=Street }
+
+    { 34  ;2   ;Field     ;
+                SourceExpr="Nature of Business" }
+
+    { 68  ;2   ;Field     ;
+                SourceExpr="Current Trade Licence No" }
+
+    { 81  ;2   ;Field     ;
+                SourceExpr="Trade Licence Expiry Date" }
+
+    { 89  ;2   ;Field     ;
+                SourceExpr="Max Value of Business" }
+
+    { 102 ;2   ;Field     ;
+                SourceExpr="Preferred Bank Account Code" }
+
+    { 110 ;2   ;Field     ;
+                SourceExpr="Bankers Name" }
+
+    { 133 ;2   ;Field     ;
+                SourceExpr="Bankers Branch" }
+
+    { 134 ;2   ;Field     ;
+                SourceExpr="KNTC Agent" }
+
+    { 135 ;2   ;Field     ;
+                SourceExpr="Business Type" }
+
+    { 136 ;2   ;Field     ;
+                SourceExpr="Nominal Capital LCY" }
+
+    { 137 ;2   ;Field     ;
+                SourceExpr="Issued Capital LCY" }
+
+    { 140 ;1   ;Group     ;
+                CaptionML=ENU=Project Terms & Conditions;
+                GroupType=Group }
+
+    { 142 ;2   ;Field     ;
+                SourceExpr="Works Category" }
+
+    { 147 ;2   ;Field     ;
+                SourceExpr="Planned Commencement Date" }
+
+    { 149 ;2   ;Field     ;
+                SourceExpr="Priority Level" }
+
+    { 145 ;2   ;Field     ;
+                SourceExpr="Commitments." }
+
+    { 151 ;2   ;Field     ;
+                SourceExpr="Engineer Estimate (LCY)" }
+
+    { 152 ;2   ;Field     ;
+                SourceExpr="Max Works Kickoff Duration" }
+
+    { 155 ;2   ;Field     ;
+                SourceExpr="Max Works Charter Duration" }
+
+    { 156 ;2   ;Field     ;
+                SourceExpr="Max Works Completion Duration" }
+
+    { 163 ;2   ;Field     ;
+                SourceExpr="Payment Terms Code" }
+
+    { 157 ;2   ;Field     ;
+                SourceExpr="Defects Liability Period" }
+
+    { 158 ;2   ;Field     ;
+                SourceExpr="Daily Liquidated Dam Unit Cost" }
+
+    { 159 ;2   ;Field     ;
+                SourceExpr="Liquidated Damages Limit %" }
+
+    { 160 ;2   ;Field     ;
+                SourceExpr="Payment Retention %" }
+
+    { 161 ;2   ;Field     ;
+                SourceExpr="Retention Amount Limit %" }
+
+    { 162 ;2   ;Field     ;
+                SourceExpr="Min Interim Certificate Amount" }
+
+    { 32  ;1   ;Group     ;
+                CaptionML=ENU=Sourcing History;
+                GroupType=Group }
+
+    { 164 ;2   ;Field     ;
+                SourceExpr="Pre-bid Register No." }
+
+    { 165 ;2   ;Field     ;
+                SourceExpr="Prebid Conference Date" }
+
+    { 166 ;2   ;Field     ;
+                CaptionML=ENU=Bid Opening Register No. (Technical);
+                SourceExpr="Bid Opening Register No." }
+
+    { 167 ;2   ;Field     ;
+                CaptionML=ENU=Bid Opening Date (Technical);
+                SourceExpr="Bid Opening Date" }
+
+    { 168 ;2   ;Field     ;
+                SourceExpr="Late Bid (Opening Stage)" }
+
+    { 169 ;2   ;Field     ;
+                SourceExpr="Withdrawn Bid (Opening Stage)" }
+
+    { 170 ;2   ;Field     ;
+                SourceExpr="Weighted Tech Score %" }
+
+    { 171 ;2   ;Field     ;
+                SourceExpr="Read-out Bid Price (A)" }
+
+    { 172 ;2   ;Field     ;
+                SourceExpr="Arithmetic Corrections (B)" }
+
+    { 173 ;2   ;Field     ;
+                SourceExpr="Corrected Bid Price (C=A+B)" }
+
+    { 174 ;2   ;Field     ;
+                SourceExpr="Unconditional Discount % (D)" }
+
+    { 175 ;2   ;Field     ;
+                SourceExpr="Unconditional Disc Amount (E)" }
+
+    { 176 ;2   ;Field     ;
+                SourceExpr="Corrected & Disc Bid Price" }
+
+    { 177 ;2   ;Field     ;
+                SourceExpr="Any Additional Adjustments (G)" }
+
+    { 178 ;2   ;Field     ;
+                SourceExpr="Any Priced Deviations (H))" }
+
+    { 179 ;2   ;Field     ;
+                SourceExpr="Final Evaluated Bid Price" }
+
+    { 180 ;2   ;Field     ;
+                SourceExpr="Final Tender Outcome" }
+
+    { 1900000007;0;Container;
+                ContainerType=FactBoxArea }
+
+    { 73  ;1   ;Part      ;
+                Name=Attached Documents;
+                CaptionML=ENU=Attachments;
+                ApplicationArea=#All;
+                SubPageLink=Table ID=CONST(38),
+                            No.=FIELD(No.),
+                            Document Type=FIELD(Document Type);
+                PagePartID=Page1174;
+                PartType=Page }
+
+    { 13  ;1   ;Part      ;
+                ApplicationArea=#Suite;
+                SubPageLink=Table ID=CONST(38),
+                            Document Type=FIELD(Document Type),
+                            Document No.=FIELD(No.);
+                PagePartID=Page9103;
+                Visible=OpenApprovalEntriesExistForCurrUser;
+                PartType=Page }
+
+    { 1901138007;1;Part   ;
+                ApplicationArea=#Suite;
+                SubPageLink=No.=FIELD(Buy-from Vendor No.);
+                PagePartID=Page9093;
+                Visible=FALSE;
+                PartType=Page }
+
+    { 1904651607;1;Part   ;
+                ApplicationArea=#Suite;
+                SubPageLink=No.=FIELD(Pay-to Vendor No.);
+                PagePartID=Page9094;
+                PartType=Page }
+
+    { 1903435607;1;Part   ;
+                ApplicationArea=#Suite;
+                SubPageLink=No.=FIELD(Buy-from Vendor No.);
+                PagePartID=Page9095;
+                PartType=Page }
+
+    { 1906949207;1;Part   ;
+                ApplicationArea=#Suite;
+                SubPageLink=No.=FIELD(Pay-to Vendor No.);
+                PagePartID=Page9096;
+                Visible=FALSE;
+                PartType=Page }
+
+    { 5   ;1   ;Part      ;
+                ApplicationArea=#Suite;
+                SubPageLink=Document Type=FIELD(Document Type),
+                            Document No.=FIELD(Document No.),
+                            Line No.=FIELD(Line No.);
+                PagePartID=Page9100;
+                ProviderID=58;
+                PartType=Page }
+
+    { 1906354007;1;Part   ;
+                Name=ApprovalFactBox;
+                ApplicationArea=#Suite;
+                PagePartID=Page9092;
+                Visible=FALSE;
+                PartType=Page }
+
+    { 27  ;1   ;Part      ;
+                Name=IncomingDocAttachFactBox;
+                ApplicationArea=#Suite;
+                PagePartID=Page193;
+                Visible=FALSE;
+                PartType=Page;
+                ShowFilter=No }
+
+    { 41  ;1   ;Part      ;
+                Name=WorkflowStatus;
+                ApplicationArea=#Suite;
+                PagePartID=Page1528;
+                Visible=ShowWorkflowStatus;
+                Enabled=FALSE;
+                Editable=FALSE;
+                PartType=Page;
+                ShowFilter=No }
+
+    { 1900383207;1;Part   ;
+                ApplicationArea=#RecordLinks;
+                Visible=FALSE;
+                PartType=System;
+                SystemPartID=RecordLinks }
+
+    { 1905767507;1;Part   ;
+                ApplicationArea=#Notes;
+                PartType=System;
+                SystemPartID=Notes }
+
+  }
+  CODE
+  {
+    VAR
+      CopyPurchDoc@1002 : Report 492;
+      ApplicationAreaMgmtFacade@1016 : Codeunit 9179;
+      DocPrint@1003 : Codeunit 229;
+      UserMgt@1004 : Codeunit 5700;
+      ArchiveManagement@1005 : Codeunit 5063;
+      PurchCalcDiscByType@1006 : Codeunit 66;
+      FormatAddress@1020 : Codeunit 365;
+      ChangeExchangeRate@1001 : Page 511;
+      ShipToOptions@1014 : 'Default (Company Address),Location,Custom Address';
+      PayToOptions@1013 : 'Default (Vendor),Another Vendor';
+      HasIncomingDocument@1008 : Boolean;
+      DocNoVisible@1000 : Boolean;
+      OpenApprovalEntriesExistForCurrUser@1012 : Boolean;
+      OpenApprovalEntriesExist@1011 : Boolean;
+      ShowWorkflowStatus@1007 : Boolean;
+      CanCancelApprovalForRecord@1009 : Boolean;
+      ShowShippingOptionsWithLocation@1015 : Boolean;
+      IsBuyFromCountyVisible@1017 : Boolean;
+      IsPayToCountyVisible@1018 : Boolean;
+      IsShipToCountyVisible@1019 : Boolean;
+      DMSDocuments@1010 : Record 50007;
+      DMSManagement@1021 : Codeunit 50009;
+
+    LOCAL PROCEDURE ActivateFields@3();
+    BEGIN
+      IsBuyFromCountyVisible := FormatAddress.UseCounty("Buy-from Country/Region Code");
+      IsPayToCountyVisible := FormatAddress.UseCounty("Pay-to Country/Region Code");
+      IsShipToCountyVisible := FormatAddress.UseCounty("Ship-to Country/Region Code");
+    END;
+
+    LOCAL PROCEDURE ApproveCalcInvDisc@1();
+    BEGIN
+      CurrPage.PurchLines.PAGE.ApproveCalcInvDisc;
+    END;
+
+    LOCAL PROCEDURE SaveInvoiceDiscountAmount@14();
+    VAR
+      DocumentTotals@1000 : Codeunit 57;
+    BEGIN
+      CurrPage.SAVERECORD;
+      DocumentTotals.PurchaseRedistributeInvoiceDiscountAmountsOnDocument(Rec);
+      CurrPage.UPDATE(FALSE);
+    END;
+
+    LOCAL PROCEDURE PurchaserCodeOnAfterValidate@19046120();
+    BEGIN
+      CurrPage.PurchLines.PAGE.UpdateForm(TRUE);
+    END;
+
+    LOCAL PROCEDURE ShortcutDimension1CodeOnAfterV@19029405();
+    BEGIN
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE ShortcutDimension2CodeOnAfterV@19008725();
+    BEGIN
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE PricesIncludingVATOnAfterValid@19009096();
+    BEGIN
+      CurrPage.UPDATE;
+    END;
+
+    LOCAL PROCEDURE SetDocNoVisible@2();
+    VAR
+      DocumentNoVisibility@1000 : Codeunit 1400;
+      DocType@1003 : 'Quote,Order,Invoice,Credit Memo,Blanket Order,Return Order,Reminder,FinChMemo';
+    BEGIN
+      DocNoVisible := DocumentNoVisibility.PurchaseDocumentNoIsVisible(DocType::Quote,"No.");
+    END;
+
+    LOCAL PROCEDURE SetControlAppearance@5();
+    VAR
+      ApprovalsMgmt@1002 : Codeunit 1535;
+    BEGIN
+      OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);
+      OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
+      CanCancelApprovalForRecord := ApprovalsMgmt.CanCancelApprovalForRecord(RECORDID);
+      HasIncomingDocument := "Incoming Document Entry No." <> 0;
+    END;
+
+    LOCAL PROCEDURE ValidateShippingOption@8();
+    BEGIN
+      CASE ShipToOptions OF
+        ShipToOptions::"Default (Company Address)",
+        ShipToOptions::"Custom Address":
+          VALIDATE("Location Code",'');
+        ShipToOptions::Location:
+          VALIDATE("Location Code");
+      END;
+    END;
+
+    LOCAL PROCEDURE CalculateCurrentShippingAndPayToOption@36();
+    BEGIN
+      IF "Location Code" <> '' THEN
+        ShipToOptions := ShipToOptions::Location
+      ELSE
+        IF ShipToAddressEqualsCompanyShipToAddress THEN
+          ShipToOptions := ShipToOptions::"Default (Company Address)"
+        ELSE
+          ShipToOptions := ShipToOptions::"Custom Address";
+
+      IF "Pay-to Vendor No." = "Buy-from Vendor No." THEN
+        PayToOptions := PayToOptions::"Default (Vendor)"
+      ELSE
+        PayToOptions := PayToOptions::"Another Vendor";
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

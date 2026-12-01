@@ -1,0 +1,240 @@
+OBJECT Page 69266 HR Medical Claim Card
+{
+  OBJECT-PROPERTIES
+  {
+    Date=03/07/19;
+    Time=[ 5:14:15 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    SourceTable=Table69243;
+    PageType=Card;
+    OnAfterGetRecord=BEGIN
+                        //TO PREVENT USER FROM SEEING OTHER PEOPLES LEAVE APPLICATIONS
+                                                 SETFILTER("User ID",USERID);
+                     END;
+
+    OnNewRecord=BEGIN
+                  //"Claim Type"='Outpatient';
+                END;
+
+    ActionList=ACTIONS
+    {
+      { 1000000027;0 ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 1000000026;1 ;ActionGroup;
+                      CaptionML=ENU=&Functions }
+      { 1000000025;2 ;Action    ;
+                      Name=Post;
+                      CaptionML=ENU=Post Claim;
+                      Promoted=Yes;
+                      Image=PostPrint;
+                      PromotedCategory=Process;
+                      OnAction=BEGIN
+
+
+
+                                 TESTFIELD("Claim Date");
+                                 TESTFIELD("Amount Claimed");
+
+                                 IF CONFIRM('Do you Wish to Post this transaction?',FALSE)=FALSE THEN BEGIN EXIT END;
+
+
+                                 ClaimJNL.INIT;
+                                 ClaimJNL."Document No.":="Document Ref";
+                                 ClaimJNL."Claim No":="Claim No";
+                                 ClaimJNL."Employee No":="Member No";
+                                 ClaimJNL."Employee Name":="Patient Name";
+                                 ClaimJNL."Claim Date":="Claim Date";
+                                 ClaimJNL."Hospital Visit Date":="Date of Service";
+                                 ClaimJNL."Claim Limit":="Claim Limit";
+                                 ClaimJNL."Balance Claim Amount":=Balance;
+                                 ClaimJNL."Amount Charged":="Amount Charged";
+                                 ClaimJNL."Amount Claimed":="Amount Claimed";
+                                 ClaimJNL.Comments:=Comments;
+                                 ClaimJNL."USER ID":=USERID;
+                                 ClaimJNL."Date Posted":=TODAY;
+                                 ClaimJNL."Time Posted":=TIME;
+                                 ClaimJNL.Posted:=TRUE;
+                                 ClaimJNL.INSERT;
+
+
+
+                                 "Date Posted":=TODAY;
+                                 "Time Posted":=TIME;
+                                 Posted:=TRUE;
+                                 "Posted By":=USERID;
+
+                                 MESSAGE('Transaction Posted Successfully');
+                               END;
+                                }
+      { 1000000024;2 ;Separator  }
+      { 1000000018;2 ;Action    ;
+                      Name=PrintNew;
+                      CaptionML=ENU=Print/Preview;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=Print;
+                      PromotedCategory=Report;
+                      OnAction=BEGIN
+                                 //TESTFIELD(Status,Status::Approved);
+                                 {IF (Status=Status::Pending) OR  (Status=Status::"Pending Approval") THEN
+                                    ERROR('You cannot Print until the document is Approved'); }
+
+                                 PHeader2.RESET;
+                                 PHeader2.SETRANGE(PHeader2."Member No","Member No");
+                                 IF PHeader2.FINDFIRST THEN
+                                    REPORT.RUN(51516199,TRUE,TRUE,PHeader2);
+
+                                 {RESET;
+                                 SETRANGE("No.","No.");
+                                 IF "No." = '' THEN
+                                   REPORT.RUNMODAL(51516000,TRUE,TRUE,Rec)
+                                 ELSE
+                                   REPORT.RUNMODAL(51516344,TRUE,TRUE,Rec);
+                                 RESET;
+                                 }
+                               END;
+                                }
+      { 1000000020;2 ;Action    ;
+                      Name=Approvals;
+                      CaptionML=ENU=Approvals;
+                      Promoted=Yes;
+                      Image=Approval;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 ApprovalEntries@1000 : Page 658;
+                               BEGIN
+
+                                 IF CONFIRM('Do you Wish to Cancel the approval request',FALSE)=FALSE THEN BEGIN EXIT END;{DocumentType:=DocumentType::ImprestRequisition;
+                                 ApprovalEntries.Setfilters(DATABASE::"Imprest Header",DocumentType,"No.");
+                                 ApprovalEntries.RUN;
+                                 }
+                               END;
+                                }
+      { 1000000019;2 ;Action    ;
+                      Name=Send A&pproval Request;
+                      CaptionML=ENU=Send A&pproval Request;
+                      Promoted=Yes;
+                      Image=SendApprovalRequest;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 Text001@1102755001 : TextConst 'ENU=This Batch is already pending approval';
+                                 ApprovalsMgmt@1000000000 : Codeunit 1535;
+                               BEGIN
+                                 IF CONFIRM('Do you Wish to send this transaction for Approval',FALSE)=FALSE THEN BEGIN EXIT END;
+
+
+                                 {
+                                 IF ApprovalsMgmt.CheckImprestRequisitionApprovalsWorkflowEnabled(Rec) THEN
+                                   ApprovalsMgmt.OnSendImprestRequisitionForApproval(Rec);
+                                 }
+                               END;
+                                }
+      { 1000000017;2 ;Action    ;
+                      Name=Canel Approval Request;
+                      Promoted=Yes;
+                      Image=Cancel;
+                      PromotedCategory=Category4;
+                      OnAction=VAR
+                                 ApprovalMgt@1102755000 : Codeunit 1535;
+                               BEGIN
+                                 //IF ApprovalMgt.CancelBatchAppr(Rec,TRUE,TRUE) THEN;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1000000000;0;Container;
+                ContainerType=ContentArea }
+
+    { 1000000001;1;Group  ;
+                Name=General;
+                GroupType=Group }
+
+    { 1000000013;2;Field  ;
+                SourceExpr="Claim No";
+                OnValidate=BEGIN
+                             CurrPage.UPDATE;
+                           END;
+                            }
+
+    { 1000000002;2;Field  ;
+                CaptionML=ENU=Employee No.;
+                SourceExpr="Member No" }
+
+    { 1000000003;2;Field  ;
+                SourceExpr="Claim Type" }
+
+    { 1000000004;2;Field  ;
+                SourceExpr="Claim Date" }
+
+    { 1000000005;2;Field  ;
+                SourceExpr="Patient Name" }
+
+    { 1000000006;2;Field  ;
+                CaptionML=ENU=Document No.(From Hospital);
+                SourceExpr="Document Ref" }
+
+    { 1000000007;2;Field  ;
+                CaptionML=ENU=Visit Date(Hospital);
+                SourceExpr="Date of Service" }
+
+    { 1000000008;2;Field  ;
+                SourceExpr="Attended By";
+                Visible=false }
+
+    { 1000000010;2;Field  ;
+                SourceExpr=Comments }
+
+    { 1000000012;2;Field  ;
+                SourceExpr=Dependants }
+
+    { 1000000016;2;Field  ;
+                SourceExpr="Amount Charged" }
+
+    { 1000000011;2;Field  ;
+                SourceExpr="Amount Claimed" }
+
+    { 1000000014;2;Field  ;
+                SourceExpr="Hospital/Medical Centre" }
+
+    { 1000000015;2;Field  ;
+                SourceExpr="Claim Limit";
+                Editable=false }
+
+    { 1000000009;2;Field  ;
+                SourceExpr="User ID" }
+
+  }
+  CODE
+  {
+    VAR
+      PHeader2@1000000000 : Record 69243;
+      HREmp@1000000001 : Record 5200;
+      EmpName@1000000002 : Text;
+      EmpDept@1000000003 : Text;
+      ClaimJNL@1000000004 : Record 69246;
+
+    LOCAL PROCEDURE FillVariables@1000000000();
+    BEGIN
+      //GET THE APPLICANT DETAILS
+
+                                  HREmp.RESET;
+                                  IF HREmp.GET("Member No") THEN
+                                  BEGIN
+                                  EmpName:=HREmp.FullName;
+                                  EmpDept:=HREmp."Global Dimension 2 Code";
+                                  END ELSE BEGIN
+                                  EmpDept:='';
+                                  END;
+    END;
+
+    BEGIN
+    END.
+  }
+}
+

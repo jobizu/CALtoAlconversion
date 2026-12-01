@@ -1,0 +1,88 @@
+OBJECT Table 57014 Receipts and Payment Types1
+{
+  OBJECT-PROPERTIES
+  {
+    Date=02/07/18;
+    Time=[ 3:30:07 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    LookupPageID=Page57080;
+    DrillDownPageID=Page57080;
+  }
+  FIELDS
+  {
+    { 1   ;   ;Code                ;Code50        ;NotBlank=Yes }
+    { 2   ;   ;Description         ;Text250        }
+    { 3   ;   ;Account Type        ;Option        ;OnValidate=BEGIN
+                                                                IF "Account Type"="Account Type"::"G/L Account" THEN
+                                                                  "Direct Expense":=TRUE
+                                                                 ELSE
+                                                                    "Direct Expense":=FALSE;
+                                                              END;
+
+                                                   CaptionML=ENU=Account Type;
+                                                   OptionCaptionML=ENU=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner,Staff,None;
+                                                   OptionString=G/L Account,Customer,Vendor,Bank Account,Fixed Asset,IC Partner,Staff,None }
+    { 4   ;   ;Type                ;Option        ;OptionString=[ ,Receipt,Payment,Imprest];
+                                                   NotBlank=Yes }
+    { 5   ;   ;VAT Chargeable      ;Option        ;OptionString=No,Yes }
+    { 6   ;   ;Withholding Tax Chargeable;Option  ;OptionString=No,Yes }
+    { 7   ;   ;VAT Code            ;Code20        ;TableRelation="Tariff Codes1" }
+    { 8   ;   ;Withholding Tax Code;Code20        ;TableRelation="Tariff Codes1" }
+    { 9   ;   ;Default Grouping    ;Code20        ;TableRelation=IF (Account Type=CONST(Customer)) "Customer Posting Group"
+                                                                 ELSE IF (Account Type=CONST(Vendor)) "Vendor Posting Group"
+                                                                 ELSE IF (Account Type=CONST(Bank Account)) "Bank Account Posting Group"
+                                                                 ELSE IF (Account Type=CONST(Fixed Asset)) "FA Posting Group"
+                                                                 ELSE IF (Account Type=CONST(IC Partner)) "IC Partner" }
+    { 10  ;   ;G/L Account         ;Code20        ;TableRelation=IF (Account Type=CONST(G/L Account)) "G/L Account".No.;
+                                                   OnValidate=BEGIN
+                                                                GLAcc.RESET;
+                                                                IF GLAcc.GET("G/L Account") THEN
+                                                                BEGIN
+                                                                IF Type=Type::Payment THEN
+                                                                   GLAcc.TESTFIELD(GLAcc."Budget Controlled",TRUE);
+                                                                IF GLAcc."Direct Posting"=FALSE THEN
+                                                                  BEGIN
+                                                                    ERROR('Direct Posting must be True');
+                                                                  END;
+                                                                END;
+                                                              END;
+                                                               }
+    { 11  ;   ;Pending Voucher     ;Boolean        }
+    { 13  ;   ;Transation Remarks  ;Text250       ;NotBlank=Yes }
+    { 14  ;   ;Payment Reference   ;Option        ;OptionString=Normal,Farmer Purchase }
+    { 15  ;   ;Customer Payment On Account;Boolean }
+    { 16  ;   ;Direct Expense      ;Boolean       ;Editable=No }
+    { 17  ;   ;Calculate Retention ;Option        ;OptionString=No,Yes }
+    { 18  ;   ;Retention Code      ;Code20        ;TableRelation="Tariff Codes1" }
+    { 19  ;   ;Subsistence?        ;Boolean        }
+    { 20  ;   ;VAT Withheld Code   ;Code20        ;TableRelation="Tariff Codes1" }
+    { 57000;  ;Appear on Imprest?  ;Boolean       ;Description=//Ushindi...Determine Types to appear on Imprest Req on go-live }
+    { 57001;  ;Account no          ;Code20        ;TableRelation=Vendor.No. }
+    { 57002;  ;Appear on sclaims   ;Boolean        }
+    { 57003;  ;Subject             ;Text250        }
+    { 57004;  ;Purchase Requisition;Boolean        }
+  }
+  KEYS
+  {
+    {    ;Code                                    ;Clustered=Yes }
+  }
+  FIELDGROUPS
+  {
+  }
+  CODE
+  {
+    VAR
+      GLAcc@1000000001 : Record 15;
+
+    BEGIN
+    {
+      //
+    }
+    END.
+  }
+}
+

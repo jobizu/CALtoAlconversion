@@ -1,0 +1,83 @@
+OBJECT Page 70067 Financial Evaluation
+{
+  OBJECT-PROPERTIES
+  {
+    Date=05/17/19;
+    Time=[ 6:47:41 PM];
+    Modified=Yes;
+    Version List=;
+  }
+  PROPERTIES
+  {
+    InsertAllowed=No;
+    DeleteAllowed=No;
+    SourceTable=Table70039;
+    SourceTableView=WHERE(Passes Technical?=CONST(Yes),
+                          Item Description=FILTER(<>''),
+                          created=CONST(Yes));
+    PageType=List;
+    ActionList=ACTIONS
+    {
+      { 13      ;    ;ActionContainer;
+                      ActionContainerType=ActionItems }
+      { 14      ;1   ;Action    ;
+                      Name=Proceed to Award?;
+                      Promoted=Yes;
+                      PromotedIsBig=Yes;
+                      Image=WorkCenterLoad;
+                      PromotedCategory=Process;
+                      OnAction=VAR
+                                 rec5@1000 : Record 70002;
+                               BEGIN
+                                    rec5.RESET;
+                                    rec5.GET("Ref No.");
+                                   IF rec5."In Award?"=TRUE THEN BEGIN
+                                     ERROR('The Quotation is already in award stage!');
+                                   END;
+
+                                 Rec.SETFILTER("Financial Amount",'<>%1',0);
+                                 IF Rec.FINDSET THEN BEGIN
+                                    rec5.RESET;
+                                    rec5.GET("Ref No.");
+                                    rec5."In Award?":=TRUE;
+                                    rec5.MODIFY;
+                                    MESSAGE('Please Proceed in a separate Window');
+                                    CurrPage.CLOSE;
+                                 END;
+                                 IF NOT Rec.FINDSET THEN BEGIN
+                                    ERROR('Please Fill in the Financial Amount(s).!!!');
+                                 END;
+                               END;
+                                }
+    }
+  }
+  CONTROLS
+  {
+    { 1   ;0   ;Container ;
+                ContainerType=ContentArea }
+
+    { 2   ;1   ;Group     ;
+                Name=Group;
+                GroupType=Repeater }
+
+    { 3   ;2   ;Field     ;
+                SourceExpr="Ref No." }
+
+    { 4   ;2   ;Field     ;
+                SourceExpr=Name }
+
+    { 5   ;2   ;Field     ;
+                SourceExpr="Item Description" }
+
+    { 15  ;2   ;Field     ;
+                SourceExpr="Financial Amount" }
+
+  }
+  CODE
+  {
+
+    BEGIN
+    END.
+  }
+}
+
