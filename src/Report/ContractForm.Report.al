@@ -450,7 +450,7 @@ report 70046 "Contract Form"
             column(LastReturnShipmentNo_PurchaseHeader; "Purchase Header"."Last Return Shipment No.")
             {
             }
-            column(Id_PurchaseHeader; "Purchase Header".Id)
+            column(Id_PurchaseHeader; "Purchase Header".SystemId)
             {
             }
             column(AssignedUserID_PurchaseHeader; "Purchase Header"."Assigned User ID")

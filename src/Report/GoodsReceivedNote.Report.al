@@ -391,7 +391,7 @@ report 70010 "Goods Received Note"
                 column(QtyInvoicedBase_PurchRcptLine; "Purch. Rcpt. Line"."Qty. Invoiced (Base)")
                 {
                 }
-                column(CrossReferenceTypeNo_PurchRcptLine; "Purch. Rcpt. Line"."Cross-Reference Type No.")
+                column(CrossReferenceTypeNo_PurchRcptLine; "Purch. Rcpt. Line"."Item Reference Type No.")
                 {
                 }
                 column(ItemCategoryCode_PurchRcptLine; "Purch. Rcpt. Line"."Item Category Code")

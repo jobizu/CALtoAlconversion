@@ -7,7 +7,7 @@ xmlport 60010 "Bd Employee Import"
     {
         textelement(Root)
         {
-            tableelement("Very Temporary"; "Missing Table 77777")
+            tableelement("Very Temporary"; "Very Temporary")
             {
                 XmlName = 'Employee';
                 fieldelement(No; "Very Temporary".Field10)

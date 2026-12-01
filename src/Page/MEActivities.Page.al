@@ -12,11 +12,11 @@ page 59060 "M&E  Activities"
             cuegroup(Control33)
             {
                 Caption = 'Document Approvals';
-                field("Requests to Approve"; "Requests to Approve")
+                field("Requests to Approve"; ApprovalsCue."Requests to Approve")
                 {
                     DrillDownPageId = "Requests to Approve";
                 }
-                field("Requests Sent for Approval"; "Requests Sent for Approval")
+                field("Requests Sent for Approval"; ApprovalsCue."Requests Sent for Approval")
                 {
                     DrillDownPageId = "Approval Entries";
                 }
@@ -56,8 +56,18 @@ page 59060 "M&E  Activities"
         OCRServiceMgt: Codeunit "OCR Service Mgt.";
         ShowCheckForOCR: Boolean;
 
+    var
+        ApprovalsCue: Record "Approvals Activities Cue";
+
     trigger OnOpenPage()
     begin
+        ApprovalsCue.Reset();
+        if not ApprovalsCue.Get() then begin
+            ApprovalsCue.Init();
+            ApprovalsCue.Insert();
+        end;
+        ApprovalsCue.SetRange("User ID Filter", UserId());
+        ApprovalsCue.CalcFields("Requests to Approve", "Requests Sent for Approval");
         RESET;
         IF NOT GET THEN BEGIN
           INIT;

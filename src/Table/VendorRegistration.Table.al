@@ -1142,7 +1142,7 @@ table 70106 "Vendor Registration"
         }
         field(8001; "Currency Id"; Guid)
         {
-            TableRelation = Currency.Id;
+            TableRelation = Currency.SystemId;
             Caption = 'Currency Id';
 
             trigger OnValidate()
@@ -1152,7 +1152,7 @@ table 70106 "Vendor Registration"
         }
         field(8002; "Payment Terms Id"; Guid)
         {
-            TableRelation = "Payment Terms".Id;
+            TableRelation = "Payment Terms".SystemId;
             Caption = 'Payment Terms Id';
 
             trigger OnValidate()
@@ -1162,7 +1162,7 @@ table 70106 "Vendor Registration"
         }
         field(8003; "Payment Method Id"; Guid)
         {
-            TableRelation = "Payment Method".Id;
+            TableRelation = "Payment Method".SystemId;
             Caption = 'Payment Method Id';
 
             trigger OnValidate()
@@ -1686,7 +1686,7 @@ table 70106 "Vendor Registration"
         VendBankAcc: Record "Vendor Bank Account";
         OrderAddr: Record "Order Address";
         GenBusPostingGrp: Record "Gen. Business Posting Group";
-        ItemCrossReference: Record "Item Cross Reference";
+        ItemCrossReference: Record "Item Reference";
         RMSetup: Record "Marketing Setup";
         ServiceItem: Record "Service Item";
         SalespersonPurchaser: Record "Salesperson/Purchaser";
@@ -2384,9 +2384,9 @@ table 70106 "Vendor Registration"
         OrderAddr.SETRANGE("Vendor No.","No.");
         OrderAddr.DELETEALL;
 
-        ItemCrossReference.SETCURRENTKEY("Cross-Reference Type","Cross-Reference Type No.");
-        ItemCrossReference.SETRANGE("Cross-Reference Type",ItemCrossReference."Cross-Reference Type"::Vendor);
-        ItemCrossReference.SETRANGE("Cross-Reference Type No.","No.");
+        ItemCrossReference.SETCURRENTKEY("Reference Type","Reference Type No.");
+        ItemCrossReference.SETRANGE("Reference Type",ItemCrossReference."Reference Type"::Vendor);
+        ItemCrossReference.SETRANGE("Reference Type No.","No.");
         ItemCrossReference.DELETEALL;
 
         PurchOrderLine.SETCURRENTKEY("Document Type","Pay-to Vendor No.");

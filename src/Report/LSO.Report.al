@@ -449,7 +449,7 @@ report 70029 LSO
             column(LastReturnShipmentNo_PurchaseHeader; "Purchase Header"."Last Return Shipment No.")
             {
             }
-            column(Id_PurchaseHeader; "Purchase Header".Id)
+            column(Id_PurchaseHeader; "Purchase Header".SystemId)
             {
             }
             column(AssignedUserID_PurchaseHeader; "Purchase Header"."Assigned User ID")
@@ -1295,16 +1295,16 @@ report 70029 LSO
                 column(ResponsibilityCenter_PurchaseLine; "Purchase Line"."Responsibility Center")
                 {
                 }
-                column(CrossReferenceNo_PurchaseLine; "Purchase Line"."Cross-Reference No.")
+                column(CrossReferenceNo_PurchaseLine; "Purchase Line"."Item Reference No.")
                 {
                 }
-                column(UnitofMeasureCrossRef_PurchaseLine; "Purchase Line"."Unit of Measure (Cross Ref.)")
+                column(UnitofMeasureCrossRef_PurchaseLine; "Purchase Line"."Item Reference Unit of Measure")
                 {
                 }
-                column(CrossReferenceType_PurchaseLine; "Purchase Line"."Cross-Reference Type")
+                column(CrossReferenceType_PurchaseLine; "Purchase Line"."Item Reference Type")
                 {
                 }
-                column(CrossReferenceTypeNo_PurchaseLine; "Purchase Line"."Cross-Reference Type No.")
+                column(CrossReferenceTypeNo_PurchaseLine; "Purchase Line"."Item Reference Type No.")
                 {
                 }
                 column(ItemCategoryCode_PurchaseLine; "Purchase Line"."Item Category Code")

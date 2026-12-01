@@ -64,7 +64,7 @@ page 75254 "Bid Response Purchase Lines"
                         DeltaUpdateTotals;
                     end;
                 }
-                field("Cross-Reference No."; "Cross-Reference No.")
+                field("Cross-Reference No."; "Item Reference No.")
                 {
                     ToolTip = 'Specifies the cross-referenced item number. If you enter a cross reference between yours and your vendor''s or customer''s item number, then this number will override the standard item number when you enter the cross-reference number on a sales or purchase document.';
                     ApplicationArea = Suite;

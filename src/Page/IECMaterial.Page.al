@@ -105,11 +105,6 @@ page 50088 "IEC Material"
                         EnableCostingControls;
                     end;
                 }
-                field("Product Group Code"; "Product Group Code")
-                {
-                    ToolTip = 'Contains a product group code associated with the item category.';
-                    Visible = false;
-                }
                 field("Service Item Group"; "Service Item Group")
                 {
                     ToolTip = 'Contains the code of the service item group that the item belongs to.';
@@ -1238,7 +1233,7 @@ page 50088 "IEC Material"
                 }
                 action(Action161)
                 {
-                    RunObject = page "Item Cross Reference Entries";
+                    RunObject = page "Item Reference Entries";
                     Caption = 'Cross Re&ferences';
                     ToolTip = 'Set up a customer''s or vendor''s own identification of the item. Cross-references to the customer''s item number means that the item number is automatically shown on sales documents instead of the number that you use.';
                     ApplicationArea = Basic, Suite;

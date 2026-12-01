@@ -809,12 +809,12 @@ page 56027 "Copyright Applicants Card"
                 }
                 action(Action94)
                 {
-                    RunObject = page "Cross References";
+                    RunObject = page "Item References";
                     Caption = 'Cross Re&ferences';
                     ToolTip = 'Set up the customer''s own identification of items that you sell to the customer. Cross-references to the customer''s item number means that the item number is automatically shown on sales documents instead of the number that you use.';
                     ApplicationArea = Basic, Suite;
-                    RunPageView = sorting("Cross-Reference Type", "Cross-Reference Type No.");
-                    RunPageLink = "Cross-Reference Type" = const(Customer), "Cross-Reference Type No." = field("No.");
+                    RunPageView = sorting("Reference Type", "Reference Type No.");
+                    RunPageLink = "Reference Type" = const(Customer), "Reference Type No." = field("No.");
                     Image = Change;
                 }
                 action(Action78)

@@ -203,7 +203,7 @@ table 56024 "Applicant onboarding Table"
         PostCode: Record "Post Code";
         GenBusPostingGrp: Record "Gen. Business Posting Group";
         ShippingAgentService: Record "Shipping Agent Services";
-        ItemCrossReference: Record "Item Cross Reference";
+        ItemCrossReference: Record "Item Reference";
         RMSetup: Record "Marketing Setup";
         SalesPrice: Record "Sales Price";
         SalesLineDisc: Record "Sales Line Discount";

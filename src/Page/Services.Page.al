@@ -462,7 +462,7 @@ page 75057 Services
                 }
                 action(Action82)
                 {
-                    RunObject = page "Item Cross Reference Entries";
+                    RunObject = page "Item Reference Entries";
                     Caption = 'Cross Re&ferences';
                     ToolTip = 'Set up a customer''s or vendor''s own identification of the selected item. Cross-references to the customer''s item number means that the item number is automatically shown on sales documents instead of the number that you use.';
                     ApplicationArea = Advanced;

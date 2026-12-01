@@ -594,12 +594,12 @@ page 75062 "Vendor Registration Card"
                 }
                 action(Action84)
                 {
-                    RunObject = page "Cross References";
+                    RunObject = page "Item References";
                     Caption = 'Cross References';
                     ToolTip = 'Set up a customer''s or vendor''s own identification of the selected item. Cross-references to the customer''s item number means that the item number is automatically shown on sales documents instead of the number that you use.';
                     ApplicationArea = Basic, Suite;
-                    RunPageView = sorting("Cross-Reference Type", "Cross-Reference Type No.");
-                    RunPageLink = "Cross-Reference Type" = const(Vendor), "Cross-Reference Type No." = field("No.");
+                    RunPageView = sorting("Reference Type", "Reference Type No.");
+                    RunPageLink = "Reference Type" = const(Vendor), "Reference Type No." = field("No.");
                     Promoted = true;
                     Image = Change;
                     PromotedCategory = Category9;

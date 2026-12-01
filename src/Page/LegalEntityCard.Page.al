@@ -147,29 +147,45 @@ page 80000 "Legal Entity Card"
                     ToolTip = 'Specifies your company''s web site.';
                     ApplicationArea = Basic, Suite;
                 }
-                field("IC Partner Code"; "IC Partner Code")
+                field("IC Partner Code"; ICSetup."IC Partner Code")
                 {
                     ToolTip = 'Specifies your company''s intercompany partner code.';
                     ApplicationArea = Intercompany;
                     Importance = Additional;
+                    trigger OnValidate()
+                    begin
+                        ICSetup.Modify(true);
+                    end;
                 }
-                field("IC Inbox Type"; "IC Inbox Type")
+                field("IC Inbox Type"; ICSetup."IC Inbox Type")
                 {
                     ToolTip = 'Specifies what type of intercompany inbox you have, either File Location or Database.';
                     ApplicationArea = Intercompany;
                     Importance = Additional;
+                    trigger OnValidate()
+                    begin
+                        ICSetup.Modify(true);
+                    end;
                 }
-                field("IC Inbox Details"; "IC Inbox Details")
+                field("IC Inbox Details"; ICSetup."IC Inbox Details")
                 {
                     ToolTip = 'Specifies details about the location of your intercompany inbox, which can transfer intercompany transactions into your company.';
                     ApplicationArea = Intercompany;
                     Importance = Additional;
+                    trigger OnValidate()
+                    begin
+                        ICSetup.Modify(true);
+                    end;
                 }
-                field("Auto. Send Transactions"; "Auto. Send Transactions")
+                field("Auto. Send Transactions"; ICSetup."Auto. Send Transactions")
                 {
                     ToolTip = 'Specifies that as soon as transactions arrive in the intercompany outbox, they will be sent to the intercompany partner.';
                     ApplicationArea = Intercompany;
                     Importance = Additional;
+                    trigger OnValidate()
+                    begin
+                        ICSetup.Modify(true);
+                    end;
                 }
             }
         }
@@ -341,6 +357,9 @@ page 80000 "Legal Entity Card"
         IsSaaS := PermissionManager.SoftwareAsAService AND NOT ApplicationAreaMgmtFacade.IsInvoicingOnlyEnabled;
     end;
 
+    var
+        ICSetup: Record "IC Setup";
+
     trigger OnOpenPage()
     var
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
@@ -350,6 +369,11 @@ page 80000 "Legal Entity Card"
           INIT;
           INSERT;
         END;
+
+        if not ICSetup.Get() then begin
+            ICSetup.Init();
+            ICSetup.Insert();
+        end;
 
         CountyVisible := FormatAddress.UseCounty("Country/Region Code");
 

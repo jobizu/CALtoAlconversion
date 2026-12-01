@@ -64,7 +64,7 @@ report 65022 "Researcher Profile"
             column(DateFilter_Resource; Resource."Date Filter")
             {
             }
-            column(Picture_Resource; Resource.Picture)
+            column(Picture_Resource; ResourceImage.Content)
             {
             }
             column(PostCode_Resource; Resource."Post Code")
@@ -222,6 +222,11 @@ report 65022 "Researcher Profile"
 
             trigger OnAfterGetRecord()
             begin
+                Clear(ResourceImage);
+                if Resource.Image.HasValue() then
+                    if ResourceImage.Get(Resource.Image.MediaId()) then
+                        ResourceImage.CalcFields(Content);
+
                 Emp.RESET;
                 Emp.SETRANGE("No.", Resource."Employee No");
                 IF Emp.FINDSET THEN
@@ -243,6 +248,7 @@ report 65022 "Researcher Profile"
     }
 
     var
+        ResourceImage: Record "Tenant Media";
         Country: Record "Country/Region";
         CountryName: Text[100];
         Emp: Record Employee;

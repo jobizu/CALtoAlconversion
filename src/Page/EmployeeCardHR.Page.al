@@ -22,7 +22,7 @@ page 69118 "Employee Card-HR"
                           */
                     end;
                 }
-                field(Picture; Picture)
+                field(Picture; Image)
                 {
                 }
                 field("First Name"; "First Name")
