@@ -24,7 +24,7 @@ page 57130 "User setup Card"
                 field("Staff No"; "Staff No")
                 {
                 }
-                field("Employee No."; "Employee No.")
+                field("Employee No."; "User Employee No.")
                 {
                 }
                 field("Job Tittle"; "Job Tittle")

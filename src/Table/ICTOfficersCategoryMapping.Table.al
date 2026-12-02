@@ -17,7 +17,7 @@ table 56054 "ICT Officers Category Mapping"
                 UserSetup.RESET;
                 UserSetup.SETRANGE("User ID",UserName);
                 IF UserSetup.FINDSET THEN BEGIN
-                  "Employee No":=UserSetup."Employee No.";
+                  "Employee No":=UserSetup."User Employee No.";
                   END
             end;
         }

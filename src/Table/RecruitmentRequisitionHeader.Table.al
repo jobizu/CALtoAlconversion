@@ -412,9 +412,9 @@ table 69619 "Recruitment Requisition Header"
 
         UserSetup.RESET;
         IF UserSetup.GET(USERID) THEN BEGIN
-          UserSetup.TESTFIELD("Employee No.");
+          UserSetup.TESTFIELD("User Employee No.");
           Employee.RESET;
-          Employee.SETRANGE("No.",UserSetup."Employee No.");
+          Employee.SETRANGE("No.",UserSetup."User Employee No.");
           IF Employee.FINDFIRST THEN BEGIN
             "Requester Name":=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
              "Requester Staff No":=Employee."No.";

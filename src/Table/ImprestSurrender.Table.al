@@ -374,7 +374,7 @@ table 57017 "Imprest Surrender"
         ERROR('%1 is not defined under the User Setup, Please check!',USERID);
         IF UserSetup.GET(USERID)  THEN BEGIN
         UserSetup.TESTFIELD(UserSetup."Resource No");
-        UserSetup.TESTFIELD(UserSetup."Employee No.");
+        UserSetup.TESTFIELD(UserSetup."User Employee No.");
         UserSetup.TESTFIELD(UserSetup."Imprest Account");
         UserSetup.TESTFIELD(UserSetup."Employee Name");
         "User ID":=USERID;

@@ -420,7 +420,7 @@ report 70009 "Issue Voucher"
                 ApproverDate[1]:=ApprovalEntries."Date-Time Sent for Approval";
                  IF UserSetup.GET(Approver1[1]) THEN
                     UserSetup.CALCFIELDS(Picture);
-                       ENo:=UserSetup."Employee No.";
+                       ENo:=UserSetup."User Employee No.";
                         IF Emp.GET(ENo) THEN
                           DesignationID:=Emp."Job ID";
                            IF JOBID.GET(DesignationID) THEN
@@ -432,7 +432,7 @@ report 70009 "Issue Voucher"
                  IF UserSetup1.GET(Approver1[2]) THEN
                     UserSetup1.CALCFIELDS(Picture);
 
-                    ENo:=UserSetup1."Employee No.";
+                    ENo:=UserSetup1."User Employee No.";
                         IF Emp.GET(ENo) THEN
                           DesignationID:=Emp."Job ID";
                             IF JOBID.GET(DesignationID) THEN
@@ -446,7 +446,7 @@ report 70009 "Issue Voucher"
                  IF UserSetup2.GET(Approver1[3]) THEN
                     UserSetup2.CALCFIELDS(Picture);
 
-                    ENo:=UserSetup2."Employee No.";
+                    ENo:=UserSetup2."User Employee No.";
                         IF Emp.GET(ENo) THEN
                           DesignationID:=Emp."Job ID";
                             IF JOBID.GET(DesignationID) THEN
@@ -460,7 +460,7 @@ report 70009 "Issue Voucher"
                  IF UserSetup3.GET(Approver1[4]) THEN
                     UserSetup3.CALCFIELDS(Picture);
                  //MESSAGE('Test C %1',UserSetup1.Picture);
-                    ENo:=UserSetup3."Employee No.";
+                    ENo:=UserSetup3."User Employee No.";
                         IF Emp.GET(ENo) THEN
                           DesignationID:=Emp."Job ID";
                             IF JOBID.GET(DesignationID) THEN

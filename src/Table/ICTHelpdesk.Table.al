@@ -45,7 +45,7 @@ table 56050 "ICT Helpdesk"
 
                 IF UserSetup.GET("Assigned To") THEN BEGIN
                   HrLeave.RESET;
-                  HrLeave.SETRANGE(HrLeave."Employee No",UserSetup."Employee No.");
+                  HrLeave.SETRANGE(HrLeave."Employee No",UserSetup."User Employee No.");
                   HrLeave.SETRANGE(HrLeave.Status,HrLeave.Status::Released);
                   HrLeave.SETFILTER(HrLeave."End Date",'>%1',TODAY);
                   IF HrLeave.FINDSET THEN BEGIN
@@ -401,7 +401,7 @@ table 56050 "ICT Helpdesk"
         IF UserSetup.FIND('-') THEN
         BEGIN
           Employee.RESET;
-          Employee.SETRANGE(Employee."No.",UserSetup."Employee No.");
+          Employee.SETRANGE(Employee."No.",UserSetup."User Employee No.");
           IF Employee.FIND('-')THEN
           BEGIN
             "Requesting Officer":=UPPERCASE(USERID);

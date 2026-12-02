@@ -286,7 +286,7 @@ table 70178 "Bid Evaluation Register"
                 "Evaluation Lead Name":=BidCommitte."Member Name";
                 END;
                 END ELSE BEGIN
-                "Evaluation Lead":=UserSetup."Employee No.";
+                "Evaluation Lead":=UserSetup."User Employee No.";
                 "Evaluation Lead Name":=UserSetup."Employee Name";
                 END;
                 BidCommitte.Designation:=IFSTenderCommitte.Designation;

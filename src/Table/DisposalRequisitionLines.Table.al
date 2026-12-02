@@ -464,7 +464,7 @@ table 70046 "Disposal Requisition Lines"
         PRHeader."No.":=NoSeriesMgt.GetNextNo(PPSetup."Purchase Req No", TODAY);
         IF UsersRec.GET(USERID) THEN
         BEGIN
-        IF Emp.GET(UsersRec."Employee No.") THEN
+        IF Emp.GET(UsersRec."User Employee No.") THEN
         BEGIN
         PRHeader."Employee Code":=Emp."No.";
         PRHeader."Employee Name":=Emp."First Name"+' '+Emp."Last Name";

@@ -1,4 +1,4 @@
-codeunit 50101 eRecruitment
+codeunit 50020 eRecruitment
 {
 
     trigger OnRun()

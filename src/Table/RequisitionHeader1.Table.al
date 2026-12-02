@@ -433,7 +433,7 @@ table 70019 "Requisition Header1"
         "Date of Use":=TODAY;
         IF UsersRec.GET(USERID) THEN
         BEGIN
-        IF Empl.GET(UsersRec."Employee No.") THEN
+        IF Empl.GET(UsersRec."User Employee No.") THEN
         BEGIN
         "Employee Code":=Empl."No.";
         "Employee Name":=Empl."First Name"+' '+Empl."Last Name";

@@ -539,7 +539,7 @@ page 75123 "IFS Tender Committee Card"
                UserSetup.RESET;
                UserSetup.SETRANGE("User ID",USERID);
                IF UserSetup.FINDSET THEN BEGIN
-                 ImprestReq.Requestor:=UserSetup."Employee No.";
+                 ImprestReq.Requestor:=UserSetup."User Employee No.";
                END;
                ImprestReq.VALIDATE(Requestor);
                ImprestReq.Date:=TODAY;

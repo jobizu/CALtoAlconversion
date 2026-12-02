@@ -381,7 +381,7 @@ table 56204 "Annual Appraisal"
         SecondApproverUSerID := '';
 
         Usersetup.GET("Created By");
-        "Employee No" := Usersetup."Employee No.";
+        "Employee No" := Usersetup."User Employee No.";
         "Employee Name" := Usersetup."Employee Name";
         ApproverUSerID := Usersetup."Approver ID";
         SecondApproverUSerID := Usersetup."Second Supervisor";

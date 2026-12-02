@@ -113,7 +113,7 @@ table 56201 "Quarterly Appraisal"
         "Created By" := USERID;
 
         Usersetup.GET("Created By");
-        "Employee No" := Usersetup."Employee No.";
+        "Employee No" := Usersetup."User Employee No.";
         "Employee Name" := Usersetup."Employee Name";
         ApproverUSerID := Usersetup."Approver ID";
 

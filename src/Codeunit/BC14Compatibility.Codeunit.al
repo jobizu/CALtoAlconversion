@@ -111,7 +111,7 @@ codeunit 50018 "BC14 Compatibility"
         UserSetup.SetRange("User ID", UserIDToCheck);
         if not UserSetup.FindFirst() then
             exit(false);
-        Employee.SetRange("No.", UserSetup."Employee No.");
+        Employee.SetRange("No.", UserSetup."User Employee No.");
         if not Employee.FindFirst() then
             exit(false);
         if Employee."ID Number" <> EnteredPassword then

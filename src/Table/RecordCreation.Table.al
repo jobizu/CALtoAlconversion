@@ -100,7 +100,7 @@ table 59075 "Record Creation"
                 UserSetup.RESET;
                 UserSetup.SETRANGE("User ID","Assigned Employee");
                 IF UserSetup.FINDSET THEN BEGIN
-                  Custody:=UserSetup."Employee No.";
+                  Custody:=UserSetup."User Employee No.";
                   "Employee Name":=UserSetup."Employee Name";
                   END;
             end;

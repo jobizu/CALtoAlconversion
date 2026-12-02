@@ -90,7 +90,7 @@ page 70014 "Requisition Header"
                     begin
 
                         IF UserSetup.GET(USERID) THEN
-                        IF "Employee Code"<>UserSetup."Employee No." THEN BEGIN
+                        IF "Employee Code"<>UserSetup."User Employee No." THEN BEGIN
                            MESSAGE('You can only send for approval the document that you prepared');
                            EXIT;
                         END;

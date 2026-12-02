@@ -399,7 +399,7 @@ page 70052 "Contract Management Header"
         PPSetup.TESTFIELD("Legal Dept Code");
 
         IF UserRec.GET(USERID)THEN
-        IF Emp.GET(UserRec."Employee No.")THEN
+        IF Emp.GET(UserRec."User Employee No.")THEN
         IF UserRec."Global Dimension 1 Code" <> PPSetup."Legal Dept Code" THEN
         ERROR('You are not allowed to modify this record');
 

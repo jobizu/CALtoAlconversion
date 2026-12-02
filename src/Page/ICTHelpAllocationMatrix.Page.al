@@ -60,7 +60,7 @@ page 56219 "ICT Help Allocation Matrix"
                     ToolTip = 'Specifies if a user is a time sheet administrator. A time sheet administrator can access any time sheet and then edit, change, or delete it.';
                     ApplicationArea = Basic, Suite;
                 }
-                field("Employee No."; "Employee No.")
+                field("Employee No."; "User Employee No.")
                 {
                 }
                 field("Employee Name"; "Employee Name")

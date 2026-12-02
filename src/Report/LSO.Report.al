@@ -1736,7 +1736,7 @@ report 70029 LSO
                 ApproverDate[1]:=ApprovalEntries."Last Date-Time Modified";
                  IF UserSetup.GET(Approver1[1]) THEN
                     UserSetup.CALCFIELDS(Picture);
-                       ENo:=UserSetup."Employee No.";
+                       ENo:=UserSetup."User Employee No.";
                         IF Emp.GET(ENo) THEN
                           DesignationID:=Emp."Job ID";
                            IF JOBID.GET(DesignationID) THEN
@@ -1746,7 +1746,7 @@ report 70029 LSO
                 ApproverDate[2]:=ApprovalEntries."Last Date-Time Modified";
                  IF UserSetup1.GET(Approver1[2]) THEN
                     UserSetup1.CALCFIELDS(Picture);
-                     ENo:=UserSetup1."Employee No.";
+                     ENo:=UserSetup1."User Employee No.";
                         IF Emp.GET(ENo) THEN
                           DesignationID:=Emp."Job ID";
                             IF JOBID.GET(DesignationID) THEN

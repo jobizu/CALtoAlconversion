@@ -2208,7 +2208,7 @@ table 57000 Payments
         ERROR('%1 is not defined under the User Setup, Please check!',USERID);
         IF UserSetup.GET(USERID)  THEN BEGIN
         UserSetup.TESTFIELD(UserSetup."Resource No");
-        UserSetup.TESTFIELD(UserSetup."Employee No.");
+        UserSetup.TESTFIELD(UserSetup."User Employee No.");
         UserSetup.TESTFIELD(UserSetup."Imprest Account");
         UserSetup.TESTFIELD(UserSetup."Employee Name");
         "Account Type":="Account Type"::Customer;

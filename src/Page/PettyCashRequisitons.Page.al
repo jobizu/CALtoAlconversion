@@ -411,7 +411,7 @@ page 57146 "Petty Cash Requisitons"
 
         IF USersetup.GET(USERID) THEN
         BEGIN
-          "Account No." := USersetup."Employee No.";
+          "Account No." := USersetup."User Employee No.";
           "Account Name" := USersetup."Employee Name";
           Payee := "Account Name";
         END;

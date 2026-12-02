@@ -57,22 +57,22 @@ Most documents follow the same lifecycle:
 
 ## Business areas
 
-| Area | What it covers | Main tables | Main logic | Object IDs (approx.) |
-|---|---|---|---|---|
-| **Finance and cash management** | Payment vouchers, petty cash, imprest (staff advances), standing imprest, warrant vouchers, staff claims, bank transfers, receipts, commitments, taxes | `Payments`, `Imprest Memo`, `Imprest Lines`, `Receipts Header1`, `Committment Entries` | `Payments-Post`, `Committment`, `Tax Calculation` | 56000–57024 |
-| **Procurement** | Procurement plans, requisitions, RFQ, RFP, tenders, prequalification, bid opening and evaluation, awards, contracts, inspection, disposal | `Procurement Plan`, `Procurement Request`, `Standard Purchase Code` (extended), `Bid Opening Register`, `Bid Evaluation Register`, `Bid Tabulation Header` | `Procurement Processing`, `Purchase Requisition MGT`, `eprocurement` | 70000–75345 |
-| **Supplier management** | Vendor registration, prequalification, special groups, performance, debarment and reinstatement | `Vendor Registration`, `Request For Information`, `RFI Response`, `Vendor Debarment Voucher` | `Procurement Processing` | 70063–70190 |
-| **Human resources** | Employee records, positions, recruitment, leave, training, appraisal, discipline, medical, overtime | `HR Leave Application`, `HR Leave Ledger Entries`, `Training Requests`, `Company Positions`, `Annual Appraisal` | `HR Leave Jnl.-Post`, `Leave Jnl.-Post Line`, `HR Dates`, `eRecruitment` | 56201–56214, 69100–69735 |
-| **Payroll** | Earnings, deductions, PAYE, loans, payslips, P9/P10, NSSF and NHIF reports, director payroll | `Payroll PeriodX`, `EarningsX`, `DeductionsX`, `Assignment Matrix-X`, `Loan Application` | `Payroll1`, `Payroll3`, `Director Payroll`, `LoansManagement` | 69000–69054 |
-| **Research and grants** | Funding opportunities, grant applications, project contracts, budgets, research centres, programmes and outputs | `Funding Opportunity`, `Grant Funding Application`, `Project Contract Header`, `Research Program`, `Job` (extended) | Page and table logic | 65000–65137 |
-| **Strategy, planning and M&E** | Strategic plans, themes, objectives, annual workplans, situational analysis, risk matrices | `Corporate Strategic Plans`, `Annual Strategy Workplan`, `Risk Categories` | Page and table logic | 59051–59061, 80000–80036 |
-| **Copyright and compliance** | Copyright registration, collective management organisations, authentication devices, complaints, case files and court attendance | `Copyright Registration Table`, `Complaints Table`, `Case File`, `CMO Registration` | Page and table logic | 56019–56065 |
-| **Board affairs** | Boards, committees, meetings, agendas, voting, resolutions | `Board Meetings`, `Meeting Agenda`, `Board Resolutions Header` | `portal` | 55000–55023 |
-| **Fleet** | Vehicles, drivers, transport requisitions, fuel cards, maintenance, work tickets | `Fleet Vehicles.`, `Transport Requisition`, `Fuel & Maintenance Requisition` | `Requisition Management` | 59000–59057 |
-| **Registry and records** | File creation, requisition, issue, return, transfer and disposal | `File Movement Header`, `Registry File  Entry`, `File Disposal Voucher` | Page and table logic | 59070–59138 |
-| **ICT services** | Helpdesk with escalation, equipment inventory, issuance and movement | `ICT Helpdesk`, `ICT Inventory`, `ICT Issuance Voucher` | Page and table logic | 56048–56245 |
-| **CRM and customer service** | Enquiries, leads, cases, trainings, customer feedback | `General Equiries.`, `Cases Management`, `Lead Management` | Page and table logic | 69500–69518, 56200, 58200 |
-| **Stores** | Store requisitions, stock returns, IEC materials, goods inspection | `Purchase Header` (document type *Store Requisition*), `Goods & Services Inspection` | Page and table logic | 50050–50090 |
+| Area                                  | What it covers                                                                                                                                         | Main tables                                                                                                                                                            | Main logic                                                                       | Object IDs (approx.)       |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------- |
+| **Finance and cash management** | Payment vouchers, petty cash, imprest (staff advances), standing imprest, warrant vouchers, staff claims, bank transfers, receipts, commitments, taxes | `Payments`, `Imprest Memo`, `Imprest Lines`, `Receipts Header1`, `Committment Entries`                                                                       | `Payments-Post`, `Committment`, `Tax Calculation`                          | 56000–57024               |
+| **Procurement**                 | Procurement plans, requisitions, RFQ, RFP, tenders, prequalification, bid opening and evaluation, awards, contracts, inspection, disposal              | `Procurement Plan`, `Procurement Request`, `Standard Purchase Code` (extended), `Bid Opening Register`, `Bid Evaluation Register`, `Bid Tabulation Header` | `Procurement Processing`, `Purchase Requisition MGT`, `eprocurement`       | 70000–75345               |
+| **Supplier management**         | Vendor registration, prequalification, special groups, performance, debarment and reinstatement                                                        | `Vendor Registration`, `Request For Information`, `RFI Response`, `Vendor Debarment Voucher`                                                                   | `Procurement Processing`                                                       | 70063–70190               |
+| **Human resources**             | Employee records, positions, recruitment, leave, training, appraisal, discipline, medical, overtime                                                    | `HR Leave Application`, `HR Leave Ledger Entries`, `Training Requests`, `Company Positions`, `Annual Appraisal`                                              | `HR Leave Jnl.-Post`, `Leave Jnl.-Post Line`, `HR Dates`, `eRecruitment` | 56201–56214, 69100–69735 |
+| **Payroll**                     | Earnings, deductions, PAYE, loans, payslips, P9/P10, NSSF and NHIF reports, director payroll                                                           | `Payroll PeriodX`, `EarningsX`, `DeductionsX`, `Assignment Matrix-X`, `Loan Application`                                                                     | `Payroll1`, `Payroll3`, `Director Payroll`, `LoansManagement`            | 69000–69054               |
+| **Research and grants**         | Funding opportunities, grant applications, project contracts, budgets, research centres, programmes and outputs                                        | `Funding Opportunity`, `Grant Funding Application`, `Project Contract Header`, `Research Program`, `Job` (extended)                                          | Page and table logic                                                             | 65000–65137               |
+| **Strategy, planning and M&E**  | Strategic plans, themes, objectives, annual workplans, situational analysis, risk matrices                                                             | `Corporate Strategic Plans`, `Annual Strategy Workplan`, `Risk Categories`                                                                                       | Page and table logic                                                             | 59051–59061, 80000–80036 |
+| **Copyright and compliance**    | Copyright registration, collective management organisations, authentication devices, complaints, case files and court attendance                       | `Copyright Registration Table`, `Complaints Table`, `Case File`, `CMO Registration`                                                                            | Page and table logic                                                             | 56019–56065               |
+| **Board affairs**               | Boards, committees, meetings, agendas, voting, resolutions                                                                                             | `Board Meetings`, `Meeting Agenda`, `Board Resolutions Header`                                                                                                   | `portal`                                                                       | 55000–55023               |
+| **Fleet**                       | Vehicles, drivers, transport requisitions, fuel cards, maintenance, work tickets                                                                       | `Fleet Vehicles.`, `Transport Requisition`, `Fuel & Maintenance Requisition`                                                                                     | `Requisition Management`                                                       | 59000–59057               |
+| **Registry and records**        | File creation, requisition, issue, return, transfer and disposal                                                                                       | `File Movement Header`, `Registry File  Entry`, `File Disposal Voucher`                                                                                          | Page and table logic                                                             | 59070–59138               |
+| **ICT services**                | Helpdesk with escalation, equipment inventory, issuance and movement                                                                                   | `ICT Helpdesk`, `ICT Inventory`, `ICT Issuance Voucher`                                                                                                          | Page and table logic                                                             | 56048–56245               |
+| **CRM and customer service**    | Enquiries, leads, cases, trainings, customer feedback                                                                                                  | `General Equiries.`, `Cases Management`, `Lead Management`                                                                                                       | Page and table logic                                                             | 69500–69518, 56200, 58200 |
+| **Stores**                      | Store requisitions, stock returns, IEC materials, goods inspection                                                                                     | `Purchase Header` (document type *Store Requisition*), `Goods & Services Inspection`                                                                             | Page and table logic                                                             | 50050–50090               |
 
 > Object names are kept as they were in the original system, including misspellings such as `Committment`. Other objects refer to them by those names.
 
@@ -112,6 +112,8 @@ flowchart LR
     C --> I[Inspection]
 ```
 
+
+
 The diagram shows the full tender route; simpler methods skip steps. The evaluation register also supports a due diligence stage. Tenders are published as *invitations for supply*, which are stored in `Standard Purchase Code`. Bids arrive as purchase quotes, and orders create commitment entries.
 
 ### Prequalification of suppliers
@@ -142,12 +144,12 @@ Funding opportunity → grant funding application (*Not Started*, *In Progress*,
 
 The extension plugs into the standard workflow engine:
 
-| Codeunit | Role |
-|---|---|
-| `Custom Approvals Mgmt.` | Checks that a workflow is enabled; raises the send and cancel events |
-| `Custom Workflow Event Handling` | Registers those events with the workflow engine |
-| `Custom Workflow Resp. Handling` | Releases and reopens custom documents |
-| `Dynasoft Workflow Events` / `Dynasoft Workflow Responses` | Older handlers kept from the original system |
+| Codeunit                                                       | Role                                                                 |
+| -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `Custom Approvals Mgmt.`                                     | Checks that a workflow is enabled; raises the send and cancel events |
+| `Custom Workflow Event Handling`                             | Registers those events with the workflow engine                      |
+| `Custom Workflow Resp. Handling`                             | Releases and reopens custom documents                                |
+| `Dynasoft Workflow Events` / `Dynasoft Workflow Responses` | Older handlers kept from the original system                         |
 
 Documents covered include payments, imprest memos, payroll periods and salary vouchers, leave, training, overtime, transport requisitions, file movements, grant applications, project contracts, and procurement documents from plan to bid evaluation.
 
@@ -157,26 +159,26 @@ Workflows are configuration. They must be created and enabled in each environmen
 
 The portals are separate web applications and are not in this repository. They need the following objects to be published as web services.
 
-| Component | Purpose |
-|---|---|
-| `eprocurement`, `eprocurementQueries` | Supplier registration, bids, RFQ responses and prequalification |
-| `eRecruitment` | Applicant profiles and job applications |
-| `HRPortal` | Staff self-service: leave, imprest, requisitions, claims, payslips |
-| `portal` | Board members: meetings, agendas, comments, payslips |
-| Queries (154) | Read access to the system's data for the portals |
-| `RIMSPaymentsPosting` | Receives payments from an external system called RIMS and creates receipts |
-| `DMS Management` | Copies documents to a file location and links them to SharePoint addresses held in setup |
-| `Email Notifications`, `Email Helper` | Email through Business Central email accounts |
-| XMLports (17) | Imports of items, employees, payroll lines, plans and bids, and workplan exports |
+| Component                                 | Purpose                                                                                  |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `eprocurement`, `eprocurementQueries` | Supplier registration, bids, RFQ responses and prequalification                          |
+| `eRecruitment`                          | Applicant profiles and job applications                                                  |
+| `HRPortal`                              | Staff self-service: leave, imprest, requisitions, claims, payslips                       |
+| `portal`                                | Board members: meetings, agendas, comments, payslips                                     |
+| Queries (154)                             | Read access to the system's data for the portals                                         |
+| `RIMSPaymentsPosting`                   | Receives payments from an external system called RIMS and creates receipts               |
+| `DMS Management`                        | Copies documents to a file location and links them to SharePoint addresses held in setup |
+| `Email Notifications`, `Email Helper` | Email through Business Central email accounts                                            |
+| XMLports (17)                             | Imports of items, employees, payroll lines, plans and bids, and workplan exports         |
 
 ## Role centers
 
-| Group | Role centers |
-|---|---|
-| Finance and audit | Finance, Audit, Auditor |
-| Procurement | Procurement, Purchasing Agent |
-| HR and payroll | HR Manager, HR Admin, HR SO, Payroll Admin |
-| Grants and planning | Grants, M&E |
+| Group                | Role centers                                                                   |
+| -------------------- | ------------------------------------------------------------------------------ |
+| Finance and audit    | Finance, Audit, Auditor                                                        |
+| Procurement          | Procurement, Purchasing Agent                                                  |
+| HR and payroll       | HR Manager, HR Admin, HR SO, Payroll Admin                                     |
+| Grants and planning  | Grants, M&E                                                                    |
 | Management and staff | Manager (two versions), Corporate Affairs, Employee Self-Service, Self Service |
 
 ## Setup
@@ -195,17 +197,17 @@ Complete these before entering transactions:
 
 ## Project structure
 
-| Path | Contents |
-|---|---|
-| `src/Table`, `src/TableExt` | 678 tables and 94 table extensions |
-| `src/Page` | 1,374 pages |
-| `src/Report` | 215 reports; RDLC layouts are in `src/Report/Layouts` |
-| `src/Query`, `src/XMLport` | 154 queries and 17 XMLports |
-| `src/Codeunit` | 43 codeunits |
-| `src/EnumExt`, `src/DotNet` | 3 enum extensions and the .NET declarations |
-| `cal-custom` | Original C/AL objects, one text file each, for reference |
-| `unresolved` | 18 objects left out of the build |
-| `ConversionFixLog.csv` | Code commented out, replaced or added, with the reason |
+| Path                                         | Contents                                                         |
+| -------------------------------------------- | ---------------------------------------------------------------- |
+| `src/Table`, `src/TableExt`              | 678 tables and 94 table extensions                               |
+| `src/Page`                                 | 1,374 pages                                                      |
+| `src/Report`                               | 215 reports; RDLC layouts are in `src/Report/Layouts`          |
+| `src/Query`, `src/XMLport`               | 154 queries and 17 XMLports                                      |
+| `src/Codeunit`                             | 43 codeunits                                                     |
+| `src/EnumExt`, `src/DotNet`              | 3 enum extensions and the .NET declarations                      |
+| `cal-custom`                               | Original C/AL objects, one text file each, for reference         |
+| `unresolved`                               | 18 objects left out of the build                                 |
+| `ConversionFixLog.csv`                     | Code commented out, replaced or added, with the reason           |
 | `FieldIdRemap.csv`, `EnumValueRemap.csv` | Old and new field IDs and enum values, needed for data migration |
 
 ## Build and deploy
@@ -226,12 +228,12 @@ The AL compiler can rewrite the RDLC layouts during a build, so expect layout ch
 
 ## Conversion status
 
-| Check | Status |
-|---|---|
+| Check                                | Status                                |
+| ------------------------------------ | ------------------------------------- |
 | Compiles against Business Central 29 | Yes, no errors (about 3,500 warnings) |
-| Runtime testing | Not done |
-| Data migration | Not done; remap files provided |
-| Web services and workflows | Must be configured |
+| Runtime testing                      | Not done                              |
+| Data migration                       | Not done; remap files provided        |
+| Web services and workflows           | Must be configured                    |
 
 **Known gaps**
 

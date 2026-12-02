@@ -124,13 +124,15 @@ tableextension 50016 "User Setup Ext" extends "User Setup"
         field(50030; "Unlimited PV Amount Approval"; Boolean)
         {
         }
-        field(57000; "Employee No."; Code[50])
+        field(57000; "User Employee No."; Code[50])
         {
+            // BC29: renamed from "Employee No.", which Microsoft Expense Agent also adds to User Setup.
+            Caption = 'Employee No.';
             TableRelation = Employee;
 
             trigger OnValidate()
             begin
-                Emp.GET("Employee No.");
+                Emp.GET("User Employee No.");
                 "Employee Name":=Emp."First Name"+' '+Emp."Last Name";
                 MODIFY;
             end;

@@ -17,10 +17,10 @@ table 56061 "ICT Issuance Voucher"
                 UserSetup.RESET;
                 UserSetup.SETRANGE("User ID","Issued To User ID");
                 IF UserSetup.FINDSET THEN
-                  "Issued To No.":=UserSetup."Employee No.";
+                  "Issued To No.":=UserSetup."User Employee No.";
                   "Issued Date":=TODAY;
                   Employee.RESET;
-                  Employee.SETRANGE("No.",UserSetup."Employee No.");
+                  Employee.SETRANGE("No.",UserSetup."User Employee No.");
                   IF Employee.FINDSET THEN BEGIN
                     Name:=Employee."First Name"+' '+Employee."Middle Name"+' '+Employee."Last Name";
                     "Shortcut Dimension 1 Code":=Employee."Global Dimension 1 Code";

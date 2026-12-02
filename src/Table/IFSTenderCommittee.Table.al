@@ -317,9 +317,9 @@ table 70141 "IFS Tender Committee"
         IF UserSetup.FINDSET THEN BEGIN
           "Raised By":=USERID;
           Name:=UserSetup."Employee Name";
-          "Staff Id":=UserSetup."Employee No.";
+          "Staff Id":=UserSetup."User Employee No.";
           Emp.RESET;
-          Emp.SETRANGE("No.",UserSetup."Employee No.");
+          Emp.SETRANGE("No.",UserSetup."User Employee No.");
           IF Emp.FINDSET THEN
             Designation:=Emp."Job Title";
           "Primary Department":=Emp."Department Code";
