@@ -79,7 +79,6 @@ page 56027 "Copyright Applicants Card"
                 {
                     Caption = 'Blocked';
                     ToolTip = 'Specifies if transactions with the customer are blocked, for example, because the customer is insolvent.';
-                    OptionCaption = ' ,,,All';
                     ApplicationArea = All;
                     Visible = FoundationOnly;
                     Enabled = DynamicEditable;
@@ -466,19 +465,20 @@ page 56027 "Copyright Applicants Card"
                     DrillDown = false;
                     ToolTip = 'Specifies a customizable calendar for shipment planning that holds the customer''s working days and holidays.';
                 }
-                field("Customized Calendar"; CalendarMgmt.CustomizedCalendarExistText(CustomizedCalendar."Source Type"::Customer,"No.",'',"Base Calendar Code"))
-                {
-                    Caption = 'Customized Calendar';
-                    ToolTip = 'Specifies that you have set up a customized version of a base calendar.';
-                    Editable = false;
+                // BC29: 'Codeunit Microsoft.Foundation.Calendar."Calendar Management"' does not contain a definition for 'CustomizedCalendarExistText'
+                // field("Customized Calendar"; CalendarMgmt.CustomizedCalendarExistText(CustomizedCalendar."Source Type"::Customer,"No.",'',"Base Calendar Code"))
+                // {
+                    // Caption = 'Customized Calendar';
+                    // ToolTip = 'Specifies that you have set up a customized version of a base calendar.';
+                    // Editable = false;
 
-                    trigger OnDrillDown()
-                    begin
-                        CurrPage.SAVERECORD;
-                        TESTFIELD("Base Calendar Code");
-                        CalendarMgmt.ShowCustomizedCalendar(CustomizedCalEntry."Source Type"::Customer,"No.",'',"Base Calendar Code");
-                    end;
-                }
+                    // trigger OnDrillDown()
+                    // begin
+                        // CurrPage.SAVERECORD;
+                        // TESTFIELD("Base Calendar Code");
+                        // CalendarMgmt.ShowCustomizedCalendar(CustomizedCalEntry."Source Type"::Customer,"No.",'',"Base Calendar Code");
+                    // end;
+                // }
             }
             group(Statistics)
             {
@@ -678,19 +678,21 @@ page 56027 "Copyright Applicants Card"
                 ApplicationArea = All;
                 Visible = CRMIsCoupledToRecord;
             }
-            part(Control35; "Social Listening FactBox")
-            {
-                SubPageLink = "Source Type" = const(Customer), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningVisible;
-            }
-            part(Control27; "Social Listening Setup FactBox")
-            {
-                SubPageLink = "Source Type" = const(Customer), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningSetupVisible;
-                UpdatePropagation = Both;
-            }
+            // BC29: Page 'Social Listening FactBox' is missing
+            // part(Control35; "Social Listening FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Customer), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningVisible;
+            // }
+            // BC29: Page 'Social Listening Setup FactBox' is missing
+            // part(Control27; "Social Listening Setup FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Customer), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningSetupVisible;
+                // UpdatePropagation = Both;
+            // }
             part(SalesHistSelltoFactBox; "Sales Hist. Sell-to FactBox")
             {
                 SubPageLink = "No." = field("No."), "Currency Filter" = field("Currency Filter"), "Date Filter" = field("Date Filter"), "Global Dimension 1 Filter" = field("Global Dimension 1 Filter"), "Global Dimension 2 Filter" = field("Global Dimension 2 Filter");
@@ -958,7 +960,6 @@ page 56027 "Copyright Applicants Card"
                     RunPageLink = "Customer No." = field("No.");
                     Promoted = false;
                     Image = CustomerLedger;
-                    PromotedCategory = Process;
                 }
                 action(Action76)
                 {
@@ -967,7 +968,6 @@ page 56027 "Copyright Applicants Card"
                     Caption = 'Statistics';
                     RunPageLink = "No." = field("No."), "Date Filter" = field("Date Filter"), "Global Dimension 1 Filter" = field("Global Dimension 1 Filter"), "Global Dimension 2 Filter" = field("Global Dimension 2 Filter");
                     Image = Statistics;
-                    PromotedCategory = Process;
                 }
                 action(Action79)
                 {
@@ -999,7 +999,7 @@ page 56027 "Copyright Applicants Card"
                     var
                         ItemTrackingDocMgt: Codeunit "Item Tracking Doc. Management";
                     begin
-                        ItemTrackingDocMgt.ShowItemTrackingForMasterData(1,"No.",'','','','','');
+                        ItemTrackingDocMgt.ShowItemTrackingForEntity(1,"No.",'','','');
                     end;
                 }
                 separator(Action140)
@@ -1017,7 +1017,6 @@ page 56027 "Copyright Applicants Card"
                     ApplicationArea = Basic, Suite;
                     RunPageLink = Code = field("Invoice Disc. Code");
                     Image = CalculateInvoiceDiscount;
-                    PromotedCategory = Category7;
                 }
                 action(Action113)
                 {
@@ -1059,9 +1058,7 @@ page 56027 "Copyright Applicants Card"
                     Caption = 'Recurring Sales Lines';
                     ToolTip = 'Set up recurring sales lines for the customer, such as a monthly replenishment order, that can quickly be inserted on a sales document for the customer.';
                     RunPageLink = "Customer No." = field("No.");
-                    PromotedIsBig = true;
                     Image = CustomerCode;
-                    PromotedCategory = Category5;
                 }
             }
             group(Action7)
@@ -1177,7 +1174,6 @@ page 56027 "Copyright Applicants Card"
                 RunPageLink = "Sell-to Customer No." = field("No.");
                 Promoted = false;
                 Image = BlanketOrder;
-                PromotedCategory = Category4;
                 RunPageMode = Create;
             }
             action(NewSalesQuote)
@@ -1245,7 +1241,6 @@ page 56027 "Copyright Applicants Card"
                 RunPageLink = "Sell-to Customer No." = field("No.");
                 Promoted = false;
                 Image = ReturnOrder;
-                PromotedCategory = Category4;
                 RunPageMode = Create;
             }
             action(NewServiceQuote)
@@ -1257,7 +1252,6 @@ page 56027 "Copyright Applicants Card"
                 RunPageLink = "Customer No." = field("No.");
                 Promoted = false;
                 Image = Quote;
-                PromotedCategory = Category4;
                 RunPageMode = Create;
             }
             action(NewServiceInvoice)
@@ -1269,7 +1263,6 @@ page 56027 "Copyright Applicants Card"
                 RunPageLink = "Customer No." = field("No.");
                 Promoted = false;
                 Image = Invoice;
-                PromotedCategory = Category4;
                 RunPageMode = Create;
             }
             action(NewServiceOrder)
@@ -1281,7 +1274,6 @@ page 56027 "Copyright Applicants Card"
                 RunPageLink = "Customer No." = field("No.");
                 Promoted = false;
                 Image = Document;
-                PromotedCategory = Category4;
                 RunPageMode = Create;
             }
             action(NewServiceCreditMemo)
@@ -1293,7 +1285,6 @@ page 56027 "Copyright Applicants Card"
                 RunPageLink = "Customer No." = field("No.");
                 Promoted = false;
                 Image = CreditMemo;
-                PromotedCategory = Category4;
                 RunPageMode = Create;
             }
             action(NewReminder)
@@ -1317,7 +1308,6 @@ page 56027 "Copyright Applicants Card"
                 RunPageLink = "Customer No." = field("No.");
                 Promoted = false;
                 Image = FinChargeMemo;
-                PromotedCategory = Category4;
                 RunPageMode = Create;
             }
         }
@@ -1481,7 +1471,6 @@ page 56027 "Copyright Applicants Card"
                     ToolTip = 'View or edit customer templates.';
                     ApplicationArea = Basic, Suite;
                     RunPageLink = "Table ID" = const(18);
-                    PromotedIsBig = true;
                     Image = Template;
                 }
                 action(ApplyTemplate)
@@ -1491,11 +1480,10 @@ page 56027 "Copyright Applicants Card"
                     ToolTip = 'Apply a customer template to quickly register this customer.';
                     ApplicationArea = Basic, Suite;
                     Image = ApplyTemplate;
-                    PromotedCategory = Process;
 
                     trigger OnAction()
                     var
-                        MiniCustomerTemplate: Record "Mini Customer Template";
+                        MiniCustomerTemplate: Codeunit "Customer Templ. Mgt.";
                     begin
                         MiniCustomerTemplate.UpdateCustomerFromTemplate(Rec);
                     end;
@@ -1506,13 +1494,11 @@ page 56027 "Copyright Applicants Card"
                     Caption = 'Save as Template';
                     ToolTip = 'Save the customer card as a template that can be reused to create new customer cards. Customer templates contain preset information to help you fill fields on customer cards.';
                     ApplicationArea = Basic, Suite;
-                    PromotedIsBig = true;
                     Image = Save;
-                    PromotedCategory = Process;
 
                     trigger OnAction()
                     var
-                        TempMiniCustomerTemplate: Record "Mini Customer Template" temporary;
+                        TempMiniCustomerTemplate: Codeunit "Customer Templ. Mgt.";
                     begin
                         TempMiniCustomerTemplate.SaveAsTemplate(Rec);
                     end;
@@ -1525,14 +1511,12 @@ page 56027 "Copyright Applicants Card"
                 Caption = 'Post Cash Receipts';
                 ToolTip = 'Create a cash receipt journal line for the customer, for example, to post a payment receipt.';
                 Image = CashReceiptJournal;
-                PromotedCategory = Process;
             }
             action(Action1905171704)
             {
                 RunObject = page "Sales Journal";
                 Caption = 'Sales Journal';
                 Image = Journals;
-                PromotedCategory = Process;
             }
         }
         area(Reporting)
@@ -1544,7 +1528,6 @@ page 56027 "Copyright Applicants Card"
                 ApplicationArea = Basic, Suite;
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
 
                 trigger OnAction()
                 begin
@@ -1557,7 +1540,6 @@ page 56027 "Copyright Applicants Card"
                 ToolTip = 'View mailing labels with the customers'' names and addresses.';
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
 
                 trigger OnAction()
                 begin
@@ -1570,7 +1552,6 @@ page 56027 "Copyright Applicants Card"
                 ToolTip = 'View a list with customers'' payment history up until a certain date. You can use the report to extract your total sales income at the close of an accounting period or fiscal year.';
                 ApplicationArea = Basic, Suite;
                 Image = Report;
-                PromotedCategory = Report;
 
                 trigger OnAction()
                 begin
@@ -1589,6 +1570,7 @@ page 56027 "Copyright Applicants Card"
     }
 
     var
+        ApplicationAreaMgmtFacadeBC29: Codeunit "Application Area Mgmt. Facade";
         CustomizedCalEntry: Record "Customized Calendar Entry";
         CustomizedCalendar: Record "Customized Calendar Change";
         CalendarMgmt: Codeunit "Calendar Management";
@@ -1709,9 +1691,10 @@ page 56027 "Copyright Applicants Card"
 
     local procedure SetSocialListeningFactboxVisibility()
     var
-        SocialListeningMgt: Codeunit "Social Listening Management";
+        // BC29: Codeunit 'Social Listening Management' is missing
+        // SocialListeningMgt: Codeunit "Social Listening Management";
     begin
-        SocialListeningMgt.GetCustFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
+        // BC29: Social Listening was removed. SocialListeningMgt.GetCustFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
     end;
 
     local procedure SetNoFieldVisible()
@@ -1723,9 +1706,12 @@ page 56027 "Copyright Applicants Card"
 
     local procedure SetCustomerNoVisibilityOnFactBoxes()
     begin
-        CurrPage.SalesHistSelltoFactBox.PAGE.SetCustomerNoVisibility(FALSE);
-        CurrPage.SalesHistBilltoFactBox.PAGE.SetCustomerNoVisibility(FALSE);
-        CurrPage.CustomerStatisticsFactBox.PAGE.SetCustomerNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.SalesHistSelltoFactBox.PAGE.SetCustomerNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.SalesHistBilltoFactBox.PAGE.SetCustomerNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.CustomerStatisticsFactBox.PAGE.SetCustomerNoVisibility(FALSE);
     end;
 
     procedure RunReport(ReportNumber: Integer; CustomerNumber: Code[20])
@@ -1738,11 +1724,11 @@ page 56027 "Copyright Applicants Card"
 
     local procedure CreateCustomerFromTemplate()
     var
-        MiniCustomerTemplate: Record "Mini Customer Template";
+        MiniCustomerTemplate: Codeunit "Customer Templ. Mgt.";
         Customer: Record Customer;
     begin
         IF NewMode THEN BEGIN
-          IF MiniCustomerTemplate.NewCustomerFromTemplate(Customer) THEN BEGIN
+          IF MiniCustomerTemplate.InsertCustomerFromTemplate(Customer) THEN BEGIN
             COPY(Customer);
             CurrPage.UPDATE;
           END;
@@ -1754,7 +1740,7 @@ page 56027 "Copyright Applicants Card"
     var
         ApplicationAreaSetup: Record "Application Area Setup";
     begin
-        FoundationOnly := ApplicationAreaSetup.IsFoundationEnabled;
+        FoundationOnly := ApplicationAreaMgmtFacadeBC29.IsFoundationEnabled;
 
         SetCustomerNoVisibilityOnFactBoxes;
 

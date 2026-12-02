@@ -88,7 +88,7 @@ page 56013 "Rejected Copyright Reg List"
                         ApprovalEntries: Page "Approval Entries";
                     begin
                         DocumentType:=DocumentType::"Account Opening";
-                        ApprovalEntries.Setfilters(DATABASE::Table53019,DocumentType,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Copyright Registration Table",BC14Compatibility.ApprovalDocumentType(DocumentType),"No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -350,6 +350,7 @@ page 56013 "Rejected Copyright Reg List"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         Cust: Record Customer;
         Accounts: Record Vendor;
         AcctNo: Code[20];

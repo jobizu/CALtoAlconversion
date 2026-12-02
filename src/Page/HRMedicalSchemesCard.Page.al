@@ -59,14 +59,15 @@ page 69260 "HR Medical Schemes Card"
             group(Action2)
             {
                 Caption = '&Functions';
-                action(Action1)
-                {
-                    RunObject = page "Missing Page 51516288";
-                    Caption = 'Medical Scheme Members';
-                    Promoted = true;
-                    Image = PersonInCharge;
-                    PromotedCategory = Category4;
-                }
+                // BC29: Page 'Missing Page 51516288' is missing
+                // action(Action1)
+                // {
+                    // RunObject = page "Missing Page 51516288";
+                    // Caption = 'Medical Scheme Members';
+                    // Promoted = true;
+                    // Image = PersonInCharge;
+                    // PromotedCategory = Category4;
+                // }
             }
         }
     }

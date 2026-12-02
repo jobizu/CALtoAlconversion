@@ -174,7 +174,7 @@ table 69047 "Employee Leave Plan"
                   NextWorkingDate:="Start Date";
 
                  REPEAT
-                 IF NOT CalendarMgmt.CheckDateStatus(GeneralOptions."Base Calendar Code",NextWorkingDate,Description) THEN
+                 IF NOT BC14Compatibility.CheckDateStatus(GeneralOptions."Base Calendar Code",NextWorkingDate,Description) THEN
                  NoOfWorkingDays:=NoOfWorkingDays+1;
 
                  IF LeaveTypes.GET("Leave Code") THEN
@@ -523,6 +523,7 @@ table 69047 "Employee Leave Plan"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         "Employee Leaves": Record "Employee Leaves";
         BaseCalender: Record Date;
         CurDate: Date;

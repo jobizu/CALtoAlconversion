@@ -243,10 +243,11 @@ table 69243 "HR Medical Claims"
         MedGjline.RESET;
         MedGjline.SETRANGE("Journal Template Name",HRSetup."Leave Template");
         MedGjline.SETRANGE("Journal Batch Name",HRSetup."Leave Batch");
-        IF MedGjline.FIND('-') THEN BEGIN
-        CODEUNIT.RUN(CODEUNIT::Codeunit55560,MedGjline);
-        END;
-        Status:=Status::"10";
+        // BC29: Codeunit 55560 is missing
+        // IF MedGjline.FIND('-') THEN BEGIN
+        // CODEUNIT.RUN(CODEUNIT::Codeunit55560,MedGjline);
+        // END;
+        Status:=10;
         MODIFY;
         END;
     end;

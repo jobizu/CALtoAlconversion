@@ -53,7 +53,7 @@ report 69063 "EFT/SFI-Admin"
 
 
                 //
-                NetPay:=payroll.PayrollRounding(NetPay);
+                NetPay:=PayrollMgt.PayrollRounding(NetPay);
                 BankCode:='';
                 RefNo:='';
                 Amount:='';
@@ -132,7 +132,7 @@ report 69063 "EFT/SFI-Admin"
         BankCode: Code[20];
         RefNo: Code[50];
         Amount: Text[30];
-        payroll: Codeunit Payroll3;
+        PayrollMgt: Codeunit Payroll3;
         Amtlen: Integer;
         Space: Text[12];
         i: Integer;

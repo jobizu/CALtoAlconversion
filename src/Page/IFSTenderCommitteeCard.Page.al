@@ -222,6 +222,7 @@ page 75123 "IFS Tender Committee Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
                     end;
@@ -241,6 +242,7 @@ page 75123 "IFS Tender Committee Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
                     end;
@@ -259,6 +261,7 @@ page 75123 "IFS Tender Committee Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
                     end;
@@ -277,6 +280,7 @@ page 75123 "IFS Tender Committee Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -412,9 +416,10 @@ page 75123 "IFS Tender Committee Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
-                        IF ApprovalsMgmt.CheckTenderCommitteApprovalPossible(Rec) THEN
-                          ApprovalsMgmt.OnSendTenderCommitteForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckTenderCommitteApprovalPossible(Rec) THEN
+                          CustomApprovalsMgmt.OnSendTenderCommitteForApproval(Rec);
 
                     end;
                 }
@@ -430,9 +435,10 @@ page 75123 "IFS Tender Committee Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                         WorkflowWebhookMgt: Codeunit "Workflow Webhook Management";
                     begin
-                        ApprovalsMgmt.OnCancelTenderCommitteApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelTenderCommitteApprovalRequest(Rec);
                         WorkflowWebhookMgt.FindAndCancel(RECORDID);
                     end;
                 }
@@ -484,6 +490,7 @@ page 75123 "IFS Tender Committee Card"
         Procurement: Codeunit "Procurement Processing";
         ShowWorkflowStatus: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         PRN: Record "Purchase Header";
         ProcCommType: Record "Procurement Committee Types";
         IfsCommitteMembers: Record "IFS Tender Committee Member";

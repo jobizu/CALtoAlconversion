@@ -1,7 +1,9 @@
 table 69217 "HR Leave Planner Header"
 {
-    LookupPageId = "Missing Page 39005556";
-    DrillDownPageId = "Missing Page 39005556";
+    // BC29: Page 'Missing Page 39005556' is missing
+    // LookupPageId = "Missing Page 39005556";
+    // BC29: Page 'Missing Page 39005556' is missing
+    // DrillDownPageId = "Missing Page 39005556";
 
     fields
     {
@@ -51,7 +53,8 @@ table 69217 "HR Leave Planner Header"
         }
         field(11; "Responsibility Center"; Code[10])
         {
-            TableRelation = "Missing Table 39005929".Field1;
+            // BC29: Table 'Missing Table 39005929' is missing
+            // TableRelation = "Missing Table 39005929".Field1;
         }
         field(13; "Global Dimension 1 Code"; Code[20])
         {
@@ -147,6 +150,7 @@ table 69217 "HR Leave Planner Header"
     }
 
     var
+        PictureOutStream: OutStream;
         HRSetup: Record "Human Resources Setup";
         NoSeriesMgt: Codeunit "No. Series";
         UserSetup: Record "User Setup";
@@ -217,8 +221,11 @@ table 69217 "HR Leave Planner Header"
         Names:=HREmp.FullName;
         "Job Tittle":=HREmp."Job Title";
         HREmp.GET(HREmp."No.");
-        HREmp.CALCFIELDS(HREmp.Picture);
-        Picture:=HREmp.Picture;
+        CLEAR(Picture);
+        IF HREmp.Image.HASVALUE THEN BEGIN
+          Picture.CREATEOUTSTREAM(PictureOutStream);
+          HREmp.Image.EXPORTSTREAM(PictureOutStream);
+        END;
         "User ID":=USERID;
         END ELSE BEGIN
         ERROR('User id'+' '+'['+USERID+']'+' has not been assigned to any employee. Please consult the HR officer for assistance')

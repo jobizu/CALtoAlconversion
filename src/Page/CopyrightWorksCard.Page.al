@@ -622,7 +622,6 @@ page 56050 "Copyright Works Card"
                 Caption = 'Service Line Item Label';
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
             }
             action("Copyright Certificate")
             {

@@ -2,8 +2,10 @@ table 69203 "Applicant Qualifications"
 {
     DataCaptionFields = "Employee No.";
     Caption = 'HR Applicant Qualifications';
-    LookupPageId = "Missing Page 39003960";
-    DrillDownPageId = "Missing Page 39003960";
+    // BC29: Page 'Missing Page 39003960' is missing
+    // LookupPageId = "Missing Page 39003960";
+    // BC29: Page 'Missing Page 39003960' is missing
+    // DrillDownPageId = "Missing Page 39003960";
 
     fields
     {
@@ -81,7 +83,8 @@ table 69203 "Applicant Qualifications"
         }
         field(15; "Qualification Code"; Text[200])
         {
-            TableRelation = "Employee Qualification"."Qualification Code" where(Field14 = field("Qualification Type"));
+            // BC29: Reference 'Field14'
+            // TableRelation = "Employee Qualification"."Qualification Code" where(Field14 = field("Qualification Type"));
             NotBlank = true;
 
             trigger OnValidate()

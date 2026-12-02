@@ -235,12 +235,13 @@ page 56016 "Posted Authentication Devices"
                         //DocExchStatusDrillDown;
                     end;
                 }
-                field("<Document Exchange Status>"; "Coupled to CRM")
-                {
-                    ToolTip = 'Specifies that the posted sales order is coupled to a sales order in Microsoft CRM.';
-                    ApplicationArea = All;
-                    Visible = CRMIntegrationEnabled;
-                }
+                // BC29: Field 'Coupled to CRM' is removed. Reason: Replaced by flow field Coupled to Dataverse. Tag: 26.0.
+                // field("<Document Exchange Status>"; "Coupled to CRM")
+                // {
+                    // ToolTip = 'Specifies that the posted sales order is coupled to a sales order in Microsoft CRM.';
+                    // ApplicationArea = All;
+                    // Visible = CRMIntegrationEnabled;
+                // }
             }
         }
         area(FactBoxes)
@@ -358,7 +359,7 @@ page 56016 "Posted Authentication Devices"
                         SalesInvoiceHeader.NEXT;
 
                         IF SalesInvoiceHeader.COUNT = 1 THEN
-                          CRMIntegrationManagement.CreateNewRecordInCRM(RECORDID,FALSE)
+                          CRMIntegrationManagement.CreateNewRecordsInCRM(Rec)
                         ELSE BEGIN
                           SalesInvoiceHeaderRecordRef.GETTABLE(SalesInvoiceHeader);
                           CRMIntegrationManagement.CreateNewRecordsInCRM(SalesInvoiceHeaderRecordRef);
@@ -398,7 +399,6 @@ page 56016 "Posted Authentication Devices"
                 ApplicationArea = Basic, Suite;
                 Visible = NOT IsOfficeAddin;
                 Image = Print;
-                PromotedCategory = Process;
 
                 trigger OnAction()
                 var
@@ -415,7 +415,6 @@ page 56016 "Posted Authentication Devices"
                 ToolTip = 'Prepare to send the document by email. The Send Email window opens prefilled for the customer where you can add or change information before you send the email.';
                 ApplicationArea = Basic, Suite;
                 Image = Email;
-                PromotedCategory = Process;
 
                 trigger OnAction()
                 var
@@ -433,7 +432,6 @@ page 56016 "Posted Authentication Devices"
                 ApplicationArea = Basic, Suite;
                 Visible = NOT IsOfficeAddin;
                 Image = Navigate;
-                PromotedCategory = Category5;
 
                 trigger OnAction()
                 begin
@@ -497,7 +495,6 @@ page 56016 "Posted Authentication Devices"
                     ToolTip = 'Create a credit memo for this posted invoice that you complete and post manually to reverse the posted invoice.';
                     ApplicationArea = Basic, Suite;
                     Image = CreateCreditMemo;
-                    PromotedCategory = Category6;
                     Scope = Repeater;
 
                     trigger OnAction()
@@ -536,7 +533,6 @@ page 56016 "Posted Authentication Devices"
                     ApplicationArea = Basic, Suite;
                     Enabled = Cancelled OR Corrective;
                     Image = CreditMemo;
-                    PromotedCategory = Category4;
                     Scope = Repeater;
 
                     trigger OnAction()

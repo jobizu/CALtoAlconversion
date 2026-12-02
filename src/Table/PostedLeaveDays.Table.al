@@ -1,7 +1,9 @@
 table 69025 "Posted Leave Days"
 {
-    LookupPageId = "Missing Page 69052";
-    DrillDownPageId = "Missing Page 69052";
+    // BC29: Page 'Missing Page 69052' is missing
+    // LookupPageId = "Missing Page 69052";
+    // BC29: Page 'Missing Page 69052' is missing
+    // DrillDownPageId = "Missing Page 69052";
 
     fields
     {

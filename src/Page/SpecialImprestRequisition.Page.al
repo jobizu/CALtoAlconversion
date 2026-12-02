@@ -183,7 +183,7 @@ page 57046 "Special  Imprest Requisition"
                         ApprovalEntries: Page "Approval Entries";
                     begin
 
-                        ApprovalEntries.Setfilters(DATABASE::Payments,7,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::Payments,"Approval Document Type"::"staff Claims","No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -225,8 +225,8 @@ page 57046 "Special  Imprest Requisition"
                         TESTFIELD("Payment Narration");
                         IF "Imprest Amount"=0 THEN
                           ERROR(Text001,"No.");
-                        IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendPaymentsForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
+                          CustomApprovalsMgmt.OnSendPaymentsForApproval(Rec);
                     end;
                 }
                 action(CancelApprovalRequest)
@@ -241,7 +241,7 @@ page 57046 "Special  Imprest Requisition"
                     begin
                         TESTFIELD(Status,Status::"Pending Approval");//status must be open.
                         TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
-                        ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
                     end;
                 }
                 separator(Action1000000037)
@@ -320,6 +320,7 @@ page 57046 "Special  Imprest Requisition"
         Committment: Codeunit Committment;
         OpenApprovalEntriesExist: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         Txt0001: Label 'You Can only Print Fully Approved Imprest Requisition';
         users: Record "User Setup";
         Text001: Label 'Imprest Amount for document number %1 cannot be 0. Kindly check the lines. Attach memo.';
@@ -329,6 +330,7 @@ page 57046 "Special  Imprest Requisition"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
     end;

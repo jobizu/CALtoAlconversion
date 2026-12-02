@@ -207,7 +207,7 @@ page 57164 "Posted  Petty Cash Voucher"
                         ApprovalEntries: Page "Approval Entries";
                     begin
 
-                        ApprovalEntries.Setfilters(DATABASE::Payments,7,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::Payments,"Approval Document Type"::"staff Claims","No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -230,8 +230,8 @@ page 57164 "Posted  Petty Cash Voucher"
 
                     trigger OnAction()
                     begin
-                        IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendPaymentsForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
+                          CustomApprovalsMgmt.OnSendPaymentsForApproval(Rec);
                     end;
                 }
                 action(CancelApprovalRequest)
@@ -245,7 +245,7 @@ page 57164 "Posted  Petty Cash Voucher"
 
                     trigger OnAction()
                     begin
-                        ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
                     end;
                 }
                 separator(Action1000000043)
@@ -393,6 +393,7 @@ page 57164 "Posted  Petty Cash Voucher"
 
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         OpenApprovalEntriesExist: Boolean;
         PaymentsPost: Codeunit "Payments-Post";
         PCVLines: Record "PV Lines";
@@ -400,6 +401,7 @@ page 57164 "Posted  Petty Cash Voucher"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
     end;

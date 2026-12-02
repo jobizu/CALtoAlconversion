@@ -108,7 +108,6 @@ page 57097 "Direct Voucher Header"
                 ApplicationArea = Dimensions;
                 Promoted = false;
                 Enabled = "No." <> '';
-                PromotedIsBig = false;
                 Image = Dimensions;
 
                 trigger OnAction()

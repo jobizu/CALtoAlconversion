@@ -24,8 +24,6 @@ codeunit 69012 "HR Leave Jnl.-Post Batch"
         InsuranceJnlLine3: Record "HR Journal Line";
         NoSeries: Record "No. Series" temporary;
         FAJnlSetup: Record "Human Resources Setup";
-        InsuranceJnlPostLine: Codeunit "Missing Codeunit 69014";
-        InsuranceJnlCheckLine: Codeunit "Missing Codeunit 69013";
         NoSeriesMgt: Codeunit "No. Series - Batch";
         NoSeriesMgt2: array[10] of Codeunit "No. Series - Batch";
         DimMgt: Codeunit DimensionManagement;
@@ -215,8 +213,8 @@ codeunit 69012 "HR Leave Jnl.-Post Batch"
             UNTIL NoSeries.NEXT = 0;
 
           COMMIT;
-          CLEAR(InsuranceJnlCheckLine);
-          CLEAR(InsuranceJnlPostLine);
+          // Codeunits 69013/69014 (insurance journal check/post) were cleared here; they are not in the export
+          // and were only used in commented-out code above.
         END;
         UpdateAnalysisView.UpdateAll(0,TRUE);
         COMMIT;

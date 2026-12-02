@@ -26,7 +26,7 @@ table 59076 "File Classifications"
 
     fieldgroups
     {
-        fieldgroup(Brick; Code, Name, Field14)
+        fieldgroup(Brick; Code, Name)
         {
         }
     }

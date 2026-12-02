@@ -182,7 +182,7 @@ page 50079 "Pending Purchase Requisition"
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ApprovalEntries.Setfilters(DATABASE::"Purchase Header",13,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Purchase Header","Approval Document Type"::"Store Requisition","No.");
                         ApprovalEntries.RUN;
                     end;
                 }

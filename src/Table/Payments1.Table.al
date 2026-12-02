@@ -1,7 +1,9 @@
 table 56000 Payments1
 {
-    LookupPageId = "Missing Page 56000";
-    DrillDownPageId = "Missing Page 56000";
+    // BC29: Page 'Missing Page 56000' is missing
+    // LookupPageId = "Missing Page 56000";
+    // BC29: Page 'Missing Page 56000' is missing
+    // DrillDownPageId = "Missing Page 56000";
 
     fields
     {

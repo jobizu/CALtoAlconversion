@@ -16,12 +16,12 @@ table 50016 "Delegation Entries"
 
             trigger OnValidate()
             begin
-                LoginMgt.ValidateUserID("Current Approver ID");
+                BC14Compatibility.ValidateUserID("Current Approver ID");
             end;
 
             trigger OnLookup()
             begin
-                LoginMgt.LookupUserID("Current Approver ID");
+                BC14Compatibility.LookupUserID("Current Approver ID");
             end;
         }
         field(4; "New Approver ID"; Code[80])
@@ -30,12 +30,12 @@ table 50016 "Delegation Entries"
 
             trigger OnValidate()
             begin
-                LoginMgt.ValidateUserID("New Approver ID");
+                BC14Compatibility.ValidateUserID("New Approver ID");
             end;
 
             trigger OnLookup()
             begin
-                LoginMgt.LookupUserID("New Approver ID");
+                BC14Compatibility.LookupUserID("New Approver ID");
             end;
         }
         field(5; "Start Date"; Date)
@@ -58,12 +58,12 @@ table 50016 "Delegation Entries"
 
             trigger OnValidate()
             begin
-                LoginMgt.ValidateUserID("No. Series");
+                BC14Compatibility.ValidateUserID("No. Series");
             end;
 
             trigger OnLookup()
             begin
-                LoginMgt.LookupUserID("No. Series");
+                BC14Compatibility.LookupUserID("No. Series");
             end;
         }
         field(9; "No. Series"; Code[20])
@@ -87,12 +87,12 @@ table 50016 "Delegation Entries"
 
             trigger OnValidate()
             begin
-                LoginMgt.ValidateUserID("New Approver ID");
+                BC14Compatibility.ValidateUserID("New Approver ID");
             end;
 
             trigger OnLookup()
             begin
-                LoginMgt.LookupUserID("New Approver ID");
+                BC14Compatibility.LookupUserID("New Approver ID");
             end;
         }
         field(15; Status; Option)
@@ -112,6 +112,7 @@ table 50016 "Delegation Entries"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         LoginMgt: Codeunit "User Management";
         Text000: Label 'Processing Approval Delegation \From #1#########\ To   #2#########\ Delagated Authority #3#########';
         Text001: Label 'There is a current Delegation that is already open, Do u want to replace it?';

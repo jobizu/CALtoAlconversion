@@ -519,7 +519,7 @@ page 75169 "Vendor Registration Request"
 
                     trigger OnAction()
                     begin
-                        ShowCustVendBank;
+                        ShowBusinessRelation("Contact Business Relation Link To Table"::" ",TRUE);
                     end;
                 }
                 action(Action63)
@@ -546,7 +546,7 @@ page 75169 "Vendor Registration Request"
 
                     trigger OnAction()
                     begin
-                        ShowCustVendBank;
+                        ShowBusinessRelation("Contact Business Relation Link To Table"::" ",TRUE);
                     end;
                 }
             }
@@ -684,7 +684,7 @@ page 75169 "Vendor Registration Request"
 
                         trigger OnAction()
                         begin
-                            CreateCustomer(ChooseCustomerTemplate);
+                            CreateCustomerFromTemplate(ChooseNewCustomerTemplate);
                         end;
                     }
                     action(CreateVendor)
@@ -803,7 +803,7 @@ page 75169 "Vendor Registration Request"
 
                     trigger OnAction()
                     begin
-                        CreateCustomer(ChooseCustomerTemplate);
+                        CreateCustomerFromTemplate(ChooseNewCustomerTemplate);
                     end;
                 }
                 action(CreateAsVendor)

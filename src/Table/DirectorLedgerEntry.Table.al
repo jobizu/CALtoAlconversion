@@ -160,8 +160,6 @@ table 69051 "Director Ledger Entry"
         }
         field(4; "Payroll Period"; Date)
         {
-            ValidateTableRelation = false;
-            TestTableRelation = false;
             NotBlank = false;
 
             trigger OnValidate()

@@ -2,7 +2,6 @@ report 69013 "Close Directors Pay period"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -27,14 +26,6 @@ report 69013 "Close Directors Pay period"
         }
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/CloseDirectorsPayperiod.rdlc';
-        }
-    }
 
     var
         Proceed: Boolean;

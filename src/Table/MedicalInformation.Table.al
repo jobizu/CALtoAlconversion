@@ -1,7 +1,9 @@
 table 69117 "Medical Information"
 {
-    LookupPageId = "Missing Page 69142";
-    DrillDownPageId = "Missing Page 69142";
+    // BC29: Page 'Missing Page 69142' is missing
+    // LookupPageId = "Missing Page 69142";
+    // BC29: Page 'Missing Page 69142' is missing
+    // DrillDownPageId = "Missing Page 69142";
 
     fields
     {

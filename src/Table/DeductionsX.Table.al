@@ -128,12 +128,14 @@ table 69006 DeductionsX
         field(39; "Balance Mode"; Option)
         {
             FieldClass = FlowFilter;
-            TableRelation = "Missing Table 0";
+            // BC29: Table 'Missing Table 0' is missing
+            // TableRelation = "Missing Table 0";
             OptionMembers = Increasing," Decreasing";
         }
         field(40; "Main Loan Code"; Code[20])
         {
-            TableRelation = "Missing Table 0";
+            // BC29: Table 'Missing Table 0' is missing
+            // TableRelation = "Missing Table 0";
         }
         field(41; Shares; Boolean)
         {

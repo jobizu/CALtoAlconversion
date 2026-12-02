@@ -472,14 +472,14 @@ table 57008 "Imprest Memo"
             var
                 UserMgt: Codeunit "User Management";
             begin
-                //UserMgt.ValidateUserID("User ID");
+                //BC14Compatibility.ValidateUserID("User ID");
             end;
 
             trigger OnLookup()
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.LookupUserID("User ID");
+                BC14Compatibility.LookupUserID("User ID");
             end;
         }
         field(57008; "Document Type"; Option)
@@ -575,7 +575,7 @@ table 57008 "Imprest Memo"
                 "Return Date":= CALCDATE('2WD',"End Date");
                 HRSetup.GET;
                 REPEAT
-                NonWorking := CalendarMgt.CheckDateStatus(HRSetup."Base Calendar","Return Date",DateDscr);
+                NonWorking := BC14Compatibility.CheckDateStatus(HRSetup."Base Calendar","Return Date",DateDscr);
                 IF NonWorking THEN
                 "Return Date"  := CALCDATE('-1D',"Return Date");
                 UNTIL NOT NonWorking;
@@ -583,7 +583,7 @@ table 57008 "Imprest Memo"
                 "Due Date":= CALCDATE('2WD',"Return Date");
                 HRSetup.GET;
                 REPEAT
-                NonWorking := CalendarMgt.CheckDateStatus(HRSetup."Base Calender Code","Due Date",DateDscr);
+                NonWorking := BC14Compatibility.CheckDateStatus(HRSetup."Base Calender Code","Due Date",DateDscr);
                 IF NonWorking THEN
                 "Due Date"  := CALCDATE('-1D',"Due Date");
                 UNTIL NOT NonWorking;
@@ -836,6 +836,7 @@ table 57008 "Imprest Memo"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         NoSeriesMgt: Codeunit "No. Series";
         CashMgt: Record "Cash Management Setup";
         Text000: Label 'Cash management setup does''nt exist';
@@ -1136,7 +1137,7 @@ table 57008 "Imprest Memo"
     begin
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type","No."),
             "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
 

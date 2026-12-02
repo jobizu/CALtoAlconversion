@@ -56,19 +56,21 @@ page 50087 "IEC Materials"
         }
         area(FactBoxes)
         {
-            part(Control3; "Social Listening FactBox")
-            {
-                SubPageLink = "Source Type" = const(Item), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningVisible;
-            }
-            part(Control26; "Social Listening Setup FactBox")
-            {
-                SubPageLink = "Source Type" = const(Item), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningSetupVisible;
-                UpdatePropagation = Both;
-            }
+            // BC29: Page 'Social Listening FactBox' is missing
+            // part(Control3; "Social Listening FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Item), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningVisible;
+            // }
+            // BC29: Page 'Social Listening Setup FactBox' is missing
+            // part(Control26; "Social Listening Setup FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Item), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningSetupVisible;
+                // UpdatePropagation = Both;
+            // }
             part(Control1901314507; "Item Invoicing FactBox")
             {
                 SubPageLink = "No." = field("No."), "Date Filter" = field("Date Filter"), "Global Dimension 1 Filter" = field("Global Dimension 1 Filter"), "Global Dimension 2 Filter" = field("Global Dimension 2 Filter"), "Location Filter" = field("Location Filter"), "Drop Shipment Filter" = field("Drop Shipment Filter"), "Bin Filter" = field("Bin Filter"), "Variant Filter" = field("Variant Filter"), "Lot No. Filter" = field("Lot No. Filter"), "Serial No. Filter" = field("Serial No. Filter");
@@ -115,7 +117,6 @@ page 50087 "IEC Materials"
                     ToolTip = 'Set up the different units that the selected item can be traded in, such as piece, box, or hour.';
                     RunPageLink = "Item No." = field("No.");
                     Image = UnitOfMeasure;
-                    PromotedCategory = Category4;
                     Scope = Repeater;
                 }
                 action(Attributes)
@@ -124,7 +125,6 @@ page 50087 "IEC Materials"
                     Caption = 'Attributes';
                     ToolTip = 'View or edit the item''s attributes, such as color, size, or other characteristics that help to describe the item.';
                     Image = Category;
-                    PromotedCategory = Category4;
                     Scope = Repeater;
 
                     trigger OnAction()
@@ -214,7 +214,6 @@ page 50087 "IEC Materials"
                     ToolTip = 'Set up translated item descriptions for the selected item. Translated item descriptions are automatically inserted on documents according to the language code.';
                     RunPageLink = "Item No." = field("No."), "Variant Code" = const('');
                     Image = Translations;
-                    PromotedCategory = Category4;
                     Scope = Repeater;
                 }
                 group(Action145)
@@ -265,7 +264,7 @@ page 50087 "IEC Materials"
                             DefaultDimMultiple: Page "Default Dimensions-Multiple";
                         begin
                             CurrPage.SETSELECTIONFILTER(Item);
-                            DefaultDimMultiple.SetMultiItem(Item);
+                            DefaultDimMultiple.SetMultiRecord(Item,Item.FIELDNO("No."));
                             DefaultDimMultiple.RUNMODAL;
                         end;
                     }
@@ -288,7 +287,6 @@ page 50087 "IEC Materials"
                         RunPageView = sorting("Item No.") order(descending);
                         RunPageLink = "Item No." = field("No.");
                         Image = ItemLedger;
-                        PromotedCategory = Category5;
                         Scope = Repeater;
                     }
                     action(Action23)
@@ -298,7 +296,6 @@ page 50087 "IEC Materials"
                         RunPageView = sorting("Item No.");
                         RunPageLink = "Item No." = field("No.");
                         Image = PhysicalInventoryLedger;
-                        PromotedCategory = Category5;
                         Scope = Repeater;
                     }
                 }
@@ -314,7 +311,6 @@ page 50087 "IEC Materials"
                     RunPageView = sorting("Item No.");
                     RunPageLink = "Item No." = field("No.");
                     Image = Price;
-                    PromotedCategory = Category6;
                     Scope = Repeater;
                 }
                 action(Prices_LineDiscounts)
@@ -325,14 +321,12 @@ page 50087 "IEC Materials"
                     RunPageView = sorting(Type, Code);
                     RunPageLink = Type = const(Item), Code = field("No.");
                     Image = LineDiscount;
-                    PromotedCategory = Category6;
                     Scope = Repeater;
                 }
                 action(PricesDiscountsOverview)
                 {
                     Caption = 'Special Prices & Discounts Overview';
                     Image = PriceWorksheet;
-                    PromotedCategory = Category6;
 
                     trigger OnAction()
                     var
@@ -348,7 +342,6 @@ page 50087 "IEC Materials"
                     RunObject = page "Sales Price Worksheet";
                     Caption = 'Sales Price Worksheet';
                     Image = PriceWorksheet;
-                    PromotedCategory = Category6;
                 }
             }
             group(Action117)
@@ -361,7 +354,6 @@ page 50087 "IEC Materials"
                     ToolTip = 'Adjust inventory values in value entries so that you use the correct adjusted cost for updating the general ledger and so that sales and profit statistics are up to date.';
                     ApplicationArea = Basic, Suite;
                     Image = AdjustEntries;
-                    PromotedCategory = Category8;
                 }
                 action(Action96)
                 {
@@ -370,7 +362,6 @@ page 50087 "IEC Materials"
                     ToolTip = 'Post the quantity and value changes to the inventory in the item ledger entries and the value entries when you post inventory transactions, such as sales shipments or purchase receipts.';
                     ApplicationArea = Basic, Suite;
                     Image = PostInventoryToGL;
-                    PromotedCategory = Category8;
                 }
                 action(Action98)
                 {
@@ -379,7 +370,6 @@ page 50087 "IEC Materials"
                     ToolTip = 'Select how you want to maintain an up-to-date record of your inventory at different locations.';
                     ApplicationArea = Basic, Suite;
                     Image = PhysicalInventory;
-                    PromotedCategory = Category8;
                 }
                 action(Action119)
                 {
@@ -388,7 +378,6 @@ page 50087 "IEC Materials"
                     ToolTip = 'View or edit the inventory value of items, which you can change, such as after doing a physical inventory.';
                     ApplicationArea = Basic, Suite;
                     Image = Journal;
-                    PromotedCategory = Category8;
                 }
             }
             group(Action88)
@@ -873,7 +862,7 @@ page 50087 "IEC Materials"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromItem(Rec,ItemAvailFormsMgt.ByEvent);
+                            ItemAvailFormsMgt.ShowItemAvailabilityFromItem(Rec,"Item Availability Type"::"Event");
                         end;
                     }
                     action(Action21)
@@ -904,7 +893,7 @@ page 50087 "IEC Materials"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromItem(Rec,ItemAvailFormsMgt.ByBOM);
+                            ItemAvailFormsMgt.ShowItemAvailabilityFromItem(Rec,"Item Availability Type"::BOM);
                         end;
                     }
                     action(Action19)
@@ -914,7 +903,8 @@ page 50087 "IEC Materials"
 
                         trigger OnAction()
                         begin
-                            ShowTimelineFromItem(Rec);
+                            // BC29: the item timeline was removed from BC29
+                            // ShowTimelineFromItem(Rec);
                         end;
                     }
                 }
@@ -1156,7 +1146,7 @@ page 50087 "IEC Materials"
                         var
                             ItemTrackingDocMgt: Codeunit "Item Tracking Doc. Management";
                         begin
-                            ItemTrackingDocMgt.ShowItemTrackingForMasterData(3,'',"No.",'','','','');
+                            ItemTrackingDocMgt.ShowItemTrackingForEntity(3,'',"No.",'','');
                         end;
                     }
                     action(Action7)
@@ -1319,7 +1309,7 @@ page 50087 "IEC Materials"
                 Image = Warehouse;
                 action(Action116)
                 {
-                    RunObject = page "Item Bin Contents";
+                    RunObject = page "Bin Contents List";
                     Caption = '&Bin Contents';
                     RunPageView = sorting("Item No.");
                     RunPageLink = "Item No." = field("No.");
@@ -1407,6 +1397,7 @@ page 50087 "IEC Materials"
     }
 
     var
+        ApplicationAreaMgmtFacadeBC29: Codeunit "Application Area Mgmt. Facade";
         TempFilterItemAttributesBuffer: Record "Filter Item Attributes Buffer" temporary;
         ApplicationAreaSetup: Record "Application Area Setup";
         CalculateStdCost: Codeunit "Calculate Standard Cost";
@@ -1441,9 +1432,10 @@ page 50087 "IEC Materials"
 
     local procedure SetSocialListeningFactboxVisibility()
     var
-        SocialListeningMgt: Codeunit "Social Listening Management";
+        // BC29: Codeunit 'Social Listening Management' is missing
+        // SocialListeningMgt: Codeunit "Social Listening Management";
     begin
-        SocialListeningMgt.GetItemFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
+        // BC29: Social Listening was removed. SocialListeningMgt.GetItemFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
     end;
 
     local procedure EnableControls()
@@ -1468,7 +1460,7 @@ page 50087 "IEC Materials"
         CRMIntegrationManagement: Codeunit "CRM Integration Management";
     begin
         CRMIntegrationEnabled := CRMIntegrationManagement.IsCRMIntegrationEnabled;
-        IsFoundationEnabled := ApplicationAreaSetup.IsFoundationEnabled;
+        IsFoundationEnabled := ApplicationAreaMgmtFacadeBC29.IsFoundationEnabled;
         SetWorkflowManagementEnabledState;
     end;
 

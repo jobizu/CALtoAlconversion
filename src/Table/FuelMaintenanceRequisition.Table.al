@@ -276,7 +276,7 @@ table 59005 "Fuel & Maintenance Requisition"
     begin
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2','',"Requisition No"),
             "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
     end;

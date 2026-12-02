@@ -1,6 +1,7 @@
 table 69502 "Cases Management"
 {
-    LookupPageId = "Missing Page 53954";
+    // BC29: Page 'Missing Page 53954' is missing
+    // LookupPageId = "Missing Page 53954";
 
     fields
     {
@@ -40,14 +41,14 @@ table 69502 "Cases Management"
                   "Resource Assigned":=casem."Resource#1";
                   MESSAGE("Resource Assigned");
                   END;
-                UserMgt.ValidateUserID("Resource#1");
+                BC14Compatibility.ValidateUserID("Resource#1");
             end;
 
             trigger OnLookup()
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.LookupUserID("Resource#1");
+                BC14Compatibility.LookupUserID("Resource#1");
             end;
         }
         field(9; "Resource #2"; Code[50])
@@ -62,14 +63,14 @@ table 69502 "Cases Management"
                 "Resource Assigned":="Resource #2";
                   MESSAGE("Resource Assigned");
                 END;
-                UserMgt.ValidateUserID("Resource #2");
+                BC14Compatibility.ValidateUserID("Resource #2");
             end;
 
             trigger OnLookup()
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.LookupUserID("Resource #2");
+                BC14Compatibility.LookupUserID("Resource #2");
             end;
         }
         field(10; "Action Taken"; Code[100])
@@ -130,14 +131,14 @@ table 69502 "Cases Management"
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.ValidateUserID("Resource Assigned");
+                BC14Compatibility.ValidateUserID("Resource Assigned");
             end;
 
             trigger OnLookup()
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.LookupUserID("Resource Assigned");
+                BC14Compatibility.LookupUserID("Resource Assigned");
             end;
         }
         field(25; Selected; Boolean)
@@ -154,7 +155,7 @@ table 69502 "Cases Management"
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.ValidateUserID("Caller Reffered To");
+                BC14Compatibility.ValidateUserID("Caller Reffered To");
 
                 ObjUsers.RESET;
                 ObjUsers.SETRANGE(ObjUsers."User Name",USERID);
@@ -167,7 +168,7 @@ table 69502 "Cases Management"
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.LookupUserID("Caller Reffered To");
+                BC14Compatibility.LookupUserID("Caller Reffered To");
             end;
         }
         field(29; "Received From"; Code[50])
@@ -623,6 +624,7 @@ table 69502 "Cases Management"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         HRSetup: Record "Crm General Setup.";
         NoSeriesMgt: Codeunit "No. Series";
         casem: Record "Cases Management";

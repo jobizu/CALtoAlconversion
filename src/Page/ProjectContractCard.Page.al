@@ -217,8 +217,8 @@ page 65078 "Project Contract Card"
                 begin
                     TESTFIELD("Approval Status","Approval Status"::Open);//status must be open.
                     //TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
-                     IF ApprovalsMgmt.CheckProjectContractApprovalsWorkflowEnabled(Rec) THEN
-                      ApprovalsMgmt.OnSendProjectContractForApproval(Rec);
+                     IF CustomApprovalsMgmt.CheckProjectContractApprovalsWorkflowEnabled(Rec) THEN
+                      CustomApprovalsMgmt.OnSendProjectContractForApproval(Rec);
                 end;
             }
             action("Cancel Approval Request")
@@ -232,7 +232,7 @@ page 65078 "Project Contract Card"
                 begin
                     TESTFIELD("Approval Status","Approval Status"::"Pending Approval");//status must be open.
                     //TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
-                    ApprovalsMgmt.OnCancelProjectContractApprovalRequest(Rec);
+                    CustomApprovalsMgmt.OnCancelProjectContractApprovalRequest(Rec);
                 end;
             }
             separator(Action35)
@@ -243,4 +243,5 @@ page 65078 "Project Contract Card"
 
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
 }

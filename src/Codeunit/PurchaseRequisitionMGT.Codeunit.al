@@ -60,11 +60,11 @@ codeunit 70001 "Purchase Requisition MGT"
         DimMgt: Codeunit DimensionManagement;
         PurchReleaseDocs: Codeunit "Release Purchase Document";
 
-    procedure RequisitionReview(var TempRequisitionLine: Record "Quotations Evaluation")
+    procedure RequisitionReview(var TempRequisitionLine: Record "Purchase Line")
     var
-        RequisitionLine: Record "Quotations Evaluation";
+        RequisitionLine: Record "Purchase Line";
         UserSetup: Record "User Setup";
-        PurchaseHeader: Record "Procurement Plan Entry1";
+        PurchaseHeader: Record "Purchase Header";
         LineNo: Integer;
         LastVendorProcessed: Code[20];
         DocNo: Code[20];
@@ -77,7 +77,7 @@ codeunit 70001 "Purchase Requisition MGT"
           //CALCFIELDS("Requisition Status");
           SETRANGE(Select2,TRUE);
           SETFILTER("Buy-from Vendor No.",'<>%1','');
-          SETFILTER(Decision,'<>%1',Decision::"1");
+          SETFILTER(Decision,'<>%1',Decision::Order);
           SETFILTER(Quantity,'<>0');
 
           UserSetup.GET(USERID);
@@ -97,13 +97,13 @@ codeunit 70001 "Purchase Requisition MGT"
           LastVendorProcessed := '';
           LastReqDocNoProcessed := '';
           DocNo := '';
-          SETRANGE(Decision,Decision::"1");
+          SETRANGE(Decision,Decision::Order);
           IF FINDSET(TRUE,FALSE) THEN BEGIN
             Window.UPDATE(1, Decision);
             REPEAT
-              CreateNewPurchaseDocument(RequisitionLine, PurchaseHeader."Document Type"::"1", DocNo, LineNo,
+              CreateNewPurchaseDocument(RequisitionLine, PurchaseHeader."Document Type"::Order, DocNo, LineNo,
                                         LastVendorProcessed, LastReqDocNoProcessed);
-              Decision := Decision::"1";
+              Decision := Decision::Order;
               "Buy-from Vendor No." := '';
               //"Previous Status" := Status;
               //Status := Status::"5";
@@ -116,11 +116,11 @@ codeunit 70001 "Purchase Requisition MGT"
         END;
     end;
 
-    procedure CreateNewPurchaseDocument(var RequisitionLine: Record "Quotations Evaluation"; DocumentType: Option Quote,"Order"," ","  ","Blanket Order"; var DocumentNo: Code[20]; var LineNo: Integer; var LastVendorProcessed: Code[20]; var LastReqDocNoProcessed: Code[20])
+    procedure CreateNewPurchaseDocument(var RequisitionLine: Record "Purchase Line"; DocumentType: Option Quote,"Order"," ","  ","Blanket Order"; var DocumentNo: Code[20]; var LineNo: Integer; var LastVendorProcessed: Code[20]; var LastReqDocNoProcessed: Code[20])
     var
-        PurchaseHeader: Record "Procurement Plan Entry1";
-        PurchaseLine: Record "Quotations Evaluation";
-        RequisitionHeader: Record "Procurement Plan Entry1";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        RequisitionHeader: Record "Purchase Header";
         Vendor: Record Vendor;
     begin
         WITH PurchaseHeader DO BEGIN
@@ -133,7 +133,7 @@ codeunit 70001 "Purchase Requisition MGT"
 
             PurchSetup.GET;
             INIT;
-            "Document Type" := "Document Type"::"1";
+            "Document Type" := "Document Type"::Order;
             "PO Type" := RequisitionLine."PO Type";
             "Vendor Order No.":=RequisitionLine."Document No.";
              PurchaseHeader."Purchase Requisition No." := RequisitionLine."Document No.";
@@ -192,9 +192,9 @@ codeunit 70001 "Purchase Requisition MGT"
         //RequisitionLine.MODIFY;
     end;
 
-    procedure RequisitionLineTOPurchaseLine(var PurchaseLine: Record "Quotations Evaluation"; RequisitionLine: Record "Quotations Evaluation"; LineNo: Integer; AppendToOrder: Boolean)
+    procedure RequisitionLineTOPurchaseLine(var PurchaseLine: Record "Purchase Line"; RequisitionLine: Record "Purchase Line"; LineNo: Integer; AppendToOrder: Boolean)
     var
-        PurchaseHeader: Record "Procurement Plan Entry1";
+        PurchaseHeader: Record "Purchase Header";
         CurrExchRate: Record "Currency Exchange Rate";
     begin
         PurchaseHeader.GET(PurchaseLine."Document Type",PurchaseLine."Document No.");
@@ -209,7 +209,7 @@ codeunit 70001 "Purchase Requisition MGT"
           //**
           VALIDATE(Type,RequisitionLine.Type);
           VALIDATE("No.",RequisitionLine."No.");
-          IF Type = Type::"2" THEN
+          IF Type = Type::Item THEN
             VALIDATE("Location Code",RequisitionLine."Location Code");
           "Expected Receipt Date" := RequisitionLine."Expected Receipt Date";
           Description := RequisitionLine.Description;
@@ -244,7 +244,7 @@ codeunit 70001 "Purchase Requisition MGT"
           VALIDATE("Job No.",RequisitionLine."Job No.");
           VALIDATE("Transaction Type",RequisitionLine."Transaction Type");
           VALIDATE("Tax Group Code",RequisitionLine."Tax Group Code");
-          IF Type = Type::"2" THEN VALIDATE("Variant Code",RequisitionLine."Variant Code");
+          IF Type = Type::Item THEN VALIDATE("Variant Code",RequisitionLine."Variant Code");
           "Unit of Measure Code" := RequisitionLine."Unit of Measure";
           "Gen. Bus. Posting Group" := RequisitionLine."Gen. Bus. Posting Group";
           "Gen. Prod. Posting Group" := RequisitionLine."Gen. Prod. Posting Group";
@@ -252,7 +252,7 @@ codeunit 70001 "Purchase Requisition MGT"
         END;
     end;
 
-    procedure CreateDim(DocLine: Record "Quotations Evaluation"; Type1: Integer; No1: Code[20]; Type2: Integer; No2: Code[20]; Type3: Integer; No3: Code[20]; Type4: Integer; No4: Code[20]; Type5: Integer; No5: Code[20])
+    procedure CreateDim(DocLine: Record "Purchase Line"; Type1: Integer; No1: Code[20]; Type2: Integer; No2: Code[20]; Type3: Integer; No3: Code[20]; Type4: Integer; No4: Code[20]; Type5: Integer; No5: Code[20])
     var
         TableID: array[10] of Integer;
         No: array[10] of Code[20];
@@ -278,8 +278,8 @@ codeunit 70001 "Purchase Requisition MGT"
 
     procedure ChangeDocHeaderStatus(DocHeaderNo: Code[20])
     var
-        DocHeader: Record "Procurement Plan Entry1";
-        DocLines: Record "Quotations Evaluation";
+        DocHeader: Record "Purchase Header";
+        DocLines: Record "Purchase Line";
         DocFullyProcessed: Boolean;
     begin
         //DocFullyProcessed := TRUE;
@@ -304,7 +304,7 @@ codeunit 70001 "Purchase Requisition MGT"
     var
         RequisitionLine: Record "Fuel & Maintenance Requisition";
         UserSetup: Record "User Setup";
-        PurchaseHeader: Record "Procurement Plan Entry1";
+        PurchaseHeader: Record "Purchase Header";
         LineNo: Integer;
         LastVendorProcessed: Code[20];
         DocNo: Code[20];
@@ -330,7 +330,7 @@ codeunit 70001 "Purchase Requisition MGT"
           IF FINDSET(TRUE,FALSE) THEN BEGIN
             //Window.UPDATE(1, Decision);
             REPEAT
-              CreateNewPurchaseDocumentM(RequisitionLine, PurchaseHeader."Document Type"::"1", DocNo, LineNo,
+              CreateNewPurchaseDocumentM(RequisitionLine, PurchaseHeader."Document Type"::Order, DocNo, LineNo,
                                         LastVendorProcessed, LastReqDocNoProcessed);
 
 
@@ -345,9 +345,9 @@ codeunit 70001 "Purchase Requisition MGT"
 
     procedure CreateNewPurchaseDocumentM(var RequisitionLine: Record "Fuel & Maintenance Requisition"; DocumentType: Option Quote,"Order"," ","  ","Blanket Order"; var DocumentNo: Code[20]; var LineNo: Integer; var LastVendorProcessed: Code[20]; var LastReqDocNoProcessed: Code[20])
     var
-        PurchaseHeader: Record "Procurement Plan Entry1";
-        PurchaseLine: Record "Quotations Evaluation";
-        RequisitionHeader: Record "Procurement Plan Entry1";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        RequisitionHeader: Record "Purchase Header";
         Vendor: Record Vendor;
     begin
         WITH PurchaseHeader DO BEGIN
@@ -360,8 +360,8 @@ codeunit 70001 "Purchase Requisition MGT"
 
             PurchSetup.GET;
             INIT;
-            "Document Type" := "Document Type"::"1";
-            "PO Type" := "PO Type"::"1";
+            "Document Type" := "Document Type"::Order;
+            "PO Type" := "PO Type"::LSO;
             "Vendor Order No.":=RequisitionLine."Requisition No";
              PurchaseHeader."Purchase Requisition No." := RequisitionLine."Requisition No";
             INSERT(TRUE);
@@ -416,9 +416,9 @@ codeunit 70001 "Purchase Requisition MGT"
         //RequisitionLine.MODIFY;
     end;
 
-    procedure MaintananceTOPurchaseLine(var PurchaseLine: Record "Quotations Evaluation"; RequisitionLine: Record "Fuel & Maintenance Requisition"; LineNo: Integer; AppendToOrder: Boolean)
+    procedure MaintananceTOPurchaseLine(var PurchaseLine: Record "Purchase Line"; RequisitionLine: Record "Fuel & Maintenance Requisition"; LineNo: Integer; AppendToOrder: Boolean)
     var
-        PurchaseHeader: Record "Procurement Plan Entry1";
+        PurchaseHeader: Record "Purchase Header";
         CurrExchRate: Record "Currency Exchange Rate";
     begin
         PurchaseHeader.GET(PurchaseLine."Document Type",PurchaseLine."Document No.");
@@ -430,7 +430,7 @@ codeunit 70001 "Purchase Requisition MGT"
           "Document No." := PurchaseHeader."No.";
           "Line No." := LineNo;
           IF NOT AppendToOrder THEN
-          Type := Type::"1";
+          Type := Type::"G/L Account";
           "No." := RequisitionLine."G/L Account";
           VALIDATE("No.");
           "Expected Receipt Date" := TODAY;

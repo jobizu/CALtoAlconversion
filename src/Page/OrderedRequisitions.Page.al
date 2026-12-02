@@ -540,8 +540,7 @@ page 50066 "Ordered Requisitions"
     var
         TrackingForm: Page "Order Tracking";
     begin
-        TrackingForm.SetPurchLine(Rec);
-        TrackingForm.RUNMODAL;
+        Rec.ShowOrderTracking();
     end;
 
     procedure OpenSpecOrderSalesOrderForm()

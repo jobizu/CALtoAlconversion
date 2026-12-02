@@ -17,7 +17,6 @@ table 69133 "Employee Off/Holidays"
         }
         field(3; Date; Date)
         {
-            ValidateTableRelation = false;
         }
         field(4; Approved; Boolean)
         {
@@ -57,7 +56,7 @@ table 69133 "Employee Off/Holidays"
                   BEGIN
                   NextDate:="Recall Date";
                   REPEAT
-                  IF NOT CalendarMgmt.CheckDateStatus(GeneralOptions."Base Calendar Code",NextDate,Description) THEN
+                  IF NOT BC14Compatibility.CheckDateStatus(GeneralOptions."Base Calendar Code",NextDate,Description) THEN
                   NoOfDaysOff:=NoOfDaysOff+1;
 
                   NextDate:=CALCDATE('1D',NextDate);
@@ -142,6 +141,7 @@ table 69133 "Employee Off/Holidays"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         Holidays: Record "Holidays_Off Days";
         "Employee Leave": Record "Employee Leaves";
         "Leave Types": Record "Leave Types";

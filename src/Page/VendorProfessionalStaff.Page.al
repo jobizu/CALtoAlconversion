@@ -76,27 +76,45 @@ page 75037 "Vendor Professional Staff"
         {
             action("Vendor Staff Qualification")
             {
-                RunObject = page "Vendor Staff Qualification";
-                RunPageLink = "Staff Id" = field("Entry No.");
                 Promoted = true;
                 Image = QualificationOverview;
                 PromotedCategory = Process;
+
+                trigger OnAction()
+                var
+                    LinkedRec: Record "Vendor Staff Qualification";
+                begin
+                    LinkedRec.SetRange("Staff ID", Format(Rec."Entry No."));
+                    Page.Run(Page::"Vendor Staff Qualification", LinkedRec);
+                end;
             }
             action("Vendor Staff Experience")
             {
-                RunObject = page "Vendor Staff Experience";
-                RunPageLink = "Staff ID" = field("Entry No.");
                 Promoted = true;
                 Image = Skills;
                 PromotedCategory = Process;
+
+                trigger OnAction()
+                var
+                    LinkedRec: Record "Vendor Staff Experience";
+                begin
+                    LinkedRec.SetRange("Staff ID", Format(Rec."Entry No."));
+                    Page.Run(Page::"Vendor Staff Experience", LinkedRec);
+                end;
             }
             action("Vendor Staff Employment")
             {
-                RunObject = page "Vendor Staff Employment";
-                RunPageLink = "Staff ID" = field("Entry No.");
                 Promoted = true;
                 Image = EmployeeAgreement;
                 PromotedCategory = Process;
+
+                trigger OnAction()
+                var
+                    LinkedRec: Record "Vendor Staff Employment";
+                begin
+                    LinkedRec.SetRange("Staff ID", Format(Rec."Entry No."));
+                    Page.Run(Page::"Vendor Staff Employment", LinkedRec);
+                end;
             }
         }
     }

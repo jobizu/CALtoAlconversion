@@ -526,20 +526,21 @@ page 65042 "Funding Agency Card"
                     ToolTip = 'Specifies a customizable calendar for shipment planning that holds the customer''s working days and holidays.';
                     ApplicationArea = Basic, Suite;
                 }
-                field("Customized Calendar"; CalendarMgmt.CustomizedCalendarExistText(CustomizedCalendar."Source Type"::Customer,"No.",'',"Base Calendar Code"))
-                {
-                    Caption = 'Customized Calendar';
-                    ToolTip = 'Specifies that you have set up a customized version of a base calendar.';
-                    ApplicationArea = Basic, Suite;
-                    Editable = false;
+                // BC29: 'Codeunit Microsoft.Foundation.Calendar."Calendar Management"' does not contain a definition for 'CustomizedCalendarExistText'
+                // field("Customized Calendar"; CalendarMgmt.CustomizedCalendarExistText(CustomizedCalendar."Source Type"::Customer,"No.",'',"Base Calendar Code"))
+                // {
+                    // Caption = 'Customized Calendar';
+                    // ToolTip = 'Specifies that you have set up a customized version of a base calendar.';
+                    // ApplicationArea = Basic, Suite;
+                    // Editable = false;
 
-                    trigger OnDrillDown()
-                    begin
-                        CurrPage.SAVERECORD;
-                        TESTFIELD("Base Calendar Code");
-                        CalendarMgmt.ShowCustomizedCalendar(CustomizedCalEntry."Source Type"::Customer,"No.",'',"Base Calendar Code");
-                    end;
-                }
+                    // trigger OnDrillDown()
+                    // begin
+                        // CurrPage.SAVERECORD;
+                        // TESTFIELD("Base Calendar Code");
+                        // CalendarMgmt.ShowCustomizedCalendar(CustomizedCalEntry."Source Type"::Customer,"No.",'',"Base Calendar Code");
+                    // end;
+                // }
             }
             group(Statistics)
             {
@@ -726,7 +727,7 @@ page 65042 "Funding Agency Card"
                 ApplicationArea = Basic, Suite;
                 Visible = NOT IsOfficeAddin;
             }
-            part("Attached Documents"; "Document Attachment Factbox")
+            part("Attached Documents"; "Doc. Attachment List Factbox")
             {
                 SubPageLink = "Table ID" = const(18), "No." = field("No.");
                 Caption = 'Attachments';
@@ -752,19 +753,21 @@ page 65042 "Funding Agency Card"
                 ApplicationArea = All;
                 Visible = CRMIsCoupledToRecord;
             }
-            part(Control35; "Social Listening FactBox")
-            {
-                SubPageLink = "Source Type" = const(Customer), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningVisible;
-            }
-            part(Control27; "Social Listening Setup FactBox")
-            {
-                SubPageLink = "Source Type" = const(Customer), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningSetupVisible;
-                UpdatePropagation = Both;
-            }
+            // BC29: Page 'Social Listening FactBox' is missing
+            // part(Control35; "Social Listening FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Customer), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningVisible;
+            // }
+            // BC29: Page 'Social Listening Setup FactBox' is missing
+            // part(Control27; "Social Listening Setup FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Customer), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningSetupVisible;
+                // UpdatePropagation = Both;
+            // }
             part(SalesHistSelltoFactBox; "Sales Hist. Sell-to FactBox")
             {
                 SubPageLink = "No." = field("No."), "Currency Filter" = field("Currency Filter"), "Date Filter" = field("Date Filter"), "Global Dimension 1 Filter" = field("Global Dimension 1 Filter"), "Global Dimension 2 Filter" = field("Global Dimension 2 Filter");
@@ -945,7 +948,6 @@ page 65042 "Funding Agency Card"
                     RunPageLink = "Customer No." = field("No.");
                     Promoted = false;
                     Image = CustomerLedger;
-                    PromotedCategory = Process;
                 }
                 action(Action76)
                 {
@@ -956,7 +958,6 @@ page 65042 "Funding Agency Card"
                     ApplicationArea = Suite;
                     RunPageLink = "No." = field("No."), "Date Filter" = field("Date Filter"), "Global Dimension 1 Filter" = field("Global Dimension 1 Filter"), "Global Dimension 2 Filter" = field("Global Dimension 2 Filter");
                     Image = Statistics;
-                    PromotedCategory = Process;
                 }
                 action(Action77)
                 {
@@ -1132,7 +1133,6 @@ page 65042 "Funding Agency Card"
                 ApplicationArea = Basic, Suite;
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
 
                 trigger OnAction()
                 begin
@@ -1145,7 +1145,6 @@ page 65042 "Funding Agency Card"
                 ToolTip = 'View a list with customers'' payment history up until a certain date. You can use the report to extract your total sales income at the close of an accounting period or fiscal year.';
                 ApplicationArea = Basic, Suite;
                 Image = Report;
-                PromotedCategory = Category9;
 
                 trigger OnAction()
                 begin
@@ -1172,6 +1171,7 @@ page 65042 "Funding Agency Card"
     }
 
     var
+        EnvironmentInformationBC29: Codeunit "Environment Information";
         CustomizedCalEntry: Record "Customized Calendar Entry";
         CustomizedCalendar: Record "Customized Calendar Change";
         CalendarMgmt: Codeunit "Calendar Management";
@@ -1298,9 +1298,10 @@ page 65042 "Funding Agency Card"
 
     local procedure SetSocialListeningFactboxVisibility()
     var
-        SocialListeningMgt: Codeunit "Social Listening Management";
+        // BC29: Codeunit 'Social Listening Management' is missing
+        // SocialListeningMgt: Codeunit "Social Listening Management";
     begin
-        SocialListeningMgt.GetCustFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
+        // BC29: Social Listening was removed. SocialListeningMgt.GetCustFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
     end;
 
     local procedure SetNoFieldVisible()
@@ -1312,9 +1313,12 @@ page 65042 "Funding Agency Card"
 
     local procedure SetCustomerNoVisibilityOnFactBoxes()
     begin
-        CurrPage.SalesHistSelltoFactBox.PAGE.SetCustomerNoVisibility(FALSE);
-        CurrPage.SalesHistBilltoFactBox.PAGE.SetCustomerNoVisibility(FALSE);
-        CurrPage.CustomerStatisticsFactBox.PAGE.SetCustomerNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.SalesHistSelltoFactBox.PAGE.SetCustomerNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.SalesHistBilltoFactBox.PAGE.SetCustomerNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.CustomerStatisticsFactBox.PAGE.SetCustomerNoVisibility(FALSE);
     end;
 
     procedure RunReport(ReportNumber: Integer; CustomerNumber: Code[20])
@@ -1327,7 +1331,7 @@ page 65042 "Funding Agency Card"
 
     local procedure CreateCustomerFromTemplate()
     var
-        MiniCustomerTemplate: Record "Mini Customer Template";
+        MiniCustomerTemplate: Codeunit "Customer Templ. Mgt.";
         Customer: Record Customer;
         VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
         ConfigTemplateHeader: Record "Config. Template Header";
@@ -1337,7 +1341,7 @@ page 65042 "Funding Agency Card"
         OnBeforeCreateCustomerFromTemplate(NewMode);
 
         IF NewMode THEN BEGIN
-          IF MiniCustomerTemplate.NewCustomerFromTemplate(Customer) THEN BEGIN
+          IF MiniCustomerTemplate.InsertCustomerFromTemplate(Customer) THEN BEGIN
             IF VATRegNoSrvConfig.VATRegNoSrvIsEnabled THEN
               IF Customer."Validate EU Vat Reg. No." THEN BEGIN
                 EUVATRegistrationNoCheck.SetRecordRef(Customer);
@@ -1397,7 +1401,7 @@ page 65042 "Funding Agency Card"
 
         SetNoFieldVisible;
         IsOfficeAddin := OfficeManagement.IsAvailable;
-        IsSaaS := PermissionManager.SoftwareAsAService;
+        IsSaaS := EnvironmentInformationBC29.IsSaaS();
 
         IF FoundationOnly THEN
           CurrPage.PriceAndLineDisc.PAGE.InitPage(FALSE);

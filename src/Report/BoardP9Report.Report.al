@@ -109,16 +109,17 @@ report 69021 "BoardP9 Report"
 
 
 
-                      AssMatrix.RESET;
-                      AssMatrix.SETRANGE(AssMatrix.Type,AssMatrix.Type::"1");
-                      AssMatrix.SETRANGE(AssMatrix."Director No",Board."No.");
-                      AssMatrix.SETRANGE(AssMatrix."Payroll Period","Starting Date");
+                      // BC29: The table of AssMatrix is missing
+                      // AssMatrix.RESET;
+                      // AssMatrix.SETRANGE(AssMatrix.Type,AssMatrix.Type::"1");
+                      // AssMatrix.SETRANGE(AssMatrix."Director No",Board."No.");
+                      // AssMatrix.SETRANGE(AssMatrix."Payroll Period","Starting Date");
 
-                      IF AssMatrix.FIND('-') THEN BEGIN
-                      REPEAT
-                       RetirementVar:=RetirementVar+ABS(AssMatrix.Amount);
-                    UNTIL AssMatrix.NEXT=0;
-                    END;
+                      // IF AssMatrix.FIND('-') THEN BEGIN
+                      // REPEAT
+                       // RetirementVar:=RetirementVar+ABS(AssMatrix.Amount);
+                    // UNTIL AssMatrix.NEXT=0;
+                    // END;
 
 
 
@@ -213,7 +214,6 @@ report 69021 "BoardP9 Report"
                     field(EndDate; EndDate)
                     {
                         Caption = 'End Date';
-                        OptionCaption = 'Due Date,Posting Date,Document Date';
                     }
                 }
             }
@@ -274,7 +274,8 @@ report 69021 "BoardP9 Report"
         CompRec: Record "Human Resources Setup";
         "30PerPension": Decimal;
         Earn: Record EarningsX;
-        AssMatrix: Record "Missing Table 69055";
+        // BC29: Table 'Missing Table 69055' is missing
+        // AssMatrix: Record "Missing Table 69055";
         InsuranceRelief: Decimal;
         GetGroup: Codeunit Payroll3;
         GroupCode: Code[50];

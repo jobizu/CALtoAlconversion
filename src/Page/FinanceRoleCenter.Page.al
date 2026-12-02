@@ -33,7 +33,7 @@ page 65137 "Finance Role Center"
             {
                 ApplicationArea = Basic, Suite;
             }
-            part(Control122; "Power BI Report Spinner Part")
+            part(Control122; "Power BI Embedded Report Part")
             {
                 ApplicationArea = Basic, Suite;
                 Visible = false;
@@ -50,7 +50,8 @@ page 65137 "Finance Role Center"
             }
             part(Control9; "Help And Chart Wrapper")
             {
-                AccessByPermission = tabledata "Assisted Setup" = R;
+                // BC29: 'Table System.Environment.Configuration."Guided Experience Item"' is inaccessible due to its protection level
+                // AccessByPermission = tabledata "Guided Experience Item" = R;
                 ToolTip = 'Specifies the view of your business assistance';
                 ApplicationArea = Basic, Suite;
             }
@@ -257,22 +258,24 @@ page 65137 "Finance Role Center"
             group(Action60)
             {
                 Caption = 'Intrastat';
-                action(Action61)
-                {
-                    RunObject = report "Intrastat - Checklist";
-                    Caption = '&Intrastat - Checklist';
-                    ToolTip = 'View a checklist that you can use to find possible errors before printing and also as documentation for what is printed. You can use the report to check the Intrastat journal before you use the Intrastat - Make Disk Tax Auth batch job.';
-                    ApplicationArea = Basic, Suite;
-                    Image = Report;
-                }
-                action(Action62)
-                {
-                    RunObject = report "Intrastat - Form";
-                    Caption = 'Intrastat - For&m';
-                    ToolTip = 'View all the information that must be transferred to the printed Intrastat form.';
-                    ApplicationArea = Basic, Suite;
-                    Image = Report;
-                }
+                // BC29: Report 'Intrastat - Checklist' is missing
+                // action(Action61)
+                // {
+                    // RunObject = report "Intrastat - Checklist";
+                    // Caption = '&Intrastat - Checklist';
+                    // ToolTip = 'View a checklist that you can use to find possible errors before printing and also as documentation for what is printed. You can use the report to check the Intrastat journal before you use the Intrastat - Make Disk Tax Auth batch job.';
+                    // ApplicationArea = Basic, Suite;
+                    // Image = Report;
+                // }
+                // BC29: Report 'Intrastat - Form' is missing
+                // action(Action62)
+                // {
+                    // RunObject = report "Intrastat - Form";
+                    // Caption = 'Intrastat - For&m';
+                    // ToolTip = 'View all the information that must be transferred to the printed Intrastat form.';
+                    // ApplicationArea = Basic, Suite;
+                    // Image = Report;
+                // }
             }
             group(Action4)
             {
@@ -414,13 +417,14 @@ page 65137 "Finance Role Center"
                 ApplicationArea = Basic, Suite;
                 Image = VATStatement;
             }
-            action(Intrastat)
-            {
-                RunObject = page "Intrastat Jnl. Batches";
-                Caption = 'Intrastat';
-                ToolTip = 'Report your trade with other EU countries/regions for Intrastat reporting.';
-                ApplicationArea = Basic, Suite;
-            }
+            // BC29: Page 'Intrastat Jnl. Batches' is missing
+            // action(Intrastat)
+            // {
+                // RunObject = page "Intrastat Jnl. Batches";
+                // Caption = 'Intrastat';
+                // ToolTip = 'Report your trade with other EU countries/regions for Intrastat reporting.';
+                // ApplicationArea = Basic, Suite;
+            // }
         }
         area(Sections)
         {
@@ -483,15 +487,16 @@ page 65137 "Finance Role Center"
                     Promoted = true;
                     PromotedCategory = Process;
                 }
-                action(Action12)
-                {
-                    RunObject = page "Intrastat Jnl. Batches";
-                    Caption = 'Intrastat Journals';
-                    ToolTip = 'Summarize the value of your purchases and sales with business partners in the EU for statistical purposes and prepare to send it to the relevant authority.';
-                    ApplicationArea = Basic, Suite;
-                    Promoted = true;
-                    PromotedCategory = Process;
-                }
+                // BC29: Page 'Intrastat Jnl. Batches' is missing
+                // action(Action12)
+                // {
+                    // RunObject = page "Intrastat Jnl. Batches";
+                    // Caption = 'Intrastat Journals';
+                    // ToolTip = 'Summarize the value of your purchases and sales with business partners in the EU for statistical purposes and prepare to send it to the relevant authority.';
+                    // ApplicationArea = Basic, Suite;
+                    // Promoted = true;
+                    // PromotedCategory = Process;
+                // }
                 action(Action43)
                 {
                     RunObject = page "Analysis View List";
@@ -719,14 +724,15 @@ page 65137 "Finance Role Center"
                     ApplicationArea = Basic, Suite;
                     RunPageView = where("Template Type" = const(Intercompany), Recurring = const(false));
                 }
-                action(Action1102601002)
-                {
-                    RunObject = page "Intrastat Jnl. Batches";
-                    Caption = 'Intrastat Journals';
-                    ToolTip = 'Summarize the value of your purchases and sales with business partners in the EU for statistical purposes and prepare to send it to the relevant authority.';
-                    ApplicationArea = Basic, Suite;
-                    Image = Report;
-                }
+                // BC29: Page 'Intrastat Jnl. Batches' is missing
+                // action(Action1102601002)
+                // {
+                    // RunObject = page "Intrastat Jnl. Batches";
+                    // Caption = 'Intrastat Journals';
+                    // ToolTip = 'Summarize the value of your purchases and sales with business partners in the EU for statistical purposes and prepare to send it to the relevant authority.';
+                    // ApplicationArea = Basic, Suite;
+                    // Image = Report;
+                // }
             }
             group(Action175)
             {
@@ -1068,7 +1074,6 @@ page 65137 "Finance Role Center"
                     ApplicationArea = Basic, Suite;
                     Promoted = false;
                     Image = CreditMemo;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action(Action65)
@@ -1080,7 +1085,6 @@ page 65137 "Finance Role Center"
                     ApplicationArea = Basic, Suite;
                     Promoted = false;
                     Image = CreditMemo;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action(Action144)
@@ -1089,7 +1093,6 @@ page 65137 "Finance Role Center"
                     Caption = 'Imprest Memo';
                     Promoted = false;
                     Image = New;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action(Action101)
@@ -1098,7 +1101,6 @@ page 65137 "Finance Role Center"
                     Caption = 'Imprest Surrender';
                     Promoted = false;
                     Image = NewDocument;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action(Action96)
@@ -1107,7 +1109,6 @@ page 65137 "Finance Role Center"
                     Caption = 'Leave Application';
                     Promoted = false;
                     Image = Document;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action(Action88)
@@ -1116,7 +1117,6 @@ page 65137 "Finance Role Center"
                     Caption = 'Purchase Requisition';
                     Promoted = false;
                     Image = Document;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
             }
@@ -1206,7 +1206,7 @@ page 65137 "Finance Role Center"
                 }
                 action(Action71)
                 {
-                    RunObject = report "Adjust Exchange Rates";
+                    RunObject = report "Exch. Rate Adjustment";
                     Ellipsis = true;
                     Caption = 'Adjust E&xchange Rates';
                     ToolTip = 'Adjust general ledger, customer, vendor, and bank account entries to reflect a more updated balance if the exchange rate has changed since the entries were posted.';
@@ -1221,14 +1221,15 @@ page 65137 "Finance Role Center"
                     ApplicationArea = Basic, Suite;
                     Image = PostInventoryToGL;
                 }
-                action(Action82)
-                {
-                    RunObject = page "Intrastat Jnl. Batches";
-                    Caption = 'Intrastat &Journal';
-                    ToolTip = 'Summarize the value of your purchases and sales with business partners in the EU for statistical purposes and prepare to send it to the relevant authority.';
-                    ApplicationArea = Basic, Suite;
-                    Image = Journal;
-                }
+                // BC29: Page 'Intrastat Jnl. Batches' is missing
+                // action(Action82)
+                // {
+                    // RunObject = page "Intrastat Jnl. Batches";
+                    // Caption = 'Intrastat &Journal';
+                    // ToolTip = 'Summarize the value of your purchases and sales with business partners in the EU for statistical purposes and prepare to send it to the relevant authority.';
+                    // ApplicationArea = Basic, Suite;
+                    // Image = Journal;
+                // }
                 action(Action81)
                 {
                     RunObject = report "Calc. and Post VAT Settlement";
@@ -1318,7 +1319,7 @@ page 65137 "Finance Role Center"
                     Image = Excel;
                     action(ExcelTemplatesBalanceSheet)
                     {
-                        RunObject = codeunit "Run Template Balance Sheet";
+                        RunObject = codeunit "Run Acc. Sched. Balance Sheet";
                         Caption = 'Balance Sheet';
                         ToolTip = 'Open a spreadsheet that shows your company''s assets, liabilities, and equity.';
                         ApplicationArea = Basic, Suite;
@@ -1326,7 +1327,7 @@ page 65137 "Finance Role Center"
                     }
                     action(ExcelTemplateIncomeStmt)
                     {
-                        RunObject = codeunit "Run Template Income Stmt.";
+                        RunObject = codeunit "Run Acc. Sched. Income Stmt.";
                         Caption = 'Income Statement';
                         ToolTip = 'Open a spreadsheet that shows your company''s income and expenses.';
                         ApplicationArea = Basic, Suite;
@@ -1334,7 +1335,7 @@ page 65137 "Finance Role Center"
                     }
                     action(ExcelTemplateCashFlowStmt)
                     {
-                        RunObject = codeunit "Run Template CashFlow Stmt.";
+                        RunObject = codeunit "Run Acc. Sched. CashFlow Stmt.";
                         Caption = 'Cash Flow Statement';
                         ToolTip = 'Open a spreadsheet that shows how changes in balance sheet accounts and income affect the company''s cash holdings.';
                         ApplicationArea = Basic, Suite;
@@ -1342,36 +1343,39 @@ page 65137 "Finance Role Center"
                     }
                     action(ExcelTemplateRetainedEarn)
                     {
-                        RunObject = codeunit "Run Template Retained Earn.";
+                        RunObject = codeunit "Run Acc. Sched. Retained Earn.";
                         Caption = 'Retained Earnings Statement';
                         ToolTip = 'Open a spreadsheet that shows your company''s changes in retained earnings based on net income from the other financial statements.';
                         ApplicationArea = Basic, Suite;
                         Image = Report;
                     }
-                    action(ExcelTemplateTrialBalance)
-                    {
-                        RunObject = codeunit "Run Template Trial Balance";
-                        Caption = 'Trial Balance';
-                        ToolTip = 'Open a spreadsheet that shows a summary trial balance by account.';
-                        ApplicationArea = Basic, Suite;
-                        Image = Report;
-                    }
-                    action(ExcelTemplateAgedAccPay)
-                    {
-                        RunObject = codeunit "Run Template Aged Acc. Pay.";
-                        Caption = 'Aged Accounts Payable';
-                        ToolTip = 'Open a spreadsheet that shows a list of aged remaining balances for each vendor by period.';
-                        ApplicationArea = Basic, Suite;
-                        Image = Report;
-                    }
-                    action(ExcelTemplateAgedAccRec)
-                    {
-                        RunObject = codeunit "Run Template Aged Acc. Rec.";
-                        Caption = 'Aged Accounts Receivable';
-                        ToolTip = 'Open a spreadsheet that shows when customer payments are due or overdue by period.';
-                        ApplicationArea = Basic, Suite;
-                        Image = Report;
-                    }
+                    // BC29: Codeunit 'Run Template Trial Balance' is missing
+                    // action(ExcelTemplateTrialBalance)
+                    // {
+                        // RunObject = codeunit "Run Template Trial Balance";
+                        // Caption = 'Trial Balance';
+                        // ToolTip = 'Open a spreadsheet that shows a summary trial balance by account.';
+                        // ApplicationArea = Basic, Suite;
+                        // Image = Report;
+                    // }
+                    // BC29: Codeunit 'Run Template Aged Acc. Pay.' is missing
+                    // action(ExcelTemplateAgedAccPay)
+                    // {
+                        // RunObject = codeunit "Run Template Aged Acc. Pay.";
+                        // Caption = 'Aged Accounts Payable';
+                        // ToolTip = 'Open a spreadsheet that shows a list of aged remaining balances for each vendor by period.';
+                        // ApplicationArea = Basic, Suite;
+                        // Image = Report;
+                    // }
+                    // BC29: Codeunit 'Run Template Aged Acc. Rec.' is missing
+                    // action(ExcelTemplateAgedAccRec)
+                    // {
+                        // RunObject = codeunit "Run Template Aged Acc. Rec.";
+                        // Caption = 'Aged Accounts Receivable';
+                        // ToolTip = 'Open a spreadsheet that shows when customer payments are due or overdue by period.';
+                        // ApplicationArea = Basic, Suite;
+                        // Image = Report;
+                    // }
                 }
                 action(Action152)
                 {

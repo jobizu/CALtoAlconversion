@@ -2,7 +2,6 @@ report 69003 "Create Payroll Period"
 {
     Caption = 'Create Fiscal Year';
     ProcessingOnly = true;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -35,14 +34,6 @@ report 69003 "Create Payroll Period"
         }
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/CreatePayrollPeriod.rdlc';
-        }
-    }
 
     var
         Text000: Label 'The new fiscal year begins before an existing fiscal year, so the new year will be closed automatically.\\';

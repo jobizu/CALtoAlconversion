@@ -1,7 +1,9 @@
 table 72111 "Road Inventory"
 {
-    LookupPageId = "Missing Page 72148";
-    DrillDownPageId = "Missing Page 72148";
+    // BC29: Page 'Missing Page 72148' is missing
+    // LookupPageId = "Missing Page 72148";
+    // BC29: Page 'Missing Page 72148' is missing
+    // DrillDownPageId = "Missing Page 72148";
 
     fields
     {
@@ -15,15 +17,17 @@ table 72111 "Road Inventory"
         }
         field(3; "Road Class ID"; Code[20])
         {
-            TableRelation = "Missing Table 72004".Field1;
+            // BC29: Table 'Missing Table 72004' is missing
+            // TableRelation = "Missing Table 72004".Field1;
             DataClassification = ToBeClassified;
 
             trigger OnValidate()
             begin
-                RoadClass.RESET;
-                RoadClass.SETRANGE(RoadClass."Road Class ID","Road Class ID");
-                IF RoadClass.FINDSET THEN
-                 "Desired Road Reserve Width(M)":=RoadClass."Desired Road Reserve Width (M)";
+                // BC29: Table 72004 (Road Class) is missing
+                // RoadClass.RESET;
+                // RoadClass.SETRANGE(RoadClass."Road Class ID","Road Class ID");
+                // IF RoadClass.FINDSET THEN
+                 // "Desired Road Reserve Width(M)":=RoadClass."Desired Road Reserve Width (M)";
             end;
         }
         field(4; "Road Category"; Option)
@@ -135,7 +139,8 @@ table 72111 "Road Inventory"
         }
         field(21; "Original Road Agency"; Code[20])
         {
-            TableRelation = "Missing Table 72088".Field1 where(Field12 = filter(Yes));
+            // BC29: Table 'Missing Table 72088' is missing
+            // TableRelation = "Missing Table 72088".Field1 where(Field12 = filter(Yes));
             DataClassification = ToBeClassified;
         }
         field(22; Blocked; Boolean)
@@ -154,37 +159,43 @@ table 72111 "Road Inventory"
         field(25; "No. of Awarded Contracts"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count("Purchase Header" where("Document Type" = filter("Blanket Order"), "Contract Status" = filter(Signed), "Planned Commencement Date" = field("Road Code")));
+            // BC29: Field type Date is not convertible to field type Code.
+            // CalcFormula = count("Purchase Header" where("Document Type" = filter("Blanket Order"), "Contract Status" = filter(Signed), "Planned Commencement Date" = field("Road Code")));
             Editable = false;
         }
         field(26; "No. of Planned Road Projects"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count(Job where(Field70027 = field("Road Code"), Status = filter(Planning)));
+            // BC29: Reference 'Field70027'
+            // CalcFormula = count(Job where(Field70027 = field("Road Code"), Status = filter(Planning)));
             Editable = false;
         }
         field(27; "No. of Ongoing Road Projects"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count(Job where(Field70027 = field("Road Code"), Status = filter(Open)));
+            // BC29: Reference 'Field70027'
+            // CalcFormula = count(Job where(Field70027 = field("Road Code"), Status = filter(Open)));
             Editable = false;
         }
         field(28; "No. of Completed Road Projects"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count(Job where(Field70027 = field("Road Code"), Status = filter(Completed)));
+            // BC29: Reference 'Field70027'
+            // CalcFormula = count(Job where(Field70027 = field("Road Code"), Status = filter(Completed)));
             Editable = false;
         }
         field(29; "Budget (Total Cost)"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Job Planning Line"."Total Cost (LCY)" where("Line Type" = filter(Budget), Field72000 = field("Road Code")));
+            // BC29: Reference 'Field72000'
+            // CalcFormula = sum("Job Planning Line"."Total Cost (LCY)" where("Line Type" = filter(Budget), Field72000 = field("Road Code")));
             Editable = false;
         }
         field(30; "Actual (Total Cost)"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Job Ledger Entry"."Total Cost (LCY)" where("Entry Type" = filter(Usage), Field72000 = field("Road Code")));
+            // BC29: Reference 'Field72000'
+            // CalcFormula = sum("Job Ledger Entry"."Total Cost (LCY)" where("Entry Type" = filter(Usage), Field72000 = field("Road Code")));
             Editable = false;
         }
         field(31; "No. of Res. Land Acq. W_orders"; Integer)
@@ -226,7 +237,8 @@ table 72111 "Road Inventory"
         }
         field(39; "Surface Type"; Code[20])
         {
-            TableRelation = "Missing Table 72006".Field1;
+            // BC29: Table 'Missing Table 72006' is missing
+            // TableRelation = "Missing Table 72006".Field1;
             DataClassification = ToBeClassified;
         }
         field(40; "KeRRA Road Code"; Text[200])
@@ -274,7 +286,8 @@ table 72111 "Road Inventory"
         field(50; "Planned Construction Proj"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count(Job where(Status = const(Planning), Field70064 = const(2), Field70027 = field("Road Code")));
+            // BC29: Reference 'Field70064'
+            // CalcFormula = count(Job where(Status = const(Planning), Field70064 = const(2), Field70027 = field("Road Code")));
             Caption = 'Planned Construction Projects';
             Description = 'Planned Construction Projects';
             Editable = false;
@@ -282,7 +295,8 @@ table 72111 "Road Inventory"
         field(51; "Ongoing Construction Proj"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count(Job where(Status = const(Open), Field70064 = const(2), Field70027 = field("Road Code")));
+            // BC29: Reference 'Field70064'
+            // CalcFormula = count(Job where(Status = const(Open), Field70064 = const(2), Field70027 = field("Road Code")));
             Caption = 'Ongoing Construction Projects';
             Description = 'Ongoing Construction Projects';
             Editable = false;
@@ -290,7 +304,8 @@ table 72111 "Road Inventory"
         field(52; "Completed Construction Proj"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count(Job where(Status = const(Completed), Field70064 = const(2), Field70027 = field("Road Code")));
+            // BC29: Reference 'Field70064'
+            // CalcFormula = count(Job where(Status = const(Completed), Field70064 = const(2), Field70027 = field("Road Code")));
             Caption = 'Completed Construction Projects';
             Description = 'Completed Construction Projects';
             Editable = false;
@@ -298,7 +313,8 @@ table 72111 "Road Inventory"
         field(53; "Construction Budget"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Job Planning Line"."Total Cost (LCY)" where("Line Type" = const(Budget), Field72005 = const(2), Field72000 = field("Road Code")));
+            // BC29: Reference 'Field72005'
+            // CalcFormula = sum("Job Planning Line"."Total Cost (LCY)" where("Line Type" = const(Budget), Field72005 = const(2), Field72000 = field("Road Code")));
             Caption = 'Construction Budget (Total Cost)';
             Description = 'Construction Budget (Total Cost)';
             Editable = false;
@@ -306,7 +322,8 @@ table 72111 "Road Inventory"
         field(54; "Construction Actual"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Job Ledger Entry"."Total Cost (LCY)" where("Entry Type" = const(Usage), Test = const('2'), Field72000 = field("Road Code")));
+            // BC29: Reference 'Field72000'
+            // CalcFormula = sum("Job Ledger Entry"."Total Cost (LCY)" where("Entry Type" = const(Usage), Test = const('2'), Field72000 = field("Road Code")));
             Caption = 'Construction Actual (Total Cost)';
             Description = 'Construction Actual (Total Cost)';
             Editable = false;
@@ -314,7 +331,8 @@ table 72111 "Road Inventory"
         field(55; "Planned Maintenance Proj"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count(Job where(Status = const(Planning), Field70064 = const(3), Field70027 = field("Road Code")));
+            // BC29: Reference 'Field70064'
+            // CalcFormula = count(Job where(Status = const(Planning), Field70064 = const(3), Field70027 = field("Road Code")));
             Caption = 'Planned Maintenance Projects';
             Description = 'Planned Maintenance Projects';
             Editable = false;
@@ -322,7 +340,8 @@ table 72111 "Road Inventory"
         field(56; "Ongoing Maintenance Proj"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count(Job where(Status = const(Open), Field70064 = const(3), Field70027 = field("Road Code")));
+            // BC29: Reference 'Field70064'
+            // CalcFormula = count(Job where(Status = const(Open), Field70064 = const(3), Field70027 = field("Road Code")));
             Caption = 'Ongoing Maintenance Projects';
             Description = 'Ongoing Maintenance Projects';
             Editable = false;
@@ -330,7 +349,8 @@ table 72111 "Road Inventory"
         field(57; "Completed Maintenance Proj"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count(Job where(Status = const(Completed), Field70064 = const(3), Field70027 = field("Road Code")));
+            // BC29: Reference 'Field70064'
+            // CalcFormula = count(Job where(Status = const(Completed), Field70064 = const(3), Field70027 = field("Road Code")));
             Caption = 'Completed Maintenance Projects';
             Description = 'Completed Maintenance Projects';
             Editable = false;
@@ -338,7 +358,8 @@ table 72111 "Road Inventory"
         field(58; "Maintenance Budget"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Job Planning Line"."Total Cost (LCY)" where("Line Type" = const(Budget), Field72005 = const(2), Field72000 = field("Road Code")));
+            // BC29: Reference 'Field72005'
+            // CalcFormula = sum("Job Planning Line"."Total Cost (LCY)" where("Line Type" = const(Budget), Field72005 = const(2), Field72000 = field("Road Code")));
             Caption = 'Maintenance Budget (Total Cost)';
             Description = 'Maintenance Budget (Total Cost)';
             Editable = false;
@@ -346,7 +367,8 @@ table 72111 "Road Inventory"
         field(59; "Maintenance Actual"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Job Ledger Entry"."Total Cost (LCY)" where("Entry Type" = const(Usage), Test = const('3'), Field72000 = field("Road Code")));
+            // BC29: Reference 'Field72000'
+            // CalcFormula = sum("Job Ledger Entry"."Total Cost (LCY)" where("Entry Type" = const(Usage), Test = const('3'), Field72000 = field("Road Code")));
             Caption = 'Maintenance Actual (Total Cost)';
             Description = 'Maintenance Actual (Total Cost)';
             Editable = false;
@@ -423,22 +445,25 @@ table 72111 "Road Inventory"
     }
 
     var
-        RoadClass: Record "Missing Table 72004";
-        RoadManagementSetup: Record "Missing Table 72102";
+        // BC29: Table 'Missing Table 72004' is missing
+        // RoadClass: Record "Missing Table 72004";
+        // BC29: Table 'Missing Table 72102' is missing
+        // RoadManagementSetup: Record "Missing Table 72102";
         NoSeriesManagement: Codeunit "No. Series";
 
     trigger OnInsert()
     begin
         IF "Road Code"='' THEN BEGIN
-            RoadManagementSetup.GET();
-            RoadManagementSetup.TESTFIELD("KeRRA Road Code Nos");
-            if "Road Code" = '' then begin
-                "No. Series" := RoadManagementSetup."KeRRA Road Code Nos";
-                if NoSeriesManagement.AreRelated(RoadManagementSetup."KeRRA Road Code Nos", xRec."No. Series") then
-                    "No. Series" := xRec."No. Series";
-                "Road Code" := NoSeriesManagement.GetNextNo("No. Series", TODAY);
-            end else
-                NoSeriesManagement.TestManual(RoadManagementSetup."KeRRA Road Code Nos");
+            // BC29: Table 72102 (Road Management Setup) is missing
+            // RoadManagementSetup.GET();
+            // RoadManagementSetup.TESTFIELD("KeRRA Road Code Nos");
+            // if "Road Code" = '' then begin
+                // "No. Series" := RoadManagementSetup."KeRRA Road Code Nos";
+                // if NoSeriesManagement.AreRelated(RoadManagementSetup."KeRRA Road Code Nos", xRec."No. Series") then
+                    // "No. Series" := xRec."No. Series";
+                // "Road Code" := NoSeriesManagement.GetNextNo("No. Series", TODAY);
+            // end else
+                // NoSeriesManagement.TestManual(RoadManagementSetup."KeRRA Road Code Nos");
           END;
     end;
 }

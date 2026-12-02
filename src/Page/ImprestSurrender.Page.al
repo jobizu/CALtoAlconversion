@@ -186,7 +186,7 @@ page 57026 "Imprest Surrender"
                         ApprovalEntries: Page "Approval Entries";
                     begin
 
-                        /*ApprovalEntries.Setfilters(DATABASE::Payments,"Document Type","No.");
+                        /*ApprovalEntries.SetRecordFilters(DATABASE::Payments,BC14Compatibility.ApprovalDocumentType("Document Type"),"No.");
                         ApprovalEntries.RUN;*/
                         ApprovalsMgmt.OpenApprovalEntriesPage(RECORDID);
                     end;
@@ -228,8 +228,8 @@ page 57026 "Imprest Surrender"
                         */
 
 
-                        IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendPaymentsForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
+                          CustomApprovalsMgmt.OnSendPaymentsForApproval(Rec);
                             IF ImprestHeader.GET("Imprest Issue Doc. No") THEN BEGIN
                             ImprestHeader.Selected:=TRUE;
                             ImprestHeader.MODIFY;
@@ -251,7 +251,7 @@ page 57026 "Imprest Surrender"
                         ERROR(Text0001,"No.");
                         END;
 
-                        ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
                             IF ImprestHeader.GET("Imprest Issue Doc. No") THEN BEGIN
                             ImprestHeader.Selected:=FALSE;
                             ImprestHeader.MODIFY;
@@ -379,6 +379,7 @@ page 57026 "Imprest Surrender"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
                     end;
@@ -398,6 +399,7 @@ page 57026 "Imprest Surrender"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
                     end;
@@ -416,6 +418,7 @@ page 57026 "Imprest Surrender"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
                     end;
@@ -434,6 +437,7 @@ page 57026 "Imprest Surrender"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -492,11 +496,13 @@ page 57026 "Imprest Surrender"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         PaymentPost: Codeunit "Payments-Post";
         ShowAttach: Boolean;
         Committment: Codeunit Committment;
         OpenApprovalEntriesExist: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         UserSetup: Record "User Setup";
         Text0001: Label 'You cannot Cancel document No. %1. Documents can only be cancelled by initiators ';
         ImprestHeader: Record Payments;
@@ -507,6 +513,7 @@ page 57026 "Imprest Surrender"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
         OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);

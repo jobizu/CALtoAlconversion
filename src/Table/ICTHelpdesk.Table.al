@@ -40,8 +40,8 @@ table 56050 "ICT Helpdesk"
 
             trigger OnValidate()
             begin
-                UserMngt.ValidateUserID("Assigned To");
-                //UserMngt.LookupUserID("Assigned To");
+                BC14Compatibility.ValidateUserID("Assigned To");
+                //BC14Compatibility.LookupUserID("Assigned To");
 
                 IF UserSetup.GET("Assigned To") THEN BEGIN
                   HrLeave.RESET;
@@ -181,7 +181,7 @@ table 56050 "ICT Helpdesk"
 
             trigger OnValidate()
             begin
-                //UserMngt.ValidateUserID("Escalated To");
+                //BC14Compatibility.ValidateUserID("Escalated To");
             end;
         }
         field(42; "Escalated By"; Code[50])
@@ -364,6 +364,7 @@ table 56050 "ICT Helpdesk"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         Employee: Record Employee;
         DimValue: Record "Dimension Value";
         NoSeriesMgt: Codeunit "No. Series";

@@ -327,6 +327,7 @@ report 65003 "Grantors - Summary Aging"
     }
 
     var
+        FormatDocumentBC29: Codeunit "Format Document";
         Currency: Record Currency;
         Currency2: Record Currency temporary;
         CustFilter: Text;
@@ -361,7 +362,7 @@ report 65003 "Grantors - Summary Aging"
     var
         CaptionManagement: Codeunit "Caption Class";
     begin
-        CustFilter := CaptionManagement.GetRecordFiltersWithCaptions(Customer);
+        CustFilter := FormatDocumentBC29.GetRecordFiltersWithCaptions(Customer);
         FOR i := 3 TO 5 DO
           PeriodStartDate[i] := CALCDATE(PeriodLength,PeriodStartDate[i - 1]);
         PeriodStartDate[6] := DMY2DATE(31,12,9999);

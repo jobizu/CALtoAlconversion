@@ -622,7 +622,7 @@ page 56017 "Posted Authentication Sales"
                     var
                         CRMIntegrationManagement: Codeunit "CRM Integration Management";
                     begin
-                        CRMIntegrationManagement.CreateNewRecordInCRM(RECORDID,FALSE);
+                        CRMIntegrationManagement.CreateNewRecordsInCRM(Rec);
                     end;
                 }
             }
@@ -658,7 +658,6 @@ page 56017 "Posted Authentication Sales"
                 ApplicationArea = Basic, Suite;
                 Visible = NOT IsOfficeAddin;
                 Image = Print;
-                PromotedCategory = Process;
 
                 trigger OnAction()
                 begin
@@ -673,7 +672,6 @@ page 56017 "Posted Authentication Sales"
                 ToolTip = 'Prepare to email the document. The Send Email window opens prefilled with the customer''s email address so you can add or edit information.';
                 ApplicationArea = Basic, Suite;
                 Image = Email;
-                PromotedCategory = Process;
 
                 trigger OnAction()
                 begin
@@ -689,7 +687,6 @@ page 56017 "Posted Authentication Sales"
                 ApplicationArea = Basic, Suite;
                 Visible = NOT IsOfficeAddin;
                 Image = Navigate;
-                PromotedCategory = Category4;
 
                 trigger OnAction()
                 begin
@@ -805,7 +802,6 @@ page 56017 "Posted Authentication Sales"
                     ToolTip = 'Create a credit memo for this posted invoice that you complete and post manually to reverse the posted invoice.';
                     ApplicationArea = Basic, Suite;
                     Image = CreateCreditMemo;
-                    PromotedCategory = Category5;
 
                     trigger OnAction()
                     var
@@ -843,7 +839,6 @@ page 56017 "Posted Authentication Sales"
                     ApplicationArea = Basic, Suite;
                     Enabled = Cancelled OR Corrective;
                     Image = CreditMemo;
-                    PromotedCategory = Category4;
 
                     trigger OnAction()
                     begin

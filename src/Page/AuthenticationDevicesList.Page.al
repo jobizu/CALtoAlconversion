@@ -290,7 +290,7 @@ page 56014 "Authentication Devices  List"
 
                     trigger OnAction()
                     begin
-                        OpenSalesOrderStatistics;
+                        PAGE.RUNMODAL(PAGE::"Sales Order Statistics",Rec);
                     end;
                 }
                 action(Approvals)
@@ -307,7 +307,7 @@ page 56014 "Authentication Devices  List"
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ApprovalEntries.Setfilters(DATABASE::"Sales Header","Document Type","No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Sales Header",Enum::"Approval Document Type".FromInteger("Document Type".AsInteger()),"No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -724,6 +724,7 @@ page 56014 "Authentication Devices  List"
     }
 
     var
+        ApplicationAreaMgmtFacadeBC29: Codeunit "Application Area Mgmt. Facade";
         ApplicationAreaSetup: Record "Application Area Setup";
         DocPrint: Codeunit "Document-Print";
         ReportPrint: Codeunit "Test Report-Print";
@@ -756,7 +757,7 @@ page 56014 "Authentication Devices  List"
     var
         LinesInstructionMgt: Codeunit "Lines Instruction Mgt.";
     begin
-        IF ApplicationAreaSetup.IsFoundationEnabled THEN
+        IF ApplicationAreaMgmtFacadeBC29.IsFoundationEnabled THEN
           LinesInstructionMgt.SalesCheckAllLinesHaveQuantityAssigned(Rec);
 
         SendToPosting(PostingCodeunitID);

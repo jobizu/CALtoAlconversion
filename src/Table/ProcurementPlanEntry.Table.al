@@ -200,7 +200,7 @@ table 70101 "Procurement Plan Entry"
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.LookupUserID("User ID");
+                BC14Compatibility.LookupUserID("User ID");
             end;
         }
         field(29; "Last Date Modified"; Date)
@@ -253,12 +253,14 @@ table 70101 "Procurement Plan Entry"
         field(39; "Total Purchase Invoices"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Purch. Inv. Line".Amount where(Field70015 = field(Department), Field70016 = field(Directorate)));
+            // BC29: Reference 'Field70015'
+            // CalcFormula = sum("Purch. Inv. Line".Amount where(Field70015 = field(Department), Field70016 = field(Directorate)));
         }
         field(40; "Total Purchase Credit Memos"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Purch. Cr. Memo Line".Amount where(Field70015 = field("Procurement Plan ID"), Field70016 = field("Entry No.")));
+            // BC29: Reference 'Field70015'
+            // CalcFormula = sum("Purch. Cr. Memo Line".Amount where(Field70015 = field("Procurement Plan ID"), Field70016 = field("Entry No.")));
         }
         field(41; "Total Actual Costs"; Decimal)
         {
@@ -338,6 +340,7 @@ table 70101 "Procurement Plan Entry"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         Text000: Label 'The dimension value %1 has not been set up for dimension %2.';
         Text001: Label '1,5,,Budget Dimension 1 Code';
         Text002: Label '1,5,,Budget Dimension 2 Code';

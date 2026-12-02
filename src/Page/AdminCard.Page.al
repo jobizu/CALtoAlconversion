@@ -227,7 +227,7 @@ page 65081 "Admin Card"
                 SubPageLink = "No." = field("No.");
                 ApplicationArea = Jobs;
             }
-            part("Attached Documents"; "Document Attachment Factbox")
+            part("Attached Documents"; "Doc. Attachment List Factbox")
             {
                 SubPageLink = "Table ID" = const(156), "No." = field("No.");
                 Caption = 'Attachments';

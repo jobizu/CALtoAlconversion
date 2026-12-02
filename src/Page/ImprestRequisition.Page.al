@@ -179,7 +179,7 @@ page 57012 "Imprest Requisition"
                         ApprovalEntries: Page "Approval Entries";
                     begin
 
-                        ApprovalEntries.Setfilters(DATABASE::Payments,10,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::Payments,"Approval Document Type"::"Imprest","No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -221,8 +221,8 @@ page 57012 "Imprest Requisition"
                         TESTFIELD("Payment Narration");
                         IF "Imprest Amount"=0 THEN
                           ERROR(Text001,"No.");
-                        IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendPaymentsForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
+                          CustomApprovalsMgmt.OnSendPaymentsForApproval(Rec);
                     end;
                 }
                 action(CancelApprovalRequest)
@@ -237,7 +237,7 @@ page 57012 "Imprest Requisition"
                     begin
                         TESTFIELD(Status,Status::"Pending Approval");//status must be open.
                         TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
-                        ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
                     end;
                 }
                 separator(Action1000000037)
@@ -343,6 +343,7 @@ page 57012 "Imprest Requisition"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
                     end;
@@ -362,6 +363,7 @@ page 57012 "Imprest Requisition"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
                     end;
@@ -380,6 +382,7 @@ page 57012 "Imprest Requisition"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
                     end;
@@ -398,6 +401,7 @@ page 57012 "Imprest Requisition"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -412,6 +416,7 @@ page 57012 "Imprest Requisition"
         Committment: Codeunit Committment;
         OpenApprovalEntriesExist: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         Txt0001: Label 'You Can only Print Fully Approved Imprest Requisition';
         users: Record "User Setup";
         Text001: Label 'Imprest Amount for document number %1 cannot be 0. Kindly check the lines. Attach memo.';
@@ -422,6 +427,7 @@ page 57012 "Imprest Requisition"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
         OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);

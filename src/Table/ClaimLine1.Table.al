@@ -1,7 +1,9 @@
 table 69248 "Claim Line1"
 {
-    LookupPageId = "Missing Page 51511283";
-    DrillDownPageId = "Missing Page 51511283";
+    // BC29: Page 'Missing Page 51511283' is missing
+    // LookupPageId = "Missing Page 51511283";
+    // BC29: Page 'Missing Page 51511283' is missing
+    // DrillDownPageId = "Missing Page 51511283";
 
     fields
     {

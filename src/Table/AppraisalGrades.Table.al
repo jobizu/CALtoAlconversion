@@ -1,6 +1,7 @@
 table 69146 "Appraisal Grades"
 {
-    LookupPageId = "Missing Page 69186";
+    // BC29: Page 'Missing Page 69186' is missing
+    // LookupPageId = "Missing Page 69186";
 
     fields
     {

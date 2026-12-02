@@ -397,8 +397,8 @@ page 56011 "Copyright Application Card"
                           END ELSE BEGIN
                             IF Status=Status::Pending THEN
                               TESTFIELD("Receipt No");
-                        IF ApprovalsMgmt.CheckCopyRegApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendCopyRegForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckCopyRegApprovalsWorkflowEnabled(Rec) THEN
+                          ERROR('OnSendCopyRegForApproval is not available: it was missing from the C/AL source.');
                         END
                     end;
                 }
@@ -413,7 +413,7 @@ page 56011 "Copyright Application Card"
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ApprovalEntries.Setfilters(56022, entries."Document Type"::"Imprest Memo", "No.");
+                        ApprovalEntries.SetRecordFilters(56022,entries."Document Type"::"Imprest Memo","No.");
 
 
                         //Setfilters(DATABASE::"Copyright Registration Table",16,"No.");
@@ -442,7 +442,7 @@ page 56011 "Copyright Application Card"
 
                         TESTFIELD(Status,Status::Pending);//status must be open.
                         TESTFIELD("Captured by",USERID); //control so that only the initiator of the document can send for approval
-                        ApprovalsMgmt.OnCancelCopyRegApprovalRequest(Rec);
+                        ERROR('OnCancelCopyRegApprovalRequest is not available: it was missing from the C/AL source.');
                     end;
                 }
                 separator(Action7)
@@ -715,6 +715,7 @@ page 56011 "Copyright Application Card"
     var
         Cust: Record Customer;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         Accounts: Record Vendor;
         AcctNo: Code[20];
         Sms: Text;
@@ -1008,6 +1009,7 @@ page 56011 "Copyright Application Card"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
     end;

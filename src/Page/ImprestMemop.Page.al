@@ -309,8 +309,8 @@ page 57042 "Imprest Memo-p"
                     IF ProjectTeam.FINDFIRST= FALSE THEN
                       ERROR(Text001);
 
-                    IF ApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
-                      ApprovalsMgmt.OnSendImpMemoForApproval(Rec);
+                    IF CustomApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
+                      CustomApprovalsMgmt.OnSendImpMemoForApproval(Rec);
                 end;
             }
             action(CancelApprovalRequest)
@@ -324,7 +324,7 @@ page 57042 "Imprest Memo-p"
 
                 trigger OnAction()
                 begin
-                    ApprovalsMgmt.OnCancelImpMemoApprovalRequest(Rec);
+                    CustomApprovalsMgmt.OnCancelImpMemoApprovalRequest(Rec);
                 end;
             }
             action(Post)
@@ -873,10 +873,10 @@ page 57042 "Imprest Memo-p"
                     ApprovalEntries: Page "Approval Entries";
                 begin
 
-                    // ApprovalEntries.Setfilters(DATABASE::"Imprest Memo",6,"No.");
+                    // ApprovalEntries.SetRecordFilters(DATABASE::"Imprest Memo","Approval Document Type"::"Imprest Memo","No.");
                     // ApprovalEntries.RUN;
 
-                    ApprovalEntries.Setfilters(DATABASE::"Imprest Memo",5,"No.");
+                    ApprovalEntries.SetRecordFilters(DATABASE::"Imprest Memo","Approval Document Type"::"Return Order","No.");
                     ApprovalEntries.RUN;
                 end;
             }
@@ -960,6 +960,7 @@ page 57042 "Imprest Memo-p"
     var
         OpenApprovalEntriesExist: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         PaymentPost: Codeunit "Payments-Post";
         Show: Boolean;
         TOR: BigText;
@@ -1014,6 +1015,7 @@ page 57042 "Imprest Memo-p"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
     end;

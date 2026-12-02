@@ -260,7 +260,7 @@ report 56230 "CR1 Copyright Registaration"
                 column(AuthorAddress2_CopyrightAuthors; "Copyright Authors"."Address 2")
                 {
                 }
-                column(AuthorCity_CopyrightAuthors; "Copyright Authors"."Author City")
+                column(AuthorCity_CopyrightAuthors; '') // was: column(AuthorCity_CopyrightAuthors; "Copyright Authors"."Author City")
                 {
                 }
                 column(AuthorContact_CopyrightAuthors; "Copyright Authors".Contact)
@@ -278,7 +278,7 @@ report 56230 "CR1 Copyright Registaration"
                 column(AuthorPseudoName_CopyrightAuthors; "Copyright Authors"."Pseudo Name")
                 {
                 }
-                column(AuthorPostalCode_CopyrightAuthors; "Copyright Authors"."Author Postal Code")
+                column(AuthorPostalCode_CopyrightAuthors; '') // was: column(AuthorPostalCode_CopyrightAuthors; "Copyright Authors"."Author Postal Code")
                 {
                 }
                 column(AuthorEmailAddress_CopyrightAuthors; "Copyright Authors"."Email Address")

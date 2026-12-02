@@ -76,7 +76,6 @@ page 69072 "My Approved Leave Applications"
                     ShortcutKey = 'Shift+Ctrl+D';
                     Caption = 'Dimensions';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Dimensions;
 
                     trigger OnAction()
@@ -88,7 +87,6 @@ page 69072 "My Approved Leave Applications"
                 {
                     Caption = 'Approvals';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Approvals;
 
                     trigger OnAction()

@@ -1,6 +1,7 @@
 table 69138 "Disciplinary Case Ratings"
 {
-    LookupPageId = "Missing Page 69176";
+    // BC29: Page 'Missing Page 69176' is missing
+    // LookupPageId = "Missing Page 69176";
 
     fields
     {

@@ -127,8 +127,8 @@ page 70046 "Commitee Creation"
                     END;
 
 
-                      IF ApprovalMgt.CheckCommitteeApprovalPossible(Rec) THEN
-                      ApprovalMgt.OnSendCommitteeDocForApproval(Rec);
+                      IF CustomApprovalMgt.CheckCommitteeApprovalPossible(Rec) THEN
+                      CustomApprovalMgt.OnSendCommitteeDocForApproval(Rec);
 
                     //================================================*/
 
@@ -220,6 +220,7 @@ page 70046 "Commitee Creation"
                 trigger OnAction()
                 var
                     ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                    CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                 begin
                     TESTFIELD(Location);
                     TESTFIELD(Description);
@@ -232,8 +233,8 @@ page 70046 "Commitee Creation"
                        ERROR('Please Add Committee Members!');
                     END;
 
-                    IF ApprovalMgt.CheckCommitteeApprovalPossible(Rec) THEN
-                      ApprovalMgt.OnSendCommitteeDocForApproval(Rec);
+                    IF CustomApprovalMgt.CheckCommitteeApprovalPossible(Rec) THEN
+                      CustomApprovalMgt.OnSendCommitteeDocForApproval(Rec);
 
                     //================================================
                 end;
@@ -249,9 +250,10 @@ page 70046 "Commitee Creation"
                 trigger OnAction()
                 var
                     ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                    CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                 begin
 
-                    ApprovalsMgmt.OnCancelCommitteeDocApprovalRequest(Rec);
+                    CustomApprovalsMgmt.OnCancelCommitteeDocApprovalRequest(Rec);
                 end;
             }
             action("DMS Link")
@@ -274,9 +276,7 @@ page 70046 "Commitee Creation"
             {
                 RunObject = page "Approval Entries";
                 Promoted = false;
-                PromotedIsBig = true;
                 Image = Approvals;
-                PromotedCategory = Process;
                 RunPageMode = View;
             }
             group(Action31)
@@ -297,6 +297,7 @@ page 70046 "Commitee Creation"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
                         //CurrPage.CLOSE;
@@ -315,6 +316,7 @@ page 70046 "Commitee Creation"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
                         //ApprovalsMgmt.GetApprovalCommentERC(Rec,1,"Appointment No");
@@ -333,6 +335,7 @@ page 70046 "Commitee Creation"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
                         //CurrPage.CLOSE;
@@ -352,6 +355,7 @@ page 70046 "Commitee Creation"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -362,11 +366,11 @@ page 70046 "Commitee Creation"
                     ApplicationArea = Suite;
                     Visible = true;
                     Image = ViewComments;
-                    PromotedCategory = Category4;
 
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -377,6 +381,7 @@ page 70046 "Commitee Creation"
 
     var
         ApprovalMgt: Codeunit "Approvals Mgmt.";
+        CustomApprovalMgt: Codeunit "Custom Approvals Mgmt.";
         approvalsmgmt: Codeunit "Approvals Mgmt.";
         OpenApprovalEntriesExistForCurrUser: Boolean;
         approvalentry: Record "Approval Entry";
@@ -389,9 +394,12 @@ page 70046 "Commitee Creation"
         dotnetvalue: DotNet "Microsoft.VisualBasic.Interaction";
         commentmsg: Text;
         commentline: Record "Approval Comment Line";
-        SQLConnection: DotNet "System.Data.SqlClient.SqlConnection";
-        SQLCommand: DotNet "System.Data.SqlClient.SqlCommand";
-        SQReader: DotNet "System.Data.SqlClient.SqlDataReader";
+        // BC29: DotNet 'System.Data.SqlClient.SqlConnection' is missing
+        // SQLConnection: DotNet "System.Data.SqlClient.SqlConnection";
+        // BC29: DotNet 'System.Data.SqlClient.SqlCommand' is missing
+        // SQLCommand: DotNet "System.Data.SqlClient.SqlCommand";
+        // BC29: DotNet 'System.Data.SqlClient.SqlDataReader' is missing
+        // SQReader: DotNet "System.Data.SqlClient.SqlDataReader";
         ServerName: Text;
         NAVDB: Text;
         ConnectionString: Text;
@@ -427,6 +435,7 @@ page 70046 "Commitee Creation"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
         OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);

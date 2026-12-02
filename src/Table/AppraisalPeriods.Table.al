@@ -1,7 +1,9 @@
 table 69145 "Appraisal Periods"
 {
-    LookupPageId = "Missing Page 69185";
-    DrillDownPageId = "Missing Page 69185";
+    // BC29: Page 'Missing Page 69185' is missing
+    // LookupPageId = "Missing Page 69185";
+    // BC29: Page 'Missing Page 69185' is missing
+    // DrillDownPageId = "Missing Page 69185";
 
     fields
     {

@@ -50,7 +50,8 @@ table 69215 "HR Leave Ledger Entries"
         }
         field(11; "Job ID"; Code[100])
         {
-            TableRelation = "Missing Table 0".Field4;
+            // BC29: Table 'Missing Table 0' is missing
+            // TableRelation = "Missing Table 0".Field4;
         }
         field(12; "Job Group"; Code[20])
         {
@@ -104,7 +105,7 @@ table 69215 "HR Leave Ledger Entries"
             var
                 LoginMgt: Codeunit "User Management";
             begin
-                LoginMgt.LookupUserID("User ID");
+                BC14Compatibility.LookupUserID("User ID");
             end;
         }
         field(24; "Source Code"; Code[10])
@@ -132,7 +133,8 @@ table 69215 "HR Leave Ledger Entries"
         }
         field(29; "Leave Recalled No."; Code[20])
         {
-            TableRelation = "HR Leave Application"."Application Code" where("Employee No" = field("Staff No."), Status = const(7));
+            // BC29: The option value '7' is not defined on field 'Status'.
+            // TableRelation = "HR Leave Application"."Application Code" where("Employee No" = field("Staff No."), Status = const(7));
             Caption = 'Leave Application No.';
         }
         field(30; "Leave Type"; Code[20])
@@ -206,6 +208,7 @@ table 69215 "HR Leave Ledger Entries"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         DimMgt: Codeunit DimensionManagement;
 
     procedure ShowDimensions()

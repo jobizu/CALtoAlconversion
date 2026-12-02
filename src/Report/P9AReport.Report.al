@@ -373,7 +373,6 @@ report 69019 "P9A Report"
                     field(EndDate; EndDate)
                     {
                         Caption = 'End Date';
-                        OptionCaption = 'Due Date,Posting Date,Document Date';
                     }
                 }
             }

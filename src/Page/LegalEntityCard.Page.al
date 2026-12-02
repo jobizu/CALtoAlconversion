@@ -302,6 +302,7 @@ page 80000 "Legal Entity Card"
     }
 
     var
+        EnvironmentInformationBC29: Codeunit "Environment Information";
         CustomizedCalEntry: Record "Customized Calendar Entry";
         CustomizedCalendar: Record "Customized Calendar Change";
         CalendarMgmt: Codeunit "Calendar Management";
@@ -322,7 +323,7 @@ page 80000 "Legal Entity Card"
         IndicatorStyle: Option;
     begin
         GetSystemIndicator(SystemIndicatorText,IndicatorStyle); // IndicatorStyle is not used
-        SystemIndicatorTextEditable := CurrPage.EDITABLE AND ("System Indicator" = "System Indicator"::"Custom Text");
+        SystemIndicatorTextEditable := CurrPage.EDITABLE AND ("System Indicator" = "System Indicator"::Custom);
     end;
 
     local procedure SystemIndicatorTextOnAfterVali()
@@ -354,7 +355,7 @@ page 80000 "Legal Entity Card"
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
     begin
         SetShowMandatoryConditions;
-        IsSaaS := PermissionManager.SoftwareAsAService AND NOT ApplicationAreaMgmtFacade.IsInvoicingOnlyEnabled;
+        IsSaaS := EnvironmentInformationBC29.IsSaaS();
     end;
 
     var

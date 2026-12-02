@@ -92,7 +92,7 @@ page 69130 "Overtime Header Page"
                     ApprovalEntries: Page "Approval Entries";
                 begin
                     /*DocumentType:=DocumentType::Overtime;
-                    ApprovalEntries.Setfilters(DATABASE::Overtime,DocumentType,"Application Code");
+                    ApprovalEntries.SetRecordFilters(DATABASE::Overtime,BC14Compatibility.ApprovalDocumentType(DocumentType),"Application Code");
                     ApprovalEntries.RUN;*/
                 end;
             }
@@ -106,6 +106,7 @@ page 69130 "Overtime Header Page"
                 trigger OnAction()
                 var
                     ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                    CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     Text001: Label 'This transaction is already pending approval';
                 begin
 
@@ -154,8 +155,8 @@ page 69130 "Overtime Header Page"
                     END;
                     */
 
-                    IF ApprovalsMgmt.CheckOvertimeApprovalsWorkflowEnabled(Rec) THEN
-                      ApprovalsMgmt.OnSendOvertimeForApproval(Rec);
+                    IF CustomApprovalsMgmt.CheckOvertimeApprovalsWorkflowEnabled(Rec) THEN
+                      CustomApprovalsMgmt.OnSendOvertimeForApproval(Rec);
                 end;
             }
             action("Cancel Approval REquest")
@@ -168,19 +169,22 @@ page 69130 "Overtime Header Page"
                 trigger OnAction()
                 var
                     ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                    CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                 begin
-                    ApprovalsMgmt.OnCancelOvertimeApprovalRequest(Rec);
+                    CustomApprovalsMgmt.OnCancelOvertimeApprovalRequest(Rec);
                 end;
             }
-            action("Fill Overtime Details")
-            {
-                RunObject = page "Missing Page 52018537";
-                Visible = false;
-            }
+            // BC29: Page 'Missing Page 52018537' is missing
+            // action("Fill Overtime Details")
+            // {
+                // RunObject = page "Missing Page 52018537";
+                // Visible = false;
+            // }
         }
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         HRSETUP: Record "Human Resources Setup";
         DocumentType: Option Quote,"Order",Invoice,"Credit Memo","Blanket Order","Return Order",None,JV,"Member Closure","Account Opening",Batch,"Payment Voucher","Petty Cash",Requisition,Loan,Interbank,Imprest,Checkoff,"FOSA Account Opening",StandingOrder,HRJob,HRLeave,HRTraining,"HREmp Requsition",MicroTrans,"Account Reactivation","Overdraft ",BLA,"Benevolent Fund","Staff Claim",TransportRequisition,FuelRequisition,DailyWorkTicket,StaffLoan,HRBatch,Overtime,FTransfer,"Edit Member","Loan Officer",HREmp;
 }

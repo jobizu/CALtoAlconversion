@@ -1,7 +1,9 @@
 table 69246 "HR Medical Claim Entries"
 {
-    LookupPageId = "Missing Page 51516147";
-    DrillDownPageId = "Missing Page 51516147";
+    // BC29: Page 'Missing Page 51516147' is missing
+    // LookupPageId = "Missing Page 51516147";
+    // BC29: Page 'Missing Page 51516147' is missing
+    // DrillDownPageId = "Missing Page 51516147";
 
     fields
     {

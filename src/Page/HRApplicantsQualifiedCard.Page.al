@@ -69,13 +69,14 @@ page 69250 "HR Applicants Qualified Card"
                     Image = QualificationOverview;
                     PromotedCategory = Category5;
                 }
-                action("Page HR Training Needs Card")
-                {
-                    RunObject = page "Missing Page 51516208";
-                    Caption = 'Training Need';
-                    Promoted = true;
-                    PromotedCategory = Category5;
-                }
+                // BC29: Page 'Missing Page 51516208' is missing
+                // action("Page HR Training Needs Card")
+                // {
+                    // RunObject = page "Missing Page 51516208";
+                    // Caption = 'Training Need';
+                    // Promoted = true;
+                    // PromotedCategory = Category5;
+                // }
                 action(Action23)
                 {
                     RunObject = page "HR Applicant Referees";
@@ -85,21 +86,23 @@ page 69250 "HR Applicants Qualified Card"
                     Image = ContactReference;
                     PromotedCategory = Category5;
                 }
-                action(Action22)
-                {
-                    RunObject = page "Missing Page 51516231";
-                    Caption = 'Hobbies';
-                    RunPageLink = Field1 = field("Application No");
-                    Promoted = true;
-                    Image = Holiday;
-                    PromotedCategory = Category5;
-                }
-                action(Action21)
-                {
-                    RunObject = report "Missing Report 55606";
-                    Caption = 'Generate Offer Letter';
-                    Promoted = true;
-                }
+                // BC29: Page 'Missing Page 51516231' is missing
+                // action(Action22)
+                // {
+                    // RunObject = page "Missing Page 51516231";
+                    // Caption = 'Hobbies';
+                    // RunPageLink = Field1 = field("Application No");
+                    // Promoted = true;
+                    // Image = Holiday;
+                    // PromotedCategory = Category5;
+                // }
+                // BC29: Report 'Missing Report 55606' is missing
+                // action(Action21)
+                // {
+                    // RunObject = report "Missing Report 55606";
+                    // Caption = 'Generate Offer Letter';
+                    // Promoted = true;
+                // }
                 action(Action20)
                 {
                     RunObject = page "HR Employee Attachments SF";

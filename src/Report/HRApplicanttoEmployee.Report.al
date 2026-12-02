@@ -2,7 +2,6 @@ report 69129 "HR Applicant to Employee"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -203,14 +202,6 @@ report 69129 "HR Applicant to Employee"
         }
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/HRApplicanttoEmployee.rdlc';
-        }
-    }
 
     var
         HREmp: Record Employee;

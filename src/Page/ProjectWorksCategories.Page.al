@@ -18,7 +18,7 @@ page 75099 "Project Works Categories"
             repeater(Control1)
             {
                 IndentationColumn = Indentation;
-                IndentationControls = ControlCode;
+                IndentationControls = Code;
                 ShowAsTree = true;
                 field(Code; Code)
                 {

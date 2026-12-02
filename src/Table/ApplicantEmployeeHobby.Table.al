@@ -15,15 +15,17 @@ table 69653 "Applicant_Employee Hobby"
         }
         field(3; "Hobby Type"; Code[30])
         {
-            TableRelation = "Missing Table 69651" where(Field2 = field("Hobby Category"));
+            // BC29: Table 'Missing Table 69651' is missing
+            // TableRelation = "Missing Table 69651" where(Field2 = field("Hobby Category"));
             DataClassification = ToBeClassified;
 
             trigger OnValidate()
             begin
-                IF HobbyType.GET("Hobby Type") THEN BEGIN
-                  "Hobby Category":=HobbyType."Hobby Categgory";
-                   Description:=HobbyType.Description;
-                   END
+                // BC29: Table 69651 (Hobby Type) is missing
+                // IF HobbyType.GET("Hobby Type") THEN BEGIN
+                  // "Hobby Category":=HobbyType."Hobby Categgory";
+                   // Description:=HobbyType.Description;
+                   // END
             end;
         }
         field(4; "Hobby Category"; Option)
@@ -51,5 +53,6 @@ table 69653 "Applicant_Employee Hobby"
     }
 
     var
-        HobbyType: Record "Missing Table 69651";
+        // BC29: Table 'Missing Table 69651' is missing
+        // HobbyType: Record "Missing Table 69651";
 }

@@ -19,74 +19,60 @@ report 69035 "New 3 page Payslipx"
             }
             column(ArrEarningsAmt_1_1_; ArrEarningsAmt[1,1])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_1_2_; ArrEarningsAmt[1,2])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_1_3_; ArrEarningsAmt[1,3])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_1_4_; ArrEarnings[1,4])
             {
             }
             column(ArrEarningsAmt_1_4_; ArrEarningsAmt[1,4])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_1_5_; ArrEarnings[1,5])
             {
             }
             column(ArrEarningsAmt_1_5_; ArrEarningsAmt[1,5])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_1_6_; ArrEarnings[1,6])
             {
             }
             column(ArrEarningsAmt_1_6_; ArrEarningsAmt[1,6])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_1_7_; ArrEarnings[1,7])
             {
             }
             column(ArrEarningsAmt_1_7_; ArrEarningsAmt[1,7])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_1_8_; ArrEarnings[1,8])
             {
             }
             column(ArrEarningsAmt_1_8_; ArrEarningsAmt[1,8])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_1_9_; ArrEarningsAmt[1,9])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_1_10_; ArrEarningsAmt[1,10])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_1_11_; ArrEarningsAmt[1,11])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_1_12_; ArrEarningsAmt[1,12])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_1_13_; ArrEarningsAmt[1,13])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_1_14_; ArrEarningsAmt[1,14])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_1_15_; ArrEarningsAmt[1,15])
             {
@@ -315,77 +301,63 @@ report 69035 "New 3 page Payslipx"
             }
             column(ArrEarningsAmt_2_1_; ArrEarningsAmt[2,1])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_2_2_; ArrEarningsAmt[2,2])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_2_3_; ArrEarningsAmt[2,3])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_2_4_; ArrEarningsAmt[2,4])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_2_5_; ArrEarningsAmt[2,5])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_2_6_; ArrEarningsAmt[2,6])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_2_7_; ArrEarningsAmt[2,7])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_2_8_; ArrEarnings[2,8])
             {
             }
             column(ArrEarningsAmt_2_8_; ArrEarningsAmt[2,8])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_2_9_; ArrEarningsAmt[2,9])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_2_9_; ArrEarnings[2,9])
             {
             }
             column(ArrEarningsAmt_2_10_; ArrEarningsAmt[2,10])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_2_10_; ArrEarnings[2,10])
             {
             }
             column(ArrEarningsAmt_2_11_; ArrEarningsAmt[2,11])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_2_11_; ArrEarnings[2,11])
             {
             }
             column(ArrEarningsAmt_2_12_; ArrEarningsAmt[2,12])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_2_12_; ArrEarnings[2,12])
             {
             }
             column(ArrEarningsAmt_2_13_; ArrEarningsAmt[2,13])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_2_13_; ArrEarnings[2,13])
             {
             }
             column(ArrEarningsAmt_2_14_; ArrEarningsAmt[2,14])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_2_14_; ArrEarnings[2,14])
             {
@@ -599,77 +571,63 @@ report 69035 "New 3 page Payslipx"
             }
             column(ArrEarningsAmt_3_1_; ArrEarningsAmt[3,1])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_3_2_; ArrEarningsAmt[3,2])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_3_3_; ArrEarningsAmt[3,3])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_3_4_; ArrEarningsAmt[3,4])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_3_5_; ArrEarningsAmt[3,5])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_3_6_; ArrEarningsAmt[3,6])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_3_7_; ArrEarningsAmt[3,7])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_3_8_; ArrEarnings[3,8])
             {
             }
             column(ArrEarningsAmt_3_8_; ArrEarningsAmt[3,8])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarningsAmt_3_9_; ArrEarningsAmt[3,9])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_3_9_; ArrEarnings[3,9])
             {
             }
             column(ArrEarningsAmt_3_10_; ArrEarningsAmt[3,10])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_3_10_; ArrEarnings[3,10])
             {
             }
             column(ArrEarningsAmt_3_11_; ArrEarningsAmt[3,11])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_3_11_; ArrEarnings[3,11])
             {
             }
             column(ArrEarningsAmt_3_12_; ArrEarningsAmt[3,12])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_3_12_; ArrEarnings[3,12])
             {
             }
             column(ArrEarningsAmt_3_13_; ArrEarningsAmt[3,13])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_3_13_; ArrEarnings[3,13])
             {
             }
             column(ArrEarningsAmt_3_14_; ArrEarningsAmt[3,14])
             {
-                DecimalPlaces = 0 : 0;
             }
             column(ArrEarnings_3_14_; ArrEarnings[3,14])
             {

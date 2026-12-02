@@ -203,25 +203,27 @@ page 75017 "Special Group Vendor List"
         }
         area(FactBoxes)
         {
-            part("Power BI Report FactBox"; "Power BI Report FactBox")
+            part("Power BI Embedded Report Part"; "Power BI Embedded Report Part")
             {
                 Caption = 'Power BI Reports';
                 ApplicationArea = Basic, Suite;
                 Visible = PowerBIVisible;
             }
-            part(Control14; "Social Listening FactBox")
-            {
-                SubPageLink = "Source Type" = const(Vendor), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningVisible;
-            }
-            part(Control15; "Social Listening Setup FactBox")
-            {
-                SubPageLink = "Source Type" = const(Vendor), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningSetupVisible;
-                UpdatePropagation = Both;
-            }
+            // BC29: Page 'Social Listening FactBox' is missing
+            // part(Control14; "Social Listening FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Vendor), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningVisible;
+            // }
+            // BC29: Page 'Social Listening Setup FactBox' is missing
+            // part(Control15; "Social Listening Setup FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Vendor), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningSetupVisible;
+                // UpdatePropagation = Both;
+            // }
             part(VendorDetailsFactBox; "Vendor Details FactBox")
             {
                 SubPageLink = "No." = field("No."), "Currency Filter" = field("Currency Filter"), "Date Filter" = field("Date Filter"), "Global Dimension 1 Filter" = field("Global Dimension 1 Filter"), "Global Dimension 2 Filter" = field("Global Dimension 2 Filter");
@@ -567,7 +569,7 @@ page 75017 "Special Group Vendor List"
                     var
                         ItemTrackingDocMgt: Codeunit "Item Tracking Doc. Management";
                     begin
-                        ItemTrackingDocMgt.ShowItemTrackingForMasterData(2,"No.",'','','','','');
+                        ItemTrackingDocMgt.ShowItemTrackingForEntity(2,"No.",'','','');
                     end;
                 }
             }
@@ -714,7 +716,7 @@ page 75017 "Special Group Vendor List"
                 trigger OnAction()
                 var
                     Vendor: Record Vendor;
-                    MiniVendorTemplate: Record "Mini Vendor Template";
+                    MiniVendorTemplate: Codeunit "Vendor Templ. Mgt.";
                 begin
                     CurrPage.SETSELECTIONFILTER(Vendor);
                     MiniVendorTemplate.UpdateVendorsFromTemplate(Vendor);
@@ -745,7 +747,7 @@ page 75017 "Special Group Vendor List"
                     trigger OnAction()
                     begin
                         // save visibility value into the table
-                        CurrPage."Power BI Report FactBox".PAGE.SetFactBoxVisibility(PowerBIVisible);
+                        PowerBIVisible := NOT PowerBIVisible;
                     end;
                 }
             }
@@ -951,34 +953,38 @@ page 75017 "Special Group Vendor List"
 
     local procedure SetVendorNoVisibilityOnFactBoxes()
     begin
-        CurrPage.VendorDetailsFactBox.PAGE.SetVendorNoVisibility(FALSE);
-        CurrPage.VendorHistBuyFromFactBox.PAGE.SetVendorNoVisibility(FALSE);
-        CurrPage.VendorHistPayToFactBox.PAGE.SetVendorNoVisibility(FALSE);
-        CurrPage.VendorStatisticsFactBox.PAGE.SetVendorNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.VendorDetailsFactBox.PAGE.SetVendorNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.VendorHistBuyFromFactBox.PAGE.SetVendorNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.VendorHistPayToFactBox.PAGE.SetVendorNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.VendorStatisticsFactBox.PAGE.SetVendorNoVisibility(FALSE);
     end;
 
     trigger OnInit()
     begin
         SetVendorNoVisibilityOnFactBoxes;
-        CurrPage."Power BI Report FactBox".PAGE.InitFactBox(CurrPage.OBJECTID(FALSE),CurrPage.CAPTION,PowerBIVisible);
+        CurrPage."Power BI Embedded Report Part".PAGE.SetPageContext(CurrPage.OBJECTID(FALSE));
     end;
 
     trigger OnOpenPage()
     var
-        SocialListeningSetup: Record "Social Listening Setup";
+        // BC29: Table 'Social Listening Setup' is missing
+        // SocialListeningSetup: Record "Social Listening Setup";
     begin
         SETFILTER("Date Filter",'..%1',WORKDATE);
-        WITH SocialListeningSetup DO
-          SocialListeningSetupVisible := GET AND "Show on Customers" AND "Accept License Agreement" AND ("Solution ID" <> '');
+        // BC29: Social Listening was removed. WITH SocialListeningSetup DO SocialListeningSetupVisible := GET AND "Show on Customers" AND "Accept License Agreement" AND ("Solution ID" <> '');
         ResyncVisible := ReadSoftOCRMasterDataSync.IsSyncEnabled;
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        SocialListeningMgt: Codeunit "Social Listening Management";
+        // BC29: Codeunit 'Social Listening Management' is missing
+        // SocialListeningMgt: Codeunit "Social Listening Management";
     begin
-        IF SocialListeningSetupVisible THEN
-          SocialListeningMgt.GetVendFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
+        // BC29: Social Listening was removed. SocialListeningMgt.GetVendFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
 
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
 
@@ -987,6 +993,6 @@ page 75017 "Special Group Vendor List"
         WorkflowWebhookManagement.GetCanRequestAndCanCancel(RECORDID,CanRequestApprovalForFlow,CanCancelApprovalForFlow);
 
         // Contextual Power BI FactBox: send data to filter the report in the FactBox
-        CurrPage."Power BI Report FactBox".PAGE.SetCurrentListSelection("No.",FALSE,PowerBIVisible);
+        CurrPage."Power BI Embedded Report Part".PAGE.SetCurrentListSelection("No.");
     end;
 }

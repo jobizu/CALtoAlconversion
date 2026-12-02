@@ -70,7 +70,7 @@ page 59090 "File Movement Header"
                 trigger OnAction()
                 begin
 
-                    ApprovalEntries.Setfilters(DATABASE::"File Movement Header",25,"No.");
+                    ApprovalEntries.SetRecordFilters(DATABASE::"File Movement Header","Approval Document Type"::"File Movement","No.");
                     ApprovalEntries.RUN;
                 end;
             }
@@ -85,8 +85,8 @@ page 59090 "File Movement Header"
                 trigger OnAction()
                 begin
 
-                    IF ApprovalsMgmt.CheckFileMovementApprovalsWorkflowEnabled(Rec) THEN
-                     ApprovalsMgmt.OnSendFileMovementForApproval(Rec);
+                    IF CustomApprovalsMgmt.CheckFileMovementApprovalsWorkflowEnabled(Rec) THEN
+                     CustomApprovalsMgmt.OnSendFileMovementForApproval(Rec);
                 end;
             }
             action("Cancel Approval Request")
@@ -98,7 +98,7 @@ page 59090 "File Movement Header"
 
                 trigger OnAction()
                 begin
-                    ApprovalsMgmt.OnCancelFileMovementApprovalRequest(Rec);
+                    CustomApprovalsMgmt.OnCancelFileMovementApprovalRequest(Rec);
                 end;
             }
             action("Dispatch File")
@@ -148,6 +148,7 @@ page 59090 "File Movement Header"
         DocumentType: Option " ",Quote,"Order",Invoice,"Credit Memo","Blanket Order","Return Order",None,JV,"Member Withdrawal","Membership Reg","Loan Batches","Payment Voucher","Petty Cash",Loan,Interbank,Checkoff,"Savings Product Opening","Standing Order",ChangeRequest,Custodial,"File Movement";
         ApprovalEntries: Page "Approval Entries";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
 
     trigger OnInit()
     begin

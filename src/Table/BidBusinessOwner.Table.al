@@ -164,10 +164,10 @@ table 70158 "Bid Business Owner"
 
     fieldgroups
     {
-        fieldgroup(DropDown; "Document Type", "Entry No.", Field5050, City, Field91, "Phone No.")
+        fieldgroup(DropDown; "Document Type", "Entry No.", City, "Phone No.")
         {
         }
-        fieldgroup(Brick; "Document Type", "Entry No.", Field5050, City, "Phone No.", Field140)
+        fieldgroup(Brick; "Document Type", "Entry No.", City, "Phone No.")
         {
         }
     }
@@ -222,7 +222,6 @@ table 70158 "Bid Business Owner"
         Opp: Record Opportunity;
         Cont: Record Contact;
         ContBusRel: Record "Contact Business Relation";
-        IntrastatSetup: Record "Intrastat Setup";
         CampaignTargetGrMgt: Codeunit "Campaign Target Group Mgt";
         VATRegistrationLogMgt: Codeunit "VAT Registration Log Mgt.";
     begin

@@ -56,7 +56,7 @@ table 69205 "HR Leave Application"
                 CountLeaves:=0;
                 IF "Leave Type"='MATERNITY' THEN BEGIN
                 objLeaveApps.RESET;
-                objLeaveApps.SETRANGE(objLeaveApps.Status,objLeaveApps.Status::"10");
+                objLeaveApps.SETRANGE(objLeaveApps.Status,10);
                 objLeaveApps.SETRANGE(objLeaveApps."Employee No","Employee No");
                 objLeaveApps.SETRANGE(objLeaveApps."Leave Type","Leave Type");
                   IF objLeaveApps.FINDSET THEN REPEAT
@@ -113,7 +113,7 @@ table 69205 "HR Leave Application"
                   NextWorkingDate:="Start Date";
 
                  REPEAT
-                 IF NOT CalendarMgmt.CheckDateStatus(HRSetup."Base Calender Code",NextWorkingDate,Description) THEN
+                 IF NOT BC14Compatibility.CheckDateStatus(HRSetup."Base Calender Code",NextWorkingDate,Description) THEN
                  NoOfWorkingDays:=NoOfWorkingDays+1;
 
                  IF LeaveTypes.GET("Leave Type") THEN
@@ -182,7 +182,7 @@ table 69205 "HR Leave Application"
                     WHILE NonWorkingDay=FALSE
                       DO
                         BEGIN
-                          NonWorkingDay:= CalendarMgmt.CheckDateStatus(HumanResSetup."Base Calender Code","Return Date",Dsptn);
+                          NonWorkingDay:= BC14Compatibility.CheckDateStatus(HumanResSetup."Base Calender Code","Return Date",Dsptn);
                           IF NonWorkingDay THEN
                             BEGIN
                               NonWorkingDay:=FALSE;
@@ -229,7 +229,7 @@ table 69205 "HR Leave Application"
 
             trigger OnValidate()
             begin
-                IF Status=Status::"7" THEN
+                IF Status=7 THEN
                  BEGIN
                   intEntryNo:=0;
 
@@ -569,6 +569,8 @@ table 69205 "HR Leave Application"
     }
 
     var
+        PictureOutStream: OutStream;
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         NoSeriesMgt: Codeunit "No. Series";
         HumanResSetup: Record "Human Resources Setup";
         UserSetup: Record "User Setup";
@@ -857,7 +859,7 @@ table 69205 "HR Leave Application"
     begin
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1',"Application Code"),
             "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
     end;
@@ -916,7 +918,7 @@ table 69205 "HR Leave Application"
         //START Existing staff (3 months into the leave year)----------------------------------------------------
         objLeaveApps.RESET;
         objLeaveApps.SETRANGE(objLeaveApps."Employee No",HREmp."No.");
-        objLeaveApps.SETRANGE(objLeaveApps.Status,objLeaveApps.Status::"7");
+        objLeaveApps.SETRANGE(objLeaveApps.Status,7);
         IF objLeaveApps.FIND('+') THEN
          BEGIN
           IF (objLeaveApps."Return Date" <> 0D) AND (TODAY > objLeaveApps."Return Date") THEN
@@ -937,8 +939,11 @@ table 69205 "HR Leave Application"
 
         HREmp.GET(HREmp."No.");
         "Job Tittle":=HREmp."Job Title";
-        HREmp.CALCFIELDS(HREmp.Picture);
-        Picture:=HREmp.Picture;
+        CLEAR(Picture);
+        IF HREmp.Image.HASVALUE THEN BEGIN
+          Picture.CREATEOUTSTREAM(PictureOutStream);
+          HREmp.Image.EXPORTSTREAM(PictureOutStream);
+        END;
         "User ID":=USERID;
         END ELSE BEGIN
         IF UserSetup.GET(USERID) THEN BEGIN

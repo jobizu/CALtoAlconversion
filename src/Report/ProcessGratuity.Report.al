@@ -1,7 +1,6 @@
 report 69050 "Process Gratuity"
 {
     ProcessingOnly = true;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -129,14 +128,6 @@ report 69050 "Process Gratuity"
         }
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/ProcessGratuity.rdlc';
-        }
-    }
 
     var
         NextInt: Integer;

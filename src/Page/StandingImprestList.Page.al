@@ -75,8 +75,8 @@ page 57137 "Standing Imprest List"
 
                 trigger OnAction()
                 begin
-                    IF ApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
-                      ApprovalsMgmt.OnSendImpMemoForApproval(Rec);
+                    IF CustomApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
+                      CustomApprovalsMgmt.OnSendImpMemoForApproval(Rec);
                 end;
             }
             action(CancelApprovalRequest)
@@ -113,6 +113,7 @@ page 57137 "Standing Imprest List"
         Outstr: OutStream;
         TermsText: Text;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         SalesRec: Record "Sales Header";
         OpenApprovalEntriesExist: Boolean;
         UserSetup: Record "User Setup";
@@ -120,6 +121,7 @@ page 57137 "Standing Imprest List"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
     end;

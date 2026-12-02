@@ -363,7 +363,7 @@ query 55020 Items
             column(Scheduled_Receipt_Qty; "Scheduled Receipt (Qty.)")
             {
             }
-            column(Scheduled_Need_Qty; "Scheduled Need (Qty.)")
+            column(Scheduled_Need_Qty; "Qty. on Component Lines")
             {
             }
             column(Rounding_Precision; "Rounding Precision")

@@ -47,7 +47,7 @@ page 59059 "M&E Role Center"
             }
             action(Action71)
             {
-                RunObject = report "Adjust Exchange Rates";
+                RunObject = report "Exch. Rate Adjustment";
                 Ellipsis = true;
                 Caption = 'Adjust E&xchange Rates';
                 ToolTip = 'Adjust general ledger, customer, vendor, and bank account entries to reflect a more updated balance if the exchange rate has changed since the entries were posted.';

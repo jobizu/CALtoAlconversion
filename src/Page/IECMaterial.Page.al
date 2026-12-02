@@ -747,19 +747,21 @@ page 50088 "IEC Material"
             {
                 ApplicationArea = Basic, Suite;
             }
-            part(Control132; "Social Listening FactBox")
-            {
-                SubPageLink = "Source Type" = const(Item), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningVisible;
-            }
-            part(Control134; "Social Listening Setup FactBox")
-            {
-                SubPageLink = "Source Type" = const(Item), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningSetupVisible;
-                UpdatePropagation = Both;
-            }
+            // BC29: Page 'Social Listening FactBox' is missing
+            // part(Control132; "Social Listening FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Item), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningVisible;
+            // }
+            // BC29: Page 'Social Listening Setup FactBox' is missing
+            // part(Control134; "Social Listening Setup FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Item), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningSetupVisible;
+                // UpdatePropagation = Both;
+            // }
             part(WorkflowStatus; "Workflow Status FactBox")
             {
                 ApplicationArea = Suite;
@@ -1086,7 +1088,7 @@ page 50088 "IEC Material"
 
                     trigger OnAction()
                     var
-                        ItemTemplate: Record "Item Template";
+                        ItemTemplate: Codeunit "Item Templ. Mgt.";
                     begin
                         ItemTemplate.UpdateItemFromTemplate(Rec);
                     end;
@@ -1101,7 +1103,7 @@ page 50088 "IEC Material"
 
                     trigger OnAction()
                     var
-                        TempItemTemplate: Record "Item Template" temporary;
+                        TempItemTemplate: Codeunit "Item Templ. Mgt.";
                     begin
                         TempItemTemplate.SaveAsTemplate(Rec);
                     end;
@@ -1155,9 +1157,7 @@ page 50088 "IEC Material"
                         ApplicationArea = Basic, Suite;
                         RunPageView = sorting("Item No.") order(descending);
                         RunPageLink = "Item No." = field("No.");
-                        PromotedIsBig = true;
                         Image = ItemLedger;
-                        PromotedCategory = Category5;
                     }
                     action(Action112)
                     {
@@ -1196,7 +1196,7 @@ page 50088 "IEC Material"
                         var
                             ItemTrackingDocMgt: Codeunit "Item Tracking Doc. Management";
                         begin
-                            ItemTrackingDocMgt.ShowItemTrackingForMasterData(3,'',"No.",'','','','');
+                            ItemTrackingDocMgt.ShowItemTrackingForEntity(3,'',"No.",'','');
                         end;
                     }
                     action(Action11)
@@ -1227,9 +1227,7 @@ page 50088 "IEC Material"
                     ToolTip = 'View or edits dimensions, such as area, project, or department, that you can assign to sales and purchase documents to distribute costs and analyze transaction history.';
                     ApplicationArea = Suite;
                     RunPageLink = "Table ID" = const(27), "No." = field("No.");
-                    PromotedIsBig = true;
                     Image = Dimensions;
-                    PromotedCategory = Category4;
                 }
                 action(Action161)
                 {
@@ -1238,9 +1236,7 @@ page 50088 "IEC Material"
                     ToolTip = 'Set up a customer''s or vendor''s own identification of the item. Cross-references to the customer''s item number means that the item number is automatically shown on sales documents instead of the number that you use.';
                     ApplicationArea = Basic, Suite;
                     RunPageLink = "Item No." = field("No.");
-                    PromotedIsBig = true;
                     Image = Change;
-                    PromotedCategory = Category4;
                 }
                 action(Action114)
                 {
@@ -1249,9 +1245,7 @@ page 50088 "IEC Material"
                     ToolTip = 'Set up the different units that the item can be traded in, such as piece, box, or hour.';
                     ApplicationArea = Basic, Suite;
                     RunPageLink = "Item No." = field("No.");
-                    PromotedIsBig = true;
                     Image = UnitOfMeasure;
-                    PromotedCategory = Category4;
                 }
                 action(Action117)
                 {
@@ -1261,9 +1255,7 @@ page 50088 "IEC Material"
                     ApplicationArea = Suite;
                     RunPageView = sorting("Table Name", "No.", "Language Code", "All Language Codes", "Starting Date", "Ending Date");
                     RunPageLink = "Table Name" = const(Item), "No." = field("No.");
-                    PromotedIsBig = true;
                     Image = Text;
-                    PromotedCategory = Category4;
                 }
                 action(Action116)
                 {
@@ -1272,9 +1264,7 @@ page 50088 "IEC Material"
                     ToolTip = 'View or edit translated item descriptions. Translated item descriptions are automatically inserted on documents according to the language code.';
                     ApplicationArea = Basic, Suite;
                     RunPageLink = "Item No." = field("No.");
-                    PromotedIsBig = true;
                     Image = Translations;
-                    PromotedCategory = Category4;
                 }
                 action(Action158)
                 {
@@ -1401,7 +1391,7 @@ page 50088 "IEC Material"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromItem(Rec,ItemAvailFormsMgt.ByEvent);
+                            ItemAvailFormsMgt.ShowItemAvailabilityFromItem(Rec,"Item Availability Type"::"Event");
                         end;
                     }
                     action(Action110)
@@ -1436,7 +1426,7 @@ page 50088 "IEC Material"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromItem(Rec,ItemAvailFormsMgt.ByBOM);
+                            ItemAvailFormsMgt.ShowItemAvailabilityFromItem(Rec,"Item Availability Type"::BOM);
                         end;
                     }
                     action(Action74)
@@ -1447,7 +1437,8 @@ page 50088 "IEC Material"
 
                         trigger OnAction()
                         begin
-                            ShowTimelineFromItem(Rec);
+                            // BC29: the item timeline was removed from BC29
+                            // ShowTimelineFromItem(Rec);
                         end;
                     }
                 }
@@ -1711,7 +1702,7 @@ page 50088 "IEC Material"
                 Image = Warehouse;
                 action(Action212)
                 {
-                    RunObject = page "Item Bin Contents";
+                    RunObject = page "Bin Contents List";
                     Caption = '&Bin Contents';
                     RunPageView = sorting("Item No.");
                     RunPageLink = "Item No." = field("No.");
@@ -1797,6 +1788,8 @@ page 50088 "IEC Material"
     }
 
     var
+        TempPlanningParameters: Record "Planning Parameters" temporary;
+        ApplicationAreaMgmtFacadeBC29: Codeunit "Application Area Mgmt. Facade";
         ApplicationAreaSetup: Record "Application Area Setup";
         CalculateStdCost: Codeunit "Calculate Standard Cost";
         ItemAvailFormsMgt: Codeunit "Item Availability Forms Mgt";
@@ -1923,44 +1916,26 @@ page 50088 "IEC Material"
     local procedure EnablePlanningControls()
     var
         PlanningGetParam: Codeunit "Planning-Get Parameters";
-        TimeBucketEnabled: Boolean;
-        SafetyLeadTimeEnabled: Boolean;
-        SafetyStockQtyEnabled: Boolean;
-        ReorderPointEnabled: Boolean;
-        ReorderQtyEnabled: Boolean;
-        MaximumInventoryEnabled: Boolean;
-        MinimumOrderQtyEnabled: Boolean;
-        MaximumOrderQtyEnabled: Boolean;
-        OrderMultipleEnabled: Boolean;
-        IncludeInventoryEnabled: Boolean;
-        ReschedulingPeriodEnabled: Boolean;
-        LotAccumulationPeriodEnabled: Boolean;
-        DampenerPeriodEnabled: Boolean;
-        DampenerQtyEnabled: Boolean;
-        OverflowLevelEnabled: Boolean;
     begin
-        PlanningGetParam.SetUpPlanningControls("Reordering Policy","Include Inventory",
-          TimeBucketEnabled,SafetyLeadTimeEnabled,SafetyStockQtyEnabled,
-          ReorderPointEnabled,ReorderQtyEnabled,MaximumInventoryEnabled,
-          MinimumOrderQtyEnabled,MaximumOrderQtyEnabled,OrderMultipleEnabled,IncludeInventoryEnabled,
-          ReschedulingPeriodEnabled,LotAccumulationPeriodEnabled,
-          DampenerPeriodEnabled,DampenerQtyEnabled,OverflowLevelEnabled);
+        TempPlanningParameters."Reordering Policy" := "Reordering Policy";
+        TempPlanningParameters."Include Inventory" := "Include Inventory";
+        PlanningGetParam.SetPlanningParameters(TempPlanningParameters);
 
-        TimeBucketEnable := TimeBucketEnabled;
-        SafetyLeadTimeEnable := SafetyLeadTimeEnabled;
-        SafetyStockQtyEnable := SafetyStockQtyEnabled;
-        ReorderPointEnable := ReorderPointEnabled;
-        ReorderQtyEnable := ReorderQtyEnabled;
-        MaximumInventoryEnable := MaximumInventoryEnabled;
-        MinimumOrderQtyEnable := MinimumOrderQtyEnabled;
-        MaximumOrderQtyEnable := MaximumOrderQtyEnabled;
-        OrderMultipleEnable := OrderMultipleEnabled;
-        IncludeInventoryEnable := IncludeInventoryEnabled;
-        ReschedulingPeriodEnable := ReschedulingPeriodEnabled;
-        LotAccumulationPeriodEnable := LotAccumulationPeriodEnabled;
-        DampenerPeriodEnable := DampenerPeriodEnabled;
-        DampenerQtyEnable := DampenerQtyEnabled;
-        OverflowLevelEnable := OverflowLevelEnabled;
+        TimeBucketEnable := TempPlanningParameters."Time Bucket Enabled";
+        SafetyLeadTimeEnable := TempPlanningParameters."Safety Lead Time Enabled";
+        SafetyStockQtyEnable := TempPlanningParameters."Safety Stock Qty Enabled";
+        ReorderPointEnable := TempPlanningParameters."Reorder Point Enabled";
+        ReorderQtyEnable := TempPlanningParameters."Reorder Quantity Enabled";
+        MaximumInventoryEnable := TempPlanningParameters."Maximum Inventory Enabled";
+        MinimumOrderQtyEnable := TempPlanningParameters."Minimum Order Qty Enabled";
+        MaximumOrderQtyEnable := TempPlanningParameters."Maximum Order Qty Enabled";
+        OrderMultipleEnable := TempPlanningParameters."Order Multiple Enabled";
+        IncludeInventoryEnable := TempPlanningParameters."Include Inventory Enabled";
+        ReschedulingPeriodEnable := TempPlanningParameters."Rescheduling Period Enabled";
+        LotAccumulationPeriodEnable := TempPlanningParameters."Lot Accum. Period Enabled";
+        DampenerPeriodEnable := TempPlanningParameters."Dampener Period Enabled";
+        DampenerQtyEnable := TempPlanningParameters."Dampener Quantity Enabled";
+        OverflowLevelEnable := TempPlanningParameters."Overflow Level Enabled";
     end;
 
     local procedure EnableCostingControls()
@@ -1971,9 +1946,10 @@ page 50088 "IEC Material"
 
     local procedure SetSocialListeningFactboxVisibility()
     var
-        SocialListeningMgt: Codeunit "Social Listening Management";
+        // BC29: Codeunit 'Social Listening Management' is missing
+        // SocialListeningMgt: Codeunit "Social Listening Management";
     begin
-        SocialListeningMgt.GetItemFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
+        // BC29: Social Listening was removed. SocialListeningMgt.GetItemFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
     end;
 
     local procedure InitControls()
@@ -2013,17 +1989,17 @@ page 50088 "IEC Material"
 
     local procedure CreateItemFromTemplate()
     var
-        ItemTemplate: Record "Item Template";
+        ItemTemplate: Codeunit "Item Templ. Mgt.";
         Item: Record Item;
     begin
         IF NewMode THEN BEGIN
-          IF ItemTemplate.NewItemFromTemplate(Item) THEN BEGIN
+          IF ItemTemplate.InsertItemFromTemplate(Item) THEN BEGIN
             COPY(Item);
             CurrPage.UPDATE;
           END;
 
           // Enforce FIFO costing method for Foundation
-          IF ApplicationAreaSetup.IsFoundationEnabled THEN
+          IF ApplicationAreaMgmtFacadeBC29.IsFoundationEnabled THEN
             Item.VALIDATE("Costing Method","Costing Method"::FIFO);
 
           NewMode := FALSE;
@@ -2037,7 +2013,7 @@ page 50088 "IEC Material"
 
     trigger OnOpenPage()
     begin
-        IsFoundationEnabled := ApplicationAreaSetup.IsFoundationEnabled;
+        IsFoundationEnabled := ApplicationAreaMgmtFacadeBC29.IsFoundationEnabled;
         EnableControls;
     end;
 

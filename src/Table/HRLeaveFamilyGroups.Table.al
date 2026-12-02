@@ -1,7 +1,9 @@
 table 69218 "HR Leave Family Groups"
 {
-    LookupPageId = "Missing Page 39005661";
-    DrillDownPageId = "Missing Page 39005661";
+    // BC29: Page 'Missing Page 39005661' is missing
+    // LookupPageId = "Missing Page 39005661";
+    // BC29: Page 'Missing Page 39005661' is missing
+    // DrillDownPageId = "Missing Page 39005661";
 
     fields
     {

@@ -171,7 +171,7 @@ report 69138 "New Payslip Self Service"
                       LoanBalances.SETRANGE("Deduction Code",AssignMatrix.Code);
                        IF LoanBalances.FIND('-') THEN BEGIN
                           CASE LoanBalances."Interest Calculation Method" OF
-                           LoanBalances."Interest Calculation Method"::"3",
+                           3,
                            LoanBalances."Interest Calculation Method"::"Reducing Balance",
                            LoanBalances."Interest Calculation Method"::"Flat Rate":
                             BEGIN
@@ -237,7 +237,7 @@ report 69138 "New Payslip Self Service"
 
                      LoanBalances.CALCFIELDS(LoanBalances."Total Repayment",Receipts);
                       CASE LoanBalances."Interest Calculation Method" OF
-                        LoanBalances."Interest Calculation Method"::"3":
+                        3:
                         BEGIN
                          //i:=i-1;
                          //BalanceArray[1,i]:=(LoanBalances."Approved Amount"+LoanBalances."Total Repayment");

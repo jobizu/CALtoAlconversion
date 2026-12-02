@@ -152,7 +152,7 @@ page 55023 "Reschedule Meeting Card"
                                 SMTP.Create(Email1, 'Meeting '+'No: '+No, 'Dear '+BoardMembers."Member Name"+',<BR><BR>'+
                                 'Your are Invited to attend Meeting no. '+ No + ', Starting on '+FORMAT("Start date")+ ' Time '+FORMAT("Start time")+ ' To Date '+FORMAT("End Date")
                                 + 'To Time '+FORMAT("End time")+' <BR><BR>', TRUE);
-                                SMTP.AppendToBody('<BR><BR>Location and Venue respectively shall be,'+' '+"Venue/Location"+' , '+ "Conference Venue"+'<BR>');
+                                SMTP.AppendToBody('<BR><BR>Location and Venue respectively shall be,'+' '+FORMAT("Venue/Location")+' , '+ FORMAT("Conference Venue")+'<BR>');
                                 SMTP.AppendToBody('<BR>Click the this <a href="http://41.89.63.254/">link </a> to view the meeting details<BR>');
                                 SMTP.AppendToBody('<BR>Use the following credentials to login<BR>');
                                 SMTP.AppendToBody('<BR>Username: '+Username+'<BR>');

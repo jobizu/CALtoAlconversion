@@ -152,7 +152,8 @@ report 69069 "Employee Biodata"
 
             trigger OnPreDataItem()
             begin
-                CurrReport.CREATETOTALS(Allowances,Deductions,OtherEarn,OtherDeduct,NetPay);
+                // BC29: CREATETOTALS is not supported; totals belong in the report layout
+                // CurrReport.CREATETOTALS(Allowances,Deductions,OtherEarn,OtherDeduct,NetPay);
                  HRSetup.GET;
 
                 MakeExcelHeader;
@@ -206,7 +207,7 @@ report 69069 "Employee Biodata"
                 counter:=counter+1;
                 NetPay:=Employee."Total Allowances"+Employee."Total Deductions";
 
-                NetPay:=Payroll.PayrollRounding(NetPay);
+                NetPay:=PayrollMgt.PayrollRounding(NetPay);
 
 
                 FOR i:=1 TO 10 DO
@@ -591,7 +592,7 @@ report 69069 "Employee Biodata"
         counter: Integer;
         HRSetup: Record "Human Resources Setup";
         NetPay: Decimal;
-        Payroll: Codeunit Payroll3;
+        PayrollMgt: Codeunit Payroll3;
         CoRec: Record "Company Information";
         ExcelBuf: Record "Excel Buffer" temporary;
         Text002: Label 'MASTER ROLL';

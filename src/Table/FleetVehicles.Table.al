@@ -381,6 +381,7 @@ table 59017 "Fleet Vehicles."
     }
 
     var
+        PictureOutStream: OutStream;
         FA: Record "Fixed Asset";
         statusChange: Record "Status Change Permisions";
 
@@ -402,7 +403,11 @@ table 59017 "Fleet Vehicles."
             "Serial No.":=FA."Serial No.";
             "Last Date Modified":=FA."Last Date Modified";
             Blocked:=FA.Blocked;
-            Picture:=FA.Picture;
+            CLEAR(Picture);
+            IF FA.Image.HASVALUE THEN BEGIN
+              Picture.CREATEOUTSTREAM(PictureOutStream);
+              FA.Image.EXPORTSTREAM(PictureOutStream);
+            END;
             "Maintenance Vendor No.":=FA."Maintenance Vendor No.";
             "Under Maintenance":=FA."Under Maintenance";
             "Next Service Date":=FA."Next Service Date";

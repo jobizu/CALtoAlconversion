@@ -160,7 +160,7 @@ page 75284 "Contract Card"
         }
         area(FactBoxes)
         {
-            part("Attached Documents"; "Document Attachment Factbox")
+            part("Attached Documents"; "Doc. Attachment List Factbox")
             {
                 SubPageLink = "Table ID" = const(38), "No." = field("No."), "Document Type" = field("Document Type");
                 Caption = 'Attachments';
@@ -228,7 +228,7 @@ page 75284 "Contract Card"
 
                     trigger OnAction()
                     begin
-                        OpenPurchaseOrderStatistics;
+                        PAGE.RUNMODAL(PAGE::"Purchase Order Statistics",Rec);
                         PurchCalcDiscByType.ResetRecalculateInvoiceDisc(Rec);
                     end;
                 }
@@ -287,7 +287,7 @@ page 75284 "Contract Card"
                     var
                         WorkflowsEntriesBuffer: Record "Workflows Entries Buffer";
                     begin
-                        WorkflowsEntriesBuffer.RunWorkflowEntriesPage(RECORDID,DATABASE::"Purchase Header","Document Type","No.");
+                        ApprovalsMgmtOpen.OpenApprovalEntriesPage(RECORDID);
                     end;
                 }
                 action(DocAttach)
@@ -598,6 +598,7 @@ page 75284 "Contract Card"
     }
 
     var
+        ApprovalsMgmtOpen: Codeunit "Approvals Mgmt.";
         CopyPurchDoc: Report "Copy Purchase Document";
         DocPrint: Codeunit "Document-Print";
         UserMgt: Codeunit "User Setup Management";

@@ -61,22 +61,24 @@ page 69220 "Training Application List"
     {
         area(Reporting)
         {
-            action(Action1102755005)
-            {
-                RunObject = report "Missing Report 39005603";
-                Caption = 'Training Applications List';
-                Promoted = true;
-                Image = Report;
-                PromotedCategory = Report;
-            }
-            action(Action1102755007)
-            {
-                RunObject = report "Missing Report 39005580";
-                Caption = 'Training Applications';
-                Promoted = true;
-                Image = Report;
-                PromotedCategory = Report;
-            }
+            // BC29: Report 'Missing Report 39005603' is missing
+            // action(Action1102755005)
+            // {
+                // RunObject = report "Missing Report 39005603";
+                // Caption = 'Training Applications List';
+                // Promoted = true;
+                // Image = Report;
+                // PromotedCategory = Report;
+            // }
+            // BC29: Report 'Missing Report 39005580' is missing
+            // action(Action1102755007)
+            // {
+                // RunObject = report "Missing Report 39005580";
+                // Caption = 'Training Applications';
+                // Promoted = true;
+                // Image = Report;
+                // PromotedCategory = Report;
+            // }
         }
     }
 }

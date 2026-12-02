@@ -235,28 +235,28 @@ table 65000 "Research Center"
 
     procedure SetWorkDescription(NewWorkDescription: Text)
     var
-        TempBlob: Record "Missing Table 99008535" temporary;
+        OutStr: OutStream;
     begin
         CLEAR(Overview);
         IF NewWorkDescription = '' THEN
           EXIT;
-        TempBlob.Blob := Overview;
-        TempBlob.WriteAsText(NewWorkDescription,TEXTENCODING::Windows);
-        Overview := TempBlob.Blob;
+        Overview.CREATEOUTSTREAM(OutStr,TEXTENCODING::Windows);
+        OutStr.WRITETEXT(NewWorkDescription);
         MODIFY;
     end;
 
     procedure GetWorkDescription(): Text
     var
-        TempBlob: Record "Missing Table 99008535" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        InStr: InStream;
         CR: Text[1];
     begin
         CALCFIELDS(Overview);
         IF NOT Overview.HASVALUE THEN
           EXIT('');
         CR[1] := 10;
-        TempBlob.Blob := Overview;
-        EXIT(TempBlob.ReadAsText(CR,TEXTENCODING::Windows));
+        Overview.CREATEINSTREAM(InStr,TEXTENCODING::Windows);
+        EXIT(TypeHelper.ReadAsTextWithSeparator(InStr,CR));
     end;
 
     procedure DisplayMap()

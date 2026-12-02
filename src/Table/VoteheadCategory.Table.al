@@ -1,7 +1,9 @@
 table 70005 "Votehead Category"
 {
-    LookupPageId = "Missing Page 51511880";
-    DrillDownPageId = "Missing Page 51511880";
+    // BC29: Page 'Missing Page 51511880' is missing
+    // LookupPageId = "Missing Page 51511880";
+    // BC29: Page 'Missing Page 51511880' is missing
+    // DrillDownPageId = "Missing Page 51511880";
 
     fields
     {

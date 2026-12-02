@@ -106,7 +106,6 @@ page 57067 Receipt
                 ApplicationArea = Dimensions;
                 Promoted = false;
                 Enabled = "No." <> '';
-                PromotedIsBig = false;
                 Image = Dimensions;
 
                 trigger OnAction()

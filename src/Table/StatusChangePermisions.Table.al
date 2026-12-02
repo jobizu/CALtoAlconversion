@@ -1,7 +1,9 @@
 table 59016 "Status Change Permisions"
 {
-    LookupPageId = "Missing Page 39004327";
-    DrillDownPageId = "Missing Page 39004327";
+    // BC29: Page 'Missing Page 39004327' is missing
+    // LookupPageId = "Missing Page 39004327";
+    // BC29: Page 'Missing Page 39004327' is missing
+    // DrillDownPageId = "Missing Page 39004327";
 
     fields
     {
@@ -17,14 +19,14 @@ table 59016 "Status Change Permisions"
             var
                 UserMgt: Codeunit "User Management";
             begin
-                //UserMgt.ValidateUserID("User ID");
+                //BC14Compatibility.ValidateUserID("User ID");
             end;
 
             trigger OnLookup()
             var
                 UserMgt: Codeunit "User Management";
             begin
-                //UserMgt.LookupUserID("User ID");
+                //BC14Compatibility.LookupUserID("User ID");
             end;
         }
         field(2; Function; Option)
@@ -43,6 +45,7 @@ table 59016 "Status Change Permisions"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         UserMgt: Codeunit "User Setup Management";
         Text001: Label 'You do not have permissions to change or edit this page.Please contact administrator';
 

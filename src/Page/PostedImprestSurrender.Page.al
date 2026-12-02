@@ -179,7 +179,7 @@ page 57031 "Posted Imprest Surrender"
                         ApprovalEntries: Page "Approval Entries";
                     begin
 
-                        ApprovalEntries.Setfilters(DATABASE::Payments,7,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::Payments,"Approval Document Type"::"staff Claims","No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -214,8 +214,8 @@ page 57031 "Posted Imprest Surrender"
 
                     trigger OnAction()
                     begin
-                        IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendPaymentsForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
+                          CustomApprovalsMgmt.OnSendPaymentsForApproval(Rec);
                     end;
                 }
                 action(CancelApprovalRequest)
@@ -228,7 +228,7 @@ page 57031 "Posted Imprest Surrender"
 
                     trigger OnAction()
                     begin
-                        ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
                     end;
                 }
                 separator(Action1000000037)
@@ -404,6 +404,7 @@ page 57031 "Posted Imprest Surrender"
         Committment: Codeunit Committment;
         OpenApprovalEntriesExist: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
 
     trigger OnOpenPage()
     begin

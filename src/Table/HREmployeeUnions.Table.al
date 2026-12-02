@@ -1,6 +1,7 @@
 table 69120 "HR Employee Unions"
 {
-    LookupPageId = "Missing Page 69145";
+    // BC29: Page 'Missing Page 69145' is missing
+    // LookupPageId = "Missing Page 69145";
 
     fields
     {

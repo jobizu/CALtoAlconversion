@@ -6,7 +6,8 @@ report 69118 "HR Leave Statement"
     {
         dataitem(Employee; Employee)
         {
-            RequestFilterFields = "No.", Field2038;
+            // BC29: Reference 'Field2038'
+            // RequestFilterFields = "No.", Field2038;
             column(FORMAT_TODAY_0_4_; FORMAT(TODAY,0,4))
             {
             }

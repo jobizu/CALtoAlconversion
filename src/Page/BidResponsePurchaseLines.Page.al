@@ -41,7 +41,7 @@ page 75254 "Bid Response Purchase Lines"
 
                     trigger OnValidate()
                     begin
-                        IF TempOptionLookupBuffer.AutoCompleteOption(TypeAsText,TempOptionLookupBuffer."Lookup Type"::Purchases) THEN
+                        IF TempOptionLookupBuffer.AutoCompleteLookup(TypeAsText,TempOptionLookupBuffer."Lookup Type"::Purchases) THEN
                           VALIDATE(Type,TempOptionLookupBuffer.ID);
                         TempOptionLookupBuffer.ValidateOption(TypeAsText);
                         UpdateEditableOnRow;
@@ -78,7 +78,7 @@ page 75254 "Bid Response Purchase Lines"
 
                     trigger OnLookup(var Text: Text): Boolean
                     begin
-                        CrossReferenceNoLookUp;
+                        ItemReferenceManagementBC29.PurchaseReferenceNoLookup(Rec);
                         InsertExtendedText(FALSE);
                         NoOnAfterValidate;
                         OnCrossReferenceNoOnLookup(Rec);
@@ -504,7 +504,7 @@ page 75254 "Bid Response Purchase Lines"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByEvent)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::"Event")
                         end;
                     }
                     action(Action1900609704)
@@ -516,7 +516,7 @@ page 75254 "Bid Response Purchase Lines"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByPeriod)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::Period)
                         end;
                     }
                     action(Action1904945204)
@@ -528,7 +528,7 @@ page 75254 "Bid Response Purchase Lines"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByVariant)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::Variant)
                         end;
                     }
                     action(Action1902740304)
@@ -541,7 +541,7 @@ page 75254 "Bid Response Purchase Lines"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByLocation)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::Location)
                         end;
                     }
                     action(Action3)
@@ -554,7 +554,7 @@ page 75254 "Bid Response Purchase Lines"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByBOM)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::BOM)
                         end;
                     }
                 }
@@ -633,6 +633,8 @@ page 75254 "Bid Response Purchase Lines"
     }
 
     var
+        ItemReferenceManagementBC29: Codeunit "Item Reference Management";
+        PurchAvailabilityMgt: Codeunit "Purch. Availability Mgt.";
         TotalPurchaseHeader: Record "Purchase Header";
         TotalPurchaseLine: Record "Purchase Line";
         Currency: Record Currency;
@@ -680,7 +682,7 @@ page 75254 "Bid Response Purchase Lines"
     begin
         PurchaseHeader.GET("Document Type","Document No.");
         IF PurchaseHeader.InvoicedLineExists THEN
-          IF NOT ConfirmManagement.ConfirmProcess(UpdateInvDiscountQst,TRUE) THEN
+          IF NOT ConfirmManagement.GetResponseOrDefault(UpdateInvDiscountQst,TRUE) THEN
             EXIT;
 
         DocumentTotals.PurchaseDocTotalsNotUpToDate;
@@ -806,7 +808,7 @@ page 75254 "Bid Response Purchase Lines"
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
     begin
         PurchasesPayablesSetup.GET;
-        TempOptionLookupBuffer.FillBuffer(TempOptionLookupBuffer."Lookup Type"::Purchases);
+        TempOptionLookupBuffer.FillLookupBuffer(TempOptionLookupBuffer."Lookup Type"::Purchases);
         IsFoundation := ApplicationAreaMgmtFacade.IsFoundationEnabled;
         Currency.InitRoundingPrecision;
     end;

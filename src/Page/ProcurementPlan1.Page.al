@@ -82,11 +82,12 @@ page 70005 "Procurement Plan 1"
                         //IF ApprovalMgt.CancelPrcmntPlaApprovalRequest(Rec,TRUE,TRUE) THEN;
                     end;
                 }
-                action(Action1000000007)
-                {
-                    RunObject = report "Missing Report 57022";
-                    Caption = 'Copy Procurement Plan';
-                }
+                // BC29: Report 'Missing Report 57022' is missing
+                // action(Action1000000007)
+                // {
+                    // RunObject = report "Missing Report 57022";
+                    // Caption = 'Copy Procurement Plan';
+                // }
                 action("Import Procurement Plan")
                 {
                     RunObject = xmlport "Import Procurement Plan";

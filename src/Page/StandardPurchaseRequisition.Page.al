@@ -222,7 +222,7 @@ page 75237 "Standard Purchase Requisition"
                     var
                         WorkflowsEntriesBuffer: Record "Workflows Entries Buffer";
                     begin
-                        WorkflowsEntriesBuffer.RunWorkflowEntriesPage(RECORDID,DATABASE::"Purchase Header","Document Type","No.");
+                        ApprovalsMgmtOpen.OpenApprovalEntriesPage(RECORDID);
                     end;
                 }
                 action(Action15)
@@ -591,6 +591,7 @@ page 75237 "Standard Purchase Requisition"
     }
 
     var
+        ApprovalsMgmtOpen: Codeunit "Approvals Mgmt.";
         ChangeExchangeRate: Page "Change Exchange Rate";
         CopyPurchDoc: Report "Copy Purchase Document";
         MoveNegPurchLines: Report "Move Negative Purchase Lines";

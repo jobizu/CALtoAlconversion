@@ -153,7 +153,7 @@ page 69221 "Training Application Card"
                         ApprovalEntries: Page "Approval Entries";
                     begin
                         /*DocumentType:=DocumentType::"Training Application";
-                        ApprovalEntries.Setfilters(DATABASE::"HR Training Applications",DocumentType,Code);
+                        ApprovalEntries.SetRecordFilters(DATABASE::"HR Training Applications",BC14Compatibility.ApprovalDocumentType(DocumentType),Code);
                         ApprovalEntries.RUN;*/
                     end;
                 }
@@ -168,8 +168,8 @@ page 69221 "Training Application Card"
                     begin
                         /*TESTFIELDS;
 
-                        IF ApprovalsMgmt.CheckTrainingAppApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendTrainingAppForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckTrainingAppApprovalsWorkflowEnabled(Rec) THEN
+                          CustomApprovalsMgmt.OnSendTrainingAppForApproval(Rec);
                         */
 
                         Status := Status::Approved;
@@ -244,6 +244,7 @@ page 69221 "Training Application Card"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         HREmp: Record Employee;
         EmpNames: Text[40];
         sDate: Date;
@@ -259,6 +260,7 @@ page 69221 "Training Application Card"
         "Course TitleEditable": Boolean;
         HRTrainingNeed: Record "Training Needs";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         OpenDoc: Codeunit "Release Approval Document";
 
     procedure TESTFIELDS()

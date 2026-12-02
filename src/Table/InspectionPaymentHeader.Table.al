@@ -149,13 +149,15 @@ table 72174 "Inspection & Payment Header"
     }
 
     var
-        RoadManagementSetup: Record "Missing Table 72102";
+        // BC29: Table 'Missing Table 72102' is missing
+        // RoadManagementSetup: Record "Missing Table 72102";
         NoSeriesManagement: Codeunit "No. Series";
         PurchaseHeader: Record "Purchase Header";
         Job: Record Job;
         Vendor: Record Vendor;
         JobPlanningLine: Record "Job Planning Line";
-        InspectionPaymentLine: Record "Missing Table 72175";
+        // BC29: Table 'Missing Table 72175' is missing
+        // InspectionPaymentLine: Record "Missing Table 72175";
 
     procedure FnPopulateLines()
     begin
@@ -168,43 +170,47 @@ table 72174 "Inspection & Payment Header"
         "Document Date":=TODAY;
         Status:=Status::Open;
 
-        RoadManagementSetup.GET;
+        // BC29: Table 72102 (Road Management Setup) is missing
+        // RoadManagementSetup.GET;
         IF "Document No"=''THEN BEGIN
           IF "Document Type"="Document Type"::"Measurement Sheeet" THEN BEGIN
-            RoadManagementSetup.TESTFIELD("Measurement Sheet Nos");
-            if "Document No" = '' then begin
-                Rec."No Series" := RoadManagementSetup."Measurement Sheet Nos";
-                if NoSeriesManagement.AreRelated(RoadManagementSetup."Measurement Sheet Nos", xRec."No Series") then
-                    Rec."No Series" := xRec."No Series";
-                "Document No" := NoSeriesManagement.GetNextNo(Rec."No Series", TODAY);
-            end else
-                NoSeriesManagement.TestManual(RoadManagementSetup."Measurement Sheet Nos");
+            // BC29: Table 72102 (Road Management Setup) is missing
+            // RoadManagementSetup.TESTFIELD("Measurement Sheet Nos");
+            // if "Document No" = '' then begin
+                // Rec."No Series" := RoadManagementSetup."Measurement Sheet Nos";
+                // if NoSeriesManagement.AreRelated(RoadManagementSetup."Measurement Sheet Nos", xRec."No Series") then
+                    // Rec."No Series" := xRec."No Series";
+                // "Document No" := NoSeriesManagement.GetNextNo(Rec."No Series", TODAY);
+            // end else
+                // NoSeriesManagement.TestManual(RoadManagementSetup."Measurement Sheet Nos");
             END;
             END;
 
         IF "Document No"=''THEN BEGIN
         IF "Document Type"="Document Type"::"Works Inspection" THEN BEGIN
-            RoadManagementSetup.TESTFIELD("Inspection Nos");
-            if "Document No" = '' then begin
-                Rec."No Series" := RoadManagementSetup."Inspection Nos";
-                if NoSeriesManagement.AreRelated(RoadManagementSetup."Inspection Nos", xRec."No Series") then
-                    Rec."No Series" := xRec."No Series";
-                "Document No" := NoSeriesManagement.GetNextNo(Rec."No Series", TODAY);
-            end else
-                NoSeriesManagement.TestManual(RoadManagementSetup."Inspection Nos");
+            // BC29: Table 72102 (Road Management Setup) is missing
+            // RoadManagementSetup.TESTFIELD("Inspection Nos");
+            // if "Document No" = '' then begin
+                // Rec."No Series" := RoadManagementSetup."Inspection Nos";
+                // if NoSeriesManagement.AreRelated(RoadManagementSetup."Inspection Nos", xRec."No Series") then
+                    // Rec."No Series" := xRec."No Series";
+                // "Document No" := NoSeriesManagement.GetNextNo(Rec."No Series", TODAY);
+            // end else
+                // NoSeriesManagement.TestManual(RoadManagementSetup."Inspection Nos");
             END;
             END;
 
         IF "Document No"=''THEN BEGIN
         IF "Document Type"="Document Type"::"Payment Certificate" THEN BEGIN
-            RoadManagementSetup.TESTFIELD("Payment Certificate Nos");
-            if "Document No" = '' then begin
-                Rec."No Series" := RoadManagementSetup."Payment Certificate Nos";
-                if NoSeriesManagement.AreRelated(RoadManagementSetup."Payment Certificate Nos", xRec."No Series") then
-                    Rec."No Series" := xRec."No Series";
-                "Document No" := NoSeriesManagement.GetNextNo(Rec."No Series", TODAY);
-            end else
-                NoSeriesManagement.TestManual(RoadManagementSetup."Payment Certificate Nos");
+            // BC29: Table 72102 (Road Management Setup) is missing
+            // RoadManagementSetup.TESTFIELD("Payment Certificate Nos");
+            // if "Document No" = '' then begin
+                // Rec."No Series" := RoadManagementSetup."Payment Certificate Nos";
+                // if NoSeriesManagement.AreRelated(RoadManagementSetup."Payment Certificate Nos", xRec."No Series") then
+                    // Rec."No Series" := xRec."No Series";
+                // "Document No" := NoSeriesManagement.GetNextNo(Rec."No Series", TODAY);
+            // end else
+                // NoSeriesManagement.TestManual(RoadManagementSetup."Payment Certificate Nos");
             END;
           END;
     end;

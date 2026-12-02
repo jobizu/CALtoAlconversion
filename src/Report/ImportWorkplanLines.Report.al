@@ -1,7 +1,6 @@
 report 80000 "Import Workplan Lines"
 {
     ProcessingOnly = true;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -58,14 +57,6 @@ report 80000 "Import Workplan Lines"
         end;
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/ImportWorkplanLines.rdlc';
-        }
-    }
 
     var
         ServerFileName: Text;

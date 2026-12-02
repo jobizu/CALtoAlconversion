@@ -37,7 +37,7 @@ page 75244 "IFS Purchase Lines"
                     trigger OnValidate()
                     begin
                         TempOptionLookupBuffer.SetCurrentType(Type);
-                        IF TempOptionLookupBuffer.AutoCompleteOption(TypeAsText,TempOptionLookupBuffer."Lookup Type"::Purchases) THEN
+                        IF TempOptionLookupBuffer.AutoCompleteLookup(TypeAsText,TempOptionLookupBuffer."Lookup Type"::Purchases) THEN
                           VALIDATE(Type,TempOptionLookupBuffer.ID);
                         TempOptionLookupBuffer.ValidateOption(TypeAsText);
                         UpdateTypeText;
@@ -262,7 +262,7 @@ page 75244 "IFS Purchase Lines"
 
     trigger OnInit()
     begin
-        TempOptionLookupBuffer.FillBuffer(TempOptionLookupBuffer."Lookup Type"::Purchases);
+        TempOptionLookupBuffer.FillLookupBuffer(TempOptionLookupBuffer."Lookup Type"::Purchases);
         IsFoundation := ApplicationAreaMgmtFacade.IsFoundationEnabled;
     end;
 

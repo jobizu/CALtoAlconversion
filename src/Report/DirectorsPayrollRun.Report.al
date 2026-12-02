@@ -1,7 +1,6 @@
 report 89032 "Directors Payroll Run"
 {
     ProcessingOnly = true;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -174,14 +173,6 @@ report 89032 "Directors Payroll Run"
         }
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/DirectorsPayrollRun.rdlc';
-        }
-    }
 
     var
         DirectorLedgerEntry: Record "Director Ledger Entry";

@@ -162,10 +162,10 @@ table 70071 "Vendor Business Owner"
 
     fieldgroups
     {
-        fieldgroup(DropDown; "Entry No.", "Vendor No.", Field5050, City, Field91, "Phone No.")
+        fieldgroup(DropDown; "Entry No.", "Vendor No.", City, "Phone No.")
         {
         }
-        fieldgroup(Brick; "Entry No.", "Vendor No.", Field5050, City, "Phone No.", Field140)
+        fieldgroup(Brick; "Entry No.", "Vendor No.", City, "Phone No.")
         {
         }
     }
@@ -220,7 +220,6 @@ table 70071 "Vendor Business Owner"
         Opp: Record Opportunity;
         Cont: Record Contact;
         ContBusRel: Record "Contact Business Relation";
-        IntrastatSetup: Record "Intrastat Setup";
         CampaignTargetGrMgt: Codeunit "Campaign Target Group Mgt";
         VATRegistrationLogMgt: Codeunit "VAT Registration Log Mgt.";
     begin

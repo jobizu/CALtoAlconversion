@@ -234,6 +234,7 @@ page 75246 "Tender Addendum Notice Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
                     end;
@@ -253,6 +254,7 @@ page 75246 "Tender Addendum Notice Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
                     end;
@@ -271,6 +273,7 @@ page 75246 "Tender Addendum Notice Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
                     end;
@@ -289,6 +292,7 @@ page 75246 "Tender Addendum Notice Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -402,9 +406,10 @@ page 75246 "Tender Addendum Notice Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
-                        /*IF ApprovalsMgmt.CheckIFPApprovalPossible(Rec) THEN
-                          ApprovalsMgmt.OnSendIFPForApproval(Rec);*/
+                        /*IF CustomApprovalsMgmt.CheckIFPApprovalPossible(Rec) THEN
+                          CustomApprovalsMgmt.OnSendIFPForApproval(Rec);*/
 
                     end;
                 }
@@ -421,9 +426,10 @@ page 75246 "Tender Addendum Notice Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                         WorkflowWebhookMgt: Codeunit "Workflow Webhook Management";
                     begin
-                        /*ApprovalsMgmt.OnCancelIFPApprovalRequest(Rec);*/
+                        /*CustomApprovalsMgmt.OnCancelIFPApprovalRequest(Rec);*/
                         WorkflowWebhookMgt.FindAndCancel(RECORDID);
                     end;
                 }
@@ -441,6 +447,7 @@ page 75246 "Tender Addendum Notice Card"
         Procurement: Codeunit "Procurement Processing";
         ShowWorkflowStatus: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         PRN: Record "Purchase Header";
         IFS: Record "Standard Purchase Code";
 }

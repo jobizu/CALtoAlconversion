@@ -1,7 +1,9 @@
 table 69221 "Training Participants"
 {
-    LookupPageId = "Missing Page 39005559";
-    DrillDownPageId = "Missing Page 39005559";
+    // BC29: Page 'Missing Page 39005559' is missing
+    // LookupPageId = "Missing Page 39005559";
+    // BC29: Page 'Missing Page 39005559' is missing
+    // DrillDownPageId = "Missing Page 39005559";
 
     fields
     {

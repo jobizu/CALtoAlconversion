@@ -210,6 +210,7 @@ page 75295 "Individual Financial Bid Evalu"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
                     end;
@@ -229,6 +230,7 @@ page 75295 "Individual Financial Bid Evalu"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
                     end;
@@ -247,6 +249,7 @@ page 75295 "Individual Financial Bid Evalu"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
                     end;
@@ -265,6 +268,7 @@ page 75295 "Individual Financial Bid Evalu"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -380,9 +384,10 @@ page 75295 "Individual Financial Bid Evalu"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
-                        IF ApprovalsMgmt.CheckBidEvaluationApprovalPossible(Rec) THEN
-                          ApprovalsMgmt.OnSendBidEvaluationForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckBidEvaluationApprovalPossible(Rec) THEN
+                          CustomApprovalsMgmt.OnSendBidEvaluationForApproval(Rec);
 
                     end;
                 }
@@ -398,9 +403,10 @@ page 75295 "Individual Financial Bid Evalu"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                         WorkflowWebhookMgt: Codeunit "Workflow Webhook Management";
                     begin
-                        ApprovalsMgmt.OnCancelBidEvaluationApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelBidEvaluationApprovalRequest(Rec);
                         WorkflowWebhookMgt.FindAndCancel(RECORDID);
                     end;
                 }
@@ -410,6 +416,7 @@ page 75295 "Individual Financial Bid Evalu"
 
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         OpenApprovalEntriesExistCurrUser: Boolean;
         OpenApprovalEntriesExist: Boolean;
         OpenApprovalEntriesExistForCurrUser: Boolean;

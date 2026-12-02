@@ -1,7 +1,9 @@
 table 50017 "Document Approval Delegation"
 {
-    LookupPageId = "Missing Page 51511600";
-    DrillDownPageId = "Missing Page 51511600";
+    // BC29: Page 'Missing Page 51511600' is missing
+    // LookupPageId = "Missing Page 51511600";
+    // BC29: Page 'Missing Page 51511600' is missing
+    // DrillDownPageId = "Missing Page 51511600";
 
     fields
     {
@@ -24,12 +26,12 @@ table 50017 "Document Approval Delegation"
 
             trigger OnValidate()
             begin
-                LoginMgt.ValidateUserID("Current Approver ID");
+                BC14Compatibility.ValidateUserID("Current Approver ID");
             end;
 
             trigger OnLookup()
             begin
-                LoginMgt.LookupUserID("Current Approver ID");
+                BC14Compatibility.LookupUserID("Current Approver ID");
             end;
         }
         field(3; "New Approver ID"; Code[80])
@@ -38,12 +40,12 @@ table 50017 "Document Approval Delegation"
 
             trigger OnValidate()
             begin
-                LoginMgt.ValidateUserID("New Approver ID");
+                BC14Compatibility.ValidateUserID("New Approver ID");
             end;
 
             trigger OnLookup()
             begin
-                LoginMgt.LookupUserID("New Approver ID");
+                BC14Compatibility.LookupUserID("New Approver ID");
             end;
         }
         field(4; "Start Date"; Date)
@@ -52,7 +54,7 @@ table 50017 "Document Approval Delegation"
             trigger OnValidate()
             begin
                 CompInfo.GET;
-                IF CalendarMgmt.CheckDateStatus(CompInfo."Base Calendar Code","Start Date",Description) THEN
+                IF BC14Compatibility.CheckDateStatus(CompInfo."Base Calendar Code","Start Date",Description) THEN
                      ERROR(Text003);
             end;
         }
@@ -66,19 +68,19 @@ table 50017 "Document Approval Delegation"
                 NoOfDays:=(CALCDATE(Duration,"Start Date")-"Start Date");
                 //Calculate the end date based on working days
                  REPEAT
-                 IF NOT CalendarMgmt.CheckDateStatus(CompInfo."Base Calendar Code",EndDate,Description) THEN
+                 IF NOT BC14Compatibility.CheckDateStatus(CompInfo."Base Calendar Code",EndDate,Description) THEN
                         NoOfWorkingDays:=NoOfWorkingDays+1;
                         EndDate:=CALCDATE('1D',EndDate);
 
                  UNTIL  NoOfWorkingDays=NoOfDays;
                  "End Date":=EndDate;
-                 IF NOT CalendarMgmt.CheckDateStatus(CompInfo."Base Calendar Code","End Date",Description) THEN
+                 IF NOT BC14Compatibility.CheckDateStatus(CompInfo."Base Calendar Code","End Date",Description) THEN
                       Loop:=TRUE
                       ELSE BEGIN
                       Loop:=FALSE;
                       REPEAT
                       "End Date":=CALCDATE('1D',"End Date");
-                     IF NOT CalendarMgmt.CheckDateStatus(CompInfo."Base Calendar Code","End Date",Description) THEN
+                     IF NOT BC14Compatibility.CheckDateStatus(CompInfo."Base Calendar Code","End Date",Description) THEN
                       Loop:=TRUE;
                       UNTIL Loop=TRUE;
                  END;
@@ -98,12 +100,12 @@ table 50017 "Document Approval Delegation"
 
             trigger OnValidate()
             begin
-                LoginMgt.ValidateUserID("Delegation Limits Approver ID");
+                BC14Compatibility.ValidateUserID("Delegation Limits Approver ID");
             end;
 
             trigger OnLookup()
             begin
-                LoginMgt.LookupUserID("Delegation Limits Approver ID");
+                BC14Compatibility.LookupUserID("Delegation Limits Approver ID");
             end;
         }
         field(9; "No. Series"; Code[20])
@@ -119,12 +121,12 @@ table 50017 "Document Approval Delegation"
 
             trigger OnValidate()
             begin
-                LoginMgt.ValidateUserID("Alternate Approver ID");
+                BC14Compatibility.ValidateUserID("Alternate Approver ID");
             end;
 
             trigger OnLookup()
             begin
-                LoginMgt.LookupUserID("Alternate Approver ID");
+                BC14Compatibility.LookupUserID("Alternate Approver ID");
             end;
         }
     }
@@ -137,6 +139,7 @@ table 50017 "Document Approval Delegation"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         LoginMgt: Codeunit "User Management";
         Text000: Label 'Processing Approval Delegation \From #1#########\ To   #2#########\ Delegated Authority #3#########';
         Text001: Label 'There is a current Delegation that is already open, Do u want to replace it?';

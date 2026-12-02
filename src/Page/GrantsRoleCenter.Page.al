@@ -43,7 +43,6 @@ page 65135 "Grants  Role Center"
                     Caption = 'Imprest Memo';
                     Promoted = false;
                     Image = New;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action("Imprest Requisition")
@@ -52,7 +51,6 @@ page 65135 "Grants  Role Center"
                     Caption = 'Imprest Requisition';
                     Promoted = false;
                     Image = NewDocument;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action(Action45)
@@ -61,7 +59,6 @@ page 65135 "Grants  Role Center"
                     Caption = 'Imprest Surrender';
                     Promoted = false;
                     Image = NewDocument;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action(Action41)
@@ -70,7 +67,6 @@ page 65135 "Grants  Role Center"
                     Caption = 'Leave Application';
                     Promoted = false;
                     Image = Document;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action(Action43)
@@ -79,7 +75,6 @@ page 65135 "Grants  Role Center"
                     Caption = 'Purchase Requisition';
                     Promoted = false;
                     Image = Document;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
             }

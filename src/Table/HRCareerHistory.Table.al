@@ -1,14 +1,17 @@
 table 69044 "HR Career History"
 {
     DataCaptionFields = "Employee No.", "Date Of Event", "Career Event", Department, "Job Title", Pay, "Contract Type";
-    LookupPageId = "Missing Page 52059";
-    DrillDownPageId = "Missing Page 52059";
+    // BC29: Page 'Missing Page 52059' is missing
+    // LookupPageId = "Missing Page 52059";
+    // BC29: Page 'Missing Page 52059' is missing
+    // DrillDownPageId = "Missing Page 52059";
 
     fields
     {
         field(1; "Employee No."; Code[20])
         {
-            TableRelation = "Missing Table 52000".Field1;
+            // BC29: Table 'Missing Table 52000' is missing
+            // TableRelation = "Missing Table 52000".Field1;
 
             trigger OnValidate()
             begin
@@ -56,7 +59,8 @@ table 69044 "HR Career History"
         }
         field(6; "Job Title"; Text[45])
         {
-            TableRelation = "Missing Table 52004".Field1;
+            // BC29: Table 'Missing Table 52004' is missing
+            // TableRelation = "Missing Table 52004".Field1;
 
             trigger OnValidate()
             begin

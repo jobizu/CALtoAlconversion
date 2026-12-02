@@ -250,6 +250,7 @@ report 65005 "Grantor - Order Summary"
     }
 
     var
+        FormatDocumentBC29: Codeunit "Format Document";
         CurrExchRate: Record "Currency Exchange Rate";
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -286,7 +287,7 @@ report 65005 "Grantor - Order Summary"
     var
         CaptionManagement: Codeunit "Caption Class";
     begin
-        CustFilter := CaptionManagement.GetRecordFiltersWithCaptions(Customer);
+        CustFilter := FormatDocumentBC29.GetRecordFiltersWithCaptions(Customer);
         IF NOT PrintAmountsInLCY THEN BEGIN
           Currency.SETFILTER(Code,Customer.GETFILTER("Currency Filter"));
           IF Currency.COUNT = 1 THEN

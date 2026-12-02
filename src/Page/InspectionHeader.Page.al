@@ -57,8 +57,8 @@ page 70056 "Inspection Header"
                         //TESTFIELD();
 
                         ///Inspection....22.10.2019 Hunaina
-                        IF ApprovalMgt.CheckInpectionApprovalPossible(Rec) THEN
-                        ApprovalMgt.OnSendInpectionDocForApproval(Rec);
+                        IF CustomApprovalMgt.CheckInpectionApprovalPossible(Rec) THEN
+                        CustomApprovalMgt.OnSendInpectionDocForApproval(Rec);
                     end;
                 }
                 action(Action1000000020)
@@ -70,7 +70,7 @@ page 70056 "Inspection Header"
 
                     trigger OnAction()
                     begin
-                        ApprovalMgt.OnCancelInpectionDocApprovalRequest(Rec);
+                        CustomApprovalMgt.OnCancelInpectionDocApprovalRequest(Rec);
                     end;
                 }
                 action(Action1000000021)
@@ -131,5 +131,6 @@ page 70056 "Inspection Header"
 
     var
         ApprovalMgt: Codeunit "Approvals Mgmt.";
+        CustomApprovalMgt: Codeunit "Custom Approvals Mgmt.";
         Purch: Record "Inspection Header1";
 }

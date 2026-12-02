@@ -118,7 +118,7 @@ page 59002 "Fixed Asset List-flt"
                             DefaultDimMultiple: Page "Default Dimensions-Multiple";
                         begin
                             CurrPage.SETSELECTIONFILTER(FA);
-                            DefaultDimMultiple.SetMultiFA(FA);
+                            DefaultDimMultiple.SetMultiRecord(FA,FA.FIELDNO("No."));
                             DefaultDimMultiple.RUNMODAL;
                         end;
                     }
@@ -206,7 +206,6 @@ page 59002 "Fixed Asset List-flt"
                     RunPageLink = "FA No." = field("No.");
                     Promoted = false;
                     Image = FixedAssetLedger;
-                    PromotedCategory = Process;
                 }
                 action(Action38)
                 {
@@ -243,7 +242,6 @@ page 59002 "Fixed Asset List-flt"
                 Caption = 'Acquisition List';
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
             }
             action(Action1901902606)
             {
@@ -259,7 +257,6 @@ page 59002 "Fixed Asset List-flt"
                 Caption = 'Book Value 01';
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
             }
             action(Action1905598606)
             {
@@ -267,7 +264,6 @@ page 59002 "Fixed Asset List-flt"
                 Caption = 'Book Value 02';
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
             }
             action(Action1901105406)
             {
@@ -291,7 +287,6 @@ page 59002 "Fixed Asset List-flt"
                 Caption = 'G/L Analysis';
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
             }
             action(Action1903807106)
             {

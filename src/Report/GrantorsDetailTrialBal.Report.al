@@ -299,6 +299,7 @@ report 65002 "Grantors - Detail Trial Bal."
     }
 
     var
+        FormatDocumentBC29: Codeunit "Format Document";
         Text000: Label 'Period: %1';
         GeneralLedgerSetup: Record "General Ledger Setup";
         PrintDebitCredit: Boolean;
@@ -349,7 +350,7 @@ report 65002 "Grantors - Detail Trial Bal."
     begin
         GeneralLedgerSetup.GET;
         PrintDebitCredit := GeneralLedgerSetup."Show Amounts" = GeneralLedgerSetup."Show Amounts"::"Debit/Credit Only";
-        CustFilter := CaptionManagement.GetRecordFiltersWithCaptions(Customer);
+        CustFilter := FormatDocumentBC29.GetRecordFiltersWithCaptions(Customer);
         CustDateFilter := Customer.GETFILTER("Date Filter");
         WITH "Cust. Ledger Entry" DO
           IF PrintAmountsInLCY THEN BEGIN

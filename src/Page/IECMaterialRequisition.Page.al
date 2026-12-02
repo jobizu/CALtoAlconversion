@@ -164,8 +164,7 @@ page 50090 "IEC Material Requisition"
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ApprovalEntries.Setfilters(DATABASE::"Purchase Header",ApprovalEntry."Document Type"::"Store Requisition"
-                        ,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Purchase Header",ApprovalEntry."Document Type"::"Store Requisition","No.");
                         ApprovalEntries.RUN;
                     end;
                 }

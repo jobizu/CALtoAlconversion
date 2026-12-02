@@ -166,7 +166,7 @@ page 69266 "HR Medical Claim Card"
                     begin
 
                         IF CONFIRM('Do you Wish to Cancel the approval request',FALSE)=FALSE THEN BEGIN EXIT END;/*DocumentType:=DocumentType::ImprestRequisition;
-                        ApprovalEntries.Setfilters(DATABASE::"Imprest Header",DocumentType,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Imprest Header",BC14Compatibility.ApprovalDocumentType(DocumentType),"No.");
                         ApprovalEntries.RUN;
                         */
                     end;
@@ -210,6 +210,7 @@ page 69266 "HR Medical Claim Card"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         PHeader2: Record "HR Medical Claims";
         HREmp: Record Employee;
         EmpName: Text;

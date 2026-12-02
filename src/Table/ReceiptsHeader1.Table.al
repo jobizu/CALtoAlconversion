@@ -268,6 +268,8 @@ table 56007 "Receipts Header1"
         TableID: array[10] of Integer;
         No: array[10] of Code[20];
         OldDimSetID: Integer;
+        DefaultDimSource: List of [Dictionary of [Integer, Code[20]]];
+        i: Integer;
     begin
         SourceCodeSetup.GET;
         TableID[1] := Type1;
@@ -280,12 +282,14 @@ table 56007 "Receipts Header1"
         No[4] := No4;
         OnAfterCreateDimTableIDs(Rec,CurrFieldNo,TableID,No);
 
+        FOR i := 1 TO 4 DO
+          DimMgt.AddDimSource(DefaultDimSource,TableID[i],No[i]);
         "Shortcut Dimension 1 Code" := '';
         "Shortcut Dimension 2 Code" := '';
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
           DimMgt.GetRecDefaultDimID(
-            Rec,CurrFieldNo,TableID,No,SourceCodeSetup.Purchases,"Shortcut Dimension 1 Code","Shortcut Dimension 2 Code",0,0);
+            Rec,CurrFieldNo,DefaultDimSource,SourceCodeSetup.Purchases,"Shortcut Dimension 1 Code","Shortcut Dimension 2 Code",0,0);
 
         IF (OldDimSetID <> "Dimension Set ID") AND PurchLinesExist THEN BEGIN
           MODIFY;
@@ -315,7 +319,7 @@ table 56007 "Receipts Header1"
     begin
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type","No."),
             "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
 
@@ -389,7 +393,7 @@ table 56007 "Receipts Header1"
             "Conversion Rate" := CurrExchRate.ExchangeRate(CurrencyDate,"Currency Code");
 
           END ELSE BEGIN
-            IF ConfirmManagement.ConfirmProcess(
+            IF ConfirmManagement.GetResponseOrDefault(
                  STRSUBSTNO(MissingExchangeRatesQst,"Currency Code",CurrencyDate),TRUE)
             THEN BEGIN
               UpdateCurrencyExchangeRates.OpenExchangeRatesPage("Currency Code");

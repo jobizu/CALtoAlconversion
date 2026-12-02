@@ -41,4 +41,7 @@ tableextension 50055 "Approval Comment Line Ext" extends "Approval Comment Line"
         {
         }
     }
+
+    var
+        HRLeaveApp: Record "HR Leave Application";
 }

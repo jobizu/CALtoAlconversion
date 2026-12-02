@@ -1,7 +1,6 @@
 report 69060 "Send PDF p9"
 {
     ProcessingOnly = true;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -169,14 +168,6 @@ report 69060 "Send PDF p9"
         }
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/SendPDFp9.rdlc';
-        }
-    }
 
     var
         LastFieldNo: Integer;

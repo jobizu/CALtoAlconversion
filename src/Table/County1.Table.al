@@ -1,7 +1,9 @@
 table 72010 County1
 {
-    LookupPageId = "Missing Page 72008";
-    DrillDownPageId = "Missing Page 72008";
+    // BC29: Page 'Missing Page 72008' is missing
+    // LookupPageId = "Missing Page 72008";
+    // BC29: Page 'Missing Page 72008' is missing
+    // DrillDownPageId = "Missing Page 72008";
 
     fields
     {

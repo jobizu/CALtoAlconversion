@@ -209,6 +209,7 @@ page 75010 "Procurement Plan Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
                     end;
@@ -228,6 +229,7 @@ page 75010 "Procurement Plan Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
                     end;
@@ -246,6 +248,7 @@ page 75010 "Procurement Plan Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
                     end;
@@ -264,6 +267,7 @@ page 75010 "Procurement Plan Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -333,11 +337,12 @@ page 75010 "Procurement Plan Card"
                         IF GET("Document Type","No.") THEN;*/
                     end;
                 }
-                action(Action26)
-                {
-                    RunObject = report "Missing Report 57022";
-                    Caption = 'Copy Procurement Plan';
-                }
+                // BC29: Report 'Missing Report 57022' is missing
+                // action(Action26)
+                // {
+                    // RunObject = report "Missing Report 57022";
+                    // Caption = 'Copy Procurement Plan';
+                // }
                 action("Import Procurement Plan")
                 {
                     RunObject = xmlport "Import Procurement Plan1";
@@ -387,9 +392,10 @@ page 75010 "Procurement Plan Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
-                        IF ApprovalsMgmt.CheckProcPlanApprovalPossible(Rec) THEN
-                          ApprovalsMgmt.OnSendProcPlanForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckProcPlanApprovalPossible(Rec) THEN
+                          CustomApprovalsMgmt.OnSendProcPlanForApproval(Rec);
 
                     end;
                 }
@@ -406,9 +412,10 @@ page 75010 "Procurement Plan Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                         WorkflowWebhookMgt: Codeunit "Workflow Webhook Management";
                     begin
-                        ApprovalsMgmt.OnCancelProcPlanApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelProcPlanApprovalRequest(Rec);
                         WorkflowWebhookMgt.FindAndCancel(RECORDID);
                     end;
                 }
@@ -433,6 +440,7 @@ page 75010 "Procurement Plan Card"
         Procurement: Codeunit "Procurement Processing";
         ShowWorkflowStatus: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
 
     trigger OnNewRecord(BelowxRec: Boolean)
     begin

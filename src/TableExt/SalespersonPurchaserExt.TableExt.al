@@ -93,4 +93,7 @@ tableextension 50000 "Salesperson/Purchaser Ext" extends "Salesperson/Purchaser"
             end;
         }
     }
+
+    var
+        emP: Record Employee;
 }

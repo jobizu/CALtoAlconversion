@@ -694,16 +694,18 @@ table 65034 "GFA Opportunity"
     var
         TempOppEntry: Record "Opportunity Entry" temporary;
     begin
-        IF "No." <> '' THEN
-          TempOppEntry.UpdateOppFromOpp(Rec);
+        // BC29: Opportunity Entry functions only accept the standard Opportunity table
+        // IF "No." <> '' THEN
+          // TempOppEntry.UpdateOppFromOpp(Rec);
     end;
 
     procedure CloseOpportunity()
     var
         TempOppEntry: Record "Opportunity Entry" temporary;
     begin
-        IF "No." <> '' THEN
-          TempOppEntry.CloseOppFromOpp(Rec);
+        // BC29: Opportunity Entry functions only accept the standard Opportunity table
+        // IF "No." <> '' THEN
+          // TempOppEntry.CloseOppFromOpp(Rec);
     end;
 
     procedure CreateQuote()
@@ -711,8 +713,8 @@ table 65034 "GFA Opportunity"
         Cont: Record Contact;
         ContactBusinessRelation: Record "Contact Business Relation";
         SalesHeader: Record "Sales Header";
-        CustTemplate: Record "Customer Template";
-        CustTemplateCode: Code[10];
+        CustTemplate: Record "Customer Templ.";
+        CustTemplateCode: Code[20];
     begin
         Cont.GET("Contact No.");
 
@@ -732,9 +734,9 @@ table 65034 "GFA Opportunity"
           ContactBusinessRelation.SETRANGE("Link to Table",ContactBusinessRelation."Link to Table"::Customer);
           IF ContactBusinessRelation.ISEMPTY THEN
             IF GUIALLOWED THEN BEGIN
-              CustTemplateCode := Cont.ChooseCustomerTemplate;
+              CustTemplateCode := Cont.ChooseNewCustomerTemplate;
               IF CustTemplateCode <> '' THEN
-                Cont.CreateCustomer(CustTemplateCode)
+                Cont.CreateCustomerFromTemplate(CustTemplateCode)
               ELSE
                 IF CONFIRM(UpdateSalesQuoteWithCustTemplateQst) THEN
                   IF PAGE.RUNMODAL(0,CustTemplate) = ACTION::LookupOK THEN
@@ -754,7 +756,7 @@ table 65034 "GFA Opportunity"
         SalesHeader."Order Date" := GetEstimatedClosingDate;
         SalesHeader."Shipment Date" := SalesHeader."Order Date";
         IF CustTemplateCode <> '' THEN
-          SalesHeader.VALIDATE("Sell-to Customer Template Code",CustTemplateCode);
+          SalesHeader.VALIDATE("Sell-to Customer Templ. Code",CustTemplateCode);
         SalesHeader.MODIFY;
         "Sales Document Type" := "Sales Document Type"::Quote;
         "Sales Document No." := SalesHeader."No.";

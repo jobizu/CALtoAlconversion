@@ -98,4 +98,7 @@ tableextension 50086 "Purchase Cue Ext" extends "Purchase Cue"
             CalcFormula = count("File Receiving Header" where("Assigned To" = field("User ID Filter"), Status = const(Assigned)));
         }
     }
+
+    var
+        UserSetup: Record "User Setup";
 }

@@ -469,7 +469,7 @@ page 70132 "RFP Card"
                         filecu: Codeunit "File Management";
                         rec5: Record "Procurement Request";
                     begin
-                        filename:=filecu.OpenFileDialog('Select Technical File(s)','Technical File','*.PDF|*.*');
+                        filename:=BC14Compatibility.OpenFileDialog('Select Technical File(s)','Technical File','*.PDF|*.*');
                         IF filename<>'' THEN BEGIN
                            IF filecu.GetExtension(filename)<>'pdf' THEN BEGIN
                               ERROR('You can Only Attach PDF Files!!!');
@@ -479,7 +479,7 @@ page 70132 "RFP Card"
                            torpath.TESTFIELD(torpath."RFQ Documents Path");
                            rec5.RESET;
                            rec5.GET(No);
-                           filecu.CopyClientFile(filename,torpath."RFQ Documents Path"+No+'_'+filecu.GetFileName(filename),TRUE);
+                           BC14Compatibility.CopyClientFile(filename,torpath."RFQ Documents Path"+No+'_'+filecu.GetFileName(filename),TRUE);
                            MESSAGE('File Selected Successfully!');
                            rec5."Technical Minutes":=torpath."RFQ Documents Path"+No+'_'+filecu.GetFileName(filename);
                            rec5.MODIFY;
@@ -661,9 +661,10 @@ page 70132 "RFP Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
-                        IF ApprovalsMgmt.CheckProcApprovalPossible(Rec) THEN
-                          ApprovalsMgmt.OnSendProcDocForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckProcApprovalPossible(Rec) THEN
+                          CustomApprovalsMgmt.OnSendProcDocForApproval(Rec);
                     end;
                 }
                 action(CancelApprovalRequest)
@@ -678,9 +679,10 @@ page 70132 "RFP Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                         WorkflowWebhookMgt: Codeunit "Workflow Webhook Management";
                     begin
-                        ApprovalsMgmt.OnCancelProcDocApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelProcDocApprovalRequest(Rec);
                         WorkflowWebhookMgt.FindAndCancel(RECORDID);
                     end;
                 }
@@ -699,7 +701,7 @@ page 70132 "RFP Card"
                         WorkflowsEntriesBuffer: Record "Workflows Entries Buffer";
                     begin
                         Doctype:=Doctype::Procurement;
-                        WorkflowsEntriesBuffer.RunWorkflowEntriesPage(RECORDID,DATABASE::"Procurement Request",Doctype,No);
+                        ApprovalsMgmtOpen.OpenApprovalEntriesPage(RECORDID);
                     end;
                 }
                 action(Action24)
@@ -760,6 +762,8 @@ page 70132 "RFP Card"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
+        ApprovalsMgmtOpen: Codeunit "Approvals Mgmt.";
         FileDirectory: Text[50];
         FileName: Text[500];
         ReportID: Integer;

@@ -444,7 +444,7 @@ page 75300 "Confiremed Req For Reg"
 
                     trigger OnAction()
                     begin
-                        ShowCustVendBank;
+                        ShowBusinessRelation("Contact Business Relation Link To Table"::" ",TRUE);
                     end;
                 }
             }
@@ -595,7 +595,7 @@ page 75300 "Confiremed Req For Reg"
 
                         trigger OnAction()
                         begin
-                            CreateCustomer(ChooseCustomerTemplate);
+                            CreateCustomerFromTemplate(ChooseNewCustomerTemplate);
                         end;
                     }
                     action(Vendor)

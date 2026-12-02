@@ -237,7 +237,6 @@ report 69039 "DIR P9 Report1"
                     field(EndDate; EndDate)
                     {
                         Caption = 'End Date';
-                        OptionCaption = 'Due Date,Posting Date,Document Date';
                     }
                 }
             }

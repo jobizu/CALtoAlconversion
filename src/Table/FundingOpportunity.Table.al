@@ -235,6 +235,7 @@ table 65021 "Funding Opportunity"
     }
 
     var
+        EnvironmentInformationBC29: Codeunit "Environment Information";
         GrantsSetup: Record "Grants Setup";
         NoSeriesMgt: Codeunit "No. Series";
         Contacts: Record Contact;
@@ -252,28 +253,28 @@ table 65021 "Funding Opportunity"
 
     procedure SetWorkDescription(NewWorkDescription: Text)
     var
-        TempBlob: Record "Missing Table 99008535" temporary;
+        OutStr: OutStream;
     begin
         CLEAR("Title Details");
         IF NewWorkDescription = '' THEN
           EXIT;
-        TempBlob.Blob := "Title Details";
-        TempBlob.WriteAsText(NewWorkDescription,TEXTENCODING::Windows);
-        "Title Details" := TempBlob.Blob;
+        "Title Details".CREATEOUTSTREAM(OutStr,TEXTENCODING::Windows);
+        OutStr.WRITETEXT(NewWorkDescription);
         MODIFY;
     end;
 
     procedure GetWorkDescription(): Text
     var
-        TempBlob: Record "Missing Table 99008535" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        InStr: InStream;
         CR: Text[1];
     begin
         CALCFIELDS("Title Details");
         IF NOT "Title Details".HASVALUE THEN
           EXIT('');
         CR[1] := 10;
-        TempBlob.Blob := "Title Details";
-        EXIT(TempBlob.ReadAsText(CR,TEXTENCODING::Windows));
+        "Title Details".CREATEINSTREAM(InStr,TEXTENCODING::Windows);
+        EXIT(TypeHelper.ReadAsTextWithSeparator(InStr,CR));
     end;
 
     local procedure UpdateCurrencyFactor()
@@ -442,7 +443,7 @@ table 65021 "Funding Opportunity"
     var
         IdentityManagement: Codeunit "Identity Management";
     begin
-        EXIT(HideValidationDialog OR IdentityManagement.IsInvAppId);
+        EXIT(HideValidationDialog);
     end;
 
     procedure UpdateSalesLinesByFieldNo(ChangedFieldNo: Integer; AskQuestion: Boolean)
@@ -464,7 +465,7 @@ table 65021 "Funding Opportunity"
         CASE ChangedFieldNo OF
           FIELDNO("Shipping Agent Code"),
           FIELDNO("Shipping Agent Service Code"):
-            NotRunningOnSaaS := NOT PermissionManager.SoftwareAsAService;
+            NotRunningOnSaaS := NOT EnvironmentInformationBC29.IsSaaS();
         END;
         IF AskQuestion THEN BEGIN
           Question := STRSUBSTNO(Text031,Field."Field Caption");

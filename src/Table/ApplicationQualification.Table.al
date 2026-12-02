@@ -17,7 +17,8 @@ table 69656 "Application Qualification"
         }
         field(3; "Qualification Code"; Code[50])
         {
-            TableRelation = Qualification where(Field69600 = field("Qualification Category"));
+            // BC29: Reference 'Field69600'
+            // TableRelation = Qualification where(Field69600 = field("Qualification Category"));
             Caption = 'Qualification Code';
 
             trigger OnValidate()
@@ -149,7 +150,8 @@ table 69656 "Application Qualification"
         }
         field(32; "Terms of Service"; Option)
         {
-            TableRelation = "Missing Table 69617";
+            // BC29: Table 'Missing Table 69617' is missing
+            // TableRelation = "Missing Table 69617";
             DataClassification = ToBeClassified;
             OptionCaption = ' ,Permanent and Pensionable,Contract,Casual,Internship';
             OptionMembers = " ","Permanent and Pensionable",Contract,Casual,Internship;

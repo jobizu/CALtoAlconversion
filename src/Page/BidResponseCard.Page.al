@@ -381,7 +381,7 @@ page 75253 "Bid Response Card"
         }
         area(FactBoxes)
         {
-            part("Attached Documents"; "Document Attachment Factbox")
+            part("Attached Documents"; "Doc. Attachment List Factbox")
             {
                 SubPageLink = "Table ID" = const(38), "No." = field("No."), "Document Type" = field("Document Type");
                 Caption = 'Attachments';
@@ -551,7 +551,7 @@ page 75253 "Bid Response Card"
                     var
                         WorkflowsEntriesBuffer: Record "Workflows Entries Buffer";
                     begin
-                        WorkflowsEntriesBuffer.RunWorkflowEntriesPage(RECORDID,DATABASE::"Purchase Header","Document Type","No.");
+                        ApprovalsMgmtOpen.OpenApprovalEntriesPage(RECORDID);
                     end;
                 }
                 action(DocAttach)
@@ -1059,6 +1059,7 @@ page 75253 "Bid Response Card"
     }
 
     var
+        ApprovalsMgmtOpen: Codeunit "Approvals Mgmt.";
         CopyPurchDoc: Report "Copy Purchase Document";
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
         DocPrint: Codeunit "Document-Print";

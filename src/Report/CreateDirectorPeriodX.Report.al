@@ -1,7 +1,6 @@
 report 69008 "Create Director PeriodX"
 {
     ProcessingOnly = true;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -30,14 +29,6 @@ report 69008 "Create Director PeriodX"
         }
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/CreateDirectorPeriodX.rdlc';
-        }
-    }
 
     var
         AccountingPeriod: Record "Directorsl PeriodX";

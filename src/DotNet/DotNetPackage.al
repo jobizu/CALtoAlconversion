@@ -6,18 +6,6 @@ dotnet
         {
         }
     }
-    assembly("System.Data")
-    {
-        type("System.Data.SqlClient.SqlCommand"; "System.Data.SqlClient.SqlCommand")
-        {
-        }
-        type("System.Data.SqlClient.SqlConnection"; "System.Data.SqlClient.SqlConnection")
-        {
-        }
-        type("System.Data.SqlClient.SqlDataReader"; "System.Data.SqlClient.SqlDataReader")
-        {
-        }
-    }
     assembly("System.Xml")
     {
         type("System.Xml.XmlTextWriter"; "System.Xml.XmlTextWriter")

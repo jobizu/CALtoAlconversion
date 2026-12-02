@@ -157,7 +157,7 @@ page 75214 "EOI Card"
         }
         area(FactBoxes)
         {
-            part("Attached Documents"; "Document Attachment Factbox")
+            part("Attached Documents"; "Doc. Attachment List Factbox")
             {
                 SubPageLink = "Table ID" = const(70084), "No." = field(Code);
                 Caption = 'Attachments';
@@ -253,14 +253,22 @@ page 75214 "EOI Card"
                 }
                 action(Action78)
                 {
-                    RunObject = page "Purch. Comment Sheet";
                     Caption = 'Co&mments';
                     ToolTip = 'View or add comments for the record.';
                     ApplicationArea = Comments;
-                    RunPageLink = "Document Type" = field("Document Type"), "No." = field("No. of Submission"), "Document Line No." = const(0);
                     Promoted = true;
                     Image = ViewComments;
                     PromotedCategory = Category8;
+
+                    trigger OnAction()
+                    var
+                        LinkedRec: Record "Purch. Comment Line";
+                    begin
+                        LinkedRec.SetRange("Document Type", Rec."Document Type");
+                        LinkedRec.SetRange("No.", Format(Rec."No. of Submission"));
+                        LinkedRec.SetRange("Document Line No.", 0);
+                        Page.Run(Page::"Purch. Comment Sheet", LinkedRec);
+                    end;
                 }
                 action(DocAttach)
                 {
@@ -303,6 +311,7 @@ page 75214 "EOI Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
                     end;
@@ -322,6 +331,7 @@ page 75214 "EOI Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
                     end;
@@ -340,6 +350,7 @@ page 75214 "EOI Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
                     end;
@@ -358,6 +369,7 @@ page 75214 "EOI Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -562,9 +574,10 @@ page 75214 "EOI Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
-                        IF ApprovalsMgmt.CheckIFPApprovalPossible(Rec) THEN
-                          ApprovalsMgmt.OnSendIFPForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckIFPApprovalPossible(Rec) THEN
+                          CustomApprovalsMgmt.OnSendIFPForApproval(Rec);
 
                     end;
                 }
@@ -581,9 +594,10 @@ page 75214 "EOI Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                         WorkflowWebhookMgt: Codeunit "Workflow Webhook Management";
                     begin
-                        ApprovalsMgmt.OnCancelIFPApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelIFPApprovalRequest(Rec);
                         WorkflowWebhookMgt.FindAndCancel(RECORDID);
                     end;
                 }
@@ -626,10 +640,12 @@ page 75214 "EOI Card"
         Procurement: Codeunit "Procurement Processing";
         ShowWorkflowStatus: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
 
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         WorkflowWebhookMgt: Codeunit "Workflow Webhook Management";
     begin
 

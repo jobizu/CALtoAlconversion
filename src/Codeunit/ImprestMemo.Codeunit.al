@@ -57,10 +57,11 @@ codeunit 57002 "Imprest Memo"
     var
         PrepaymentMgt: Codeunit "Prepayment Mgt.";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         WITH ImprestMemo DO
         BEGIN
-          IF ApprovalsMgmt.IsImpMemoApprovalsWorkflowEnabled(ImprestMemo) AND (ImprestMemo.Status = ImprestMemo.Status::Open) THEN
+          IF CustomApprovalsMgmt.IsImpMemoApprovalsWorkflowEnabled(ImprestMemo) AND (ImprestMemo.Status = ImprestMemo.Status::Open) THEN
             ERROR(Text002);
 
           CODEUNIT.RUN(CODEUNIT::"Imprest Memo",ImprestMemo);

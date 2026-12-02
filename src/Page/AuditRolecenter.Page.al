@@ -258,11 +258,12 @@ page 57121 "Audit Role center"
                 Caption = 'Recurring General Journals';
                 RunPageView = where("Template Type" = const(General), Recurring = const(true));
             }
-            action(Action99)
-            {
-                RunObject = page "Intrastat Jnl. Batches";
-                Caption = 'Intrastat Journals';
-            }
+            // BC29: Page 'Intrastat Jnl. Batches' is missing
+            // action(Action99)
+            // {
+                // RunObject = page "Intrastat Jnl. Batches";
+                // Caption = 'Intrastat Journals';
+            // }
         }
         area(Sections)
         {
@@ -382,7 +383,6 @@ page 57121 "Audit Role center"
                 Caption = 'C&ustomer';
                 Promoted = false;
                 Image = Customer;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
             action(Action8)
@@ -391,7 +391,6 @@ page 57121 "Audit Role center"
                 Caption = 'Sales &Invoice';
                 Promoted = false;
                 Image = Invoice;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
             action(Action7)
@@ -400,7 +399,6 @@ page 57121 "Audit Role center"
                 Caption = 'Cash Receipt';
                 Promoted = false;
                 Image = CreditMemo;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
             action(Action4)
@@ -409,7 +407,6 @@ page 57121 "Audit Role center"
                 Caption = 'Sales &Fin. Charge Memo';
                 Promoted = false;
                 Image = FinChargeMemo;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
             action(Action1)
@@ -418,7 +415,6 @@ page 57121 "Audit Role center"
                 Caption = 'Sales &Reminder';
                 Promoted = false;
                 Image = Reminder;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
             separator(Action554)
@@ -430,7 +426,6 @@ page 57121 "Audit Role center"
                 Caption = '&Vendor';
                 Promoted = false;
                 Image = Vendor;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
             action(Action556)
@@ -439,7 +434,6 @@ page 57121 "Audit Role center"
                 Caption = '&Purchase Invoice';
                 Promoted = false;
                 Image = Invoice;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
         }
@@ -479,7 +473,7 @@ page 57121 "Audit Role center"
             }
             action(Action110)
             {
-                RunObject = report "Adjust Exchange Rates";
+                RunObject = report "Exch. Rate Adjustment";
                 Ellipsis = true;
                 Caption = 'Adjust E&xchange Rates';
                 Image = AdjustExchangeRates;

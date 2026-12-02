@@ -12,7 +12,7 @@ table 69131 "Holidays_Off Days"
             begin
                 GeneralOptions.GET;
 
-                IF NOT CalendarMgmt.CheckDateStatus(GeneralOptions."Base Calendar Code",Date,Description) THEN
+                IF NOT BC14Compatibility.CheckDateStatus(GeneralOptions."Base Calendar Code",Date,Description) THEN
                 ERROR('You can only enter a holiday or weekend');
             end;
         }
@@ -65,6 +65,7 @@ table 69131 "Holidays_Off Days"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         Emp: Record Employee;
         FiscalStart: Date;
         Maturitydate: Date;

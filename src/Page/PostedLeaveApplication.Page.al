@@ -326,7 +326,7 @@ page 69235 "Posted Leave Application"
                     trigger OnAction()
                     begin
                         DocumentType:=DocumentType::"Leave Application";
-                        ApprovalEntries.Setfilters(DATABASE::"HR Leave Application",DocumentType,"Application Code");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"HR Leave Application",BC14Compatibility.ApprovalDocumentType(DocumentType),"Application Code");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -416,6 +416,7 @@ page 69235 "Posted Leave Application"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         OpenApprovalEntriesExist: Boolean;
         HREmp: Record Employee;
@@ -795,7 +796,7 @@ page 69235 "Posted Leave Application"
 
     trigger OnModifyRecord(): Boolean
     begin
-        IF (Status=Status::"7") OR (Status=Status::"10") THEN
+        IF (Status=7) OR (Status=10) THEN
         ERROR('You cannot edit an approved or posted leave application')
     end;
 }

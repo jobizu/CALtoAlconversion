@@ -137,15 +137,16 @@ page 69257 "HR Job Applications List"
                     Image = ContactReference;
                     PromotedCategory = Category5;
                 }
-                action(Action1000000009)
-                {
-                    RunObject = page "HR Applicant Hobbies";
-                    Caption = 'Hobbies';
-                    RunPageLink = Field1 = field("Application No");
-                    Promoted = true;
-                    Image = Holiday;
-                    PromotedCategory = Category5;
-                }
+                // BC29: Page 'HR Applicant Hobbies' is missing
+                // action(Action1000000009)
+                // {
+                    // RunObject = page "HR Applicant Hobbies";
+                    // Caption = 'Hobbies';
+                    // RunPageLink = Field1 = field("Application No");
+                    // Promoted = true;
+                    // Image = Holiday;
+                    // PromotedCategory = Category5;
+                // }
                 action(Action1000000008)
                 {
                     Caption = 'Attachments';
@@ -162,12 +163,13 @@ page 69257 "HR Job Applications List"
                         REPORT.RUN(53925,TRUE,TRUE,HRJobApplications);
                     end;
                 }
-                action(Action1102755015)
-                {
-                    RunObject = report "Missing Report 55606";
-                    Caption = 'Generate Offer Letter';
-                    Promoted = true;
-                }
+                // BC29: Report 'Missing Report 55606' is missing
+                // action(Action1102755015)
+                // {
+                    // RunObject = report "Missing Report 55606";
+                    // Caption = 'Generate Offer Letter';
+                    // Promoted = true;
+                // }
                 action(Action1102755014)
                 {
                     RunObject = page "HR Employee Attachments SF";
@@ -200,22 +202,24 @@ page 69257 "HR Job Applications List"
         }
         area(Reporting)
         {
-            action(Action1102755012)
-            {
-                RunObject = report "Missing Report 55592";
-                Caption = 'Job Applications';
-                Promoted = true;
-                Image = Report;
-                PromotedCategory = Report;
-            }
-            action(Action1102755013)
-            {
-                RunObject = report "Missing Report 55593";
-                Caption = 'Shortlisted Candidates';
-                Promoted = true;
-                Image = Report;
-                PromotedCategory = Report;
-            }
+            // BC29: Report 'Missing Report 55592' is missing
+            // action(Action1102755012)
+            // {
+                // RunObject = report "Missing Report 55592";
+                // Caption = 'Job Applications';
+                // Promoted = true;
+                // Image = Report;
+                // PromotedCategory = Report;
+            // }
+            // BC29: Report 'Missing Report 55593' is missing
+            // action(Action1102755013)
+            // {
+                // RunObject = report "Missing Report 55593";
+                // Caption = 'Shortlisted Candidates';
+                // Promoted = true;
+                // Image = Report;
+                // PromotedCategory = Report;
+            // }
         }
     }
 

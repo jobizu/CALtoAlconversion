@@ -54,29 +54,35 @@ page 69074 "Leave Applications"
                 {
                     Caption = 'Request Date';
                 }
-                field("Leave Type"; "Leave Type")
-                {
-                }
+                // BC29: The name 'Leave Type' does not exist in the current context.
+                // field("Leave Type"; "Leave Type")
+                // {
+                // }
                 field(Description; Description)
                 {
                 }
-                field("Balance Brought Foward"; "Balance Brought Foward")
-                {
-                    Editable = false;
-                }
-                field("No. Of Days"; "No. Of Days")
-                {
-                }
-                field("Balance Carried Foward"; "Balance Carried Foward")
-                {
-                    Editable = false;
-                }
-                field("From Date"; "From Date")
-                {
-                }
-                field("To Date"; "To Date")
-                {
-                }
+                // BC29: The name 'Balance Brought Foward' does not exist in the current context.
+                // field("Balance Brought Foward"; "Balance Brought Foward")
+                // {
+                    // Editable = false;
+                // }
+                // BC29: The name 'No. Of Days' does not exist in the current context.
+                // field("No. Of Days"; "No. Of Days")
+                // {
+                // }
+                // BC29: The name 'Balance Carried Foward' does not exist in the current context.
+                // field("Balance Carried Foward"; "Balance Carried Foward")
+                // {
+                    // Editable = false;
+                // }
+                // BC29: The name 'From Date' does not exist in the current context.
+                // field("From Date"; "From Date")
+                // {
+                // }
+                // BC29: The name 'To Date' does not exist in the current context.
+                // field("To Date"; "To Date")
+                // {
+                // }
             }
         }
         area(FactBoxes)
@@ -112,7 +118,6 @@ page 69074 "Leave Applications"
                     ShortcutKey = 'Shift+Ctrl+D';
                     Caption = 'Dimensions';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Dimensions;
 
                     trigger OnAction()
@@ -124,15 +129,14 @@ page 69074 "Leave Applications"
                 {
                     Caption = 'Approvals';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Approvals;
 
                     trigger OnAction()
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ///ApprovalEntries.Setfilters(DATABASE::"Purchase Header","Document Type","No.");
-                        ApprovalEntries.Setfilters(DATABASE::"Purchase Header",14,"No.");
+                        ///ApprovalEntries.SetRecordFilters(DATABASE::"Purchase Header",BC14Compatibility.ApprovalDocumentType("Document Type"),"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Purchase Header","Approval Document Type"::"Purchase Requisition","No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -238,6 +242,7 @@ page 69074 "Leave Applications"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         DimMgt: Codeunit DimensionManagement;
         ReportPrint: Codeunit "Test Report-Print";
         DocPrint: Codeunit "Document-Print";

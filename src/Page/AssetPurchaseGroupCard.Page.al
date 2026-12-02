@@ -343,7 +343,7 @@ page 75236 "Asset Purchase Group Card"
                 Caption = 'Fixed Asset Picture';
                 ApplicationArea = FixedAssets;
             }
-            part("Attached Documents"; "Document Attachment Factbox")
+            part("Attached Documents"; "Doc. Attachment List Factbox")
             {
                 SubPageLink = "Table ID" = const(5600), "No." = field("No.");
                 Caption = 'Attachments';

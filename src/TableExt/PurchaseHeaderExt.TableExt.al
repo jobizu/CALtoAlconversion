@@ -41,7 +41,8 @@ tableextension 50010 "Purchase Header Ext" extends "Purchase Header"
         }
         field(50009; "Store No"; Code[20])
         {
-            TableRelation = "Missing Table 0".Field12143624;
+            // BC29: Table 'Missing Table 0' is missing
+            // TableRelation = "Missing Table 0".Field12143624;
             DataClassification = ToBeClassified;
 
             trigger OnValidate()
@@ -197,17 +198,17 @@ tableextension 50010 "Purchase Header Ext" extends "Purchase Header"
                  (xRec."Request-By No." <>'')
                  THEN BEGIN
                   IF HideValidationDialog THEN
-                    Confirmed := TRUE
+                    ConfirmedCustom := TRUE
                   ELSE
-                    Confirmed := CONFIRM(ConfirmChangeQst,FALSE,FIELDCAPTION("Request-By No."));
+                    ConfirmedCustom := CONFIRM(ConfirmChangeQstCustom,FALSE,FIELDCAPTION("Request-By No."));
 
-                      IF Confirmed THEN BEGIN
+                      IF ConfirmedCustom THEN BEGIN
                         PurchLine.SETRANGE("Document Type","Document Type");
                         PurchLine.SETRANGE("Document No.","No.");
                            IF "Request-By No." = '' THEN BEGIN
                              IF NOT PurchLine.ISEMPTY THEN BEGIN
                                ERROR(
-                               Text005,
+                               Text005Custom,
                                FIELDCAPTION("Request-By No."));
                                INIT;
                                PurchSetup.GET;
@@ -793,8 +794,8 @@ tableextension 50010 "Purchase Header Ext" extends "Purchase Header"
 
             trigger OnValidate()
             begin
-                IF Vend.GET ("Supplier Code") THEN
-                Supplier:=Vend.Name;
+                IF VendCustom.GET ("Supplier Code") THEN
+                Supplier:=VendCustom.Name;
             end;
         }
         field(70024; Supplier; Text[100])
@@ -1104,8 +1105,8 @@ tableextension 50010 "Purchase Header Ext" extends "Purchase Header"
                 "Payment Retention %":=IFS."Payment Retention %";
                 "Retention Amount Limit %":=IFS."Retention Amount Limit %";
                 "Min Interim Certificate Amount":=IFS."Min Interim Certificate Amount";
-                CompanyInfo.GET;
-                "Procuring Entity (PE) Name":=CompanyInfo.Name;
+                CompanyInfoCustom.GET;
+                "Procuring Entity (PE) Name":=CompanyInfoCustom.Name;
 
                 PurchLines.RESET;
                 PurchLines.SETRANGE("Document No.","No.");
@@ -1721,4 +1722,254 @@ tableextension 50010 "Purchase Header Ext" extends "Purchase Header"
             DataClassification = ToBeClassified;
         }
     }
+
+    var
+        PurchOrderCreatedMsg: Label 'Purchase Order No %1 has been created';
+        OrderVendor: Record Vendor;
+        CompanyInfoCustom: Record "Company Information";
+        ConfirmChangeQstCustom: Label 'Do you want to change %1?';
+        ConfirmedCustom: Boolean;
+        Empl: Record Employee;
+        IFS: Record "Standard Purchase Code";
+        IFSLines: Record "Standard Purchase Line";
+        IFSfee: Record "Bid Charges Schedule";
+        PPlanEntry: Record "Procurement Plan Entry";
+        PlanItem: Record "Procurement Plan 1";
+        ProcCeiling: Record "Procurement Financial ceilings";
+        Procurement: Codeunit "Procurement Processing";
+        PurchLines: Record "Purchase Line";
+        RequisitionLines: Record "Purchase Line";
+        SoliType: Record "Solicitation Type";
+        TaskRec: Record "Job Task";
+        Text0059: Label 'Process Type %1,  cannot be used when the Amount is above the set limit of %2';
+        Text005Custom: Label 'You cannot reset %1 because the document still has one or more lines.';
+        Text0060: Label 'Process Type %1,  cannot be used when the Amount is less than the minimum the set limit of %2';
+        Text0061: Label 'Are you sure you want to select Process Type as %1 ?';
+        VendCustom: Record Vendor;
+        Vendor: Record Vendor;
+        WorksCategory: Record "Works Category";
+
+    procedure CreatePurchaseOrderProcMethodLines(var ProcReqLines: Record "Purchase Line")
+    var
+        PurchaseRec: Record "Purchase Header";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseRecLine: Record "Purchase Line";
+        ProcReq: Record "Procurement Request";
+        ProcReq1: Record "Procurement Request";
+        ProcReqLines1: Record "Procurement Request Lines";
+        ProcReqLines2: Record "Procurement Request Lines";
+        Recordsupdated: Integer;
+        GLSETUP: Record "General Ledger Setup";
+    begin
+
+        WITH ProcReqLines DO BEGIN
+
+        ProcReqLines2.RESET;
+        ProcReqLines2.SETRANGE("Requisition No",ProcReqLines."Requisition No");
+        ProcReqLines2.SETRANGE(Select,TRUE);
+        ProcReqLines2.SETRANGE(Ordered,FALSE);
+        ProcReqLines2.SETRANGE("Vendor No",ProcReqLines."Buy-from Vendor No.");
+        IF ProcReqLines2.FIND('-') THEN BEGIN
+
+        //Purchase Header
+        PurchaseHeader.INIT;
+        PurchaseHeader."Document Type":=PurchaseHeader."Document Type"::Order;
+        PurchaseHeader."No.":='';
+        PurchaseHeader."Buy-from Vendor No.":=ProcReqLines2."Vendor No";
+        PurchaseHeader.VALIDATE(PurchaseHeader."Buy-from Vendor No.");
+        IF OrderVendor.GET(ProcReqLines2."Vendor No") THEN
+        PurchaseHeader."Supplier Type":=OrderVendor."Supplier Type 1";
+
+        ProcReq.RESET;
+        ProcReq.SETRANGE(ProcReq.No,ProcReqLines2."Requisition No");
+        IF ProcReq.FIND('-') THEN
+        PurchaseHeader."Requisition No":=ProcReq."Requisition No";
+        //IF NOT PurchaseHeader.GET(PurchaseHeader."No.") THEN
+        PurchaseHeader.INSERT(TRUE);
+
+
+        REPEAT
+        //Purchase Lines
+        PurchaseLine.RESET;
+        PurchaseLine.SETRANGE(PurchaseLine."Document Type",PurchaseLine."Document Type"::Order);
+        PurchaseLine.SETRANGE(PurchaseLine."Document No.",PurchaseHeader."No.");
+        PurchaseLine.SETRANGE(PurchaseLine."Line No.",ProcReqLines2."Line No");
+        PurchaseLine.SETRANGE(PurchaseLine."Buy-from Vendor No.",ProcReqLines2."Vendor No");
+        IF NOT PurchaseLine.FINDFIRST THEN BEGIN
+        PurchaseLine.INIT;
+        PurchaseLine."Document Type":=PurchaseLine."Document Type"::Order;
+        PurchaseLine."Document No.":=PurchaseHeader."No.";
+        PurchaseLine."Line No.":=ProcReqLines2."Line No";//PurchaseLine.VALIDATE(PurchaseLine."No.");
+        PurchaseLine."Buy-from Vendor No.":=ProcReqLines2."Vendor No";
+
+        IF ProcReqLines.Type=ProcReqLines2.Type::"Non Stock Item"THEN
+        PurchaseLine.Type:=PurchaseLine.Type::"G/L Account";
+        IF ProcReqLines.Type=ProcReqLines2.Type::"Fixed Asset"THEN
+        PurchaseLine.Type:=PurchaseLine.Type::"Fixed Asset";
+        IF ProcReqLines.Type=ProcReqLines2.Type::Item THEN
+        PurchaseLine.Type:=PurchaseLine.Type::Item;
+
+        PurchaseLine."No.":=ProcReqLines2.No;
+        PurchaseLine.Description:=ProcReqLines2.Description;
+        PurchaseLine."Unit of Measure":=ProcReqLines2."Unit of Measure";
+        PurchaseLine.Quantity:=ProcReqLines2.Quantity;
+        PurchaseLine."Direct Unit Cost":=ProcReqLines2."Unit Price";
+        PurchaseLine.VALIDATE(PurchaseLine."Direct Unit Cost");
+        //PurchaseLine."Location Code":=PurchaseRecLine."Location Code";
+        IF NOT PurchaseLine.GET(PurchaseLine."Document Type"::Order,PurchaseHeader."No.",ProcReqLines2."Line No") THEN
+        PurchaseLine.INSERT(TRUE);
+        END;
+        //UNTIL ProcReqLines.NEXT = 0;
+        //CODEUNIT.RUN(CODEUNIT::"Purch.-Quote to Order",PurchaseHeader);
+
+
+        //Update the Proc Request
+        /*ProcReqLines.RESET;
+        ProcReqLines.SETRANGE("Requisition No",ProcReqLines."Requisition No");
+        ProcReqLines.SETRANGE(Ordered,FALSE);
+        ProcReqLines.SETRANGE(Select,TRUE);
+        IF ProcReqLines.FIND('-') THEN BEGIN
+        REPEAT*/
+        ProcReqLines2.Ordered:=TRUE;
+        ProcReqLines2."Order Date":=TODAY;
+        ProcReqLines2.MODIFY;
+        /*UNTIL ProcReqLines.NEXT =0;
+        END;*/
+
+        //END;
+        UNTIL ProcReqLines2.NEXT = 0;
+
+        MESSAGE(PurchOrderCreatedMsg,PurchaseHeader."No.");
+        END;//****ProcReqLines2
+
+            //Update Header Fully ordered*****
+            Recordsupdated:=0;
+            //Update Header Fully ordered
+            ProcReqLines1.RESET;
+            ProcReqLines1.SETRANGE("Requisition No",ProcReqLines."Requisition No");
+            ProcReqLines1.SETRANGE(Ordered,FALSE);
+            ProcReqLines1.SETRANGE(Select,TRUE);
+            IF ProcReqLines1.FIND('-') THEN BEGIN
+            REPEAT
+            Recordsupdated:=Recordsupdated+1;
+            UNTIL ProcReqLines1.NEXT =0;
+            END;
+
+
+              IF Recordsupdated = 0 THEN BEGIN
+              ProcReq.Closed:=TRUE;
+              ProcReq.Status:=ProcReq.Status::"Pending Approval";
+              ProcReq.MODIFY;
+
+              //Update Purch Req
+              ProcReq.RESET;
+              ProcReq.SETRANGE(ProcReq.No,ProcReqLines."Requisition No");
+              IF ProcReq.FIND('-') THEN
+              IF PurchaseRec.GET(ProcReq."Requisition No") THEN BEGIN
+              PurchaseRec.Ordered:=TRUE;
+              PurchaseRec.MODIFY;
+              END;
+
+
+            END;
+            //Update Header Fully ordered*****
+
+
+        END;
+    end;
+
+    procedure CreatePurchaseOrderProcMethod(var ProcReq: Record "Procurement Request")
+    var
+        PurchaseRec: Record "Purchase Header";
+        PurchaseHeader: Record "Purchase Header";
+        ProcReqLines: Record "Procurement Request Lines";
+        PurchaseLine: Record "Purchase Line";
+    begin
+
+        WITH ProcReq DO BEGIN
+
+        //Purchase Header
+        PurchaseHeader.INIT;
+        PurchaseHeader."Document Type":=PurchaseHeader."Document Type"::Order;
+        PurchaseHeader."No.":='';
+        PurchaseHeader."Buy-from Vendor No.":=ProcReq."Vendor No";
+        PurchaseHeader.VALIDATE(PurchaseHeader."Buy-from Vendor No.");
+        OrderVendor.RESET;
+        OrderVendor.SETRANGE("No.",ProcReq."Vendor No");
+        IF OrderVendor.FINDSET THEN
+        PurchaseHeader."Supplier Type":=OrderVendor."Supplier Type 1";
+        PurchaseHeader."Requisition No":=ProcReq."Requisition No";
+        PurchaseHeader."Posting Date":=TODAY;
+        PurchaseHeader."Due Date":=TODAY;
+        PurchaseHeader.VALIDATE(PurchaseHeader."Posting Date");
+        PurchaseHeader."Document Date":=TODAY;
+        PurchaseHeader.VALIDATE(PurchaseHeader."Document Date");
+        //IF NOT PurchaseHeader.GET(PurchaseHeader."No.") THEN
+        PurchaseHeader.INSERT(TRUE);
+
+
+        ProcReqLines.RESET;
+        ProcReqLines.SETRANGE("Requisition No",ProcReq.No);
+        IF ProcReqLines.FIND('-') THEN BEGIN
+        REPEAT
+        //Purchase Lines
+        PurchaseLine.RESET;
+        PurchaseLine.SETRANGE(PurchaseLine."Document Type",PurchaseLine."Document Type"::Order);
+        PurchaseLine.SETRANGE(PurchaseLine."Document No.",PurchaseHeader."No.");
+        PurchaseLine.SETRANGE(PurchaseLine."Line No.",ProcReqLines."Line No");
+        PurchaseLine.SETRANGE(PurchaseLine."Buy-from Vendor No.",ProcReq."Vendor No");
+        IF NOT PurchaseLine.FINDFIRST THEN BEGIN
+        PurchaseLine.INIT;
+        PurchaseLine."Document Type":=PurchaseLine."Document Type"::Order;
+        PurchaseLine."Document No.":=PurchaseHeader."No.";
+        PurchaseLine."Line No.":=ProcReqLines."Line No";//PurchaseLine.VALIDATE(PurchaseLine."No.");
+        PurchaseLine."Buy-from Vendor No.":=ProcReq."Vendor No";
+        //PurchaseLine.Type:=ProcReqLines.Type;
+
+        IF ProcReqLines.Type=ProcReqLines.Type::"Non Stock Item"THEN
+        PurchaseLine.Type:=PurchaseLine.Type::"G/L Account";
+        IF ProcReqLines.Type=ProcReqLines.Type::"Fixed Asset"THEN
+        PurchaseLine.Type:=PurchaseLine.Type::"Fixed Asset";
+        IF ProcReqLines.Type=ProcReqLines.Type::Item THEN BEGIN
+           PurchaseLine.Type:=PurchaseLine.Type::Item;
+        END;
+        PurchaseLine."No.":=ProcReqLines.No;
+        PurchaseLine.VALIDATE(PurchaseLine."No.");
+        PurchaseLine."Activity Type":=ProcReqLines."Activity Type";
+        PurchaseLine.Activity:=ProcReqLines.Activity;
+        PurchaseLine."Current Budget":=ProcReqLines."Current Budget";
+        PurchaseLine.Description:=ProcReqLines.Description;
+        PurchaseLine."Unit of Measure":=ProcReqLines."Unit of Measure";
+        PurchaseLine.Quantity:=ProcReqLines.Quantity;
+        PurchaseLine."Direct Unit Cost":=ProcReqLines.Amount;
+        PurchaseLine.VALIDATE(PurchaseLine."Direct Unit Cost");
+        //PurchaseLine."Location Code":=PurchaseRecLine."Location Code";
+        PurchLine.Amount:=PurchaseLine.Quantity* PurchaseLine."Direct Unit Cost";
+        PurchaseLine.VALIDATE(Quantity);
+        PurchaseLine."Direct Unit Cost":=ProcReqLines.Amount;
+        //IF NOT PurchaseLine.GET(PurchaseLine."Document Type"::Order,PurchaseHeader."No.",ProcReqLines."Line No.") THEN
+        PurchaseLine.INSERT(TRUE);
+        END;
+        UNTIL ProcReqLines.NEXT = 0;
+        //CODEUNIT.RUN(CODEUNIT::"Purch.-Quote to Order",PurchaseHeader);
+        END;
+
+        MESSAGE(PurchOrderCreatedMsg,PurchaseHeader."No.");
+        PurchaseRec.RESET;
+        PurchaseRec.SETRANGE("No.",ProcReq."Requisition No");
+        IF PurchaseRec.FINDSET THEN BEGIN
+        //IF PurchaseRec.GET(ProcReq."Requisition No") THEN BEGIN
+        PurchaseRec.Ordered:=TRUE;
+        PurchaseRec.MODIFY;
+        END;
+
+        //Update the Proc Request
+        ProcReq.Closed:=TRUE;
+        ProcReq.Status:=ProcReq.Status::"Pending Approval";
+        ProcReq.MODIFY;
+
+
+        END;
+    end;
 }

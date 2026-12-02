@@ -96,7 +96,6 @@ page 50054 "Internal Requisition-F-Issued2"
                     ShortcutKey = 'Shift+Ctrl+D';
                     Caption = 'Dimensions';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Dimensions;
 
                     trigger OnAction()
@@ -124,14 +123,13 @@ page 50054 "Internal Requisition-F-Issued2"
                 {
                     Caption = 'Approvals';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Approvals;
 
                     trigger OnAction()
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ApprovalEntries.Setfilters(DATABASE::"Purchase Header","Document Type","No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Purchase Header",BC14Compatibility.ApprovalDocumentType("Document Type"),"No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -154,7 +152,6 @@ page 50054 "Internal Requisition-F-Issued2"
                     RunPageView = sorting("Order No.");
                     RunPageLink = "Order No." = field("No.");
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = PostedReceipts;
                 }
                 action(Action1102601032)
@@ -164,7 +161,6 @@ page 50054 "Internal Requisition-F-Issued2"
                     RunPageView = sorting("Order No.");
                     RunPageLink = "Order No." = field("No.");
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Invoice;
                 }
                 action(Action1102601033)
@@ -379,6 +375,7 @@ page 50054 "Internal Requisition-F-Issued2"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         DimMgt: Codeunit DimensionManagement;
         ReportPrint: Codeunit "Test Report-Print";
         DocPrint: Codeunit "Document-Print";

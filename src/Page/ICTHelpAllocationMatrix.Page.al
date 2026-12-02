@@ -119,12 +119,14 @@ page 56219 "ICT Help Allocation Matrix"
                 field("Update Job Status"; "Update Job Status")
                 {
                 }
-                field("Archive Document"; "Archive Document")
-                {
-                }
-                field("Region Code"; "Region Code")
-                {
-                }
+                // BC29: The name 'Archive Document' does not exist in the current context.
+                // field("Archive Document"; "Archive Document")
+                // {
+                // }
+                // BC29: The name 'Region Code' does not exist in the current context.
+                // field("Region Code"; "Region Code")
+                // {
+                // }
             }
         }
         area(FactBoxes)

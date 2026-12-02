@@ -14,7 +14,7 @@ page 65110 "Job Detailed Budget Enties"
             repeater(Control1)
             {
                 IndentationColumn = DescriptionIndent;
-                IndentationControls = ControlDescription;
+                IndentationControls = Description;
                 field("Job No."; "Job No.")
                 {
                     ToolTip = 'Specifies the number of the related job.';

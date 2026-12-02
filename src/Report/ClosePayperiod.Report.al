@@ -2,7 +2,6 @@ report 69006 "Close Pay period"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -53,14 +52,6 @@ report 69006 "Close Pay period"
         }
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/ClosePayperiod.rdlc';
-        }
-    }
 
     var
         Proceed: Boolean;

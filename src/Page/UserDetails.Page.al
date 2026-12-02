@@ -1,4 +1,4 @@
-page 50061 "User Details"
+page 50061 "NCST User Details"
 {
     SourceTable = User;
     PageType = List;

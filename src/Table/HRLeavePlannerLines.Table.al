@@ -155,7 +155,8 @@ table 69207 "HR Leave Planner Lines"
         }
         field(3969; "Responsibility Center"; Code[10])
         {
-            TableRelation = "Missing Table 39006016".Field1;
+            // BC29: Table 'Missing Table 39006016' is missing
+            // TableRelation = "Missing Table 39006016".Field1;
         }
         field(3970; "Approved days"; Integer)
         {

@@ -1,7 +1,9 @@
 table 69618 "Domain Area"
 {
-    LookupPageId = "Missing Page 69625";
-    DrillDownPageId = "Missing Page 69625";
+    // BC29: Page 'Missing Page 69625' is missing
+    // LookupPageId = "Missing Page 69625";
+    // BC29: Page 'Missing Page 69625' is missing
+    // DrillDownPageId = "Missing Page 69625";
 
     fields
     {

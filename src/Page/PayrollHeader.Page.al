@@ -266,8 +266,8 @@ page 69029 "Payroll Header"
                     trigger OnAction()
                     begin
 
-                        IF ApprovalsMgmt.CheckSalaryApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendSalaryForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckSalaryApprovalsWorkflowEnabled(Rec) THEN
+                          CustomApprovalsMgmt.OnSendSalaryForApproval(Rec);
                     end;
                 }
                 action(CancelApprovalRequest)
@@ -280,7 +280,7 @@ page 69029 "Payroll Header"
 
                     trigger OnAction()
                     begin
-                        ApprovalsMgmt.OnCancelSalaryApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelSalaryApprovalRequest(Rec);
                     end;
                 }
                 separator(Action29)
@@ -297,7 +297,7 @@ page 69029 "Payroll Header"
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ApprovalEntries.Setfilters(DATABASE::"Payroll Header",19,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Payroll Header","Approval Document Type"::"Salary Voucher","No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -364,6 +364,7 @@ page 69029 "Payroll Header"
         LineNo: Integer;
         OpenApprovalEntriesExist: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         Navigate: Page Navigate;
         Post: Boolean;
         GenLedgerSetup: Record "General Ledger Setup";

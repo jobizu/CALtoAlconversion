@@ -1163,4 +1163,64 @@ tableextension 50028 "Standard Purchase Code Ext" extends "Standard Purchase Cod
             end;
         }
     }
+
+    var
+        Bank: Record "Bank Account";
+        DimMgt: Codeunit DimensionManagement;
+        Dimen: Text;
+        Dimens: Text;
+        IFSfee: Record "Bid Charges Schedule";
+        PPlanEntry: Record "Procurement Plan Entry";
+        PhoneNoCannotContainLettersErr: Label 'You cannot enter letters in this field.';
+        PostCode: Record "Post Code";
+        RespCenter: Record "Responsibility Center";
+        Roads: Record "Fixed Asset";
+        Text028: Label 'Your identification is set up to process from %1 %2 only.';
+        UserSetupMgt: Codeunit "User Setup Management";
+
+    procedure ShowDocDim()
+    var
+        OldDimSetID: Integer;
+    begin
+        OldDimSetID := "Dimension Set ID";
+        "Dimension Set ID" :=
+          DimMgt.EditDimensionSet(
+            "Dimension Set ID",STRSUBSTNO('%1 %2','',Code),
+            "Global Dimension 1 Code","Global Dimension 2 Code");
+
+        /*IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
+          MODIFY;
+          IF PurchLinesExist THEN
+            UpdateAllLineDim("Dimension Set ID",OldDimSetID);
+        END;*/
+    end;
+
+    procedure TestStatusOpen()
+    begin
+
+
+
+        TESTFIELD(Status,Status::Open);
+
+    end;
+
+    procedure UpdateAddress(Respcode: Code[10])
+    var
+        Resp: Record "Responsibility Center";
+    begin
+        Resp.RESET;
+        Resp.SETRANGE(Code,Respcode);
+        IF Resp.FINDSET THEN BEGIN
+
+        "Procuring Entity Name/Contact":=Resp.Name;
+        VALIDATE(Address,Resp.Address);
+        VALIDATE("Address 2",Resp."Address 2");
+        VALIDATE("Post Code",Resp."Post Code");
+        VALIDATE(City,Resp.City);
+        VALIDATE("Country/Region Code",Resp."Country/Region Code");
+        VALIDATE("Phone No.",Resp."Phone No.");
+        VALIDATE("E-Mail",Resp."E-Mail");
+
+        END;
+    end;
 }

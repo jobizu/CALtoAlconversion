@@ -80,7 +80,7 @@ report 59097 "Purchase Requisition1"
             column(Department; Dep)
             {
             }
-            column(JobNo_PurchaseHeader; "Purchase Header"."Job No.")
+            column(JobNo_PurchaseHeader; '') // was: column(JobNo_PurchaseHeader; "Purchase Header"."Job No.")
             {
             }
             column(JobName_PurchaseHeader; "Purchase Header"."Job Name")
@@ -962,7 +962,7 @@ report 59097 "Purchase Requisition1"
                         END;
                       UNTIL PrepmtVATAmountLine.NEXT = 0;
                     PurchPostPrepmt.UpdateVATOnLines("Purchase Header",PrepmtPurchLine,PrepmtVATAmountLine,0);
-                    PurchPostPrepmt.BuildInvLineBuffer2("Purchase Header",PrepmtPurchLine,0,PrepmtInvBuf);
+                    PurchPostPrepmt.BuildInvLineBuffer("Purchase Header",PrepmtPurchLine,0,PrepmtInvBuf);
                     PrepmtVATAmount := PrepmtVATAmountLine.GetTotalVATAmount;
                     PrepmtVATBaseAmount := PrepmtVATAmountLine.GetTotalVATBase;
                     PrepmtTotalAmountInclVAT := PrepmtVATAmountLine.GetTotalAmountInclVAT;
@@ -985,7 +985,7 @@ report 59097 "Purchase Requisition1"
 
             trigger OnAfterGetRecord()
             begin
-                CurrReport.LANGUAGE := LanguageVar.GetLanguageID("Language Code");
+                CurrReport.LANGUAGE := LanguageVar.GetLanguageIdOrDefault("Language Code");
 
                 CompanyInfo.GET;
 
@@ -1174,8 +1174,8 @@ report 59097 "Purchase Requisition1"
 
         trigger OnOpenPage()
         begin
-            ArchiveDocument := PurchSetup."Archive Quotes and Orders";
-            LogInteraction := SegManagement.FindInteractTmplCode(13) <> '';
+            ArchiveDocument := PurchSetup."Archive Orders";
+            LogInteraction := SegManagement.FindInteractionTemplateCode("Interaction Log Entry Document Type"::"Purch. Ord.") <> '';
 
             LogInteractionEnable := LogInteraction;
         end;
@@ -1213,7 +1213,7 @@ report 59097 "Purchase Requisition1"
         PrepmtDimSetEntry: Record "Dimension Set Entry";
         PrepmtInvBuf: Record "Prepayment Inv. Line Buffer" temporary;
         RespCenter: Record "Responsibility Center";
-        LanguageVar: Record Language;
+        LanguageVar: Codeunit Language;
         CurrExchRate: Record "Currency Exchange Rate";
         PurchSetup: Record "Purchases & Payables Setup";
         PurchCountPrinted: Codeunit "Purch.Header-Printed";

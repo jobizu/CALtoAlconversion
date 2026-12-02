@@ -129,13 +129,13 @@ codeunit 50000 "Dynasoft Workflow Events"
         EXIT(UPPERCASE('RunWorkflowOnAfterReleaseImpMemo'));
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Approvals Mgmt.", 'OnSendImpMemoForApproval', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Approvals Mgmt.", 'OnSendImpMemoForApproval', '', false, false)]
     procedure RunWorkflowOnSendImpMemoForApproval(var ImprestMemo: Record "Imprest Memo")
     begin
         WorkflowManagement.HandleEvent(RunWorkflowOnSendImpMemoForApprovalCode,ImprestMemo);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Approvals Mgmt.", 'OnCancelImpMemoApprovalRequest', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Approvals Mgmt.", 'OnCancelImpMemoApprovalRequest', '', false, false)]
     procedure RunWorkflowOnCancelImpMemoApprovalRequest(var ImprestMemo: Record "Imprest Memo")
     begin
         WorkflowManagement.HandleEvent(RunWorkflowOnCancelImpMemoApprovalRequestCode,ImprestMemo);
@@ -166,14 +166,14 @@ codeunit 50000 "Dynasoft Workflow Events"
         EXIT(UPPERCASE('RunWorkflowOnAfterReleasePayments'));
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Approvals Mgmt.", 'OnSendPaymentsForApproval', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Approvals Mgmt.", 'OnSendPaymentsForApproval', '', false, false)]
     procedure RunWorkflowOnSendPaymentsForApproval(var Payments: Record Payments)
     begin
 
         WorkflowManagement.HandleEvent(RunWorkflowOnSendPaymentsForApprovalCode,Payments);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Approvals Mgmt.", 'OnCancelPaymentsApprovalRequest', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Approvals Mgmt.", 'OnCancelPaymentsApprovalRequest', '', false, false)]
     procedure RunWorkflowOnCancelPaymentsApprovalRequest(var Payments: Record Payments)
     begin
         WorkflowManagement.HandleEvent(RunWorkflowOnCancelPaymentsApprovalRequestCode,Payments);
@@ -204,14 +204,14 @@ codeunit 50000 "Dynasoft Workflow Events"
         EXIT(UPPERCASE('RunWorkflowOnAfterReleasePayPeriod'));
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Approvals Mgmt.", 'OnSendPayPeriodForApproval', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Approvals Mgmt.", 'OnSendPayPeriodForApproval', '', false, false)]
     procedure RunWorkflowOnSendPayPeriodForApproval(var PayPeriod: Record "Payroll PeriodX")
     begin
 
         WorkflowManagement.HandleEvent(RunWorkflowOnSendPayPeriodForApprovalCode,PayPeriod);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Approvals Mgmt.", 'OnCancelPayPeriodApprovalRequest', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Approvals Mgmt.", 'OnCancelPayPeriodApprovalRequest', '', false, false)]
     procedure RunWorkflowOnCancelPayPeriodApprovalRequest(var PayPeriod: Record "Payroll PeriodX")
     begin
         WorkflowManagement.HandleEvent(RunWorkflowOnCancelPayPeriodApprovalRequestCode,PayPeriod);
@@ -242,20 +242,23 @@ codeunit 50000 "Dynasoft Workflow Events"
         EXIT(UPPERCASE('RunWorkflowOnAfterReleaseLeaveApp'));
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Approvals Mgmt.", 'OnSendLeaveAppForApproval', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Approvals Mgmt.", 'OnSendLeaveAppForApproval', '', false, false)]
     procedure RunWorkflowOnSendLeaveAppForApproval(var LeaveApp: Record "HR Leave Application")
     begin
 
         WorkflowManagement.HandleEvent(RunWorkflowOnSendLeaveAppForApprovalCode,LeaveApp);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Approvals Mgmt.", 'OnCancelLeaveAppApprovalRequest', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Approvals Mgmt.", 'OnCancelLeaveAppApprovalRequest', '', false, false)]
     procedure RunWorkflowOnCancelLeaveAppApprovalRequest(var LeaveApp: Record "HR Leave Application")
     begin
         WorkflowManagement.HandleEvent(RunWorkflowOnCancelLeaveAppApprovalRequestCode,LeaveApp);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::Payments, 'OnAfterReleaseLeaveApp', '', false, false)]
+    // In C/AL this subscribed to Payments.OnAfterReleaseLeaveApp, an event that codeunit Payments never
+    // declared, so it never ran. The subscription is disabled to keep that behaviour; add the event to the
+    // leave release code and restore the attribute if leave release should trigger workflows.
+    // [EventSubscriber(ObjectType::Codeunit, Codeunit::Payments, 'OnAfterReleaseLeaveApp', '', false, false)]
     procedure RunWorkflowOnAfterReleaseLeaveAppDoc(var LeaveApp: Record "HR Leave Application")
     begin
         WorkflowManagement.HandleEvent(RunWorkflowOnAfterReleaseLeaveAppCode,LeaveApp);

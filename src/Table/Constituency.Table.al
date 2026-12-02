@@ -1,7 +1,9 @@
 table 72011 Constituency
 {
-    LookupPageId = "Missing Page 72009";
-    DrillDownPageId = "Missing Page 72009";
+    // BC29: Page 'Missing Page 72009' is missing
+    // LookupPageId = "Missing Page 72009";
+    // BC29: Page 'Missing Page 72009' is missing
+    // DrillDownPageId = "Missing Page 72009";
 
     fields
     {

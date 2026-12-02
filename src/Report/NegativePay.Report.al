@@ -137,7 +137,8 @@ report 69014 "Negative Pay"
 
             trigger OnPreDataItem()
             begin
-                CurrReport.CREATETOTALS(Allowances,Deductions,OtherEarn,OtherDeduct);
+                // BC29: CREATETOTALS is not supported; totals belong in the report layout
+                // CurrReport.CREATETOTALS(Allowances,Deductions,OtherEarn,OtherDeduct);
             end;
 
             trigger OnAfterGetRecord()

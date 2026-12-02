@@ -193,7 +193,7 @@ page 69158 "Training Needs Card s"
                         ApprovalEntries: Page "Approval Entries";
                     begin
                         DocumentType:=DocumentType::HRNeed;
-                        ApprovalEntries.Setfilters(DATABASE::"Training Needs",DocumentType,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Training Needs",BC14Compatibility.ApprovalDocumentType(DocumentType),"No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -230,6 +230,7 @@ page 69158 "Training Needs Card s"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         EnableField: Boolean;
         HRTrainingBondingCond: Record "Training Participants";
         AppMgmt: Codeunit "Approvals Mgmt.";

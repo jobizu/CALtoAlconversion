@@ -71,10 +71,11 @@ page 70125 "Self Service  Role Center"
                 Caption = 'Inventory - &Availability Plan';
                 Image = ItemAvailability;
             }
-            action("Purchase Order Report")
-            {
-                RunObject = report "Missing Report 51511169";
-            }
+            // BC29: Report 'Missing Report 51511169' is missing
+            // action("Purchase Order Report")
+            // {
+                // RunObject = report "Missing Report 51511169";
+            // }
             action(Action9)
             {
                 RunObject = report "Inventory Purchase Orders";
@@ -96,23 +97,26 @@ page 70125 "Self Service  Role Center"
             separator(Action53)
             {
             }
-            action(Action54)
-            {
-                RunObject = report "Missing Report 51511437";
-                Caption = 'Requisition by Item';
-                Image = Aging;
-            }
-            action(Action55)
-            {
-                RunObject = report "Missing Report 51511441";
-                Caption = 'Requisition by Date';
-                Image = Alerts;
-            }
-            action(Action99)
-            {
-                RunObject = report "Missing Report 51511473";
-                Caption = 'Purchase Order Analysis ';
-            }
+            // BC29: Report 'Missing Report 51511437' is missing
+            // action(Action54)
+            // {
+                // RunObject = report "Missing Report 51511437";
+                // Caption = 'Requisition by Item';
+                // Image = Aging;
+            // }
+            // BC29: Report 'Missing Report 51511441' is missing
+            // action(Action55)
+            // {
+                // RunObject = report "Missing Report 51511441";
+                // Caption = 'Requisition by Date';
+                // Image = Alerts;
+            // }
+            // BC29: Report 'Missing Report 51511473' is missing
+            // action(Action99)
+            // {
+                // RunObject = report "Missing Report 51511473";
+                // Caption = 'Purchase Order Analysis ';
+            // }
         }
         area(Embedding)
         {
@@ -408,7 +412,6 @@ page 70125 "Self Service  Role Center"
                 Caption = 'Purchase &Quote';
                 Promoted = false;
                 Image = Quote;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
             action(Action16)
@@ -417,7 +420,6 @@ page 70125 "Self Service  Role Center"
                 Caption = 'Purchase &Invoice';
                 Promoted = false;
                 Image = Invoice;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
             action(Action4)
@@ -426,7 +428,6 @@ page 70125 "Self Service  Role Center"
                 Caption = 'Purchase &Order';
                 Promoted = false;
                 Image = Document;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
             action(Action2)
@@ -435,7 +436,6 @@ page 70125 "Self Service  Role Center"
                 Caption = 'Purchase &Return Order';
                 Promoted = false;
                 Image = ReturnOrder;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
         }
@@ -508,10 +508,11 @@ page 70125 "Self Service  Role Center"
                 Caption = 'Navi&gate';
                 Image = Navigate;
             }
-            action(GRN)
-            {
-                RunObject = report "Missing Report 51511265";
-            }
+            // BC29: Report 'Missing Report 51511265' is missing
+            // action(GRN)
+            // {
+                // RunObject = report "Missing Report 51511265";
+            // }
         }
     }
 }

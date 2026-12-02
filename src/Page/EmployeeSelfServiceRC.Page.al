@@ -177,7 +177,6 @@ page 56213 "Employee Self-Service RC"
                     Caption = 'Imprest Memo';
                     Promoted = false;
                     Image = New;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action("Imprest Requisition")
@@ -186,7 +185,6 @@ page 56213 "Employee Self-Service RC"
                     Caption = 'Imprest Requisition';
                     Promoted = false;
                     Image = NewDocument;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action("My p9 Self Services")
@@ -205,7 +203,6 @@ page 56213 "Employee Self-Service RC"
                     Caption = 'Imprest Surrender';
                     Promoted = false;
                     Image = NewDocument;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
             }
@@ -215,7 +212,6 @@ page 56213 "Employee Self-Service RC"
                 Caption = 'Leave Application';
                 Promoted = false;
                 Image = Document;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
             action(Action2)
@@ -224,7 +220,6 @@ page 56213 "Employee Self-Service RC"
                 Caption = 'Purchase Requisition';
                 Promoted = false;
                 Image = Document;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
         }

@@ -1,7 +1,9 @@
 table 69163 "Appraisal Header Values"
 {
-    LookupPageId = "Missing Page 69445";
-    DrillDownPageId = "Missing Page 69445";
+    // BC29: Page 'Missing Page 69445' is missing
+    // LookupPageId = "Missing Page 69445";
+    // BC29: Page 'Missing Page 69445' is missing
+    // DrillDownPageId = "Missing Page 69445";
 
     fields
     {

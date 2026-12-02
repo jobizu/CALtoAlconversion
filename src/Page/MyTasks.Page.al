@@ -86,6 +86,7 @@ page 65132 "My Tasks"
 
     trigger OnOpenPage()
     begin
-        SETRANGE("Assigned to",USERID);
+        // BC29: Field "Assigned to" does not exist in table Grant Admin Tasks
+        // SETRANGE("Assigned to",USERID);
     end;
 }

@@ -1,7 +1,9 @@
 table 69505 "Lead Management"
 {
-    LookupPageId = "Missing Page 51516972";
-    DrillDownPageId = "Missing Page 51516972";
+    // BC29: Page 'Missing Page 51516972' is missing
+    // LookupPageId = "Missing Page 51516972";
+    // BC29: Page 'Missing Page 51516972' is missing
+    // DrillDownPageId = "Missing Page 51516972";
 
     fields
     {
@@ -654,14 +656,14 @@ table 69505 "Lead Management"
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.ValidateUserID("Caller Reffered To");
+                BC14Compatibility.ValidateUserID("Caller Reffered To");
             end;
 
             trigger OnLookup()
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.LookupUserID("Caller Reffered To");
+                BC14Compatibility.LookupUserID("Caller Reffered To");
             end;
         }
         field(5120; "Received From"; Code[50])
@@ -798,6 +800,7 @@ table 69505 "Lead Management"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         LDSetup: Record "Crm General Setup.";
         NoSeriesMgt: Codeunit "No. Series";
         PostCode: Integer;

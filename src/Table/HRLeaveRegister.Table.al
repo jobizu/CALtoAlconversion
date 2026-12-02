@@ -10,12 +10,14 @@ table 69211 "HR Leave Register"
         }
         field(2; "From Entry No."; Integer)
         {
-            TableRelation = "Missing Table 39003920";
+            // BC29: Table 'Missing Table 39003920' is missing
+            // TableRelation = "Missing Table 39003920";
             Caption = 'From Entry No.';
         }
         field(3; "To Entry No."; Integer)
         {
-            TableRelation = "Missing Table 39003920";
+            // BC29: Table 'Missing Table 39003920' is missing
+            // TableRelation = "Missing Table 39003920";
             Caption = 'To Entry No.';
         }
         field(4; "Creation Date"; Date)
@@ -37,7 +39,7 @@ table 69211 "HR Leave Register"
             var
                 LoginMgt: Codeunit "User Management";
             begin
-                LoginMgt.LookupUserID("User ID");
+                BC14Compatibility.LookupUserID("User ID");
             end;
         }
         field(7; "Journal Batch Name"; Code[20])
@@ -58,4 +60,7 @@ table 69211 "HR Leave Register"
         {
         }
     }
+
+    var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
 }

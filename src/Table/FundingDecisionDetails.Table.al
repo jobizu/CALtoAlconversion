@@ -32,7 +32,7 @@ table 65044 "Funding Decision Details"
 
     fieldgroups
     {
-        fieldgroup(DropDown; Code, "Decision Code", Field4)
+        fieldgroup(DropDown; Code, "Decision Code")
         {
         }
     }

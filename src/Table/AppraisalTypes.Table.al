@@ -1,7 +1,9 @@
 table 69144 "Appraisal Types"
 {
-    LookupPageId = "Missing Page 69184";
-    DrillDownPageId = "Missing Page 69184";
+    // BC29: Page 'Missing Page 69184' is missing
+    // LookupPageId = "Missing Page 69184";
+    // BC29: Page 'Missing Page 69184' is missing
+    // DrillDownPageId = "Missing Page 69184";
 
     fields
     {

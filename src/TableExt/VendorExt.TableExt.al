@@ -232,7 +232,7 @@ tableextension 50004 "Vendor Ext" extends Vendor
                   ContBusRel.FINDFIRST;
 
                   IF Cont."Company No." <> ContBusRel."Contact No." THEN
-                    ERROR(Text004,Cont."No.",Cont.Name,"No.",Name);
+                    ERROR(Text004Custom,Cont."No.",Cont.Name,"No.",Name);
 
                   IF Cont.Type = Cont.Type::Person THEN
                     "Secondary Contact" := Cont.Name
@@ -270,8 +270,8 @@ tableextension 50004 "Vendor Ext" extends Vendor
                   IF RMSetup."Bus. Rel. Code for Vendors" <> '' THEN
                     IF (xRec."Secondary Contact" = '') AND (xRec."Secondary Contact No." = '') THEN BEGIN
                       MODIFY;
-                      UpdateContFromVend.OnModify(Rec);
-                      UpdateContFromVend.InsertNewContactPerson(Rec,FALSE);
+                      UpdateContFromVendCustom.OnModify(Rec);
+                      UpdateContFromVendCustom.InsertNewContactPerson(Rec,FALSE);
                       MODIFY(TRUE);
                     END
             end;
@@ -351,7 +351,7 @@ tableextension 50004 "Vendor Ext" extends Vendor
 
             trigger OnValidate()
             begin
-                PostCode.CheckClearPostCodeCityCounty(City,"Post Code",County,"Country/Region Code",xRec."Country/Region Code");
+                PostCodeCustom.CheckClearPostCodeCityCounty(City,"Post Code",County,"Country/Region Code",xRec."Country/Region Code");
 
                 IF "Country/Region Code" <> xRec."Country/Region Code" THEN
                   VATRegistrationValidation;
@@ -365,7 +365,7 @@ tableextension 50004 "Vendor Ext" extends Vendor
 
             trigger OnValidate()
             begin
-                PostCode.CheckClearPostCodeCityCounty(City,"Post Code",County,"Country/Region Code",xRec."Country/Region Code");
+                PostCodeCustom.CheckClearPostCodeCityCounty(City,"Post Code",County,"Country/Region Code",xRec."Country/Region Code");
 
                 IF "Country/Region Code" <> xRec."Country/Region Code" THEN
                   VATRegistrationValidation;
@@ -550,4 +550,10 @@ tableextension 50004 "Vendor Ext" extends Vendor
             DataClassification = ToBeClassified;
         }
     }
+
+    var
+        PostCodeCustom: Record "Post Code";
+        RMSetup: Record "Marketing Setup";
+        Text004Custom: Label 'Contact %1 %2 is not related to vendor %3 %4.';
+        UpdateContFromVendCustom: Codeunit "VendCont-Update";
 }

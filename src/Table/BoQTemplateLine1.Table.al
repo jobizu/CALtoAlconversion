@@ -178,7 +178,8 @@ table 70140 "BoQ Template Line1"
         }
         field(12; "Item Category Code"; Code[30])
         {
-            TableRelation = "Missing Table 72130".Field2;
+            // BC29: Table 'Missing Table 72130' is missing
+            // TableRelation = "Missing Table 72130".Field2;
             DataClassification = ToBeClassified;
         }
         field(480; "Dimension Set ID"; Integer)
@@ -232,7 +233,8 @@ table 70140 "BoQ Template Line1"
         }
         field(70001; Technology; Code[10])
         {
-            TableRelation = "Missing Table 72100".Field1;
+            // BC29: Table 'Missing Table 72100' is missing
+            // TableRelation = "Missing Table 72100".Field1;
             DataClassification = ToBeClassified;
 
             trigger OnValidate()
@@ -326,7 +328,7 @@ table 70140 "BoQ Template Line1"
     begin
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2','',"BoQ Template ID"),
             "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
 

@@ -1634,7 +1634,7 @@ table 57000 Payments
     begin
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type","No."),
             "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
         /*IF OldDimSetID <> "Dimension Set ID" THEN BEGIN
@@ -1982,7 +1982,7 @@ table 57000 Payments
             "Currency Factor" := CurrExchRate.ExchangeRate(CurrencyDate,"Currency Code");
 
           END ELSE BEGIN
-            IF ConfirmManagement.ConfirmProcess(
+            IF ConfirmManagement.GetResponseOrDefault(
                  STRSUBSTNO(MissingExchangeRatesQst,"Currency Code",CurrencyDate),TRUE)
             THEN BEGIN
               UpdateCurrencyExchangeRates.OpenExchangeRatesPage("Currency Code");

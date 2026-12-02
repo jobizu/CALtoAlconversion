@@ -17,7 +17,7 @@ page 75229 "BoQ Item Categories"
             repeater(Control1)
             {
                 IndentationColumn = Indentation;
-                IndentationControls = ControlCode;
+                IndentationControls = Code;
                 ShowAsTree = true;
                 field(Code; Code)
                 {

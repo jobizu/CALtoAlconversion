@@ -58,11 +58,12 @@ codeunit 57003 Payments
     var
         PrepaymentMgt: Codeunit "Prepayment Mgt.";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         WITH Payments DO BEGIN
 
 
-        IF ApprovalsMgmt.IsPaymentsApprovalsWorkflowEnabled(Payments) AND (Payments.Status = Payments.Status::Open) THEN
+        IF CustomApprovalsMgmt.IsPaymentsApprovalsWorkflowEnabled(Payments) AND (Payments.Status = Payments.Status::Open) THEN
           ERROR(Text002);
 
         CODEUNIT.RUN(CODEUNIT::Payments,Payments);
@@ -101,6 +102,7 @@ codeunit 57003 Payments
     var
         PrepaymentMgt: Codeunit "Prepayment Mgt.";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         WITH Salary DO BEGIN
 

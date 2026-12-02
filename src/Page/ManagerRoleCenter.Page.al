@@ -137,49 +137,54 @@ page 69086 "Manager Role Center"
                 PromotedIsBig = false;
                 Image = Report;
             }
-            action(Action1000000031)
-            {
-                RunObject = report "Missing Report 50091";
-                Caption = 'Detailed Employee Time Sheet';
-                Promoted = true;
-                PromotedIsBig = false;
-                Image = Report;
-            }
-            action(Action1000000030)
-            {
-                RunObject = report "Missing Report 69067";
-                Caption = 'Employee Time Sheet-EMB';
-                Promoted = true;
-                PromotedIsBig = false;
-                Image = Report;
-            }
-            action(Action1000000029)
-            {
-                RunObject = report "Missing Report 69066";
-                Caption = 'Detailed Employee Time Sheet-EMB';
-                Promoted = true;
-                PromotedIsBig = false;
-                Image = Report;
-            }
-            action(Action1000000028)
-            {
-                RunObject = report "Missing Report 69113";
-                Caption = 'Detailed Employee Time Sheet-CHC';
-                Promoted = true;
-                PromotedIsBig = false;
-                Image = Report;
-            }
+            // BC29: Report 'Missing Report 50091' is missing
+            // action(Action1000000031)
+            // {
+                // RunObject = report "Missing Report 50091";
+                // Caption = 'Detailed Employee Time Sheet';
+                // Promoted = true;
+                // PromotedIsBig = false;
+                // Image = Report;
+            // }
+            // BC29: Report 'Missing Report 69067' is missing
+            // action(Action1000000030)
+            // {
+                // RunObject = report "Missing Report 69067";
+                // Caption = 'Employee Time Sheet-EMB';
+                // Promoted = true;
+                // PromotedIsBig = false;
+                // Image = Report;
+            // }
+            // BC29: Report 'Missing Report 69066' is missing
+            // action(Action1000000029)
+            // {
+                // RunObject = report "Missing Report 69066";
+                // Caption = 'Detailed Employee Time Sheet-EMB';
+                // Promoted = true;
+                // PromotedIsBig = false;
+                // Image = Report;
+            // }
+            // BC29: Report 'Missing Report 69113' is missing
+            // action(Action1000000028)
+            // {
+                // RunObject = report "Missing Report 69113";
+                // Caption = 'Detailed Employee Time Sheet-CHC';
+                // Promoted = true;
+                // PromotedIsBig = false;
+                // Image = Report;
+            // }
             separator(Action1000000027)
             {
             }
-            action(Action1000000026)
-            {
-                RunObject = report "Missing Report 50008";
-                Caption = 'Daily Job Book Summary';
-                Promoted = true;
-                PromotedIsBig = false;
-                Image = Report;
-            }
+            // BC29: Report 'Missing Report 50008' is missing
+            // action(Action1000000026)
+            // {
+                // RunObject = report "Missing Report 50008";
+                // Caption = 'Daily Job Book Summary';
+                // Promoted = true;
+                // PromotedIsBig = false;
+                // Image = Report;
+            // }
             separator(Action1000000025)
             {
             }

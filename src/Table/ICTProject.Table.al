@@ -9,7 +9,8 @@ table 56058 "ICT Project"
         }
         field(2; "Job No"; Code[10])
         {
-            TableRelation = Job."No." where("Test CC" = const(4), Blocked = const(" "));
+            // BC29: Field type Time is not convertible to field type Integer.
+            // TableRelation = Job."No." where("Test CC" = const(4), Blocked = const(" "));
             DataClassification = ToBeClassified;
 
             trigger OnValidate()

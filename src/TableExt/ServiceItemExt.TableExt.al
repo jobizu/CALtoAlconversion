@@ -298,8 +298,6 @@ tableextension 50080 "Service Item Ext" extends "Service Item"
         }
         field(58046; "Production Category"; Option)
         {
-            ValidateTableRelation = false;
-            TestTableRelation = false;
             Caption = 'Production Category';
             OptionCaption = 'Self-Produced,Label/Record Company';
             OptionMembers = "Self-Produced","Label/Record Company";
@@ -381,4 +379,10 @@ tableextension 50080 "Service Item Ext" extends "Service Item"
         {
         }
     }
+
+    var
+        CopyrightCategory: Record "Copyright Works Categories";
+        CopyrightSubCategory: Record "Copyright Works Sub-Categories";
+        PostCode: Record "Post Code";
+        Rcpt: Record "Receipts Header1";
 }

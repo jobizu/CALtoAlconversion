@@ -157,7 +157,8 @@ table 69040 "Training Evaluation"
         field(28; Commitment; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Daily Work Ticket Lines"."Vehicle Allocated" where("Driver Allocated" = field("GL Account"), Field6 = field("Department Code")));
+            // BC29: Cannot calculate Sum or Average for the field Vehicle Allocated because it is not a numeric field (Decimal, BigInteger, Integer, or Duration data type
+            // CalcFormula = sum("Daily Work Ticket Lines"."Vehicle Allocated" where("Driver Allocated" = field("GL Account"), Field6 = field("Department Code")));
             Editable = false;
         }
         field(29; "GL Account"; Code[20])
@@ -219,7 +220,8 @@ table 69040 "Training Evaluation"
         }
         field(35; "Qualification Code"; Code[10])
         {
-            TableRelation = Qualification.Code where(Field50001 = field("Qualification Type"));
+            // BC29: Reference 'Field50001'
+            // TableRelation = Qualification.Code where(Field50001 = field("Qualification Type"));
         }
     }
     keys

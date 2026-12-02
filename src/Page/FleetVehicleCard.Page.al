@@ -248,12 +248,13 @@ page 59001 "Fleet Vehicle Card"
                 Promoted = true;
                 Image = ValueLedger;
             }
-            action("Allocate to Departments")
-            {
-                RunObject = page "Missing Page 52018565";
-                Promoted = true;
-                Image = Dimension;
-            }
+            // BC29: Page 'Missing Page 52018565' is missing
+            // action("Allocate to Departments")
+            // {
+                // RunObject = page "Missing Page 52018565";
+                // Promoted = true;
+                // Image = Dimension;
+            // }
             action("Create Plan")
             {
             }

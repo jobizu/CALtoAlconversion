@@ -174,9 +174,6 @@ page 59129 "File Receiving Card"
                           RecordLink2."Link ID":=RecordLink3."Link ID"+1;
                           RecordLink2."Record ID":=FileFolioRegistry.RECORDID;
                           RecordLink2.URL1:=RecordLink.URL1;
-                          RecordLink2.URL2:=RecordLink.URL2;
-                          RecordLink2.URL3:=RecordLink.URL3;
-                          RecordLink2.URL4:=RecordLink.URL4;
                           RecordLink2.Description:=RecordLink.Description;
                           RecordLink2.Type:=RecordLink.Type;
                           RecordLink2.Company:=RecordLink.Company;
@@ -217,9 +214,6 @@ page 59129 "File Receiving Card"
                           RecordLink2."Link ID":=RecordLink3."Link ID"+1;
                           RecordLink2."Record ID":=FileFolioRegistry.RECORDID;
                           RecordLink2.URL1:=RecordLink.URL1;
-                          RecordLink2.URL2:=RecordLink.URL2;
-                          RecordLink2.URL3:=RecordLink.URL3;
-                          RecordLink2.URL4:=RecordLink.URL4;
                           RecordLink2.Description:=RecordLink.Description;
                           RecordLink2.Type:=RecordLink.Type;
                           RecordLink2.Company:=RecordLink.Company;

@@ -46,7 +46,6 @@ page 69076 "HR Manager Role Center"
                     RunObject = report "New Payslipx";
                     Caption = '1 Page Payslip';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action6)
@@ -54,7 +53,6 @@ page 69076 "HR Manager Role Center"
                     RunObject = report "New 2 page Payslip";
                     Caption = '2 Page Payslip';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000003)
@@ -62,7 +60,6 @@ page 69076 "HR Manager Role Center"
                     RunObject = report "New 3 page Payslipx";
                     Caption = '3 Page Payslip';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action("HR Leave Applications List")
@@ -96,7 +93,6 @@ page 69076 "HR Manager Role Center"
                     RunObject = report "P9A Report";
                     Caption = 'P9A';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
             }
@@ -374,7 +370,6 @@ page 69076 "HR Manager Role Center"
                     RunObject = report "Accrue Leave";
                     Caption = 'Accrue Annual Leave';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Calculate;
                 }
                 action(Action1000000031)

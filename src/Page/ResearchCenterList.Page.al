@@ -161,7 +161,6 @@ page 65001 "Research Center List"
                 action("Research Centers Profile")
                 {
                     Image = report;
-                    PromotedCategory = Report;
 
                     trigger OnAction()
                     begin
@@ -178,7 +177,6 @@ page 65001 "Research Center List"
                 action("Center Grant Profile")
                 {
                     Image = report;
-                    PromotedCategory = Report;
 
                     trigger OnAction()
                     begin
@@ -192,7 +190,6 @@ page 65001 "Research Center List"
                 action("Center Projects Profile")
                 {
                     Image = report;
-                    PromotedCategory = Report;
 
                     trigger OnAction()
                     begin
@@ -209,7 +206,6 @@ page 65001 "Research Center List"
                 action("Fixed Assets List")
                 {
                     Image = report;
-                    PromotedCategory = Report;
 
                     trigger OnAction()
                     begin

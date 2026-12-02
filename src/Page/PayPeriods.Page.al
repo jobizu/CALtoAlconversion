@@ -99,8 +99,8 @@ page 69008 "Pay Periods"
 
                     trigger OnAction()
                     begin
-                        IF ApprovalsMgmt.CheckPayPeriodApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendPayPeriodForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckPayPeriodApprovalsWorkflowEnabled(Rec) THEN
+                          CustomApprovalsMgmt.OnSendPayPeriodForApproval(Rec);
                     end;
                 }
                 action(CancelApprovalRequest)
@@ -113,7 +113,7 @@ page 69008 "Pay Periods"
 
                     trigger OnAction()
                     begin
-                        ApprovalsMgmt.OnCancelPayPeriodApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelPayPeriodApprovalRequest(Rec);
                     end;
                 }
                 separator(Action1000000019)
@@ -132,7 +132,7 @@ page 69008 "Pay Periods"
                         ApprovalEntries: Page "Approval Entries";
                     begin
 
-                        ApprovalEntries.Setfilters(DATABASE::"Payroll PeriodX",8,FORMAT(Rec."Starting Date"));
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Payroll PeriodX","Approval Document Type"::"Payment Voucher",FORMAT(Rec."Starting Date"));
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -143,4 +143,5 @@ page 69008 "Pay Periods"
     var
         ClosingFunction: Report "Close Pay period";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
 }

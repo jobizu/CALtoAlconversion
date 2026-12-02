@@ -38,5 +38,10 @@ tableextension 50046 "Sales & Receivables Setup Ext" extends "Sales & Receivable
             TableRelation = "No. Series";
             DataClassification = ToBeClassified;
         }
+        field(50150; "Delegation Nos"; Code[20])
+        {
+            DataClassification = CustomerContent;
+            TableRelation = "No. Series";
+        }
     }
 }

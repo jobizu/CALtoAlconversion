@@ -69,8 +69,6 @@ table 56024 "Applicant onboarding Table"
         field(17; City; Text[30])
         {
             Enabled = false;
-            ValidateTableRelation = false;
-            TestTableRelation = false;
             Caption = 'City';
 
             trigger OnValidate()

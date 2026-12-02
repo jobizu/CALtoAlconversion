@@ -155,7 +155,8 @@ report 69002 "Master Roll Report"
 
             trigger OnPreDataItem()
             begin
-                CurrReport.CREATETOTALS(Allowances,Deductions,OtherEarn,OtherDeduct,NetPay);
+                // BC29: CREATETOTALS is not supported; totals belong in the report layout
+                // CurrReport.CREATETOTALS(Allowances,Deductions,OtherEarn,OtherDeduct,NetPay);
                  HRSetup.GET;
             end;
 
@@ -167,7 +168,7 @@ report 69002 "Master Roll Report"
                 counter:=counter+1;
                 NetPay:=Employee."Total Allowances"+Employee."Total Deductions";
 
-                NetPay:=Payroll.PayrollRounding(NetPay);
+                NetPay:=PayrollMgt.PayrollRounding(NetPay);
 
 
                 FOR i:=1 TO 13 DO
@@ -239,7 +240,7 @@ report 69002 "Master Roll Report"
         counter: Integer;
         HRSetup: Record "Human Resources Setup";
         NetPay: Decimal;
-        Payroll: Codeunit Payroll3;
+        PayrollMgt: Codeunit Payroll3;
         CoRec: Record "Company Information";
         MASTER_ROLLCaptionLbl: Label 'MASTER ROLL';
         CurrReport_PAGENOCaptionLbl: Label 'Page';

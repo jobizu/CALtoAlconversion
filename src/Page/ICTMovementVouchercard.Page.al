@@ -112,13 +112,14 @@ page 56140 "ICT Movement Voucher card"
                 trigger OnAction()
                 var
                     ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                    CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                 begin
                     TESTFIELD(Status,Status::Open);
                     Status:=Status::Released;
                     MODIFY(TRUE);
                     MESSAGE('Approved Successfully');
-                    //IF ApprovalsMgmt.CheckIFSApprovalPossible(Rec) THEN
-                      //ApprovalsMgmt.OnSendIFSForApproval(Rec);
+                    //IF CustomApprovalsMgmt.CheckIFSApprovalPossible(Rec) THEN
+                      //CustomApprovalsMgmt.OnSendIFSForApproval(Rec);
 
                 end;
             }
@@ -134,13 +135,14 @@ page 56140 "ICT Movement Voucher card"
                 trigger OnAction()
                 var
                     ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                    CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     WorkflowWebhookMgt: Codeunit "Workflow Webhook Management";
                 begin
                     TESTFIELD(Status,Status::Released);
                     Status:=Status::Open;
                     MODIFY(TRUE);
                     MESSAGE('Approval Request Cancelled');
-                    //ApprovalsMgmt.OnCancelIFSApprovalRequest(Rec);
+                    //CustomApprovalsMgmt.OnCancelIFSApprovalRequest(Rec);
                     //WorkflowWebhookMgt.FindAndCancel(RECORDID);
                 end;
             }
@@ -184,7 +186,7 @@ page 56140 "ICT Movement Voucher card"
                         ICTIssuanceEntries."Duration of Use start date":=ICTIssuanceVoucherLines."Duration of Use start date";
                         ICTIssuanceEntries."Previously Assigned Dpt":=ICTIssuanceVoucherLines."Dpt Current Assigned";
                         ICTIssuanceEntries."Previously Assigned To":=ICTIssuanceVoucherLines."Current Assigned Employee";
-                        ICTIssuanceEntries.INSERT:=TRUE;
+                        ICTIssuanceEntries.INSERT(TRUE);
                         UNTIL ICTIssuanceVoucherLines.NEXT=0;
                         ICTInventory.RESET;
                         ICTInventory.SETRANGE(Code,ICTIssuanceVoucherLines.Code);

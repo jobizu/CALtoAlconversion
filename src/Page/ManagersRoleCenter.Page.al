@@ -18,7 +18,8 @@ page 65131 "Manager's  Role Center"
             }
             part(Control55; "Help And Chart Wrapper")
             {
-                AccessByPermission = tabledata "Assisted Setup" = I;
+                // BC29: 'Table System.Environment.Configuration."Guided Experience Item"' is inaccessible due to its protection level
+                // AccessByPermission = tabledata "Guided Experience Item" = I;
                 Caption = '';
                 ToolTip = 'Specifies the view of your business assistance';
                 ApplicationArea = Basic, Suite;
@@ -33,7 +34,7 @@ page 65131 "Manager's  Role Center"
                 AccessByPermission = tabledata "G/L Entry" = R;
                 ApplicationArea = Basic, Suite;
             }
-            part(Control98; "Power BI Report Spinner Part")
+            part(Control98; "Power BI Embedded Report Part")
             {
                 AccessByPermission = tabledata "Power BI User Configuration" = I;
                 ApplicationArea = Basic, Suite;
@@ -42,11 +43,12 @@ page 65131 "Manager's  Role Center"
             {
                 ApplicationArea = Suite;
             }
-            part(Control113; "O365 Link to Financials")
-            {
-                Caption = ' ';
-                ApplicationArea = Invoicing;
-            }
+            // BC29: Page 'O365 Link to Financials' is missing
+            // part(Control113; "O365 Link to Financials")
+            // {
+                // Caption = ' ';
+                // ApplicationArea = Invoicing;
+            // }
             part(Control96; "Report Inbox Part")
             {
                 AccessByPermission = tabledata "Report Inbox" = IMD;
@@ -80,7 +82,6 @@ page 65131 "Manager's  Role Center"
                     Caption = 'Imprest Memo';
                     Promoted = false;
                     Image = New;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action("Imprest Requisition")
@@ -89,7 +90,6 @@ page 65131 "Manager's  Role Center"
                     Caption = 'Imprest Requisition';
                     Promoted = false;
                     Image = NewDocument;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action(Action45)
@@ -98,7 +98,6 @@ page 65131 "Manager's  Role Center"
                     Caption = 'Imprest Surrender';
                     Promoted = false;
                     Image = NewDocument;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action(Action41)
@@ -107,7 +106,6 @@ page 65131 "Manager's  Role Center"
                     Caption = 'Leave Application';
                     Promoted = false;
                     Image = Document;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
                 action(Action43)
@@ -116,7 +114,6 @@ page 65131 "Manager's  Role Center"
                     Caption = 'Purchase Requisition';
                     Promoted = false;
                     Image = Document;
-                    PromotedCategory = Process;
                     RunPageMode = Create;
                 }
             }
@@ -272,7 +269,7 @@ page 65131 "Manager's  Role Center"
                 Image = Excel;
                 action(ExcelTemplatesBalanceSheet)
                 {
-                    RunObject = codeunit "Run Template Balance Sheet";
+                    RunObject = codeunit "Run Acc. Sched. Balance Sheet";
                     Caption = 'Balance Sheet';
                     ToolTip = 'Open a spreadsheet that shows your company''s assets, liabilities, and equity.';
                     ApplicationArea = Basic, Suite;
@@ -283,7 +280,7 @@ page 65131 "Manager's  Role Center"
                 }
                 action(ExcelTemplateIncomeStmt)
                 {
-                    RunObject = codeunit "Run Template Income Stmt.";
+                    RunObject = codeunit "Run Acc. Sched. Income Stmt.";
                     Caption = 'Income Statement';
                     ToolTip = 'Open a spreadsheet that shows your company''s income and expenses.';
                     ApplicationArea = Basic, Suite;
@@ -294,7 +291,7 @@ page 65131 "Manager's  Role Center"
                 }
                 action(ExcelTemplateCashFlowStmt)
                 {
-                    RunObject = codeunit "Run Template CashFlow Stmt.";
+                    RunObject = codeunit "Run Acc. Sched. CashFlow Stmt.";
                     Caption = 'Cash Flow Statement';
                     ToolTip = 'Open a spreadsheet that shows how changes in balance sheet accounts and income affect the company''s cash holdings.';
                     ApplicationArea = Basic, Suite;
@@ -303,17 +300,18 @@ page 65131 "Manager's  Role Center"
                     Image = Report;
                     PromotedCategory = Report;
                 }
-                action(ExcelTemplateTrialBalance)
-                {
-                    RunObject = codeunit "Run Template Trial Balance";
-                    Caption = 'Trial Balance';
-                    ToolTip = 'Open a spreadsheet that shows a summary trial balance by account.';
-                    ApplicationArea = Basic, Suite;
-                    Promoted = true;
-                    PromotedIsBig = true;
-                    Image = Report;
-                    PromotedCategory = Report;
-                }
+                // BC29: Codeunit 'Run Template Trial Balance' is missing
+                // action(ExcelTemplateTrialBalance)
+                // {
+                    // RunObject = codeunit "Run Template Trial Balance";
+                    // Caption = 'Trial Balance';
+                    // ToolTip = 'Open a spreadsheet that shows a summary trial balance by account.';
+                    // ApplicationArea = Basic, Suite;
+                    // Promoted = true;
+                    // PromotedIsBig = true;
+                    // Image = Report;
+                    // PromotedCategory = Report;
+                // }
             }
         }
         area(Embedding)

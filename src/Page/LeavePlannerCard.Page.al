@@ -52,7 +52,7 @@ page 69231 "Leave Planner Card"
                 begin
 
                     DocumentType:=DocumentType::LeavePlanner;
-                    ApprovalEntries.Setfilters(DATABASE::"HR Leave Planner Header",DocumentType,"Application Code");
+                    ApprovalEntries.SetRecordFilters(DATABASE::"HR Leave Planner Header",BC14Compatibility.ApprovalDocumentType(DocumentType),"Application Code");
                     ApprovalEntries.RUN;
                 end;
             }
@@ -97,6 +97,7 @@ page 69231 "Leave Planner Card"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         ApprovalMgt: Codeunit "Approvals Mgmt.";
         DocumentType: Option Quote,"Order",Invoice,"Credit Memo","Blanket Order","Return Order",None,"Payment Voucher","Petty Cash",Imprest,Requisition,ImprestSurrender,Interbank,Receipt,"Staff Claim","Staff Advance",AdvanceSurrender,"Store Requisition","Employee Requisition","Leave Application","Transport Requisition","Training Requisition","Job Approval","Induction Approval","Disciplinary Approvals","Activity Approval","Exit Approval","Medical Claim Approval",Jv,"BackToOffice ","Training Needs",EmpTransfer,LeavePlanner;
         ApprovalEntries: Page "Approval Entries";

@@ -111,28 +111,28 @@ table 65009 "Research Output Register"
 
     procedure SetWorkDescription(NewWorkDescription: Text)
     var
-        TempBlob: Record "Missing Table 99008535" temporary;
+        OutStr: OutStream;
     begin
         CLEAR(Comments);
         IF NewWorkDescription = '' THEN
           EXIT;
-        TempBlob.Blob := Comments;
-        TempBlob.WriteAsText(NewWorkDescription,TEXTENCODING::Windows);
-        Comments := TempBlob.Blob;
+        Comments.CREATEOUTSTREAM(OutStr,TEXTENCODING::Windows);
+        OutStr.WRITETEXT(NewWorkDescription);
         MODIFY;
     end;
 
     procedure GetWorkDescription(): Text
     var
-        TempBlob: Record "Missing Table 99008535" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        InStr: InStream;
         CR: Text[1];
     begin
         CALCFIELDS(Comments);
         IF NOT Comments.HASVALUE THEN
           EXIT('');
         CR[1] := 10;
-        TempBlob.Blob := Comments;
-        EXIT(TempBlob.ReadAsText(CR,TEXTENCODING::Windows));
+        Comments.CREATEINSTREAM(InStr,TEXTENCODING::Windows);
+        EXIT(TypeHelper.ReadAsTextWithSeparator(InStr,CR));
     end;
 
     trigger OnInsert()

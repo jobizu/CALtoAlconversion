@@ -115,7 +115,7 @@ page 56049 "Copyright Works List"
                             DefaultDimMultiple: Page "Default Dimensions-Multiple";
                         begin
                             CurrPage.SETSELECTIONFILTER(ServiceItem);
-                            DefaultDimMultiple.SetMultiServiceItem(ServiceItem);
+                            DefaultDimMultiple.SetMultiRecord(ServiceItem,ServiceItem.FIELDNO("No."));
                             DefaultDimMultiple.RUNMODAL;
                         end;
                     }
@@ -330,7 +330,6 @@ page 56049 "Copyright Works List"
                 Caption = 'Service Item Label';
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
             }
             action(Action1907713806)
             {

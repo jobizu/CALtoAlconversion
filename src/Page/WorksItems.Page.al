@@ -272,25 +272,27 @@ page 75058 "Works Items"
         }
         area(FactBoxes)
         {
-            part("Power BI Report FactBox"; "Power BI Report FactBox")
+            part("Power BI Embedded Report Part"; "Power BI Embedded Report Part")
             {
                 Caption = 'Power BI Reports';
                 ApplicationArea = Basic, Suite;
                 Visible = PowerBIVisible;
             }
-            part(Control3; "Social Listening FactBox")
-            {
-                SubPageLink = "Source Type" = const(Item), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningVisible;
-            }
-            part(Control26; "Social Listening Setup FactBox")
-            {
-                SubPageLink = "Source Type" = const(Item), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningSetupVisible;
-                UpdatePropagation = Both;
-            }
+            // BC29: Page 'Social Listening FactBox' is missing
+            // part(Control3; "Social Listening FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Item), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningVisible;
+            // }
+            // BC29: Page 'Social Listening Setup FactBox' is missing
+            // part(Control26; "Social Listening Setup FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Item), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningSetupVisible;
+                // UpdatePropagation = Both;
+            // }
             part(Control1901314507; "Item Invoicing FactBox")
             {
                 SubPageLink = "No." = field("No."), "Date Filter" = field("Date Filter"), "Global Dimension 1 Filter" = field("Global Dimension 1 Filter"), "Global Dimension 2 Filter" = field("Global Dimension 2 Filter"), "Location Filter" = field("Location Filter"), "Drop Shipment Filter" = field("Drop Shipment Filter"), "Bin Filter" = field("Bin Filter"), "Variant Filter" = field("Variant Filter"), "Lot No. Filter" = field("Lot No. Filter"), "Serial No. Filter" = field("Serial No. Filter");
@@ -344,7 +346,6 @@ page 75058 "Works Items"
                     ApplicationArea = Advanced;
                     RunPageLink = "Item No." = field("No.");
                     Image = UnitOfMeasure;
-                    PromotedCategory = Category4;
                     Scope = Repeater;
                 }
                 action(Attributes)
@@ -354,7 +355,6 @@ page 75058 "Works Items"
                     ToolTip = 'View or edit the item''s attributes, such as color, size, or other characteristics that help to describe the item.';
                     ApplicationArea = Advanced;
                     Image = Category;
-                    PromotedCategory = Category4;
                     Scope = Repeater;
 
                     trigger OnAction()
@@ -492,7 +492,6 @@ page 75058 "Works Items"
                     ApplicationArea = Advanced;
                     RunPageLink = "Item No." = field("No."), "Variant Code" = const('');
                     Image = Translations;
-                    PromotedCategory = Category4;
                     Scope = Repeater;
                 }
                 group(Action145)
@@ -574,7 +573,6 @@ page 75058 "Works Items"
                         RunPageView = sorting("Item No.") order(descending);
                         RunPageLink = "Item No." = field("No.");
                         Image = ItemLedger;
-                        PromotedCategory = Category5;
                         Scope = Repeater;
                     }
                     action(Action23)
@@ -586,7 +584,6 @@ page 75058 "Works Items"
                         RunPageView = sorting("Item No.");
                         RunPageLink = "Item No." = field("No.");
                         Image = PhysicalInventoryLedger;
-                        PromotedCategory = Category5;
                         Scope = Repeater;
                     }
                     action(Action77)
@@ -620,7 +617,7 @@ page 75058 "Works Items"
                         var
                             ItemTrackingDocMgt: Codeunit "Item Tracking Doc. Management";
                         begin
-                            ItemTrackingDocMgt.ShowItemTrackingForMasterData(3,'',"No.",'','','','');
+                            ItemTrackingDocMgt.ShowItemTrackingForEntity(3,'',"No.",'','');
                         end;
                     }
                     action(Action7)
@@ -647,7 +644,6 @@ page 75058 "Works Items"
                     RunPageView = sorting("Item No.");
                     RunPageLink = "Item No." = field("No.");
                     Image = Price;
-                    PromotedCategory = Category6;
                     Scope = Repeater;
                 }
                 action(Prices_LineDiscounts)
@@ -659,7 +655,6 @@ page 75058 "Works Items"
                     RunPageView = sorting(Type, Code);
                     RunPageLink = Type = const(Item), Code = field("No.");
                     Image = LineDiscount;
-                    PromotedCategory = Category6;
                     Scope = Repeater;
                 }
                 action(PricesDiscountsOverview)
@@ -668,7 +663,6 @@ page 75058 "Works Items"
                     ToolTip = 'View the special prices and line discounts that you grant for this item when certain criteria are met, such as vendor, quantity, or ending date.';
                     ApplicationArea = Advanced;
                     Image = PriceWorksheet;
-                    PromotedCategory = Category6;
 
                     trigger OnAction()
                     var
@@ -701,7 +695,6 @@ page 75058 "Works Items"
                     ToolTip = 'Adjust inventory values in value entries so that you use the correct adjusted cost for updating the general ledger and so that sales and profit statistics are up to date.';
                     ApplicationArea = Basic, Suite;
                     Image = AdjustEntries;
-                    PromotedCategory = Category8;
                 }
                 action(Action96)
                 {
@@ -710,7 +703,6 @@ page 75058 "Works Items"
                     ToolTip = 'Post the quantity and value changes to the inventory in the item ledger entries and the value entries when you post inventory transactions, such as sales shipments or purchase receipts.';
                     ApplicationArea = Basic, Suite;
                     Image = PostInventoryToGL;
-                    PromotedCategory = Category8;
                 }
                 action(Action98)
                 {
@@ -719,7 +711,6 @@ page 75058 "Works Items"
                     ToolTip = 'Select how you want to maintain an up-to-date record of your inventory at different locations.';
                     ApplicationArea = Basic, Suite;
                     Image = PhysicalInventory;
-                    PromotedCategory = Category8;
                 }
                 action(Action119)
                 {
@@ -728,7 +719,6 @@ page 75058 "Works Items"
                     ToolTip = 'View or edit the inventory value of items, which you can change, such as after doing a physical inventory.';
                     ApplicationArea = Basic, Suite;
                     Image = Journal;
-                    PromotedCategory = Category8;
                 }
             }
             group(Action88)
@@ -898,7 +888,7 @@ page 75058 "Works Items"
                 trigger OnAction()
                 var
                     Item: Record Item;
-                    ItemTemplate: Record "Item Template";
+                    ItemTemplate: Codeunit "Item Templ. Mgt.";
                 begin
                     CurrPage.SETSELECTIONFILTER(Item);
                     ItemTemplate.UpdateItemsFromTemplate(Item);
@@ -917,7 +907,7 @@ page 75058 "Works Items"
                     trigger OnAction()
                     begin
                         // save visibility value into the table
-                        CurrPage."Power BI Report FactBox".PAGE.SetFactBoxVisibility(PowerBIVisible);
+                        PowerBIVisible := NOT PowerBIVisible;
                     end;
                 }
             }
@@ -1321,7 +1311,7 @@ page 75058 "Works Items"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromItem(Rec,ItemAvailFormsMgt.ByEvent);
+                            ItemAvailFormsMgt.ShowItemAvailabilityFromItem(Rec,"Item Availability Type"::"Event");
                         end;
                     }
                     action(Action21)
@@ -1360,7 +1350,7 @@ page 75058 "Works Items"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromItem(Rec,ItemAvailFormsMgt.ByBOM);
+                            ItemAvailFormsMgt.ShowItemAvailabilityFromItem(Rec,"Item Availability Type"::BOM);
                         end;
                     }
                     action(Action19)
@@ -1372,7 +1362,8 @@ page 75058 "Works Items"
 
                         trigger OnAction()
                         begin
-                            ShowTimelineFromItem(Rec);
+                            // BC29: the item timeline was removed from BC29
+                            // ShowTimelineFromItem(Rec);
                         end;
                     }
                 }
@@ -1818,7 +1809,7 @@ page 75058 "Works Items"
                 Image = Warehouse;
                 action(Action116)
                 {
-                    RunObject = page "Item Bin Contents";
+                    RunObject = page "Bin Contents List";
                     Caption = '&Bin Contents';
                     ToolTip = 'View the quantities of the item in each bin where it exists. You can see all the important parameters relating to bin content, and you can modify certain bin content parameters in this window.';
                     ApplicationArea = Warehouse;
@@ -2051,18 +2042,18 @@ page 75058 "Works Items"
 
     trigger OnInit()
     begin
-        CurrPage."Power BI Report FactBox".PAGE.InitFactBox(CurrPage.OBJECTID(FALSE),CurrPage.CAPTION,PowerBIVisible);
+        CurrPage."Power BI Embedded Report Part".PAGE.SetPageContext(CurrPage.OBJECTID(FALSE));
     end;
 
     trigger OnOpenPage()
     var
-        SocialListeningSetup: Record "Social Listening Setup";
+        // BC29: Table 'Social Listening Setup' is missing
+        // SocialListeningSetup: Record "Social Listening Setup";
         CRMIntegrationManagement: Codeunit "CRM Integration Management";
         ClientTypeManagement: Codeunit "Client Type Management";
     begin
         CRMIntegrationEnabled := CRMIntegrationManagement.IsCRMIntegrationEnabled;
-        WITH SocialListeningSetup DO
-          SocialListeningSetupVisible := GET AND "Show on Customers" AND "Accept License Agreement" AND ("Solution ID" <> '');
+        // BC29: Social Listening was removed. WITH SocialListeningSetup DO SocialListeningSetupVisible := GET AND "Show on Customers" AND "Accept License Agreement" AND ("Solution ID" <> '');
         IsFoundationEnabled := ApplicationAreaMgmtFacade.IsFoundationEnabled;
         SetWorkflowManagementEnabledState;
         IsOnPhone := ClientTypeManagement.GetCurrentClientType = CLIENTTYPE::Phone;
@@ -2104,11 +2095,11 @@ page 75058 "Works Items"
     trigger OnAfterGetCurrRecord()
     var
         CRMCouplingManagement: Codeunit "CRM Coupling Management";
-        SocialListeningMgt: Codeunit "Social Listening Management";
+        // BC29: Codeunit 'Social Listening Management' is missing
+        // SocialListeningMgt: Codeunit "Social Listening Management";
         WorkflowWebhookManagement: Codeunit "Workflow Webhook Management";
     begin
-        IF SocialListeningSetupVisible THEN
-          SocialListeningMgt.GetItemFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
+        // BC29: Social Listening was removed. SocialListeningMgt.GetItemFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
 
         IF CRMIntegrationEnabled THEN
           CRMIsCoupledToRecord := CRMCouplingManagement.IsRecordCoupledToCRM(RECORDID);
@@ -2123,6 +2114,6 @@ page 75058 "Works Items"
         SetWorkflowManagementEnabledState;
 
         // Contextual Power BI FactBox: send data to filter the report in the FactBox
-        CurrPage."Power BI Report FactBox".PAGE.SetCurrentListSelection("No.",FALSE,PowerBIVisible);
+        CurrPage."Power BI Embedded Report Part".PAGE.SetCurrentListSelection("No.");
     end;
 }

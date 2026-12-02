@@ -1,7 +1,9 @@
 table 70046 "Disposal Requisition Lines"
 {
-    LookupPageId = "Missing Page 51511172";
-    DrillDownPageId = "Missing Page 51511172";
+    // BC29: Page 'Missing Page 51511172' is missing
+    // LookupPageId = "Missing Page 51511172";
+    // BC29: Page 'Missing Page 51511172' is missing
+    // DrillDownPageId = "Missing Page 51511172";
 
     fields
     {
@@ -495,7 +497,7 @@ table 70046 "Disposal Requisition Lines"
     begin
 
         "Dimension Set ID" :=
-          DimMngmt.EditDimensionSet2(
+          DimMngmt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2',"Requisition No","Line No"),
             "Global Dimension 1 Code","Global Dimension 2 Code");
     end;

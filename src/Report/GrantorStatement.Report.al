@@ -176,10 +176,10 @@ report 65008 "Grantor Statement"
                 column(CurrReportPageNoCaption; CurrReportPageNoCaptionLbl)
                 {
                 }
-                column(CompanyLegalOffice; CompanyInfo.GetLegalOffice)
+                column(CompanyLegalOffice; '') // was: column(CompanyLegalOffice; CompanyInfo.GetLegalOffice)
                 {
                 }
-                column(CompanyLegalOffice_Lbl; CompanyInfo.GetLegalOfficeLbl)
+                column(CompanyLegalOffice_Lbl; '') // was: column(CompanyLegalOffice_Lbl; CompanyInfo.GetLegalOfficeLbl)
                 {
                 }
                 dataitem(CurrencyLoop; Integer)
@@ -663,7 +663,7 @@ report 65008 "Grantor Statement"
             trigger OnAfterGetRecord()
             begin
                 TempAgingBandBuf.DELETEALL;
-                CurrReport.LANGUAGE := LanguageVar.GetLanguageID("Language Code");
+                CurrReport.LANGUAGE := LanguageVar.GetLanguageIdOrDefault("Language Code");
                 PrintLine := FALSE;
                 Cust2 := Customer;
                 COPYFILTER("Currency Filter",TempCurrency2.Code);
@@ -891,7 +891,7 @@ report 65008 "Grantor Statement"
         Cust2: Record Customer;
         Currency: Record Currency;
         TempCurrency2: Record Currency temporary;
-        LanguageVar: Record Language;
+        LanguageVar: Codeunit Language;
         CustLedgerEntry: Record "Cust. Ledger Entry";
         DetailedCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
         TempAgingBandBuf: Record "Aging Band Buffer" temporary;
@@ -1096,7 +1096,7 @@ report 65008 "Grantor Statement"
         IF (NOT PrintAllHavingEntry) AND (NOT PrintAllHavingBal) THEN
           PrintAllHavingBal := TRUE;
 
-        LogInteraction := SegManagement.FindInteractTmplCode(7) <> '';
+        LogInteraction := SegManagement.FindInteractionTemplateCode("Interaction Log Entry Document Type"::"Sales Stmnt.") <> '';
         LogInteractionEnable := LogInteraction;
 
         IF FORMAT(PeriodLength) = '' THEN

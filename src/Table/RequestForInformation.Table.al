@@ -483,7 +483,7 @@ table 70084 "Request For Information"
                 //        RFIResp."Entry No":=RFIResp."Entry No"+100;
                 //        RFIResp."Responsibility Center ID":=ResponsibilityCenter.Code;
                 //        RFIResp.Description:=ResponsibilityCenter.Name;
-                //        RFIResp.INSERT:=TRUE;
+                //        RFIResp.INSERT(TRUE);
                 //        UNTIL ResponsibilityCenter.NEXT=0;
                 //      END;
                 //    UNTIL RFIPrequalificationCategory.NEXT=0;
@@ -509,7 +509,7 @@ table 70084 "Request For Information"
                 //        RFIResp."Entry No":=RFIResp."Entry No"+100;
                 //        RFIResp."Responsibility Center ID":="Responsibility Centre";
                 //        RFIResp.Description:="Responsibility Center descr";
-                //        RFIResp.INSERT:=TRUE;
+                //        RFIResp.INSERT(TRUE);
                 //    UNTIL RFIPrequalificationCategory.NEXT=0;
                 //  END;
                 //  IF "Applicable to All Regions"="Applicable to All Regions"::" " THEN BEGIN
@@ -579,7 +579,7 @@ table 70084 "Request For Information"
 
     fieldgroups
     {
-        fieldgroup(DropDown; Code, Status, Field2, Description)
+        fieldgroup(DropDown; Code, Status, Description)
         {
         }
     }
@@ -706,7 +706,7 @@ table 70084 "Request For Information"
     begin
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type",Code),
             "Global Dimension 1 Code","Global Dimension 2 Code");
 

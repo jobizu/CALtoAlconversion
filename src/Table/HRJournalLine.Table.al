@@ -208,7 +208,8 @@ table 69212 "HR Journal Line"
         }
         field(30; "Leave Application No."; Code[20])
         {
-            TableRelation = "HR Leave Application"."Application Code" where("Employee No" = field("Staff No."), Status = const(10), "Leave Type" = const('ANNUAL'));
+            // BC29: The option value '10' is not defined on field 'Status'.
+            // TableRelation = "HR Leave Application"."Application Code" where("Employee No" = field("Staff No."), Status = const(10), "Leave Type" = const('ANNUAL'));
             Caption = 'Leave Application No.';
 
             trigger OnValidate()
@@ -376,7 +377,7 @@ table 69212 "HR Journal Line"
     procedure ShowDimensions()
     begin
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2 %3',"Journal Template Name","Journal Batch Name","Line No."),
             "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
     end;

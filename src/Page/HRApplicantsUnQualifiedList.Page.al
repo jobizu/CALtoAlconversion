@@ -59,7 +59,7 @@ page 69258 "HR Applicants UnQualified List"
                         //IF CONFIRM('Send this Requisition for Approval?',TRUE)=FALSE THEN EXIT;
                         IF NOT CONFIRM(Text002,FALSE) THEN EXIT;
 
-                        TESTFIELD(Qualified,Qualified::"0");
+                        TESTFIELD(Qualified,FALSE);
                         HRJobApplications.SETRANGE(HRJobApplications."Application No","Application No");
                         CurrPage.SETSELECTIONFILTER(HRJobApplications);
                         IF HRJobApplications.FIND('-') THEN
@@ -88,7 +88,6 @@ page 69258 "HR Applicants UnQualified List"
                     RunPageLink = "Application No" = field("Application No");
                     Promoted = false;
                     Image = Card;
-                    PromotedCategory = Report;
                 }
                 action(Action12)
                 {
@@ -97,7 +96,6 @@ page 69258 "HR Applicants UnQualified List"
                     RunPageLink = "Application No" = field("Application No");
                     Promoted = false;
                     Image = QualificationOverview;
-                    PromotedCategory = Report;
                 }
                 action(Action11)
                 {
@@ -106,17 +104,17 @@ page 69258 "HR Applicants UnQualified List"
                     RunPageLink = "Job Application No" = field("Application No");
                     Promoted = false;
                     Image = ContactReference;
-                    PromotedCategory = Report;
                 }
-                action(Action10)
-                {
-                    RunObject = page "HR Applicant Hobbies";
-                    Caption = 'Hobbies';
-                    RunPageLink = Field1 = field("Application No");
-                    Promoted = false;
-                    Image = Holiday;
-                    PromotedCategory = Report;
-                }
+                // BC29: Page 'HR Applicant Hobbies' is missing
+                // action(Action10)
+                // {
+                    // RunObject = page "HR Applicant Hobbies";
+                    // Caption = 'Hobbies';
+                    // RunPageLink = Field1 = field("Application No");
+                    // Promoted = false;
+                    // Image = Holiday;
+                    // PromotedCategory = Report;
+                // }
             }
             group(Action9)
             {

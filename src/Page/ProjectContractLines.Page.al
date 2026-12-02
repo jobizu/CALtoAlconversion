@@ -678,7 +678,7 @@ page 65064 "Project Contract Lines"
                     begin
                         DemandOverview.SetCalculationParameter(TRUE);
 
-                        DemandOverview.Initialize(0D,3,"Job No.",'','');
+                        DemandOverview.SetParameters(0D,"Demand Order Source Type"::"Job Demand","Job No.",'','');
                         DemandOverview.RUNMODAL;
                     end;
                 }
@@ -734,7 +734,6 @@ page 65064 "Project Contract Lines"
                 ApplicationArea = Jobs;
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
             }
         }
     }
@@ -877,7 +876,7 @@ page 65064 "Project Contract Lines"
 
         JobTaskNoVisible := TRUE;
 
-        CanSendToCalendar := MailManagement.IsSMTPEnabled AND NOT SMTPMailSetup.ISEMPTY;
+        CanSendToCalendar := MailManagement.IsEnabled AND NOT SMTPMailSetup.ISEMPTY;
     end;
 
     trigger OnOpenPage()

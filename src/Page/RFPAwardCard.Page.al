@@ -442,12 +442,12 @@ page 70089 "RFP Award Card"
                     var
                         filecu: Codeunit "File Management";
                     begin
-                        FileName:=filecu.OpenFileDialog('Select RFP Minutes Document','RFP Minutes Document','');
+                        FileName:=BC14Compatibility.OpenFileDialog('Select RFP Minutes Document','RFP Minutes Document','');
                         Docno:=No;
                         Docno := CONVERTSTR(No, '/', '_');
                         IF FileName<>'' THEN BEGIN
                            payablesetuprec.GET;
-                           filecu.CopyClientFile(FileName,payablesetuprec."RFP Documents Path"+filecu.GetFileName(FileName),TRUE);
+                           BC14Compatibility.CopyClientFile(FileName,payablesetuprec."RFP Documents Path"+filecu.GetFileName(FileName),TRUE);
                            minutesafterproceedtoaward:= payablesetuprec."RFP Documents Path"+filecu.GetFileName(FileName);
                         END;
                     end;
@@ -497,6 +497,7 @@ page 70089 "RFP Award Card"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         FileDirectory: Text[100];
         FileName: Text[500];
         ReportID: Integer;

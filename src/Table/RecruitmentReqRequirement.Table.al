@@ -1,7 +1,9 @@
 table 69621 "Recruitment Req Requirement"
 {
-    LookupPageId = "Missing Page 69604";
-    DrillDownPageId = "Missing Page 69604";
+    // BC29: Page 'Missing Page 69604' is missing
+    // LookupPageId = "Missing Page 69604";
+    // BC29: Page 'Missing Page 69604' is missing
+    // DrillDownPageId = "Missing Page 69604";
 
     fields
     {

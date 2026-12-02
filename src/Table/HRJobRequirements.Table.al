@@ -40,7 +40,8 @@ table 69230 "HR Job Requirements"
         }
         field(9; "Need code"; Code[10])
         {
-            TableRelation = "Missing Table 0";
+            // BC29: Table 'Missing Table 0' is missing
+            // TableRelation = "Missing Table 0";
         }
         field(10; "Stage Code"; Code[10])
         {

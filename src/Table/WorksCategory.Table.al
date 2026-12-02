@@ -69,7 +69,8 @@ table 70122 "Works Category"
     }
 
     var
-        ItemCategoryManagement: Codeunit "Missing Codeunit 70005";
+        // BC29: Codeunit 'Missing Codeunit 70005' is missing
+        // ItemCategoryManagement: Codeunit "Missing Codeunit 70005";
         CyclicInheritanceErr: Label 'An item category cannot be a parent of itself or any of its children.';
         DeleteWithChildrenErr: Label 'You cannot delete this item category because it has child item categories.';
         DeleteItemInheritedAttributesQst: Label 'One or more items belong to item category ''''%1''''.\\Do you want to delete the inherited item attributes for the items in question? ';
@@ -84,7 +85,8 @@ table 70122 "Works Category"
 
     local procedure UpdatePresentationOrderAfterTheTrigger()
     begin
-        IF BINDSUBSCRIPTION(ItemCategoryManagement) THEN;
+        // BC29: Codeunit 70005 is missing
+        // IF BINDSUBSCRIPTION(ItemCategoryManagement) THEN;
     end;
 
     procedure GetStyleText(): Text

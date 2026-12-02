@@ -81,21 +81,18 @@ page 65017 "Research Output Register Card"
                     RunObject = page "Research Authorship List";
                     RunPageLink = "Research Output Id" = field(No);
                     Image = User;
-                    PromotedCategory = Process;
                 }
                 action("Collaborations/Affiliations")
                 {
                     RunObject = page "Research Collaboration List";
                     RunPageLink = "Research Output ID" = field(No);
                     Image = ContactPerson;
-                    PromotedCategory = Process;
                 }
                 action("Events && Activities")
                 {
                     RunObject = page "Research Activities List";
                     RunPageLink = "Research Output ID" = field(No);
                     Image = Event;
-                    PromotedCategory = Process;
                 }
             }
         }

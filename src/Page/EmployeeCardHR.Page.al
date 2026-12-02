@@ -442,13 +442,14 @@ page 69118 "Employee Card-HR"
                     RunPageLink = "Employee Code" = field("No.");
                     Image = Relatives;
                 }
-                action(Action1000000058)
-                {
-                    RunObject = page "Emergency Contacts";
-                    Caption = '&Emergency Contacts';
-                    RunPageLink = Field1 = field("No.");
-                    Image = ContactPerson;
-                }
+                // BC29: Page 'Emergency Contacts' is missing
+                // action(Action1000000058)
+                // {
+                    // RunObject = page "Emergency Contacts";
+                    // Caption = '&Emergency Contacts';
+                    // RunPageLink = Field1 = field("No.");
+                    // Image = ContactPerson;
+                // }
                 action(Action84)
                 {
                     RunObject = page "Misc. Article Information";

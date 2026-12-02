@@ -603,7 +603,7 @@ table 59018 "Staff Clearance"
     begin
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2',' ',"No."),
             "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
         IF OldDimSetID <> "Dimension Set ID" THEN

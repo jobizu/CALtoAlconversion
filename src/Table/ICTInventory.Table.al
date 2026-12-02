@@ -51,7 +51,7 @@ table 56060 "ICT Inventory"
                   "Sub Type Description":=Items.Description;
                   Description:=Items.Description;
                   END;
-                IF "Sub-Type"="Sub-Type"::"2" THEN BEGIN
+                IF "Sub-Type"=2 THEN BEGIN
                   Resources.RESET;
                   Resources.SETRANGE("No.","Sub Type No.");
                   IF Resources.FINDSET THEN

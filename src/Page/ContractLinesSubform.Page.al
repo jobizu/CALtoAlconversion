@@ -51,7 +51,7 @@ page 75285 "Contract Lines Subform"
 
                     trigger OnLookup(var Text: Text): Boolean
                     begin
-                        CrossReferenceNoLookUp;
+                        ItemReferenceManagementBC29.PurchaseReferenceNoLookup(Rec);
                         InsertExtendedText(FALSE);
                         OnCrossReferenceNoOnLookup(Rec);
                     end;
@@ -439,7 +439,7 @@ page 75285 "Contract Lines Subform"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByEvent)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::"Event")
                         end;
                     }
                     action(Action1900205704)
@@ -451,7 +451,7 @@ page 75285 "Contract Lines Subform"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByPeriod)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::Period)
                         end;
                     }
                     action(Action1901652104)
@@ -463,7 +463,7 @@ page 75285 "Contract Lines Subform"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByVariant)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::Variant)
                         end;
                     }
                     action(Action1901313404)
@@ -476,7 +476,7 @@ page 75285 "Contract Lines Subform"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByLocation)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::Location)
                         end;
                     }
                     action(Action3)
@@ -488,7 +488,7 @@ page 75285 "Contract Lines Subform"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByBOM)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::BOM)
                         end;
                     }
                 }
@@ -659,6 +659,8 @@ page 75285 "Contract Lines Subform"
     }
 
     var
+        ItemReferenceManagementBC29: Codeunit "Item Reference Management";
+        PurchAvailabilityMgt: Codeunit "Purch. Availability Mgt.";
         TotalPurchaseHeader: Record "Purchase Header";
         TotalPurchaseLine: Record "Purchase Line";
         PurchLine: Record "Purchase Line";
@@ -698,7 +700,7 @@ page 75285 "Contract Lines Subform"
     begin
         PurchaseHeader.GET("Document Type","Document No.");
         IF PurchaseHeader.InvoicedLineExists THEN
-          IF NOT ConfirmManagement.ConfirmProcess(UpdateInvDiscountQst,TRUE) THEN
+          IF NOT ConfirmManagement.GetResponseOrDefault(UpdateInvDiscountQst,TRUE) THEN
             EXIT;
 
         DocumentTotals.PurchaseDocTotalsNotUpToDate;
@@ -858,7 +860,7 @@ page 75285 "Contract Lines Subform"
         DocumentLineTracking: Page "Document Line Tracking";
     begin
         CLEAR(DocumentLineTracking);
-        DocumentLineTracking.SetDoc(3,"Document No.","Line No.","Blanket Order No.","Blanket Order Line No.",'',0);
+        DocumentLineTracking.SetSourceDoc("Document Line Source Type"::"Blanket Purchase Order","Document No.","Line No.","Blanket Order No.","Blanket Order Line No.",'',0);
         DocumentLineTracking.RUNMODAL;
     end;
 

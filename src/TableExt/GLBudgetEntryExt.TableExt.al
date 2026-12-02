@@ -183,4 +183,7 @@ tableextension 50018 "G/L Budget Entry Ext" extends "G/L Budget Entry"
             Caption = 'Project Code';
         }
     }
+
+    var
+        VoteheadRec: Record Voteheads;
 }

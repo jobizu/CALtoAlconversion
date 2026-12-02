@@ -40,7 +40,6 @@ codeunit 50010 portal
         LegOutStr: OutStream;
         LegText: Text;
         fileManager: Codeunit "File Management";
-        tempBlob: Record "Missing Table 99008535";
         successful: Boolean;
         salesHeader: Record "Sales Header";
         salesLines: Record "Sales Line";
@@ -209,7 +208,7 @@ codeunit 50010 portal
     procedure fnRegisterBoard(idNumber: Code[30]) status: Text
     begin
          objVendor.RESET;
-            objVendor.SETRANGE(objVendor.Id, idNumber);
+            objVendor.SETRANGE(objVendor.SystemId, idNumber);
             IF objVendor.FIND('-') THEN BEGIN
               //user is a director but not in portal users table
               //check user has email

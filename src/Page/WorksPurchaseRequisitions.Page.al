@@ -100,7 +100,6 @@ page 75070 "Works Purchase Requisitions"
                     ShortcutKey = 'Shift+Ctrl+D';
                     Caption = 'Dimensions';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Dimensions;
 
                     trigger OnAction()
@@ -128,15 +127,14 @@ page 75070 "Works Purchase Requisitions"
                 {
                     Caption = 'Approvals';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Approvals;
 
                     trigger OnAction()
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        //ApprovalEntries.Setfilters(DATABASE::"Purchase Header","Document Type","No.");
-                        ApprovalEntries.Setfilters(DATABASE::"Purchase Header",70038,"No.");
+                        //ApprovalEntries.SetRecordFilters(DATABASE::"Purchase Header",BC14Compatibility.ApprovalDocumentType("Document Type"),"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Purchase Header","Approval Document Type"::"Purchase Requisition","No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -233,6 +231,7 @@ page 75070 "Works Purchase Requisitions"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         DimMgt: Codeunit DimensionManagement;
         ReportPrint: Codeunit "Test Report-Print";
         DocPrint: Codeunit "Document-Print";

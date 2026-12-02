@@ -1,7 +1,6 @@
 report 70007 "Prequalification Category"
 {
     ProcessingOnly = true;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -45,14 +44,6 @@ report 70007 "Prequalification Category"
         }
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/PrequalificationCategory.rdlc';
-        }
-    }
 
     var
         SupplierCategory: Record "Supplier Category";

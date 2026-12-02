@@ -206,7 +206,7 @@ page 69166 "Completed Planning Card"
                         ApprovalEntries: Page "Approval Entries";
                     begin
                         DocumentType:=DocumentType::HRNeed;
-                        ApprovalEntries.Setfilters(DATABASE::"Training Needs",DocumentType,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Training Needs",BC14Compatibility.ApprovalDocumentType(DocumentType),"No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -243,6 +243,7 @@ page 69166 "Completed Planning Card"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         EnableField: Boolean;
         HRTrainingBondingCond: Record "Training Participants";
         AppMgmt: Codeunit "Approvals Mgmt.";

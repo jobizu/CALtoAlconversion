@@ -226,7 +226,7 @@ page 65041 "Funding Agency List"
         }
         area(FactBoxes)
         {
-            part("Power BI Report FactBox"; "Power BI Report FactBox")
+            part("Power BI Embedded Report Part"; "Power BI Embedded Report Part")
             {
                 Caption = 'Power BI Reports';
                 ApplicationArea = Basic, Suite;
@@ -238,19 +238,21 @@ page 65041 "Funding Agency List"
                 ApplicationArea = All;
                 Visible = CRMIsCoupledToRecord;
             }
-            part(Control35; "Social Listening FactBox")
-            {
-                SubPageLink = "Source Type" = const(Customer), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningVisible;
-            }
-            part(Control33; "Social Listening Setup FactBox")
-            {
-                SubPageLink = "Source Type" = const(Customer), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningSetupVisible;
-                UpdatePropagation = Both;
-            }
+            // BC29: Page 'Social Listening FactBox' is missing
+            // part(Control35; "Social Listening FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Customer), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningVisible;
+            // }
+            // BC29: Page 'Social Listening Setup FactBox' is missing
+            // part(Control33; "Social Listening Setup FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Customer), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningSetupVisible;
+                // UpdatePropagation = Both;
+            // }
             part(SalesHistSelltoFactBox; "Sales Hist. Sell-to FactBox")
             {
                 SubPageLink = "No." = field("No."), "Currency Filter" = field("Currency Filter"), "Date Filter" = field("Date Filter"), "Global Dimension 1 Filter" = field("Global Dimension 1 Filter"), "Global Dimension 2 Filter" = field("Global Dimension 2 Filter");
@@ -415,7 +417,7 @@ page 65041 "Funding Agency List"
                         ELSE
                           PowerBIVisible := TRUE;
                         // save visibility value into the table
-                        CurrPage."Power BI Report FactBox".PAGE.SetFactBoxVisibility(PowerBIVisible);
+                        PowerBIVisible := NOT PowerBIVisible;
                     end;
                 }
             }
@@ -584,9 +586,9 @@ page 65041 "Funding Agency List"
     }
 
     var
-        PowerBIUserConfiguration: Record "Power BI User Configuration";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
-        SetPowerBIUserConfig: Codeunit "Set Power BI User Config";
+        // BC29: Codeunit 'Set Power BI User Config' is missing
+        // SetPowerBIUserConfig: Codeunit "Set Power BI User Config";
         SocialListeningSetupVisible: Boolean;
         SocialListeningVisible: Boolean;
         CRMIntegrationEnabled: Boolean;
@@ -616,17 +618,22 @@ page 65041 "Funding Agency List"
 
     local procedure SetSocialListeningFactboxVisibility()
     var
-        SocialListeningMgt: Codeunit "Social Listening Management";
+        // BC29: Codeunit 'Social Listening Management' is missing
+        // SocialListeningMgt: Codeunit "Social Listening Management";
     begin
-        SocialListeningMgt.GetCustFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
+        // BC29: Social Listening was removed. SocialListeningMgt.GetCustFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
     end;
 
     local procedure SetCustomerNoVisibilityOnFactBoxes()
     begin
-        CurrPage.SalesHistSelltoFactBox.PAGE.SetCustomerNoVisibility(FALSE);
-        CurrPage.SalesHistBilltoFactBox.PAGE.SetCustomerNoVisibility(FALSE);
-        CurrPage.CustomerDetailsFactBox.PAGE.SetCustomerNoVisibility(FALSE);
-        CurrPage.CustomerStatisticsFactBox.PAGE.SetCustomerNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.SalesHistSelltoFactBox.PAGE.SetCustomerNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.SalesHistBilltoFactBox.PAGE.SetCustomerNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.CustomerDetailsFactBox.PAGE.SetCustomerNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.CustomerStatisticsFactBox.PAGE.SetCustomerNoVisibility(FALSE);
     end;
 
     local procedure SetWorkflowManagementEnabledState()
@@ -664,9 +671,8 @@ page 65041 "Funding Agency List"
         SETFILTER("Date Filter",'..%1',WORKDATE);
 
         // Contextual Power BI FactBox: filtering available reports, setting context, loading Power BI related user settings
-        CurrPage."Power BI Report FactBox".PAGE.SetNameFilter(CurrPage.CAPTION);
-        CurrPage."Power BI Report FactBox".PAGE.SetContext(CurrPage.OBJECTID(FALSE));
-        PowerBIVisible := SetPowerBIUserConfig.SetUserConfig(PowerBIUserConfiguration,CurrPage.OBJECTID(FALSE));
+        CurrPage."Power BI Embedded Report Part".PAGE.SetPageContext(CurrPage.OBJECTID(FALSE));
+        // BC29: the Power BI part manages its own user configuration.
     end;
 
     trigger OnAfterGetCurrRecord()
@@ -685,7 +691,7 @@ page 65041 "Funding Agency List"
         WorkflowWebhookManagement.GetCanRequestAndCanCancel(RECORDID,CanRequestApprovalForFlow,CanCancelApprovalForFlow);
 
         // Contextual Power BI FactBox: send data to filter the report in the FactBox
-        //CurrPage."Power BI Report FactBox".PAGE.SetCurrentListSelection("No.",FALSE);
+        //CurrPage."Power BI Embedded Report Part".PAGE.SetCurrentListSelection("No.",FALSE);
 
         SetWorkflowManagementEnabledState;
     end;

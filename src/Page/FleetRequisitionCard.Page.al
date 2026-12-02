@@ -168,8 +168,8 @@ page 59012 "Fleet Requisition Card"
                       TESTFIELD("Date of Trip");
                       TESTFIELD("Purpose of Trip");
 
-                    IF ApprovalsMgmt.CheckFleetApprovalsWorkflowEnabled(Rec) THEN
-                       ApprovalsMgmt.OnSendFleetForApproval(Rec);
+                    IF CustomApprovalsMgmt.CheckFleetApprovalsWorkflowEnabled(Rec) THEN
+                       CustomApprovalsMgmt.OnSendFleetForApproval(Rec);
                 end;
             }
             action(CancelApprovalRequest)
@@ -182,7 +182,7 @@ page 59012 "Fleet Requisition Card"
                 trigger OnAction()
                 begin
                      IF Status=Status::"Pending Approval" THEN
-                    ApprovalsMgmt.OnCancelFleetApprovalRequest(Rec);
+                    CustomApprovalsMgmt.OnCancelFleetApprovalRequest(Rec);
                 end;
             }
             action(Action7)
@@ -293,6 +293,7 @@ page 59012 "Fleet Requisition Card"
         commentsEditable: Boolean;
         RespEditable: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         SMSMessages: Record "Committment Entries";
         iEntryNo: Integer;
         HR: Record Employee;

@@ -1,7 +1,6 @@
 report 69007 "Import payroll details"
 {
     ProcessingOnly = true;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -116,7 +115,7 @@ report 69007 "Import payroll details"
                 CompanyInfo.GET;
                 CompanyInfo.CALCFIELDS(Picture);
                 //exclude deceased pensioner
-                IF Employee.Status=Employee.Status::"12" THEN
+                IF Employee.Status.AsInteger()=12 THEN
                 CurrReport.SKIP;
                 //MESSAGE('%1',PG);
                 Employee.SETRANGE("Posting Group",PG);
@@ -335,14 +334,6 @@ report 69007 "Import payroll details"
         }
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/Importpayrolldetails.rdlc';
-        }
-    }
 
     labels
     {

@@ -19,7 +19,6 @@ table 69164 "Employee Absentism"
         }
         field(3; "Absent From"; Date)
         {
-            ValidateTableRelation = false;
         }
         field(4; Approved; Boolean)
         {
@@ -60,7 +59,7 @@ table 69164 "Employee Absentism"
                    BEGIN
                    NextDate:="Recall Date";
                    REPEAT
-                   IF NOT CalendarMgmt.CheckDateStatus(GeneralOptions."Base Calendar Code",NextDate,Description) THEN
+                   IF NOT BC14Compatibility.CheckDateStatus(GeneralOptions."Base Calendar Code",NextDate,Description) THEN
                    NoOfDaysOff:=NoOfDaysOff+1;
 
                    NextDate:=CALCDATE('1D',NextDate);
@@ -98,7 +97,7 @@ table 69164 "Employee Absentism"
                       WHILE       "Absent From"<>"Absent To"
                             DO
                         BEGIN
-                          NonWorkingDay:= CalendarMgmt.CheckDateStatus(HumanResSetup."Base Calender Code", "Absent From",Dsptn);
+                          NonWorkingDay:= BC14Compatibility.CheckDateStatus(HumanResSetup."Base Calender Code", "Absent From",Dsptn);
                           IF NonWorkingDay THEN
                             BEGIN
                               NonWorkingDay:=FALSE;
@@ -178,6 +177,7 @@ table 69164 "Employee Absentism"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         Holidays: Record "Holidays_Off Days";
         "Employee Leave": Record "Employee Leaves";
         "Leave Types": Record "Leave Types";

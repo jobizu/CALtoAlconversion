@@ -214,6 +214,7 @@ page 75052 "Bid Evaluation Template Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
                     end;
@@ -233,6 +234,7 @@ page 75052 "Bid Evaluation Template Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
                     end;
@@ -251,6 +253,7 @@ page 75052 "Bid Evaluation Template Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
                     end;
@@ -269,6 +272,7 @@ page 75052 "Bid Evaluation Template Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -362,9 +366,10 @@ page 75052 "Bid Evaluation Template Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
-                        /*IF ApprovalsMgmt.CheckVendDebarmentApprovalPossible(Rec) THEN
-                          ApprovalsMgmt.OnSendVendDebarmentForApproval(Rec);*/
+                        /*IF CustomApprovalsMgmt.CheckVendDebarmentApprovalPossible(Rec) THEN
+                          CustomApprovalsMgmt.OnSendVendDebarmentForApproval(Rec);*/
 
                     end;
                 }
@@ -382,9 +387,10 @@ page 75052 "Bid Evaluation Template Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                         WorkflowWebhookMgt: Codeunit "Workflow Webhook Management";
                     begin
-                        /*ApprovalsMgmt.OnCancelVendDebarmentApprovalRequest(Rec);
+                        /*CustomApprovalsMgmt.OnCancelVendDebarmentApprovalRequest(Rec);
                         WorkflowWebhookMgt.FindAndCancel(RECORDID);*/
                     end;
                 }
@@ -394,6 +400,7 @@ page 75052 "Bid Evaluation Template Card"
 
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         OpenApprovalEntriesExistCurrUser: Boolean;
         OpenApprovalEntriesExist: Boolean;
         OpenApprovalEntriesExistForCurrUser: Boolean;

@@ -166,7 +166,6 @@ page 70060 "Purchase Requisition Subform"
                 }
                 field("Direct Unit Cost"; "Direct Unit Cost")
                 {
-                    OptionCaption = 'Direct Unit Cost Inc. VAT';
                     BlankZero = true;
                     Visible = false;
 

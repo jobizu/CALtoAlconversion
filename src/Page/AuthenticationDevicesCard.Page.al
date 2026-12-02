@@ -39,7 +39,7 @@ page 56015 "Authentication Devices Card"
                           IF "Sell-to Customer No." <> xRec."Sell-to Customer No." THEN
                             SETRANGE("Sell-to Customer No.");
 
-                        IF ApplicationAreaSetup.IsFoundationEnabled THEN
+                        IF ApplicationAreaMgmtFacadeBC29.IsFoundationEnabled THEN
                           SalesCalcDiscountByType.ApplyDefaultInvoiceDiscount(0,Rec);
 
                         CurrPage.UPDATE;
@@ -257,7 +257,7 @@ page 56015 "Authentication Devices Card"
 
                     trigger OnValidate()
                     begin
-                        IF ApplicationAreaSetup.IsFoundationEnabled THEN
+                        IF ApplicationAreaMgmtFacadeBC29.IsFoundationEnabled THEN
                           SalesCalcDiscountByType.ApplyDefaultInvoiceDiscount(0,Rec);
 
                         CurrPage.UPDATE;
@@ -537,7 +537,7 @@ page 56015 "Authentication Devices Card"
                                   IF "Bill-to Customer No." <> xRec."Bill-to Customer No." THEN
                                     SETRANGE("Bill-to Customer No.");
 
-                                IF ApplicationAreaSetup.IsFoundationEnabled THEN
+                                IF ApplicationAreaMgmtFacadeBC29.IsFoundationEnabled THEN
                                   SalesCalcDiscountByType.ApplyDefaultInvoiceDiscount(0,Rec);
 
                                 CurrPage.UPDATE;
@@ -748,7 +748,7 @@ page 56015 "Authentication Devices Card"
                     begin
                         OnBeforeStatisticsAction(Rec,Handled);
                         IF NOT Handled THEN BEGIN
-                          OpenSalesOrderStatistics;
+                          PAGE.RUNMODAL(PAGE::"Sales Order Statistics",Rec);
                           SalesCalcDiscountByType.ResetRecalculateInvoiceDisc(Rec);
                         END
                     end;
@@ -794,7 +794,7 @@ page 56015 "Authentication Devices Card"
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ApprovalEntries.Setfilters(DATABASE::"Sales Header","Document Type","No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Sales Header",Enum::"Approval Document Type".FromInteger("Document Type".AsInteger()),"No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -1031,9 +1031,7 @@ page 56015 "Authentication Devices Card"
                     ToolTip = 'Create a new purchase invoice so you can buy items from a vendor.';
                     ApplicationArea = Basic, Suite;
                     Promoted = false;
-                    PromotedIsBig = true;
                     Image = NewPurchaseInvoice;
-                    PromotedCategory = Category8;
 
                     trigger OnAction()
                     var
@@ -1229,7 +1227,7 @@ page 56015 "Authentication Devices Card"
                         DemandOverview: Page "Demand Overview";
                     begin
                         DemandOverview.SetCalculationParameter(TRUE);
-                        DemandOverview.Initialize(0D,1,"No.",'','');
+                        DemandOverview.SetParameters(0D,"Demand Order Source Type"::"Sales Demand","No.",'','');
                         DemandOverview.RUNMODAL;
                     end;
                 }
@@ -1562,6 +1560,7 @@ page 56015 "Authentication Devices Card"
     }
 
     var
+        ApplicationAreaMgmtFacadeBC29: Codeunit "Application Area Mgmt. Facade";
         ApplicationAreaSetup: Record "Application Area Setup";
         CopySalesDoc: Report "Copy Sales Document";
         MoveNegSalesLines: Report "Move Negative Sales Lines";
@@ -1604,7 +1603,7 @@ page 56015 "Authentication Devices Card"
         LinesInstructionMgt: Codeunit "Lines Instruction Mgt.";
         InstructionMgt: Codeunit "Instruction Mgt.";
     begin
-        IF ApplicationAreaSetup.IsFoundationEnabled THEN
+        IF ApplicationAreaMgmtFacadeBC29.IsFoundationEnabled THEN
           LinesInstructionMgt.SalesCheckAllLinesHaveQuantityAssigned(Rec);
 
         SendToPosting(PostingCodeunitID);

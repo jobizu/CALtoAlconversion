@@ -187,7 +187,6 @@ page 69246 "HR Shortlisting Card"
                 {
                     Caption = '&Print';
                     Image = PrintReport;
-                    PromotedCategory = Category4;
 
                     trigger OnAction()
                     begin

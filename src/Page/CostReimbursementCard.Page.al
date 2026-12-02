@@ -90,8 +90,8 @@ page 65129 "Cost Reimbursement Card"
                     begin
                         TESTFIELD("Approval Status","Approval Status"::Open);//status must be open.
                         /*TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
-                         IF ApprovalsMgmt.CheckGFAApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendGFAForApproval(Rec);*/
+                         IF CustomApprovalsMgmt.CheckGFAApprovalsWorkflowEnabled(Rec) THEN
+                          CustomApprovalsMgmt.OnSendGFAForApproval(Rec);*/
                     end;
                 }
                 action("Cancel Approval Request")
@@ -104,7 +104,7 @@ page 65129 "Cost Reimbursement Card"
                     begin
                         TESTFIELD("Approval Status","Approval Status"::"Pending Approval");//status must be open.
                         /*TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
-                        ApprovalsMgmt.OnCancelGFAApprovalRequest(Rec);*/
+                        CustomApprovalsMgmt.OnCancelGFAApprovalRequest(Rec);*/
                     end;
                 }
                 separator(Action7)
@@ -229,6 +229,7 @@ page 65129 "Cost Reimbursement Card"
 
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         LineN: Integer;
         BillableLines: Record "Billable Project Lines";
         JobPlanningLines: Record "Job Planning Line";

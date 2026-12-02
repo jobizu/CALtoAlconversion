@@ -89,21 +89,18 @@ page 70038 "Direct RFQ"
                     RunObject = page "Tender Mandatory Requirements";
                     Caption = 'Mandatory Requirements';
                     RunPageLink = "Tender No" = field(No);
-                    PromotedCategory = Process;
                 }
                 action(Action1000000023)
                 {
                     RunObject = page "Tender Specifications";
                     Caption = 'Technical Specifications';
                     RunPageLink = "Requisition No" = field(No);
-                    PromotedCategory = Process;
                 }
                 action(Action1000000018)
                 {
                     RunObject = page Bidders;
                     Caption = 'Bidders';
                     RunPageLink = "Ref No." = field(No);
-                    PromotedCategory = Process;
                 }
                 action(Action1000000017)
                 {
@@ -117,7 +114,6 @@ page 70038 "Direct RFQ"
                     Caption = 'Bidders Supplier Selection';
                     RunPageView = sorting("Reference No.", "Supplier No");
                     RunPageLink = "Reference No." = field(No);
-                    PromotedCategory = Process;
                 }
                 action("Attach Memo")
                 {
@@ -135,9 +131,9 @@ page 70038 "Direct RFQ"
                     begin
                         setuprec.RESET;
                         setuprec.GET;
-                        filename:=filecu.OpenFileDialog('Attach Justification Memo','Select Memo Name','');
+                        filename:=BC14Compatibility.OpenFileDialog('Attach Justification Memo','Select Memo Name','');
                         IF filename <>'' THEN BEGIN
-                           filecu.CopyClientFile(filename,setuprec."Direct Documents Path"+filecu.GetFileName(filename),TRUE);
+                           BC14Compatibility.CopyClientFile(filename,setuprec."Direct Documents Path"+filecu.GetFileName(filename),TRUE);
                            "Justification Memo":= setuprec."Direct Documents Path"+filecu.GetFileName(filename);
                            MESSAGE('Memo Attached Successfully!');
                         END;
@@ -167,8 +163,8 @@ page 70038 "Direct RFQ"
 
                     trigger OnAction()
                     begin
-                        IF ApprovalMgt.CheckProcApprovalPossible(Rec) THEN
-                          ApprovalMgt.OnSendProcDocForApproval(Rec);
+                        IF CustomApprovalMgt.CheckProcApprovalPossible(Rec) THEN
+                          CustomApprovalMgt.OnSendProcDocForApproval(Rec);
                     end;
                 }
                 action(Action2)
@@ -183,7 +179,7 @@ page 70038 "Direct RFQ"
                     var
                         WorkflowWebhookMgt: Codeunit "Workflow Webhook Management";
                     begin
-                        ApprovalMgt.OnCancelProcDocApprovalRequest(Rec);
+                        CustomApprovalMgt.OnCancelProcDocApprovalRequest(Rec);
                         WorkflowWebhookMgt.FindAndCancel(RECORDID);
                     end;
                 }
@@ -202,7 +198,7 @@ page 70038 "Direct RFQ"
                         WorkflowsEntriesBuffer: Record "Workflows Entries Buffer";
                     begin
                         Doctype:=Doctype::Procurement;
-                        WorkflowsEntriesBuffer.RunWorkflowEntriesPage(RECORDID,DATABASE::"Procurement Request",Doctype,No);
+                        ApprovalsMgmtOpen.OpenApprovalEntriesPage(RECORDID);
                     end;
                 }
                 action(Action3)
@@ -304,26 +300,27 @@ page 70038 "Direct RFQ"
                         SupplierSelect.RESET;
                     end;
                 }
-                action(Action1000000008)
-                {
-                    RunObject = report "Missing Report 51511025";
-                    Caption = 'Print';
-                    Visible = false;
-                    Image = Print;
+                // BC29: Report 'Missing Report 51511025' is missing
+                // action(Action1000000008)
+                // {
+                    // RunObject = report "Missing Report 51511025";
+                    // Caption = 'Print';
+                    // Visible = false;
+                    // Image = Print;
 
-                    trigger OnAction()
-                    begin
+                    // trigger OnAction()
+                    // begin
 
-                        //SupplierSelect.RESET;
-                        //SupplierSelect.SETRANGE(SupplierSelect."Reference No.",No);
-                        //IF SupplierSelect.FIND('-') THEN BEGIN
-                        //REPEAT
-                        REPORT.RUN(51511272,TRUE,TRUE,Rec);
-                        //UNTIL SupplierSelect.NEXT=0;
-                        //END;
-                        //SupplierSelect.RESET;
-                    end;
-                }
+                        // //SupplierSelect.RESET;
+                        // //SupplierSelect.SETRANGE(SupplierSelect."Reference No.",No);
+                        // //IF SupplierSelect.FIND('-') THEN BEGIN
+                        // //REPEAT
+                        // REPORT.RUN(51511272,TRUE,TRUE,Rec);
+                        // //UNTIL SupplierSelect.NEXT=0;
+                        // //END;
+                        // //SupplierSelect.RESET;
+                    // end;
+                // }
                 action(Action1000000002)
                 {
                     Caption = 'Cost Comparison Sheet';
@@ -340,6 +337,8 @@ page 70038 "Direct RFQ"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
+        ApprovalsMgmtOpen: Codeunit "Approvals Mgmt.";
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
@@ -360,6 +359,7 @@ page 70038 "Direct RFQ"
         CompInfo: Record "Company Information";
         TenderBids: Record "Tender Bids";
         ApprovalMgt: Codeunit "Approvals Mgmt.";
+        CustomApprovalMgt: Codeunit "Custom Approvals Mgmt.";
         PurchReq: Record "Purchase Header";
         Text000: Label 'The Status has to be Released';
         Text001: Label 'A Purchase Order has already been created for this Requisition';

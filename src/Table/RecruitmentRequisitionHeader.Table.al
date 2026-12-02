@@ -15,7 +15,8 @@ table 69619 "Recruitment Requisition Header"
         }
         field(3; "Recruitment Plan ID"; Code[30])
         {
-            TableRelation = "Missing Table 69613" where(Field19 = field("Recruitment Plan Type"));
+            // BC29: Table 'Missing Table 69613' is missing
+            // TableRelation = "Missing Table 69613" where(Field19 = field("Recruitment Plan Type"));
             DataClassification = ToBeClassified;
         }
         field(4; "Recruitment Plan Type"; Option)
@@ -26,7 +27,8 @@ table 69619 "Recruitment Requisition Header"
         }
         field(5; "Position ID"; Code[30])
         {
-            TableRelation = if ("Recruitment Plan Type" = const("Annual HR Plan")) "Missing Table 69616".Field2 where(Field1 = field("Recruitment Plan ID"), Field42 = const(0));
+            // BC29: Table 'Missing Table 69616' is missing
+            // TableRelation = if ("Recruitment Plan Type" = const("Annual HR Plan")) "Missing Table 69616".Field2 where(Field1 = field("Recruitment Plan ID"), Field42 = const(0));
             DataClassification = ToBeClassified;
 
             trigger OnValidate()
@@ -47,26 +49,27 @@ table 69619 "Recruitment Requisition Header"
                   "Current Headcount":=CompanyPositions."No of Active Contracts";
                  "Staff Establishment":=CompanyPositions."Approved Establishment";
                 END;
-                PlanningLine.RESET;
-                PlanningLine.SETRANGE("Position ID","Position ID");
-                IF PlanningLine.FINDSET THEN BEGIN
-                  "No of Openings":=PlanningLine."No. of Planned New Hires";
-                  "Sourcing Method":=PlanningLine."Sourcing Method";
-                  "Recruitment Cycle Type":=PlanningLine."Recruitment Cycle Type";
-                  "Recruitment Justification":=PlanningLine."Recruitment Justification";
-                  "Recruitment Lead Time":=PlanningLine."Recruitment Lead Time";
-                  "Recruitment Line Budget Cost":=PlanningLine."Recruitment Line Budget Cost";
-                  "Planned Recruitment Start Date":=PlanningLine."Planned Employment Start Date";
-                  "Planned Recruitment End Date":=PlanningLine."Planned Employment End Date";
-                  Department:=PlanningLine.Department;
-                  Directorate:=PlanningLine.Directorate;
-                  Region:=PlanningLine."Region ID";
-                  "Estimate Annual Salary":=PlanningLine."Estimate Annual Salary";
-                  "Job No.":=PlanningLine."Job No.";
-                  "Job Task No.":=PlanningLine."Job Task No.";
-                  "Funding Source ID":=PlanningLine."Funding Source ID";
+                // BC29: Table 69616 (Recruitment Planning Line) is missing
+                // PlanningLine.RESET;
+                // PlanningLine.SETRANGE("Position ID","Position ID");
+                // IF PlanningLine.FINDSET THEN BEGIN
+                  // "No of Openings":=PlanningLine."No. of Planned New Hires";
+                  // "Sourcing Method":=PlanningLine."Sourcing Method";
+                  // "Recruitment Cycle Type":=PlanningLine."Recruitment Cycle Type";
+                  // "Recruitment Justification":=PlanningLine."Recruitment Justification";
+                  // "Recruitment Lead Time":=PlanningLine."Recruitment Lead Time";
+                  // "Recruitment Line Budget Cost":=PlanningLine."Recruitment Line Budget Cost";
+                  // "Planned Recruitment Start Date":=PlanningLine."Planned Employment Start Date";
+                  // "Planned Recruitment End Date":=PlanningLine."Planned Employment End Date";
+                  // Department:=PlanningLine.Department;
+                  // Directorate:=PlanningLine.Directorate;
+                  // Region:=PlanningLine."Region ID";
+                  // "Estimate Annual Salary":=PlanningLine."Estimate Annual Salary";
+                  // "Job No.":=PlanningLine."Job No.";
+                  // "Job Task No.":=PlanningLine."Job Task No.";
+                  // "Funding Source ID":=PlanningLine."Funding Source ID";
 
-                END
+                // END
             end;
         }
         field(6; "Requester ID"; Code[30])
@@ -145,7 +148,8 @@ table 69619 "Recruitment Requisition Header"
         }
         field(20; "Primary Recruitment Reason"; Code[30])
         {
-            TableRelation = "Missing Table 69612";
+            // BC29: Table 'Missing Table 69612' is missing
+            // TableRelation = "Missing Table 69612";
             DataClassification = ToBeClassified;
         }
         field(21; "Recruitment Justification"; Text[100])
@@ -256,7 +260,8 @@ table 69619 "Recruitment Requisition Header"
         }
         field(41; "Default Terms of Service Code"; Code[30])
         {
-            TableRelation = "Missing Table 69617";
+            // BC29: Table 'Missing Table 69617' is missing
+            // TableRelation = "Missing Table 69617";
             DataClassification = ToBeClassified;
         }
         field(42; "Employment Type"; Option)
@@ -311,7 +316,8 @@ table 69619 "Recruitment Requisition Header"
         }
         field(53; "Duty Station ID"; Code[30])
         {
-            TableRelation = "Missing Table 69606";
+            // BC29: Table 'Missing Table 69606' is missing
+            // TableRelation = "Missing Table 69606";
             DataClassification = ToBeClassified;
         }
         field(54; "Work Location Details"; Text[300])
@@ -366,7 +372,8 @@ table 69619 "Recruitment Requisition Header"
     var
         UserSetup: Record "User Setup";
         Employee: Record Employee;
-        PlanningLine: Record "Missing Table 69616";
+        // BC29: Table 'Missing Table 69616' is missing
+        // PlanningLine: Record "Missing Table 69616";
         CompanyPositions: Record "Company Positions";
         HumanResourcesSetup: Record "Human Resources Setup";
         NoSeriesMgt: Codeunit "No. Series";

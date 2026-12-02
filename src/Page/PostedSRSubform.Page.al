@@ -128,7 +128,7 @@ page 50082 "Posted SR Subform"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByEvent)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::"Event")
                         end;
                     }
                     action(Action1902027204)
@@ -138,7 +138,7 @@ page 50082 "Posted SR Subform"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByPeriod)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::Period)
                         end;
                     }
                     action(Action1901633104)
@@ -148,7 +148,7 @@ page 50082 "Posted SR Subform"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByVariant)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::Variant)
                         end;
                     }
                     action(Action1902479904)
@@ -158,7 +158,7 @@ page 50082 "Posted SR Subform"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByLocation)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::Location)
                         end;
                     }
                     action(Action3)
@@ -168,7 +168,7 @@ page 50082 "Posted SR Subform"
 
                         trigger OnAction()
                         begin
-                            ItemAvailFormsMgt.ShowItemAvailFromPurchLine(Rec,ItemAvailFormsMgt.ByBOM)
+                            PurchAvailabilityMgt.ShowItemAvailabilityFromPurchLine(Rec,"Item Availability Type"::BOM)
                         end;
                     }
                 }
@@ -310,6 +310,7 @@ page 50082 "Posted SR Subform"
     }
 
     var
+        PurchAvailabilityMgt: Codeunit "Purch. Availability Mgt.";
         TransferExtendedText: Codeunit "Transfer Extended Text";
         ItemAvailFormsMgt: Codeunit "Item Availability Forms Mgt";
         ShortcutDimCode: array[8] of Code[20];
@@ -362,8 +363,7 @@ page 50082 "Posted SR Subform"
     var
         TrackingForm: Page "Order Tracking";
     begin
-        TrackingForm.SetPurchLine(Rec);
-        TrackingForm.RUNMODAL;
+        Rec.ShowOrderTracking();
     end;
 
     procedure OpenSpecOrderSalesOrderForm()

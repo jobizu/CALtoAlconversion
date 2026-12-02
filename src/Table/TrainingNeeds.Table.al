@@ -386,7 +386,8 @@ table 69124 "Training Needs"
         IF "Start Date" <> 0D THEN
         BEGIN
             "Re-Assessment Date":=0D;
-            "End Date":=CALCDATE(Duration,"Start Date");
+            // BC29: Duration is a Decimal, CALCDATE needs a date formula
+            // "End Date":=CALCDATE(Duration,"Start Date");
         END;
     end;
 

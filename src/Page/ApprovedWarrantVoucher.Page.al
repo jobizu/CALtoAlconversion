@@ -257,8 +257,8 @@ page 57101 "Approved  Warrant Voucher"
 
                         pvheader.RESET;
                         pvheader.SETRANGE(pvheader."No.","No.");
-                        IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendPaymentsForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
+                          CustomApprovalsMgmt.OnSendPaymentsForApproval(Rec);
                     end;
                 }
                 action(CancelApprovalRequest)
@@ -274,7 +274,7 @@ page 57101 "Approved  Warrant Voucher"
                     begin
                         TESTFIELD(Status,Status::"Pending Approval");//status must be open.
                         //TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
-                        ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
                     end;
                 }
                 separator(Action31)
@@ -293,7 +293,7 @@ page 57101 "Approved  Warrant Voucher"
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ApprovalEntries.Setfilters(DATABASE::Payments,23,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::Payments,"Approval Document Type"::"Standing Imprest Surrender","No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -325,6 +325,7 @@ page 57101 "Approved  Warrant Voucher"
         Text001: Label 'Kindly consult the System administrator to give you the relevant permissions';
         PaymentPost: Codeunit "Payments-Post";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         OpenApprovalEntriesExist: Boolean;
         PaymentsPost: Codeunit "Payments-Post";
         pvLines: Record "PV Lines";

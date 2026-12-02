@@ -253,8 +253,8 @@ page 65046 "Grant Funding Application Card"
                 begin
                     TESTFIELD("Approval Status","Approval Status"::Open);//status must be open.
                     TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
-                     IF ApprovalsMgmt.CheckGFAApprovalsWorkflowEnabled(Rec) THEN
-                      ApprovalsMgmt.OnSendGFAForApproval(Rec);
+                     IF CustomApprovalsMgmt.CheckGFAApprovalsWorkflowEnabled(Rec) THEN
+                      CustomApprovalsMgmt.OnSendGFAForApproval(Rec);
                 end;
             }
             action("Cancel Approval Request")
@@ -267,7 +267,7 @@ page 65046 "Grant Funding Application Card"
                 begin
                     TESTFIELD("Approval Status","Approval Status"::"Pending Approval");//status must be open.
                     TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
-                    ApprovalsMgmt.""(Rec);
+                    CustomApprovalsMgmt.OnCancelGFAApprovalRequest(Rec);
                 end;
             }
             separator(Action65)
@@ -327,4 +327,5 @@ page 65046 "Grant Funding Application Card"
     var
         ChangeExchangeRate: Page "Change Exchange Rate";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
 }

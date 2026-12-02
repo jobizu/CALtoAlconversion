@@ -341,6 +341,7 @@ table 65022 "Grant Funding Application"
     }
 
     var
+        EnvironmentInformationBC29: Codeunit "Environment Information";
         GrantsSetup: Record "Grants Setup";
         NoSeriesMgt: Codeunit "No. Series";
         FOA: Record "Funding Opportunity";
@@ -523,7 +524,7 @@ table 65022 "Grant Funding Application"
     var
         IdentityManagement: Codeunit "Identity Management";
     begin
-        EXIT(HideValidationDialog OR IdentityManagement.IsInvAppId);
+        EXIT(HideValidationDialog);
     end;
 
     procedure UpdateSalesLinesByFieldNo(ChangedFieldNo: Integer; AskQuestion: Boolean)
@@ -545,7 +546,7 @@ table 65022 "Grant Funding Application"
         CASE ChangedFieldNo OF
           FIELDNO("Shipping Agent Code"),
           FIELDNO("Shipping Agent Service Code"):
-            NotRunningOnSaaS := NOT PermissionManager.SoftwareAsAService;
+            NotRunningOnSaaS := NOT EnvironmentInformationBC29.IsSaaS();
         END;
         IF AskQuestion THEN BEGIN
           Question := STRSUBSTNO(Text031,Field."Field Caption");

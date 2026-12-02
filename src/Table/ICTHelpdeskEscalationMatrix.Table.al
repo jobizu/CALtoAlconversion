@@ -11,13 +11,13 @@ table 56057 "ICT Helpdesk Escalation Matrix"
 
             trigger OnValidate()
             begin
-                UserManagement.ValidateUserID("Officer Name");
+                BC14Compatibility.ValidateUserID("Officer Name");
             end;
 
             trigger OnLookup()
             begin
 
-                UserManagement.LookupUserID("Officer Name");
+                BC14Compatibility.LookupUserID("Officer Name");
             end;
         }
         field(2; "Reports To Officer Name"; Code[100])
@@ -26,12 +26,12 @@ table 56057 "ICT Helpdesk Escalation Matrix"
 
             trigger OnValidate()
             begin
-                UserManagement.LookupUserID("Reports To Officer Name");
+                BC14Compatibility.LookupUserID("Reports To Officer Name");
             end;
 
             trigger OnLookup()
             begin
-                UserManagement.LookupUserID("Reports To Officer Name");
+                BC14Compatibility.LookupUserID("Reports To Officer Name");
             end;
         }
         field(3; "Category Head"; Text[250])
@@ -74,6 +74,7 @@ table 56057 "ICT Helpdesk Escalation Matrix"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         UserManagement: Codeunit "User Management";
         ICTHelpdeskCategory: Record "ICT Helpdesk Category";
 }

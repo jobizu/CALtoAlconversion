@@ -42,9 +42,9 @@ tableextension 50011 "Purchase Line Ext" extends "Purchase Line"
 
                 ERROR('YOU CANNOT ISSUE MORE THAN WHAT WAS REQUESTED.PLEASE CHECK!!');
 
-                PurchHeader.GET("Document Type","Document No.");
+                PurchHeaderCustom.GET("Document Type","Document No.");
 
-                /*IF PurchHeader."Requisition Type"<>PurchHeader."Requisition Type"::"Stock Return" THEN BEGIN
+                /*IF PurchHeaderCustom."Requisition Type"<>PurchHeaderCustom."Requisition Type"::"Stock Return" THEN BEGIN
 
                 IF Type=Type::Item THEN BEGIN
                 CALCFIELDS("Quantity In Store");
@@ -142,7 +142,7 @@ tableextension 50011 "Purchase Line Ext" extends "Purchase Line"
                  //"Item Category":="Posting Group";
                   Category:=Category::Item;
 
-                IF PurchLine2.GET("Document Type","Document No.","Line No.") THEN
+                IF PurchLine2Custom.GET("Document Type","Document No.","Line No.") THEN
 
                   BEGIN
 
@@ -753,7 +753,8 @@ tableextension 50011 "Purchase Line Ext" extends "Purchase Line"
         }
         field(70037; "Procurement Plan Entry No"; Integer)
         {
-            TableRelation = "Procurement Plan Entry"."Entry No." where("Procurement Plan ID" = field("Procurement Plan Entry No"));
+            // BC29: Field type Code is not convertible to field type Integer.
+            // TableRelation = "Procurement Plan Entry"."Entry No." where("Procurement Plan ID" = field("Procurement Plan Entry No"));
             DataClassification = ToBeClassified;
 
             trigger OnValidate()
@@ -778,4 +779,11 @@ tableextension 50011 "Purchase Line Ext" extends "Purchase Line"
             DataClassification = ToBeClassified;
         }
     }
+
+    var
+        GeneralItem: Record "Item Category";
+        Item: Record Item;
+        ProcurementPlan: Record "Procurement Plan 1";
+        PurchHeaderCustom: Record "Purchase Header";
+        PurchLine2Custom: Record "Purchase Line";
 }

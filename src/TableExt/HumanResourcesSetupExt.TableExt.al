@@ -34,7 +34,8 @@ tableextension 50065 "Human Resources Setup Ext" extends "Human Resources Setup"
         }
         field(50010; "Special Duty Table"; Code[10])
         {
-            TableRelation = "Missing Table 26004012";
+            // BC29: Table 'Missing Table 26004012' is missing
+            // TableRelation = "Missing Table 26004012";
         }
         field(50011; "CFW Round Deduction code"; Code[20])
         {
@@ -450,6 +451,16 @@ tableextension 50065 "Human Resources Setup Ext" extends "Human Resources Setup"
         {
             TableRelation = "No. Series";
             DataClassification = ToBeClassified;
+        }
+        field(69700; "Applicant Template Nos."; Code[20])
+        {
+            DataClassification = CustomerContent;
+            TableRelation = "No. Series";
+        }
+        field(69701; "Recruitment Requsition Nos."; Code[20])
+        {
+            DataClassification = CustomerContent;
+            TableRelation = "No. Series";
         }
     }
 }

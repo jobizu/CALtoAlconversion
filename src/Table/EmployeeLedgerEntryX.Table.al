@@ -1,7 +1,9 @@
 table 69001 "Employee Ledger EntryX"
 {
-    LookupPageId = "Missing Page 69010";
-    DrillDownPageId = "Missing Page 69010";
+    // BC29: Page 'Missing Page 69010' is missing
+    // LookupPageId = "Missing Page 69010";
+    // BC29: Page 'Missing Page 69010' is missing
+    // DrillDownPageId = "Missing Page 69010";
 
     fields
     {

@@ -278,12 +278,14 @@ table 70098 "Procurement Plan"
         field(45; "Total Purchase Invoices"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Purch. Inv. Line".Amount where(Field70015 = field(Code)));
+            // BC29: Reference 'Field70015'
+            // CalcFormula = sum("Purch. Inv. Line".Amount where(Field70015 = field(Code)));
         }
         field(46; "Total Purchase Credit Memos"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Purch. Cr. Memo Line".Amount where(Field70015 = field(Code)));
+            // BC29: Reference 'Field70015'
+            // CalcFormula = sum("Purch. Cr. Memo Line".Amount where(Field70015 = field(Code)));
         }
         field(47; "Total Actual Costs"; Decimal)
         {
@@ -343,7 +345,7 @@ table 70098 "Procurement Plan"
     begin
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2','',Code),
             "Global Dimension 1 Code","Global Dimension 2 Code");
 

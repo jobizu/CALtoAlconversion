@@ -142,7 +142,7 @@ table 69504 "General Equiries."
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.ValidateUserID("Caller Reffered To");
+                BC14Compatibility.ValidateUserID("Caller Reffered To");
 
                 ObjUsers.RESET;
                 ObjUsers.SETRANGE(ObjUsers."User Name",USERID);
@@ -155,7 +155,7 @@ table 69504 "General Equiries."
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.LookupUserID("Caller Reffered To");
+                BC14Compatibility.LookupUserID("Caller Reffered To");
             end;
         }
         field(29; "Received From"; Code[20])
@@ -446,6 +446,7 @@ table 69504 "General Equiries."
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         SalesSetup: Record "Crm General Setup.";
         NoSeriesMgt: Codeunit "No. Series";
         Cust: Record Customer;

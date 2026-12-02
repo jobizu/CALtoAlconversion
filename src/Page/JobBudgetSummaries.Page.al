@@ -250,7 +250,6 @@ page 65109 "Job Budget Summaries"
                     ApplicationArea = Jobs;
                     Promoted = false;
                     Image = Report;
-                    PromotedCategory = Report;
                 }
                 action(Action1901294206)
                 {
@@ -260,7 +259,6 @@ page 65109 "Job Budget Summaries"
                     ApplicationArea = Jobs;
                     Promoted = false;
                     Image = Report;
-                    PromotedCategory = Report;
                 }
             }
         }

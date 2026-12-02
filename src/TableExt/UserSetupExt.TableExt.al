@@ -249,5 +249,24 @@ tableextension 50016 "User Setup Ext" extends "User Setup"
         {
             DataClassification = ToBeClassified;
         }
+        field(70050; "Original Approver ID"; Code[50])
+        {
+            DataClassification = CustomerContent;
+        }
+        field(70051; "From Date"; Date)
+        {
+            DataClassification = CustomerContent;
+        }
+        field(70052; "To Date"; Date)
+        {
+            DataClassification = CustomerContent;
+        }
+        field(70053; "Relieved Approver"; Code[50])
+        {
+            DataClassification = CustomerContent;
+        }
     }
+
+    var
+        Emp: Record Employee;
 }

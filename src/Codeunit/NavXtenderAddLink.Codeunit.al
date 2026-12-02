@@ -272,7 +272,7 @@ codeunit 50011 NavXtenderAddLink
           ltcTodoCard: liTableID := DATABASE::"To-do"; //5080
           ltcOpportunityCard: liTableID := DATABASE::Opportunity; //5092
           ltcSavedSegmentCriteriaCard: liTableID := DATABASE::"Saved Segment Criteria"; //5098 //UNTESTED
-          ltcCustomerTemplateCard: liTableID := DATABASE::"Customer Template"; //5105
+          ltcCustomerTemplateCard: liTableID := DATABASE::"Customer Templ."; //1381 (BC14: Customer Template 5105, removed)
           ltcEmployeeCard: liTableID := DATABASE::Employee; //5200
           ltcPlannedProductionOrder: BEGIN
             liTableID := DATABASE::"Production Order"; //5405
@@ -336,8 +336,8 @@ codeunit 50011 NavXtenderAddLink
           END;
           ltcBaseCalendarCard: liTableID := DATABASE::"Base Calendar"; //7600
           ltcConfigPackageCard: liTableID := DATABASE::"Config. Package"; //8623
-          ltcDeposit: liTableID := DATABASE::Table10140; //10140
-          ltcPostedDeposit: liTableID := DATABASE::Table10143; //10143
+          ltcDeposit: liTableID := 10140; // Deposit Header (North America only, not in this database)
+          ltcPostedDeposit: liTableID := 10143; // Posted Deposit Header (North America only, not in this database)
           ltcWorkCenterCard: liTableID := DATABASE::"Work Center"; //99000754
           ltcMachineCenterCard: liTableID := DATABASE::"Machine Center"; //99000758
           ltcRouting: liTableID := DATABASE::"Routing Header"; //99000763

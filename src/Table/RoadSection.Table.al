@@ -1,7 +1,9 @@
 table 72027 "Road Section"
 {
-    LookupPageId = "Missing Page 72037";
-    DrillDownPageId = "Missing Page 72037";
+    // BC29: Page 'Missing Page 72037' is missing
+    // LookupPageId = "Missing Page 72037";
+    // BC29: Page 'Missing Page 72037' is missing
+    // DrillDownPageId = "Missing Page 72037";
 
     fields
     {
@@ -20,15 +22,17 @@ table 72027 "Road Section"
         }
         field(4; "Road Class ID"; Code[20])
         {
-            TableRelation = "Missing Table 72004".Field1;
+            // BC29: Table 'Missing Table 72004' is missing
+            // TableRelation = "Missing Table 72004".Field1;
             DataClassification = ToBeClassified;
 
             trigger OnValidate()
             begin
-                RoadClass.RESET;
-                RoadClass.SETRANGE(RoadClass."Road Class ID","Road Class ID");
-                IF RoadClass.FINDSET THEN
-                 "Desired Road Reserve Width(M)":=RoadClass."Desired Road Reserve Width (M)";
+                // BC29: Table 72004 (Road Class) is missing
+                // RoadClass.RESET;
+                // RoadClass.SETRANGE(RoadClass."Road Class ID","Road Class ID");
+                // IF RoadClass.FINDSET THEN
+                 // "Desired Road Reserve Width(M)":=RoadClass."Desired Road Reserve Width (M)";
             end;
         }
         field(5; "Road Category"; Option)
@@ -153,19 +157,22 @@ table 72027 "Road Section"
         field(26; "No. of Planned Road Projects"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count(Job where(Field70027 = field("Road Code"), Status = filter(Planning)));
+            // BC29: Reference 'Field70027'
+            // CalcFormula = count(Job where(Field70027 = field("Road Code"), Status = filter(Planning)));
             Editable = false;
         }
         field(27; "No. of Ongoing Road Projects"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count(Job where(Field70027 = field("Road Code"), Status = filter(Open)));
+            // BC29: Reference 'Field70027'
+            // CalcFormula = count(Job where(Field70027 = field("Road Code"), Status = filter(Open)));
             Editable = false;
         }
         field(28; "No. of Completed Road Projects"; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count(Job where(Field70027 = field("Road Code"), Status = filter(Completed)));
+            // BC29: Reference 'Field70027'
+            // CalcFormula = count(Job where(Field70027 = field("Road Code"), Status = filter(Completed)));
             Editable = false;
         }
         field(29; "Budget (Total Cost)"; Decimal)
@@ -219,7 +226,8 @@ table 72027 "Road Section"
         }
         field(39; "Section Surface Type"; Code[20])
         {
-            TableRelation = "Missing Table 72006".Field1;
+            // BC29: Table 'Missing Table 72006' is missing
+            // TableRelation = "Missing Table 72006".Field1;
             DataClassification = ToBeClassified;
         }
         field(40; "UnPaved Road Length (Km)"; Decimal)
@@ -264,23 +272,26 @@ table 72027 "Road Section"
     }
 
     var
-        RMSSetup: Record "Missing Table 52017";
+        // BC29: Table 'Missing Table 52017' is missing
+        // RMSSetup: Record "Missing Table 52017";
         NoSeriesMgt: Codeunit "No. Series";
         RoadInventory: Record "Road Inventory";
-        RoadClass: Record "Missing Table 72004";
+        // BC29: Table 'Missing Table 72004' is missing
+        // RoadClass: Record "Missing Table 72004";
 
     trigger OnInsert()
     begin
         IF "Road Section No." ='' THEN BEGIN
-          RMSSetup.GET();
-         RMSSetup.TESTFIELD("Section Nos");
-         if "Road Section No." = '' then begin
-             "No. Series" := RMSSetup."Section Nos";
-             if NoSeriesMgt.AreRelated(RMSSetup."Section Nos", xRec."No. Series") then
-                 "No. Series" := xRec."No. Series";
-             "Road Section No." := NoSeriesMgt.GetNextNo("No. Series", TODAY);
-         end else
-             NoSeriesMgt.TestManual(RMSSetup."Section Nos");
+          // BC29: Table 52017 is missing
+          // RMSSetup.GET();
+         // RMSSetup.TESTFIELD("Section Nos");
+         // if "Road Section No." = '' then begin
+             // "No. Series" := RMSSetup."Section Nos";
+             // if NoSeriesMgt.AreRelated(RMSSetup."Section Nos", xRec."No. Series") then
+                 // "No. Series" := xRec."No. Series";
+             // "Road Section No." := NoSeriesMgt.GetNextNo("No. Series", TODAY);
+         // end else
+             // NoSeriesMgt.TestManual(RMSSetup."Section Nos");
          END;
 
         RoadInventory.RESET;

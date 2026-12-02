@@ -4875,7 +4875,7 @@ codeunit 70000 "Procurement Processing"
         BidOpeningLines: Record "Bid Opening Register Line";
         IFS: Record "Standard Purchase Code";
     begin
-            IF NOT ConfirmManagement.ConfirmProcess(Text001,TRUE) THEN
+            IF NOT ConfirmManagement.GetResponseOrDefault(Text001,TRUE) THEN
               EXIT;
         BidOpeningLines.RESET;
         BidOpeningLines.SETRANGE(Code,BidOpeningRegister.Code);
@@ -5144,7 +5144,7 @@ codeunit 70000 "Procurement Processing"
         Bids: Record "Purchase Header";
     begin
 
-        IF NOT ConfirmManagement.ConfirmProcess(Text001,TRUE) THEN
+        IF NOT ConfirmManagement.GetResponseOrDefault(Text001,TRUE) THEN
               EXIT;
         EvaluationHeader.TESTFIELD("IFS Code");
         EvaluationHeader.TESTFIELD("Bid No.");
@@ -5518,7 +5518,7 @@ codeunit 70000 "Procurement Processing"
         Bids: Record "Purchase Header";
         FinanceLine: Record "Finance Evaluation Line";
     begin
-        IF NOT ConfirmManagement.ConfirmProcess(Text001,TRUE) THEN
+        IF NOT ConfirmManagement.GetResponseOrDefault(Text001,TRUE) THEN
               EXIT;
         EvaluationHeader.TESTFIELD("IFS Code");
         EvaluationHeader.TESTFIELD("Bid No.");
@@ -5604,7 +5604,7 @@ codeunit 70000 "Procurement Processing"
         FinalEvalLine: Record "Bid Tabulation Line";
         BidEvaluationRegister: Record "Bid Evaluation Register";
     begin
-         IF NOT ConfirmManagement.ConfirmProcess(Text001,TRUE) THEN
+         IF NOT ConfirmManagement.GetResponseOrDefault(Text001,TRUE) THEN
               EXIT;
         EvaluationHeader.TESTFIELD("IFS Code");
         EvaluationHeader.TESTFIELD("Tender Evaluation Comm Remarks");
@@ -7559,7 +7559,7 @@ codeunit 70000 "Procurement Processing"
         Bids: Record "Purchase Header";
     begin
 
-        IF NOT ConfirmManagement.ConfirmProcess(Text001,TRUE) THEN
+        IF NOT ConfirmManagement.GetResponseOrDefault(Text001,TRUE) THEN
               EXIT;
         EvaluationHeader.TESTFIELD("IFS Code");
         EvaluationHeader.TESTFIELD("Bid No.");

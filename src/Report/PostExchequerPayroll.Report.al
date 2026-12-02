@@ -133,7 +133,8 @@ report 69057 "Post Exchequer Payroll"
                       GenJnline."Shortcut Dimension 1 Code":=Employee."Global Dimension 1 Code";
                       GenJnline.Amount:=exchequerAmount;
 
-                      GenJnline."Job No.":=CompRec."NSSF Amount";
+                      // BC29: A Decimal (NSSF Amount) was assigned to Job No. in the C/AL source
+                      // GenJnline."Job No.":=CompRec."NSSF Amount";
                       GenJnline."Job Task No.":='10000';
                       GenJnline."Job Quantity":=1;
                       GenJnline.VALIDATE(GenJnline."Job No.");
@@ -189,7 +190,8 @@ report 69057 "Post Exchequer Payroll"
                       GenJnline.Amount:=exchequerAmountb;
 
                       IF PGMapping."Account Type"=PGMapping."Account Type"::"G/L Account" THEN BEGIN
-                        GenJnline."Job No.":=CompRec."NSSF Amount";
+                        // BC29: A Decimal (NSSF Amount) was assigned to Job No. in the C/AL source
+                        // GenJnline."Job No.":=CompRec."NSSF Amount";
                         GenJnline."Job Task No.":='10000';
                         GenJnline."Job Quantity":=1;
                         GenJnline.VALIDATE(GenJnline."Job No.");
@@ -235,7 +237,8 @@ report 69057 "Post Exchequer Payroll"
                       GenJnline.Amount:=EmployerAmount*-1;
 
                       IF PGMapping."Account Type"=PGMapping."Account Type"::"G/L Account" THEN BEGIN
-                        GenJnline."Job No.":=CompRec."NSSF Amount";
+                        // BC29: A Decimal (NSSF Amount) was assigned to Job No. in the C/AL source
+                        // GenJnline."Job No.":=CompRec."NSSF Amount";
                         GenJnline."Job Task No.":='10000';
                         GenJnline."Job Quantity":=1;
                         GenJnline.VALIDATE(GenJnline."Job No.");
@@ -290,10 +293,12 @@ report 69057 "Post Exchequer Payroll"
 
 
                      EmployeePosting.RESET;
-                     EmployeePosting.SETRANGE(Exchequer,TRUE);
+                     // BC29: Fields Exchequer and "Job Task No" do not exist in Employee Posting GroupX
+                     // EmployeePosting.SETRANGE(Exchequer,TRUE);
                      IF EmployeePosting.FIND('-') THEN BEGIN
                         EmployeePosting.TESTFIELD("Gratuity Code");
-                        EmployeePosting.TESTFIELD("Job Task No");
+                        // BC29: Fields Exchequer and "Job Task No" do not exist in Employee Posting GroupX
+                        // EmployeePosting.TESTFIELD("Job Task No");
                             GenJnline."Job No.":=JobTask."Job No.";
                             GenJnline."Job Task No.":=JobTask."Job Task No.";
                             GenJnline."Job Quantity":=1;

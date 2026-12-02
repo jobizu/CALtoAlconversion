@@ -1,7 +1,6 @@
 report 69004 "Payroll Run"
 {
     ProcessingOnly = true;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -567,14 +566,6 @@ report 69004 "Payroll Run"
         }
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/PayrollRun.rdlc';
-        }
-    }
 
     var
         Assignmatrix: Record "Assignment Matrix-X";

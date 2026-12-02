@@ -179,7 +179,7 @@ table 70116 "Vendor Debarment Voucher"
     begin
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type","Document No"),
             "Global Dimension 1 Code","Global Dimension 2 Code");
 

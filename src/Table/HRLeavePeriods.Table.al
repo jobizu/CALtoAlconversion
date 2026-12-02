@@ -1,7 +1,8 @@
 table 69214 "HR Leave Periods"
 {
     Caption = 'Leave Periods';
-    LookupPageId = "Missing Page 39005741";
+    // BC29: Page 'Missing Page 39005741' is missing
+    // LookupPageId = "Missing Page 39005741";
 
     fields
     {

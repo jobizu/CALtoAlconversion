@@ -39,11 +39,17 @@ page 65030 "GFO Approval Entry Card"
             {
                 action(Attachments)
                 {
-                    RunObject = page "Research Documents";
-                    RunPageLink = "Doc No." = field("Entry No");
                     Promoted = true;
                     Image = Attach;
                     PromotedCategory = Process;
+
+                    trigger OnAction()
+                    var
+                        LinkedRec: Record "Documents";
+                    begin
+                        LinkedRec.SetRange("Doc No.", Format(Rec."Entry No"));
+                        Page.Run(Page::"Research Documents", LinkedRec);
+                    end;
                 }
             }
         }

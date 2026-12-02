@@ -370,7 +370,7 @@ page 56023 "App. Copyright Application"
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ApprovalEntries.Setfilters(56022, entries."Document Type"::"Imprest Memo", "No.");
+                        ApprovalEntries.SetRecordFilters(56022,entries."Document Type"::"Imprest Memo","No.");
 
 
                         //Setfilters(DATABASE::"Copyright Registration Table",16,"No.");

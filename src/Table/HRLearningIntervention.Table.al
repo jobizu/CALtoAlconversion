@@ -1,6 +1,7 @@
 table 69156 "HR Learning Intervention"
 {
-    LookupPageId = "Missing Page 52091";
+    // BC29: Page 'Missing Page 52091' is missing
+    // LookupPageId = "Missing Page 52091";
 
     fields
     {
@@ -128,7 +129,8 @@ table 69156 "HR Learning Intervention"
         field(20; "Used In Education Assistance"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Missing Table 69150".Field73 where(Field74 = field("Calendar Year")));
+            // BC29: Table 'Missing Table 69150' is missing
+            // CalcFormula = sum("Missing Table 69150".Field73 where(Field74 = field("Calendar Year")));
         }
         field(21; Comment; Boolean)
         {
@@ -137,7 +139,8 @@ table 69156 "HR Learning Intervention"
         field(22; "Other Training Costs"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("HR Company or Other Training".Results where(Field25 = field("Calendar Year")));
+            // BC29: Cannot calculate Sum or Average for the field Results because it is not a numeric field (Decimal, BigInteger, Integer, or Duration data type).
+            // CalcFormula = sum("HR Company or Other Training".Results where(Field25 = field("Calendar Year")));
         }
         field(23; "Line No"; Integer)
         {

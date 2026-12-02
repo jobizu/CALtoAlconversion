@@ -145,10 +145,11 @@ page 69134 "Overtime Claims Approved"
                     //IF ApprovalMgt.CancelOvertimeAppRequest(Rec,TRUE,TRUE) THEN;
                 end;
             }
-            action("Fill Overtime Details`")
-            {
-                RunObject = page "Missing Page 52018537";
-            }
+            // BC29: Page 'Missing Page 52018537' is missing
+            // action("Fill Overtime Details`")
+            // {
+                // RunObject = page "Missing Page 52018537";
+            // }
         }
     }
 

@@ -71,8 +71,8 @@ page 57083 "Imprest Memos Surrender"
 
                 trigger OnAction()
                 begin
-                    IF ApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
-                      ApprovalsMgmt.OnSendImpMemoForApproval(Rec);
+                    IF CustomApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
+                      CustomApprovalsMgmt.OnSendImpMemoForApproval(Rec);
                 end;
             }
             action(CancelApprovalRequest)
@@ -109,6 +109,7 @@ page 57083 "Imprest Memos Surrender"
         Outstr: OutStream;
         TermsText: Text;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         SalesRec: Record "Sales Header";
         OpenApprovalEntriesExist: Boolean;
         UserSetup: Record "User Setup";
@@ -116,6 +117,7 @@ page 57083 "Imprest Memos Surrender"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
     end;

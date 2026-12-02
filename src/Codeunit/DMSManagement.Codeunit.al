@@ -6,6 +6,7 @@ codeunit 50009 "DMS Management"
     end;
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         Docname: Text;
         FileName: Text;
         Filer: Codeunit "File Management";
@@ -50,7 +51,7 @@ codeunit 50009 "DMS Management"
            Docname:=DocNo;
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
            FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
            FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
            //Filer.CopyClientFile(FileName,FileName2,TRUE);
@@ -134,10 +135,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -215,11 +216,11 @@ codeunit 50009 "DMS Management"
                 Docname:=DocNo;
                 Docname:=CONVERTSTR(Docname,':','_');
                 Docname:=CONVERTSTR(Docname,':','_');
-                FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+                FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
                 FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
                 FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-                Filer.CopyClientFile(FileName,FileName2,TRUE);
-                Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+                BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+                BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
                // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
                 //Insert Link
                 DocLink.INIT;
@@ -276,7 +277,7 @@ codeunit 50009 "DMS Management"
                     xmlWriter.Close();
                     END;
                    // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-                    Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+                    BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
                     END;
 
 
@@ -298,11 +299,11 @@ codeunit 50009 "DMS Management"
                 Docname:=DocNo;
                 Docname:=CONVERTSTR(Docname,':','_');
                 Docname:=CONVERTSTR(Docname,':','_');
-                FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+                FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
                 FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
                 FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-                Filer.CopyClientFile(FileName,FileName2,TRUE);
-                Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+                BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+                BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
                // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
                 //Insert Link
                 DocLink.INIT;
@@ -359,7 +360,7 @@ codeunit 50009 "DMS Management"
                     xmlWriter.Close();
                     END;
                    // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-                    Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+                    BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
                     END;
 
               MESSAGE('Documents Uploaded Successffully');
@@ -380,11 +381,11 @@ codeunit 50009 "DMS Management"
                 Docname:=DocNo;
                 Docname:=CONVERTSTR(Docname,':','_');
                 Docname:=CONVERTSTR(Docname,':','_');
-                FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+                FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
                 FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
                 FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-                Filer.CopyClientFile(FileName,FileName2,TRUE);
-                Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+                BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+                BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
                // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
                 //Insert Link
                 DocLink.INIT;
@@ -440,7 +441,7 @@ codeunit 50009 "DMS Management"
                     xmlWriter.Close();
                     END;
                    // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-                    Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+                    BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
                     END;
                 MESSAGE('Documents Uploaded Successffully');
 
@@ -460,11 +461,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -518,7 +519,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
          MESSAGE('Documents Uploaded Successffully');
 
@@ -538,11 +539,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -596,7 +597,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'X:\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'X:\'+FileDesc+'.xml');
               END;
            MESSAGE('Documents Uploaded Successffully');
 
@@ -616,11 +617,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\Data\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'X:\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'X:\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -675,7 +676,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'X:\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'X:\'+FileDesc+'.xml');
               END;
           MESSAGE('Documents Uploaded Successffully');
 
@@ -695,11 +696,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\Data\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'X:\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'X:\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -755,7 +756,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'X:\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'X:\'+FileDesc+'.xml');
               END;
           MESSAGE('Documents Uploaded Successffully');
 
@@ -775,11 +776,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\Data\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'X:\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'X:\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -834,7 +835,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'X:\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'X:\'+FileDesc+'.xml');
               END;
           MESSAGE('Documents Uploaded Successffully');
 
@@ -854,11 +855,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\Data\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'X:\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'X:\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -913,7 +914,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'X:\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'X:\'+FileDesc+'.xml');
               END;
           MESSAGE('Documents Uploaded Successffully');
 
@@ -934,11 +935,11 @@ codeunit 50009 "DMS Management"
                  Docname:=CONVERTSTR(Docname,':','_');
                  Docname:=CONVERTSTR(Docname,':','_');
                  //Docname:=CONVERTSTR(Docname,' ','_');
-                 FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+                 FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
                 FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
                 FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-                Filer.CopyClientFile(FileName,FileName2,TRUE);
-                Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+                BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+                BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
                // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
                 //Insert Link
                 DocLink.INIT;
@@ -995,7 +996,7 @@ codeunit 50009 "DMS Management"
                     xmlWriter.Close();
                     END;
                    // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-                    Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+                    BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
                     END;
                   MESSAGE('Documents Uploaded Successffully');
 
@@ -1015,11 +1016,11 @@ codeunit 50009 "DMS Management"
            Docname:=DocNo;
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\ERPSERVER\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\ERPSERVER\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\ERPSERVER\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -1076,7 +1077,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\ERPSERVER\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\ERPSERVER\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -1096,11 +1097,11 @@ codeunit 50009 "DMS Management"
                Docname:=DocNo;
                Docname:=CONVERTSTR(Docname,':','_');
                Docname:=CONVERTSTR(Docname,':','_');
-               FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+               FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
               FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
               FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-              Filer.CopyClientFile(FileName,FileName2,TRUE);
-              Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+              BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+              BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
              // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
               //Insert Link
               DocLink.INIT;
@@ -1157,7 +1158,7 @@ codeunit 50009 "DMS Management"
                   xmlWriter.Close();
                   END;
                  // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-                  Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+                  BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
                   END;
                 MESSAGE('Documents Uploaded Successffully');
 
@@ -1180,11 +1181,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -1241,7 +1242,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -1263,11 +1264,11 @@ codeunit 50009 "DMS Management"
                 Docname:=DocNo;
                 Docname:=CONVERTSTR(Docname,':','_');
                 Docname:=CONVERTSTR(Docname,':','_');
-                FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+                FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
                 FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
                 FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-                Filer.CopyClientFile(FileName,FileName2,TRUE);
-                Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+                BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+                BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
                // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
                 //Insert Link
                 DocLink.INIT;
@@ -1324,7 +1325,7 @@ codeunit 50009 "DMS Management"
                     xmlWriter.Close();
                     END;
                    // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-                    Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+                    BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
                     END;
                   MESSAGE('Documents Uploaded Successffully');
 
@@ -1345,11 +1346,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -1406,7 +1407,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -1428,11 +1429,11 @@ codeunit 50009 "DMS Management"
                 Docname:=DocNo;
                 Docname:=CONVERTSTR(Docname,':','_');
                 Docname:=CONVERTSTR(Docname,':','_');
-                FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+                FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
                 FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
                 FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-                Filer.CopyClientFile(FileName,FileName2,TRUE);
-                Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+                BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+                BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
                // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
                 //Insert Link
                 DocLink.INIT;
@@ -1489,7 +1490,7 @@ codeunit 50009 "DMS Management"
                     xmlWriter.Close();
                     END;
                    // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-                    Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+                    BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
                     END;
                   MESSAGE('Documents Uploaded Successffully');
 
@@ -1511,11 +1512,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -1572,7 +1573,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -1594,11 +1595,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -1655,7 +1656,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -1677,11 +1678,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -1738,7 +1739,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -1758,11 +1759,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -1818,7 +1819,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
           MESSAGE('Documents Uploaded Successffully');
 
@@ -1840,11 +1841,11 @@ codeunit 50009 "DMS Management"
                 Docname:=DocNo;
                 Docname:=CONVERTSTR(Docname,':','_');
                 Docname:=CONVERTSTR(Docname,':','_');
-                FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+                FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
                 FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
                 FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-                Filer.CopyClientFile(FileName,FileName2,TRUE);
-                Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+                BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+                BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
                // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
                 //Insert Link
                 DocLink.INIT;
@@ -1901,7 +1902,7 @@ codeunit 50009 "DMS Management"
                     xmlWriter.Close();
                     END;
                    // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-                    Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+                    BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
                     END;
                   MESSAGE('Documents Uploaded Successffully');
 
@@ -1923,11 +1924,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -1984,7 +1985,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -2004,11 +2005,11 @@ codeunit 50009 "DMS Management"
            Docname:=DocNo;
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -2065,7 +2066,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -2087,11 +2088,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -2148,7 +2149,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -2170,11 +2171,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -2231,7 +2232,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -2253,11 +2254,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -2314,7 +2315,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -2334,11 +2335,11 @@ codeunit 50009 "DMS Management"
            Docname:=DocNo;
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -2395,7 +2396,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Document Uploaded Successffully');
 
@@ -2416,11 +2417,11 @@ codeunit 50009 "DMS Management"
                 Docname:=DocNo;
                 Docname:=CONVERTSTR(Docname,':','_');
                 Docname:=CONVERTSTR(Docname,':','_');
-                FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+                FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
                FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
                FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-               Filer.CopyClientFile(FileName,FileName2,TRUE);
-               Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+               BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+               BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
               // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
                //Insert Link
                DocLink.INIT;
@@ -2477,7 +2478,7 @@ codeunit 50009 "DMS Management"
                    xmlWriter.Close();
                    END;
                   // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-                   Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+                   BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
                    END;
                  MESSAGE('Documents Uploaded Successffully');
 
@@ -2499,11 +2500,11 @@ codeunit 50009 "DMS Management"
                 Docname:=DocNo;
                 Docname:=CONVERTSTR(Docname,':','_');
                 Docname:=CONVERTSTR(Docname,':','_');
-                FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+                FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
                 FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
                 FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-                Filer.CopyClientFile(FileName,FileName2,TRUE);
-                Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+                BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+                BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
                // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
                 //Insert Link
                 DocLink.INIT;
@@ -2560,7 +2561,7 @@ codeunit 50009 "DMS Management"
                     xmlWriter.Close();
                     END;
                    // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-                    Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+                    BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
                     END;
                   MESSAGE('Documents Uploaded Successffully');
 
@@ -2582,11 +2583,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -2643,7 +2644,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -2665,11 +2666,11 @@ codeunit 50009 "DMS Management"
           Docname:=DocNo;
           Docname:=CONVERTSTR(Docname,':','_');
           Docname:=CONVERTSTR(Docname,':','_');
-          FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+          FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\192.168.1.121\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
-          Filer.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.MoveFile(FileName2,'\\192.168.1.121\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
           DocLink.INIT;
@@ -2726,7 +2727,7 @@ codeunit 50009 "DMS Management"
               xmlWriter.Close();
               END;
              // Filer.CopyClientFile(FileName,'X:\'+Docname+'.xml',TRUE);
-              Filer.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
+              BC14Compatibility.MoveFile(FileName,'\\192.168.1.121\DocumentsPath\'+FileDesc+'.xml');
               END;
             MESSAGE('Documents Uploaded Successffully');
 
@@ -2747,10 +2748,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -2829,10 +2830,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -2911,10 +2912,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -2993,10 +2994,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\41.89.63.253\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -3075,10 +3076,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -3157,10 +3158,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -3239,10 +3240,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -3321,10 +3322,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -3403,10 +3404,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='\\41.89.63.253\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -3485,10 +3486,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -3567,10 +3568,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -3649,10 +3650,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -3731,10 +3732,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -3813,10 +3814,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -3895,10 +3896,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link
@@ -3977,10 +3978,10 @@ codeunit 50009 "DMS Management"
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,':','_');
            Docname:=CONVERTSTR(Docname,'/','_');
-           FileName:=Filer.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
+           FileName:=BC14Compatibility.OpenFileDialog('Select Document To Upload','Select Document To Upload','PDF Files (*.PDF)|*.PDF|All files (*.*)|*.*');
           FileName2:='C:\DocumentsPath\'+Docname+'_'+Filer.GetFileName(FileName);
           FileDesc:=Docname+'_'+Filer.GetFileName(FileName);
-          Filer.CopyClientFile(FileName,FileName2,TRUE);
+          BC14Compatibility.CopyClientFile(FileName,FileName2,TRUE);
           //Filer.MoveFile(FileName2,'C:\DocumentsPath\'+FileDesc);
          // CopyClientFile(FileName,'X:\'+FileName2,TRUE);
           //Insert Link

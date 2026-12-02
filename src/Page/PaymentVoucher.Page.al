@@ -217,12 +217,12 @@ page 57001 "Payment Voucher"
                     begin
 
                         ///Showing Approvals 16.10.2019 Hunaina
-                        ApprovalEntries.Setfilters(DATABASE::Payments,"Document Type","No.");
-                        ApprovalEntries.Setfilters(DATABASE::Payments,8,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::Payments,BC14Compatibility.ApprovalDocumentType("Document Type"),"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::Payments,"Approval Document Type"::"Payment Voucher","No.");
                         ApprovalEntries.RUN;
                         ///End 16.10.2019 Hunaina
 
-                        /*ApprovalEntries.Setfilters(DATABASE::Payments,8,"No.");
+                        /*ApprovalEntries.SetRecordFilters(DATABASE::Payments,"Approval Document Type"::"Payment Voucher","No.");
                         ApprovalEntries.RUN;*/
                     end;
                 }
@@ -281,8 +281,8 @@ page 57001 "Payment Voucher"
                           END;
 
                         */
-                        IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendPaymentsForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Rec) THEN
+                          CustomApprovalsMgmt.OnSendPaymentsForApproval(Rec);
 
 
 
@@ -304,7 +304,7 @@ page 57001 "Payment Voucher"
                     begin
                         TESTFIELD(Status,Status::"Pending Approval");//status must be open.
                         TESTFIELD("Created By",USERID); //control so that only the initiator of the document can send for approval
-                        ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelPaymentsApprovalRequest(Rec);
                     end;
                 }
                 action(DocAttach)
@@ -487,6 +487,7 @@ page 57001 "Payment Voucher"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
                     end;
@@ -506,6 +507,7 @@ page 57001 "Payment Voucher"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
                     end;
@@ -524,6 +526,7 @@ page 57001 "Payment Voucher"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
                     end;
@@ -542,6 +545,7 @@ page 57001 "Payment Voucher"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -562,7 +566,9 @@ page 57001 "Payment Voucher"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         OpenApprovalEntriesExist: Boolean;
         PaymentsPost: Codeunit "Payments-Post";
         text0001: Label 'The customer Account Number Must have a value. Cannot be empty If advance recovery is more than the user.';
@@ -582,6 +588,7 @@ page 57001 "Payment Voucher"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
         OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);

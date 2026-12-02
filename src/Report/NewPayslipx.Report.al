@@ -26,29 +26,24 @@ report 69027 "New Payslipx"
                 }
                 column(ArrEarningsAmt_1_1_; ArrEarningsAmt[1,1])
                 {
-                    DecimalPlaces = 2 : 2;
                 }
                 column(ArrEarningsAmt_1_2_; ArrEarningsAmt[1,2])
                 {
-                    DecimalPlaces = 2 : 2;
                 }
                 column(ArrEarningsAmt_1_3_; ArrEarningsAmt[1,3])
                 {
-                    DecimalPlaces = 2 : 2;
                 }
                 column(ArrEarnings_1_4_; ArrEarnings[1,4])
                 {
                 }
                 column(ArrEarningsAmt_1_4_; ArrEarningsAmt[1,4])
                 {
-                    DecimalPlaces = 2 : 2;
                 }
                 column(ArrEarnings_1_5_; ArrEarnings[1,5])
                 {
                 }
                 column(ArrEarningsAmt_1_5_; ArrEarningsAmt[1,5])
                 {
-                    DecimalPlaces = 2 : 2;
                 }
                 column(ArrEarnings_1_6_; ArrEarnings[1,6])
                 {

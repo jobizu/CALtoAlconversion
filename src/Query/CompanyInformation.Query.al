@@ -119,18 +119,22 @@ query 56081 CompanyInformation
             column(Industrial_Classification; "Industrial Classification")
             {
             }
-            column(IC_Partner_Code; "IC Partner Code")
-            {
-            }
-            column(IC_Inbox_Type; "IC Inbox Type")
-            {
-            }
-            column(IC_Inbox_Details; "IC Inbox Details")
-            {
-            }
-            column(Auto_Send_Transactions; "Auto. Send Transactions")
-            {
-            }
+            // BC29: The source of a Column or Filter must be a field defined on the table referenced by its parent DataItem
+            // column(IC_Partner_Code; "IC Partner Code")
+            // {
+            // }
+            // BC29: The source of a Column or Filter must be a field defined on the table referenced by its parent DataItem
+            // column(IC_Inbox_Type; "IC Inbox Type")
+            // {
+            // }
+            // BC29: The source of a Column or Filter must be a field defined on the table referenced by its parent DataItem
+            // column(IC_Inbox_Details; "IC Inbox Details")
+            // {
+            // }
+            // BC29: The source of a Column or Filter must be a field defined on the table referenced by its parent DataItem
+            // column(Auto_Send_Transactions; "Auto. Send Transactions")
+            // {
+            // }
             column(System_Indicator; "System Indicator")
             {
             }
@@ -185,15 +189,18 @@ query 56081 CompanyInformation
             column(Cal_Convergence_Time_Frame; "Cal. Convergence Time Frame")
             {
             }
-            column(Show_Chart_On_RoleCenter; "Show Chart On RoleCenter")
-            {
-            }
-            column(Sync_with_O365_Bus_profile; "Sync with O365 Bus. profile")
-            {
-            }
-            column(Id; Id)
-            {
-            }
+            // BC29: The source of a Column or Filter must be a field defined on the table referenced by its parent DataItem
+            // column(Show_Chart_On_RoleCenter; "Show Chart On RoleCenter")
+            // {
+            // }
+            // BC29: The source of a Column or Filter must be a field defined on the table referenced by its parent DataItem
+            // column(Sync_with_O365_Bus_profile; "Sync with O365 Bus. profile")
+            // {
+            // }
+            // BC29: The source of a Column or Filter must be a field defined on the table referenced by its parent DataItem
+            // column(Id; Id)
+            // {
+            // }
             column(Tel_Phone; "Tel Phone")
             {
             }

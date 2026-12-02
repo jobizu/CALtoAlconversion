@@ -60,10 +60,10 @@ table 70073 "Vendor Litigation History"
 
     fieldgroups
     {
-        fieldgroup(DropDown; "Entry No.", "Vendor No.", Field5050, "3rd Party Entity", Field91, "Award Type")
+        fieldgroup(DropDown; "Entry No.", "Vendor No.", "3rd Party Entity", "Award Type")
         {
         }
-        fieldgroup(Brick; "Entry No.", "Vendor No.", Field5050, "3rd Party Entity", "Award Type", Field140)
+        fieldgroup(Brick; "Entry No.", "Vendor No.", "3rd Party Entity", "Award Type")
         {
         }
     }
@@ -118,7 +118,6 @@ table 70073 "Vendor Litigation History"
         Opp: Record Opportunity;
         Cont: Record Contact;
         ContBusRel: Record "Contact Business Relation";
-        IntrastatSetup: Record "Intrastat Setup";
         CampaignTargetGrMgt: Codeunit "Campaign Target Group Mgt";
         VATRegistrationLogMgt: Codeunit "VAT Registration Log Mgt.";
     begin

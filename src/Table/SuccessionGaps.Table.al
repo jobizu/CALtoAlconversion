@@ -21,7 +21,8 @@ table 69122 "Succession Gaps"
         }
         field(4; "Qualification Code"; Code[10])
         {
-            TableRelation = Qualification.Code where(Field50000 = field("Qualification Type"));
+            // BC29: Reference 'Field50000'
+            // TableRelation = Qualification.Code where(Field50000 = field("Qualification Type"));
             NotBlank = true;
             Editable = true;
 

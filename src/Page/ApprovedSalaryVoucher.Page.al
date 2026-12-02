@@ -231,7 +231,7 @@ page 69033 "Approved Salary Voucher"
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ApprovalEntries.Setfilters(DATABASE::"Payroll Header",19,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Payroll Header","Approval Document Type"::"Salary Voucher","No.");
                         ApprovalEntries.RUN;
                     end;
                 }

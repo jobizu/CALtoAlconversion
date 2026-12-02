@@ -137,26 +137,27 @@ page 70045 "Specially Permitted Procuremen"
                         SupplierSelect.RESET;
                     end;
                 }
-                action(Action1000000008)
-                {
-                    RunObject = report "Missing Report 51511025";
-                    Caption = 'Print';
-                    Visible = false;
-                    Image = Print;
+                // BC29: Report 'Missing Report 51511025' is missing
+                // action(Action1000000008)
+                // {
+                    // RunObject = report "Missing Report 51511025";
+                    // Caption = 'Print';
+                    // Visible = false;
+                    // Image = Print;
 
-                    trigger OnAction()
-                    begin
+                    // trigger OnAction()
+                    // begin
 
-                        //SupplierSelect.RESET;
-                        //SupplierSelect.SETRANGE(SupplierSelect."Reference No.",No);
-                        //IF SupplierSelect.FIND('-') THEN BEGIN
-                        //REPEAT
-                        REPORT.RUN(70004,TRUE,TRUE,Rec);
-                        //UNTIL SupplierSelect.NEXT=0;
-                        //END;
-                        //SupplierSelect.RESET;
-                    end;
-                }
+                        // //SupplierSelect.RESET;
+                        // //SupplierSelect.SETRANGE(SupplierSelect."Reference No.",No);
+                        // //IF SupplierSelect.FIND('-') THEN BEGIN
+                        // //REPEAT
+                        // REPORT.RUN(70004,TRUE,TRUE,Rec);
+                        // //UNTIL SupplierSelect.NEXT=0;
+                        // //END;
+                        // //SupplierSelect.RESET;
+                    // end;
+                // }
                 action(Action1000000002)
                 {
                     Caption = 'Cost Comparison Sheet';

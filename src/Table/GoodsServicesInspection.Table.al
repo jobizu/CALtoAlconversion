@@ -35,7 +35,7 @@ table 51000 "Goods & Services Inspection"
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.ValidateUserID("User ID");
+                BC14Compatibility.ValidateUserID("User ID");
                 TESTFIELD("Vendor Shipment No.");
                 TESTFIELD("Vendor Invoice No.");
             end;
@@ -44,7 +44,7 @@ table 51000 "Goods & Services Inspection"
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.LookupUserID("User ID");
+                BC14Compatibility.LookupUserID("User ID");
             end;
         }
         field(3; "Committee Role"; Option)
@@ -143,5 +143,6 @@ table 51000 "Goods & Services Inspection"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         PurchaseHeader: Record "Purchase Header";
 }

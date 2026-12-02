@@ -212,7 +212,6 @@ page 65035 "Researcher List"
                     RunPageLink = "Resource No." = field("No.");
                     Promoted = false;
                     Image = ResourceLedger;
-                    PromotedCategory = Process;
                 }
                 action(Action25)
                 {
@@ -409,7 +408,6 @@ page 65035 "Researcher List"
                 ApplicationArea = Jobs;
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
             }
             action(Action1901205806)
             {
@@ -460,7 +458,6 @@ page 65035 "Researcher List"
                 ApplicationArea = Jobs;
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
             }
         }
         area(Processing)

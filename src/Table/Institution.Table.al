@@ -1,7 +1,9 @@
 table 69022 Institution
 {
-    LookupPageId = "Missing Page 69018";
-    DrillDownPageId = "Missing Page 69018";
+    // BC29: Page 'Missing Page 69018' is missing
+    // LookupPageId = "Missing Page 69018";
+    // BC29: Page 'Missing Page 69018' is missing
+    // DrillDownPageId = "Missing Page 69018";
 
     fields
     {

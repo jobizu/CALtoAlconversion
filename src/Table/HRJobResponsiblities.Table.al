@@ -1,7 +1,9 @@
 table 69231 "HR Job Responsiblities"
 {
-    LookupPageId = "Missing Page 55564";
-    DrillDownPageId = "Missing Page 55564";
+    // BC29: Page 'Missing Page 55564' is missing
+    // LookupPageId = "Missing Page 55564";
+    // BC29: Page 'Missing Page 55564' is missing
+    // DrillDownPageId = "Missing Page 55564";
 
     fields
     {

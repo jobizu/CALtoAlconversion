@@ -1,6 +1,7 @@
 table 69200 "HR Disciplinary Cases"
 {
-    LookupPageId = "Missing Page 39005608";
+    // BC29: Page 'Missing Page 39005608' is missing
+    // LookupPageId = "Missing Page 39005608";
 
     fields
     {

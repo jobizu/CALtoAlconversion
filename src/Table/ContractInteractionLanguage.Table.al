@@ -85,7 +85,8 @@ table 70035 "Contract Interaction Language"
     procedure CreateAttachment()
     var
         SegInteractLanguage: Record "Segment Interaction Language";
-        WordManagement: Codeunit WordManagement;
+        // BC29: Codeunit 'WordManagement' is missing
+        // WordManagement: Codeunit WordManagement;
         NewAttachmentNo: Integer;
     begin
         IF "Attachment No." <> 0 THEN BEGIN
@@ -94,7 +95,8 @@ table 70035 "Contract Interaction Language"
           RemoveAttachment(FALSE);
         END;
 
-        NewAttachmentNo := WordManagement.CreateWordAttachment("Segment No." + ' ' + Description,"Language Code");
+        // BC29: Codeunit WordManagement was removed
+        // NewAttachmentNo := WordManagement.CreateWordAttachment("Segment No." + ' ' + Description,"Language Code");
         IF NewAttachmentNo <> 0 THEN BEGIN
           "Attachment No." := NewAttachmentNo;
           IF SegInteractLanguage.GET("Segment No.","Segment Line No.","Language Code") THEN

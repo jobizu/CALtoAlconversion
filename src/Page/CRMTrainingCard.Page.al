@@ -80,13 +80,14 @@ page 69518 "CRM Training Card"
     {
         area(Creation)
         {
-            action(ImportTrainees)
-            {
-                RunObject = xmlport "Missing XMLport 51516056";
-                Promoted = true;
-                Image = Import;
-                PromotedCategory = Process;
-            }
+            // BC29: XmlPort 'Missing XMLport 51516056' is missing
+            // action(ImportTrainees)
+            // {
+                // RunObject = xmlport "Missing XMLport 51516056";
+                // Promoted = true;
+                // Image = Import;
+                // PromotedCategory = Process;
+            // }
             action("Close Training")
             {
                 Promoted = true;
@@ -157,7 +158,7 @@ page 69518 "CRM Training Card"
                     DocumentType: Option Quote,"Order",Invoice,"Credit Memo","Blanket Order","Return Order"," ","Purchase Requisition",RFQ,"Store Requisition","Payment Voucher",MembershipApplication,LoanApplication,LoanDisbursement,ProductApplication,StandingOrder,MembershipWithdrawal,ATMCard,GuarantorRecovery,ChangeRequest,TreasuryTransactions,FundsTransfer,SaccoTransfers,ChequeDiscounting,ImprestRequisition,ImprestSurrender,LeaveApplication,BulkWithdrawal,PackageLodging,PackageRetrieval,HouseChange,CRMTraining;
                 begin
                     /*DocumentType:=DocumentType::HouseChange;
-                    ApprovalEntries.Setfilters(DATABASE::"House Group Change Request",DocumentType,Code);
+                    ApprovalEntries.SetRecordFilters(DATABASE::"House Group Change Request",BC14Compatibility.ApprovalDocumentType(DocumentType),Code);
                     ApprovalEntries.RUN;*/
                 end;
             }
@@ -173,6 +174,7 @@ page 69518 "CRM Training Card"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         EnableActivateTraining: Boolean;
         OpenApprovalEntriesExist: Boolean;
         CanCancelApprovalForRecord: Boolean;

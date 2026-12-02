@@ -1,7 +1,9 @@
 table 70019 "Requisition Header1"
 {
-    LookupPageId = "Missing Page 51511209";
-    DrillDownPageId = "Missing Page 51511209";
+    // BC29: Page 'Missing Page 51511209' is missing
+    // LookupPageId = "Missing Page 51511209";
+    // BC29: Page 'Missing Page 51511209' is missing
+    // DrillDownPageId = "Missing Page 51511209";
 
     fields
     {

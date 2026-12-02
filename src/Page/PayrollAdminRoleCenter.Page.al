@@ -46,7 +46,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "1 Page Payslip";
                     Caption = '1 Page Payslip';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000045)
@@ -81,7 +80,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Loans Detailed Report1";
                     Caption = 'Loans Detailed Report';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action4)
@@ -89,7 +87,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Sacco Master report";
                     Caption = 'Sacco Master Roll';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000031)
@@ -97,7 +94,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Loan Balances";
                     Caption = 'Loan Balances';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000044)
@@ -131,7 +127,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report NHIF;
                     Caption = 'NHIF';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000095)
@@ -139,7 +134,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "NSSF Reporting";
                     Caption = 'NSSF';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000096)
@@ -147,7 +141,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Monthly PAYE Export";
                     Caption = 'Monthly PAYE Export';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000097)
@@ -155,7 +148,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "P9A Report";
                     Caption = 'P9A';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
             }
@@ -167,7 +159,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Zero Earnings Report";
                     Caption = 'Zero Earnings Report';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000076)
@@ -175,7 +166,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Zero Deductions Report";
                     Caption = 'Zero Deductions Report';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000079)
@@ -183,7 +173,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "New Employees";
                     Caption = 'New Employees';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000078)
@@ -191,7 +180,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Employees Removed";
                     Caption = 'Employees Removed';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000081)
@@ -199,7 +187,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Negative Pay";
                     Caption = 'Negative Pay';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000075)
@@ -207,7 +194,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Net Pay Less Than 1/3";
                     Caption = 'Net Pay Less Than 1/3';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000029)
@@ -215,7 +201,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Employee Master Roll";
                     Caption = 'Master Roll';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000028)
@@ -223,7 +208,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Employee Master Roll Grouped";
                     Caption = 'Master Roll Per Department';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000014)
@@ -231,7 +215,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Payroll Summary";
                     Caption = 'Payroll Summary';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000027)
@@ -239,7 +222,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Payroll Reconciliation Summary";
                     Caption = 'Payroll Reconciliation Summary';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000024)
@@ -247,7 +229,6 @@ page 69043 "Payroll Admin Role Center"
                     RunObject = report "Payroll Reconciliation Details";
                     Caption = 'Payroll Reconciliation Details';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
             }
@@ -369,18 +350,20 @@ page 69043 "Payroll Admin Role Center"
                     Caption = 'Deductions Import';
                     Image = Import;
                 }
-                action(Action1000000033)
-                {
-                    RunObject = xmlport "Missing XMLport 69056";
-                    Caption = 'Import Overtime @1.5';
-                    Image = Import;
-                }
-                action(Action1000000043)
-                {
-                    RunObject = xmlport "Missing XMLport 69057";
-                    Caption = 'Import Overtime @2.0';
-                    Image = Import;
-                }
+                // BC29: XmlPort 'Missing XMLport 69056' is missing
+                // action(Action1000000033)
+                // {
+                    // RunObject = xmlport "Missing XMLport 69056";
+                    // Caption = 'Import Overtime @1.5';
+                    // Image = Import;
+                // }
+                // BC29: XmlPort 'Missing XMLport 69057' is missing
+                // action(Action1000000043)
+                // {
+                    // RunObject = xmlport "Missing XMLport 69057";
+                    // Caption = 'Import Overtime @2.0';
+                    // Image = Import;
+                // }
             }
             group(Action1000000023)
             {

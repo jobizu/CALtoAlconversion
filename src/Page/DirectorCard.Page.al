@@ -254,18 +254,19 @@ page 69089 "Director Card"
                 {
                     DrillDown = false;
                 }
-                field("Customized Calendar"; CalendarMgmt.CustomizedCalendarExistText(CustomizedCalendar."Source Type"::Vendor,"No.",'',"Base Calendar Code"))
-                {
-                    Caption = 'Customized Calendar';
-                    Editable = false;
+                // BC29: 'Codeunit Microsoft.Foundation.Calendar."Calendar Management"' does not contain a definition for 'CustomizedCalendarExistText'
+                // field("Customized Calendar"; CalendarMgmt.CustomizedCalendarExistText(CustomizedCalendar."Source Type"::Vendor,"No.",'',"Base Calendar Code"))
+                // {
+                    // Caption = 'Customized Calendar';
+                    // Editable = false;
 
-                    trigger OnDrillDown()
-                    begin
-                        CurrPage.SAVERECORD;
-                        TESTFIELD("Base Calendar Code");
-                        CalendarMgmt.ShowCustomizedCalendar(CustomizedCalEntry."Source Type"::Vendor,"No.",'',"Base Calendar Code");
-                    end;
-                }
+                    // trigger OnDrillDown()
+                    // begin
+                        // CurrPage.SAVERECORD;
+                        // TESTFIELD("Base Calendar Code");
+                        // CalendarMgmt.ShowCustomizedCalendar(CustomizedCalEntry."Source Type"::Vendor,"No.",'',"Base Calendar Code");
+                    // end;
+                // }
             }
             group(Control1907468901)
             {
@@ -532,9 +533,10 @@ page 69089 "Director Card"
 
     local procedure SetSocialListeningFactboxVisibility()
     var
-        SocialListeningMgt: Codeunit "Social Listening Management";
+        // BC29: Codeunit 'Social Listening Management' is missing
+        // SocialListeningMgt: Codeunit "Social Listening Management";
     begin
-        SocialListeningMgt.GetVendFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
+        // BC29: Social Listening was removed. SocialListeningMgt.GetVendFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
     end;
 
     trigger OnInit()

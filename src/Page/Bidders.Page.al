@@ -101,31 +101,32 @@ page 70028 Bidders
                         UNTIL MandatoryReq.NEXT=0;
                     end;
                 }
-                action("Tender Evaluation")
-                {
-                    RunObject = page "Missing Page 51511865";
-                    Caption = 'Tender Evaluation';
-                    RunPageLink = Field1 = field("Ref No."), Field2 = field(Name);
+                // BC29: Page 'Missing Page 51511865' is missing
+                // action("Tender Evaluation")
+                // {
+                    // RunObject = page "Missing Page 51511865";
+                    // Caption = 'Tender Evaluation';
+                    // RunPageLink = Field1 = field("Ref No."), Field2 = field(Name);
 
-                    trigger OnAction()
-                    begin
-                        MandatoryReq.RESET;
-                        MandatoryReq.SETRANGE(MandatoryReq."Tender No","Ref No.");
-                        IF MandatoryReq.FIND('-') THEN
-                        REPEAT
-                          BidderMandatory."Tender No":="Ref No.";
-                          BidderMandatory."Company Name":=Name;
-                          BidderMandatory.Type:=MandatoryReq.Type;
-                          BidderMandatory.No:=MandatoryReq.No;
-                          BidderMandatory.Description:=MandatoryReq.Description;
-                          BidderMandatory.Specification:=MandatoryReq.Specification;
-                          IF NOT BidderMandatory.GET(BidderMandatory."Tender No",BidderMandatory."Company Name",BidderMandatory.Specification)
-                          THEN
-                          BidderMandatory.INSERT;
+                    // trigger OnAction()
+                    // begin
+                        // MandatoryReq.RESET;
+                        // MandatoryReq.SETRANGE(MandatoryReq."Tender No","Ref No.");
+                        // IF MandatoryReq.FIND('-') THEN
+                        // REPEAT
+                          // BidderMandatory."Tender No":="Ref No.";
+                          // BidderMandatory."Company Name":=Name;
+                          // BidderMandatory.Type:=MandatoryReq.Type;
+                          // BidderMandatory.No:=MandatoryReq.No;
+                          // BidderMandatory.Description:=MandatoryReq.Description;
+                          // BidderMandatory.Specification:=MandatoryReq.Specification;
+                          // IF NOT BidderMandatory.GET(BidderMandatory."Tender No",BidderMandatory."Company Name",BidderMandatory.Specification)
+                          // THEN
+                          // BidderMandatory.INSERT;
 
-                        UNTIL MandatoryReq.NEXT=0;
-                    end;
-                }
+                        // UNTIL MandatoryReq.NEXT=0;
+                    // end;
+                // }
                 action(Action1000000014)
                 {
                     RunObject = page "Tender Bids";

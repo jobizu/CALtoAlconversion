@@ -46,7 +46,6 @@ page 69085 "HR SO Role Center"
                     RunObject = report "New Payslipx";
                     Caption = '1 Page Payslip';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action6)
@@ -54,7 +53,6 @@ page 69085 "HR SO Role Center"
                     RunObject = report "New 2 page Payslip";
                     Caption = '2 Page Payslip';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
                 action(Action1000000003)
@@ -62,7 +60,6 @@ page 69085 "HR SO Role Center"
                     RunObject = report "New 3 page Payslipx";
                     Caption = '3 Page Payslip';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
             }
@@ -79,7 +76,6 @@ page 69085 "HR SO Role Center"
                     RunObject = report "P9A Report";
                     Caption = 'P9A';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Report;
                 }
             }
@@ -277,33 +273,36 @@ page 69085 "HR SO Role Center"
             {
                 Caption = 'Data Import';
                 Image = Calculator;
-                action(Action1000000033)
-                {
-                    RunObject = xmlport "Missing XMLport 69025";
-                    Caption = 'Import Employee Details';
-                    Promoted = true;
-                    PromotedIsBig = true;
-                    Image = Import;
-                    PromotedCategory = Process;
-                }
-                action(Action1000000022)
-                {
-                    RunObject = xmlport "Missing XMLport 69020";
-                    Caption = 'Import Posting Group';
-                    Promoted = true;
-                    PromotedIsBig = true;
-                    Image = Import;
-                    PromotedCategory = Process;
-                }
-                action(Action1000000020)
-                {
-                    RunObject = xmlport "Missing XMLport 69031";
-                    Caption = 'Import Import Emp Bank Details';
-                    Promoted = true;
-                    PromotedIsBig = true;
-                    Image = Import;
-                    PromotedCategory = Process;
-                }
+                // BC29: XmlPort 'Missing XMLport 69025' is missing
+                // action(Action1000000033)
+                // {
+                    // RunObject = xmlport "Missing XMLport 69025";
+                    // Caption = 'Import Employee Details';
+                    // Promoted = true;
+                    // PromotedIsBig = true;
+                    // Image = Import;
+                    // PromotedCategory = Process;
+                // }
+                // BC29: XmlPort 'Missing XMLport 69020' is missing
+                // action(Action1000000022)
+                // {
+                    // RunObject = xmlport "Missing XMLport 69020";
+                    // Caption = 'Import Posting Group';
+                    // Promoted = true;
+                    // PromotedIsBig = true;
+                    // Image = Import;
+                    // PromotedCategory = Process;
+                // }
+                // BC29: XmlPort 'Missing XMLport 69031' is missing
+                // action(Action1000000020)
+                // {
+                    // RunObject = xmlport "Missing XMLport 69031";
+                    // Caption = 'Import Import Emp Bank Details';
+                    // Promoted = true;
+                    // PromotedIsBig = true;
+                    // Image = Import;
+                    // PromotedCategory = Process;
+                // }
             }
             group(Action1000000023)
             {

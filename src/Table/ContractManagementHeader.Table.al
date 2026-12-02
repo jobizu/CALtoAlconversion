@@ -268,7 +268,8 @@ table 70029 "Contract Management Header"
         field(50018; "Total Sum LPO Posted"; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("Purch. Inv. Line".Amount where("Requisition Date" = field(Code)));
+            // BC29: Field type Date is not convertible to field type Code.
+            // CalcFormula = sum("Purch. Inv. Line".Amount where("Requisition Date" = field(Code)));
             Editable = false;
         }
         field(50019; "Contract Status"; Option)

@@ -123,7 +123,6 @@ page 57033 "Imprest Memo"
                 field("No. of days"; "No. of days")
                 {
                     NotBlank = true;
-                    Numeric = true;
                 }
                 field("End Date"; "End Date")
                 {
@@ -404,8 +403,8 @@ page 57033 "Imprest Memo"
                      // END;
 
 
-                    IF ApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
-                      ApprovalsMgmt.OnSendImpMemoForApproval(Rec);
+                    IF CustomApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
+                      CustomApprovalsMgmt.OnSendImpMemoForApproval(Rec);
                 end;
             }
             action(CancelApprovalRequest)
@@ -420,7 +419,7 @@ page 57033 "Imprest Memo"
                 begin
                     TESTFIELD(Status,Status::"Pending Approval");//status must be open.
                     //TESTFIELD("User ID",USERID); //control so that only the initiator of the document can send for approval
-                    ApprovalsMgmt.OnCancelImpMemoApprovalRequest(Rec);
+                    CustomApprovalsMgmt.OnCancelImpMemoApprovalRequest(Rec);
                 end;
             }
             action(DocAttach)
@@ -497,12 +496,12 @@ page 57033 "Imprest Memo"
                     ApprovalEntries: Page "Approval Entries";
                 begin
                     ///Showing Approvals 16.10.2019 Hunaina
-                    ApprovalEntries.Setfilters(DATABASE::"Imprest Memo","Document Type","No.");
-                    ApprovalEntries.Setfilters(DATABASE::"Imprest Memo",6,"No.");
+                    ApprovalEntries.SetRecordFilters(DATABASE::"Imprest Memo",BC14Compatibility.ApprovalDocumentType("Document Type"),"No.");
+                    ApprovalEntries.SetRecordFilters(DATABASE::"Imprest Memo","Approval Document Type"::"Imprest Memo","No.");
                     ApprovalEntries.RUN;
                     ///End 16.10.2019 Hunaina
 
-                    /*ApprovalEntries.Setfilters(DATABASE::"Imprest Memo",6,"No.");
+                    /*ApprovalEntries.SetRecordFilters(DATABASE::"Imprest Memo","Approval Document Type"::"Imprest Memo","No.");
                     ApprovalEntries.RUN;*/
                      //ApprovalsMgmt.OpenApprovalEntriesPage(RECORDID);
                 end;
@@ -567,6 +566,7 @@ page 57033 "Imprest Memo"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
                     end;
@@ -586,6 +586,7 @@ page 57033 "Imprest Memo"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
                     end;
@@ -604,6 +605,7 @@ page 57033 "Imprest Memo"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
                     end;
@@ -622,6 +624,7 @@ page 57033 "Imprest Memo"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -680,8 +683,10 @@ page 57033 "Imprest Memo"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         OpenApprovalEntriesExist: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         PaymentPost: Codeunit "Payments-Post";
         Show: Boolean;
         TOR: BigText;
@@ -715,6 +720,7 @@ page 57033 "Imprest Memo"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
         OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);

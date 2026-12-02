@@ -98,7 +98,7 @@ table 70038 "Procurement Plan Entry1"
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.LookupUserID("User ID");
+                BC14Compatibility.LookupUserID("User ID");
             end;
         }
         field(12; "Budget Dimension 1 Code"; Code[20])
@@ -433,6 +433,7 @@ table 70038 "Procurement Plan Entry1"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         Text000: Label 'The dimension value %1 has not been set up for dimension %2.';
         Text001: Label '1,5,,Budget Dimension 1 Code';
         Text002: Label '1,5,,Budget Dimension 2 Code';

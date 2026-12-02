@@ -49,8 +49,6 @@ table 56022 "Copyright Registration Table"
         }
         field(7; City; Text[30])
         {
-            ValidateTableRelation = false;
-            TestTableRelation = false;
             Caption = 'City';
 
             trigger OnValidate()
@@ -440,8 +438,6 @@ table 56022 "Copyright Registration Table"
         }
         field(58046; "Production Category"; Option)
         {
-            ValidateTableRelation = false;
-            TestTableRelation = false;
             Caption = 'Production Category';
             OptionCaption = 'Self-Produced,Label/Record Company';
             OptionMembers = "Self-Produced","Label/Record Company";

@@ -1,7 +1,6 @@
 report 89034 "Transfer Director Allowances"
 {
     ProcessingOnly = true;
-    DefaultRenderingLayout = RDLCLayout;
 
     dataset
     {
@@ -177,14 +176,6 @@ report 89034 "Transfer Director Allowances"
         }
     }
 
-    rendering
-    {
-        layout(RDLCLayout)
-        {
-            Type = RDLC;
-            LayoutFile = './src/Report/Layouts/TransferDirectorAllowances.rdlc';
-        }
-    }
 
     var
         Text000: Label 'Purchases & Payables Setup doesn''t exist';

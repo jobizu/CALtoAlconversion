@@ -95,8 +95,6 @@ table 56051 Tracks
         }
         field(17; "Production Category"; Option)
         {
-            ValidateTableRelation = false;
-            TestTableRelation = false;
             Caption = 'Production Category';
             OptionCaption = 'Self-Produced,Label/Record Company';
             OptionMembers = "Self-Produced","Label/Record Company";

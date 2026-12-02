@@ -253,7 +253,7 @@ table 69030 "Payroll Header"
 
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type","No."),
             "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
         IF OldDimSetID <> "Dimension Set ID" THEN BEGIN

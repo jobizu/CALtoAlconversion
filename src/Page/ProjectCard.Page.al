@@ -451,7 +451,7 @@ page 65060 "Project Card"
                 ApplicationArea = Jobs;
                 Visible = false;
             }
-            part("Attached Documents"; "Document Attachment Factbox")
+            part("Attached Documents"; "Doc. Attachment List Factbox")
             {
                 SubPageLink = "Table ID" = const(167), "No." = field("No.");
                 Caption = 'Attachments';
@@ -814,7 +814,6 @@ page 65060 "Project Card"
                     ToolTip = 'Run the Job Calculate WIP batch job.';
                     ApplicationArea = Jobs;
                     Image = CalculateWIP;
-                    PromotedCategory = Process;
 
                     trigger OnAction()
                     var
@@ -834,7 +833,6 @@ page 65060 "Project Card"
                     ToolTip = 'Run the Job Post WIP to G/L batch job.';
                     ApplicationArea = Jobs;
                     Image = PostOrder;
-                    PromotedCategory = Process;
 
                     trigger OnAction()
                     var
@@ -896,7 +894,6 @@ page 65060 "Project Card"
                 ToolTip = 'Open the Job Quote report.';
                 ApplicationArea = Suite;
                 Image = Report;
-                PromotedCategory = Report;
 
                 trigger OnAction()
                 var
@@ -913,7 +910,6 @@ page 65060 "Project Card"
                 ToolTip = 'Send the job quote to the customer. You can change the way that the document is sent in the window that appears.';
                 ApplicationArea = Suite;
                 Image = SendTo;
-                PromotedCategory = Report;
 
                 trigger OnAction()
                 begin
@@ -945,12 +941,12 @@ page 65060 "Project Card"
 
     trigger OnInit()
     begin
-        JobSimplificationAvailable := IsJobSimplificationAvailable;
+        JobSimplificationAvailable := TRUE;
     end;
 
     trigger OnOpenPage()
     begin
-        FnMetricsComputation();
+        // BC29: FnMetricsComputation had an empty body in BC14.
         //Ushindi
         CALCFIELDS("Project Budget","Actual Project Costs","PO Commitments","PRN Commitments","Store Requisition Commitments","Imprest Application Commitment");
         TotalBudgetCommitments:="PO Commitments"+"PRN Commitments"+"Store Requisition Commitments"+"Imprest Application Commitment";

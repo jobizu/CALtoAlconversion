@@ -369,10 +369,10 @@ page 75062 "Vendor Registration Card"
                         ConfirmManagement: Codeunit "Confirm Management";
                     begin
                         IF "Block Payment Tolerance" THEN BEGIN
-                          IF ConfirmManagement.ConfirmProcess(Text002,TRUE) THEN
+                          IF ConfirmManagement.GetResponseOrDefault(Text002,TRUE) THEN
                             PaymentToleranceMgt.DelTolVendLedgEntry(Rec);
                         END ELSE BEGIN
-                          IF ConfirmManagement.ConfirmProcess(Text001,TRUE) THEN
+                          IF ConfirmManagement.GetResponseOrDefault(Text001,TRUE) THEN
                             PaymentToleranceMgt.CalcTolVendLedgEntry(Rec);
                         END;
                     end;
@@ -425,20 +425,21 @@ page 75062 "Vendor Registration Card"
                     ToolTip = 'Specifies a customizable calendar for delivery planning that holds the vendor''s working days and holidays.';
                     ApplicationArea = Basic, Suite;
                 }
-                field("Customized Calendar"; CalendarMgmt.CustomizedCalendarExistText(CustomizedCalendar."Source Type"::Vendor,"No.",'',"Base Calendar Code"))
-                {
-                    Caption = 'Customized Calendar';
-                    ToolTip = 'Specifies if you have set up a customized calendar for the vendor.';
-                    ApplicationArea = Basic, Suite;
-                    Editable = false;
+                // BC29: 'Codeunit Microsoft.Foundation.Calendar."Calendar Management"' does not contain a definition for 'CustomizedCalendarExistText'
+                // field("Customized Calendar"; CalendarMgmt.CustomizedCalendarExistText(CustomizedCalendar."Source Type"::Vendor,"No.",'',"Base Calendar Code"))
+                // {
+                    // Caption = 'Customized Calendar';
+                    // ToolTip = 'Specifies if you have set up a customized calendar for the vendor.';
+                    // ApplicationArea = Basic, Suite;
+                    // Editable = false;
 
-                    trigger OnDrillDown()
-                    begin
-                        CurrPage.SAVERECORD;
-                        TESTFIELD("Base Calendar Code");
-                        CalendarMgmt.ShowCustomizedCalendar(CustomizedCalEntry."Source Type"::Vendor,"No.",'',"Base Calendar Code");
-                    end;
-                }
+                    // trigger OnDrillDown()
+                    // begin
+                        // CurrPage.SAVERECORD;
+                        // TESTFIELD("Base Calendar Code");
+                        // CalendarMgmt.ShowCustomizedCalendar(CustomizedCalEntry."Source Type"::Vendor,"No.",'',"Base Calendar Code");
+                    // end;
+                // }
             }
         }
         area(FactBoxes)
@@ -449,7 +450,7 @@ page 75062 "Vendor Registration Card"
                 ApplicationArea = Basic, Suite;
                 Visible = NOT IsOfficeAddin;
             }
-            part("Attached Documents"; "Document Attachment Factbox")
+            part("Attached Documents"; "Doc. Attachment List Factbox")
             {
                 SubPageLink = "Table ID" = const(23), "No." = field("No.");
                 Caption = 'Attachments';
@@ -466,19 +467,21 @@ page 75062 "Vendor Registration Card"
                 ApplicationArea = Basic, Suite;
                 Visible = IsOfficeAddin;
             }
-            part(Control17; "Social Listening FactBox")
-            {
-                SubPageLink = "Source Type" = const(Vendor), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningVisible;
-            }
-            part(Control19; "Social Listening Setup FactBox")
-            {
-                SubPageLink = "Source Type" = const(Vendor), "Source No." = field("No.");
-                ApplicationArea = All;
-                Visible = SocialListeningSetupVisible;
-                UpdatePropagation = Both;
-            }
+            // BC29: Page 'Social Listening FactBox' is missing
+            // part(Control17; "Social Listening FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Vendor), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningVisible;
+            // }
+            // BC29: Page 'Social Listening Setup FactBox' is missing
+            // part(Control19; "Social Listening Setup FactBox")
+            // {
+                // SubPageLink = "Source Type" = const(Vendor), "Source No." = field("No.");
+                // ApplicationArea = All;
+                // Visible = SocialListeningSetupVisible;
+                // UpdatePropagation = Both;
+            // }
             part(VendorHistBuyFromFactBox; "Vendor Hist. Buy-from FactBox")
             {
                 SubPageLink = "No." = field("No."), "Currency Filter" = field("Currency Filter"), "Date Filter" = field("Date Filter"), "Global Dimension 1 Filter" = field("Global Dimension 1 Filter"), "Global Dimension 2 Filter" = field("Global Dimension 2 Filter");
@@ -851,23 +854,27 @@ page 75062 "Vendor Registration Card"
                         trigger OnAction()
                         var
                             FlowServiceManagement: Codeunit "Flow Service Management";
-                            FlowTemplateSelector: Page "Flow Template Selector";
+                            // BC29: Page 'Flow Template Selector' is missing
+                            // FlowTemplateSelector: Page "Flow Template Selector";
                         begin
                             // Opens page 6400 where the user can use filtered templates to create new Flows.
-                            FlowTemplateSelector.SetSearchText(FlowServiceManagement.GetVendorTemplateFilter);
-                            FlowTemplateSelector.RUN;
+                            // BC29: the Flow template selector was removed from BC29
+                            // FlowTemplateSelector.SetSearchText(FlowServiceManagement.GetVendorTemplateFilter);
+                            // BC29: the Flow template selector was removed from BC29
+                            // FlowTemplateSelector.RUN;
                         end;
                     }
-                    action(SeeFlows)
-                    {
-                        RunObject = page "Flow Selector";
-                        Caption = 'See my Flows';
-                        ToolTip = 'View and configure Flows that you created.';
-                        ApplicationArea = Basic, Suite;
-                        Promoted = true;
-                        Image = Flow;
-                        PromotedCategory = Category5;
-                    }
+                    // BC29: Page 'Flow Selector' is missing
+                    // action(SeeFlows)
+                    // {
+                        // RunObject = page "Flow Selector";
+                        // Caption = 'See my Flows';
+                        // ToolTip = 'View and configure Flows that you created.';
+                        // ApplicationArea = Basic, Suite;
+                        // Promoted = true;
+                        // Image = Flow;
+                        // PromotedCategory = Category5;
+                    // }
                 }
             }
             group(Action130)
@@ -881,7 +888,6 @@ page 75062 "Vendor Registration Card"
                     ToolTip = 'View or edit vendor templates.';
                     ApplicationArea = Basic, Suite;
                     RunPageLink = "Table ID" = const(23);
-                    PromotedIsBig = true;
                     Image = Template;
                 }
                 action(ApplyTemplate)
@@ -897,7 +903,7 @@ page 75062 "Vendor Registration Card"
 
                     trigger OnAction()
                     var
-                        MiniVendorTemplate: Record "Mini Vendor Template";
+                        MiniVendorTemplate: Codeunit "Vendor Templ. Mgt.";
                     begin
                         MiniVendorTemplate.UpdateVendorFromTemplate(Rec);
                     end;
@@ -912,7 +918,7 @@ page 75062 "Vendor Registration Card"
 
                     trigger OnAction()
                     var
-                        TempMiniVendorTemplate: Record "Mini Vendor Template" temporary;
+                        TempMiniVendorTemplate: Codeunit "Vendor Templ. Mgt.";
                     begin
                         TempMiniVendorTemplate.SaveAsTemplate(Rec);
                     end;
@@ -1033,7 +1039,6 @@ page 75062 "Vendor Registration Card"
                 ApplicationArea = Basic, Suite;
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
 
                 trigger OnAction()
                 begin
@@ -1047,7 +1052,6 @@ page 75062 "Vendor Registration Card"
                 ApplicationArea = Basic, Suite;
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
 
                 trigger OnAction()
                 begin
@@ -1061,7 +1065,6 @@ page 75062 "Vendor Registration Card"
                 ApplicationArea = Basic, Suite;
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
 
                 trigger OnAction()
                 begin
@@ -1085,6 +1088,7 @@ page 75062 "Vendor Registration Card"
     }
 
     var
+        EnvironmentInformationBC29: Codeunit "Environment Information";
         CustomizedCalEntry: Record "Customized Calendar Entry";
         CustomizedCalendar: Record "Customized Calendar Change";
         OfficeMgt: Codeunit "Office Management";
@@ -1135,16 +1139,20 @@ page 75062 "Vendor Registration Card"
 
     local procedure SetSocialListeningFactboxVisibility()
     var
-        SocialListeningMgt: Codeunit "Social Listening Management";
+        // BC29: Codeunit 'Social Listening Management' is missing
+        // SocialListeningMgt: Codeunit "Social Listening Management";
     begin
-        SocialListeningMgt.GetVendFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
+        // BC29: Social Listening was removed. SocialListeningMgt.GetVendFactboxVisibility(Rec,SocialListeningSetupVisible,SocialListeningVisible);
     end;
 
     local procedure SetVendorNoVisibilityOnFactBoxes()
     begin
-        CurrPage.VendorHistBuyFromFactBox.PAGE.SetVendorNoVisibility(FALSE);
-        CurrPage.VendorHistPayToFactBox.PAGE.SetVendorNoVisibility(FALSE);
-        CurrPage.VendorStatisticsFactBox.PAGE.SetVendorNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.VendorHistBuyFromFactBox.PAGE.SetVendorNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.VendorHistPayToFactBox.PAGE.SetVendorNoVisibility(FALSE);
+        // BC29: BC29 fact box no longer offers hiding of the No. field
+        // CurrPage.VendorStatisticsFactBox.PAGE.SetVendorNoVisibility(FALSE);
     end;
 
     local procedure RunReport(ReportNumber: Integer)
@@ -1187,7 +1195,7 @@ page 75062 "Vendor Registration Card"
 
     local procedure CreateVendorFromTemplate()
     var
-        MiniVendorTemplate: Record "Mini Vendor Template";
+        MiniVendorTemplate: Codeunit "Vendor Templ. Mgt.";
         Vendor: Record Vendor;
         VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
         ConfigTemplateHeader: Record "Config. Template Header";
@@ -1197,7 +1205,7 @@ page 75062 "Vendor Registration Card"
         OnBeforeCreateVendorFromTemplate(NewMode);
 
         IF NewMode THEN BEGIN
-          IF MiniVendorTemplate.NewVendorFromTemplate(Vendor) THEN BEGIN
+          IF MiniVendorTemplate.InsertVendorFromTemplate(Vendor) THEN BEGIN
             IF VATRegNoSrvConfig.VATRegNoSrvIsEnabled THEN
               IF Vendor."Validate EU Vat Reg. No." THEN BEGIN
                 EUVATRegistrationNoCheck.SetRecordRef(Vendor);
@@ -1244,7 +1252,7 @@ page 75062 "Vendor Registration Card"
         ActivateFields;
         IsOfficeAddin := OfficeMgt.IsAvailable;
         SetNoFieldVisible;
-        IsSaaS := PermissionManager.SoftwareAsAService;
+        IsSaaS := EnvironmentInformationBC29.IsSaaS();
     end;
 
     trigger OnAfterGetRecord()

@@ -345,6 +345,7 @@ report 65007 "Grantor - Balance to Date"
     }
 
     var
+        FormatDocumentBC29: Codeunit "Format Document";
         Text000: Label 'Balance on %1';
         CurrencyTotalBuffer: Record "Currency Total Buffer" temporary;
         CurrencyTotalBuffer2: Record "Currency Total Buffer" temporary;
@@ -458,6 +459,6 @@ report 65007 "Grantor - Balance to Date"
     var
         CaptionManagement: Codeunit "Caption Class";
     begin
-        CustFilter := CaptionManagement.GetRecordFiltersWithCaptions(Customer);
+        CustFilter := FormatDocumentBC29.GetRecordFiltersWithCaptions(Customer);
     end;
 }

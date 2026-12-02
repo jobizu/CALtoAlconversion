@@ -207,7 +207,7 @@ table 69028 "Hr Leave"
     begin
         OldDimSetID := "Dimension Set ID";
         "Dimension Set ID" :=
-          DimMgt.EditDimensionSet2(
+          DimMgt.EditDimensionSet(
             "Dimension Set ID",STRSUBSTNO('%1 %2',"Document Type","No."),
             "Shortcut Dimension 1 Code","Shortcut Dimension 2 Code");
 

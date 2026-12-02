@@ -104,7 +104,7 @@ page 69219 "Approved Leave Applications"
                     trigger OnAction()
                     begin
                         DocumentType:=DocumentType::"Leave Application";
-                        ApprovalEntries.Setfilters(DATABASE::"HR Leave Application",DocumentType,"Application Code");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"HR Leave Application",BC14Compatibility.ApprovalDocumentType(DocumentType),"Application Code");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -154,42 +154,47 @@ page 69219 "Approved Leave Applications"
         }
         area(Reporting)
         {
-            action(Action1102755008)
-            {
-                RunObject = report "Missing Report 39005587";
-                Caption = 'Leave Application';
-                Promoted = true;
-                Image = Report;
-                PromotedCategory = Report;
-            }
-            action(Action1102755010)
-            {
-                RunObject = report "Missing Report 39005601";
-                Caption = 'Leave Reimbursements';
-                Promoted = true;
-                Image = Report;
-                PromotedCategory = Report;
-            }
-            action(Action1102755011)
-            {
-                RunObject = report "Missing Report 39005604";
-                Caption = 'Leave Applications List';
-                Promoted = true;
-                Image = Report;
-                PromotedCategory = Report;
-            }
-            action(Action1102755012)
-            {
-                RunObject = report "Missing Report 39005599";
-                Caption = 'Leave Statement';
-                Promoted = true;
-                Image = Report;
-                PromotedCategory = Report;
-            }
+            // BC29: Report 'Missing Report 39005587' is missing
+            // action(Action1102755008)
+            // {
+                // RunObject = report "Missing Report 39005587";
+                // Caption = 'Leave Application';
+                // Promoted = true;
+                // Image = Report;
+                // PromotedCategory = Report;
+            // }
+            // BC29: Report 'Missing Report 39005601' is missing
+            // action(Action1102755010)
+            // {
+                // RunObject = report "Missing Report 39005601";
+                // Caption = 'Leave Reimbursements';
+                // Promoted = true;
+                // Image = Report;
+                // PromotedCategory = Report;
+            // }
+            // BC29: Report 'Missing Report 39005604' is missing
+            // action(Action1102755011)
+            // {
+                // RunObject = report "Missing Report 39005604";
+                // Caption = 'Leave Applications List';
+                // Promoted = true;
+                // Image = Report;
+                // PromotedCategory = Report;
+            // }
+            // BC29: Report 'Missing Report 39005599' is missing
+            // action(Action1102755012)
+            // {
+                // RunObject = report "Missing Report 39005599";
+                // Caption = 'Leave Statement';
+                // Promoted = true;
+                // Image = Report;
+                // PromotedCategory = Report;
+            // }
         }
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         ApprovalEntries: Page "Approval Entries";
         ApprovalComments: Page "Approval Comments";
         DocumentType: Option Quote,"Order",Invoice,"Credit Memo","Blanket Order","Return Order",None,"Payment Voucher","Petty Cash",Imprest,Requisition,ImprestSurrender,Interbank,Receipt,"Staff Claim","Staff Advance",AdvanceSurrender,"Bank Slip",Grant,"Grant Surrender","Employee Requisition","Leave Application";

@@ -113,14 +113,15 @@ page 56152 "Submitted Issuance  card"
                 trigger OnAction()
                 var
                     ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                    CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                 begin
                     TESTFIELD(Status,Status::Open);
                     Status:=Status::Released;
                     "Document Status":="Document Status"::Submitted;
                     MODIFY(TRUE);
                     MESSAGE('Submitted Successfully');
-                    //IF ApprovalsMgmt.CheckIFSApprovalPossible(Rec) THEN
-                      //ApprovalsMgmt.OnSendIFSForApproval(Rec);
+                    //IF CustomApprovalsMgmt.CheckIFSApprovalPossible(Rec) THEN
+                      //CustomApprovalsMgmt.OnSendIFSForApproval(Rec);
 
                 end;
             }
@@ -137,13 +138,14 @@ page 56152 "Submitted Issuance  card"
                 trigger OnAction()
                 var
                     ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                    CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     WorkflowWebhookMgt: Codeunit "Workflow Webhook Management";
                 begin
                     TESTFIELD(Status,Status::Released);
                     Status:=Status::Open;
                     MODIFY(TRUE);
                     MESSAGE('Approval Request Cancelled');
-                    //ApprovalsMgmt.OnCancelIFSApprovalRequest(Rec);
+                    //CustomApprovalsMgmt.OnCancelIFSApprovalRequest(Rec);
                     //WorkflowWebhookMgt.FindAndCancel(RECORDID);
                 end;
             }
@@ -196,7 +198,7 @@ page 56152 "Submitted Issuance  card"
                         ICTIssuanceEntries."Duration of Use start date":=ICTIssuanceVoucherLines."Duration of Use start date";
                         //ICTIssuanceEntries."Receiving Officer Name":=ICTIssuanceVoucherLines."Current Assigned Employee";
                        // ICTIssuanceEntries."Receiving Officer":=ICTIssuanceVoucherLines."Dpt Current Assigned";
-                        ICTIssuanceEntries.INSERT:=TRUE;
+                        ICTIssuanceEntries.INSERT(TRUE);
                         //MESSAGE('%1',Description);
                         ICTInventory.RESET;
                         ICTInventory.SETRANGE(Code,ICTIssuanceVoucherLines.Code);

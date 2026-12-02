@@ -1014,8 +1014,6 @@ tableextension 50062 "Employee Ext" extends Employee
         }
         field(50122; "Time Medical Scheme"; Text[70])
         {
-            ValidateTableRelation = true;
-            TestTableRelation = true;
         }
         field(50123; "Date Of Leaving"; Date)
         {
@@ -1532,7 +1530,8 @@ tableextension 50062 "Employee Ext" extends Employee
         }
         field(69049; Classification; Code[20])
         {
-            TableRelation = "Missing Table 0";
+            // BC29: Table 'Missing Table 0' is missing
+            // TableRelation = "Missing Table 0";
         }
         field(69050; "Leave Allowance"; Decimal)
         {
@@ -1636,12 +1635,12 @@ tableextension 50062 "Employee Ext" extends Employee
 
             trigger OnValidate()
             begin
-                UserMgt.ValidateUserID("User ID");
+                BC14Compatibility.ValidateUserID("User ID");
             end;
 
             trigger OnLookup()
             begin
-                UserMgt.LookupUserID("User ID");
+                BC14Compatibility.LookupUserID("User ID");
             end;
         }
         field(69071; "Leave Type Filter"; Code[20])
@@ -1857,12 +1856,12 @@ tableextension 50062 "Employee Ext" extends Employee
 
             trigger OnValidate()
             begin
-                UserMgt.ValidateUserID("User ID");
+                BC14Compatibility.ValidateUserID("User ID");
             end;
 
             trigger OnLookup()
             begin
-                UserMgt.LookupUserID("User ID");
+                BC14Compatibility.LookupUserID("User ID");
             end;
         }
         field(70023; "Job No"; Code[50])
@@ -1924,4 +1923,65 @@ tableextension 50062 "Employee Ext" extends Employee
             DataClassification = ToBeClassified;
         }
     }
+
+    var
+        PayPeriod: Record "Payroll PeriodX";
+        AssMatrix: Record "Assignment Matrix-X";
+        Begindate: Date;
+        CauseOfAbsence: Record "Cause of Absence";
+        Dates: Codeunit "HR Dates";
+        Ded: Record DeductionsX;
+        Scale: Record "Salary Scales";
+        ScaleBenefits: Record "Scale Benefits";
+        BC14Compatibility: Codeunit "BC14 Compatibility";
+
+    procedure GetPayPeriod()
+    begin
+         PayPeriod.RESET;
+         PayPeriod.SETRANGE(PayPeriod."Close Pay",FALSE);
+         IF PayPeriod.FIND('-') THEN
+         BEGIN
+          //PayPeriodtext:=PayPeriod.Name;
+          Begindate:=PayPeriod."Starting Date";
+          //MESSAGE('%1',Begindate);
+         END;
+    end;
+
+    procedure CreateResource(): Boolean
+    var
+        ResourceRec: Record Resource;
+        ResourceGroup: Record "Resource Group";
+    begin
+        IF NOT ResourceRec.GET("No.") THEN
+        BEGIN
+         ResourceRec."No.":="No.";
+         ResourceRec.Name:="First Name"+' '+"Middle Name"+' '+"Last Name";
+         ResourceRec."Job Title":="Job Title";
+         ResourceRec.Type:=ResourceRec.Type::Person;
+         /*IF NOT ResourceGroup.GET("Salary Scale") THEN
+           ERROR(Text000,"Salary Scale");*/
+         ResourceRec."Resource Group No.":="Salary Scale";
+         ResourceRec.INSERT;
+         EXIT(TRUE)
+        END ELSE
+        EXIT(FALSE);
+    end;
+
+    procedure CreateCustomer(): Boolean
+    var
+        CustRec: Record Customer;
+        CashMgtSetup: Record "Cash Management Setup";
+    begin
+        IF NOT CustRec.GET("No.") THEN
+        BEGIN
+         CashMgtSetup.GET;
+         CashMgtSetup.TESTFIELD("Imprest Posting Group");
+         CustRec."No.":="No.";
+         CustRec.Name:="First Name"+' '+"Middle Name"+' '+"Last Name";
+         CustRec."Customer Posting Group":=CashMgtSetup."Imprest Posting Group";
+         CustRec.INSERT;
+         EXIT(TRUE)
+        END ELSE
+         EXIT(FALSE);
+    end;
 }

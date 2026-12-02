@@ -256,6 +256,7 @@ report 65004 "Grantors Detailed Aging"
     }
 
     var
+        FormatDocumentBC29: Codeunit "Format Document";
         Text000: Label 'As of %1';
         CurrencyTotalBuffer: Record "Currency Total Buffer" temporary;
         CurrencyTotalBuffer2: Record "Currency Total Buffer" temporary;
@@ -283,6 +284,6 @@ report 65004 "Grantors Detailed Aging"
     var
         CaptionManagement: Codeunit "Caption Class";
     begin
-        CustFilter := CaptionManagement.GetRecordFiltersWithCaptions(Customer);
+        CustFilter := FormatDocumentBC29.GetRecordFiltersWithCaptions(Customer);
     end;
 }

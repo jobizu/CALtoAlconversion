@@ -70,7 +70,7 @@ page 59098 "Approved File Requsition Card"
                 trigger OnAction()
                 begin
                     DocumentType:=DocumentType::"File Movement";
-                    ApprovalEntries.Setfilters(DATABASE::"File Movement Header",DocumentType,"No.");
+                    ApprovalEntries.SetRecordFilters(DATABASE::"File Movement Header",BC14Compatibility.ApprovalDocumentType(DocumentType),"No.");
                     ApprovalEntries.RUN;
                 end;
             }
@@ -99,7 +99,7 @@ page 59098 "Approved File Requsition Card"
                 trigger OnAction()
                 begin
                     // IF ApprovalsMgmt.CheckFileMovementApprovalWorkflowEnabled(Rec) THEN
-                    //   ApprovalsMgmt.OnCancelFileMovementApprovalRequest(Rec);
+                    //   CustomApprovalsMgmt.OnCancelFileMovementApprovalRequest(Rec);
                 end;
             }
             action("Dispatch File")
@@ -132,9 +132,6 @@ page 59098 "Approved File Requsition Card"
                                END;
                              RecordLink1."Record ID":=Rec.RECORDID;
                              RecordLink1.URL1:=RecordLinks.URL1;
-                             RecordLink1.URL2:=RecordLinks.URL2;
-                             RecordLink1.URL3:=RecordLinks.URL3;
-                             RecordLink1.URL4:=RecordLinks.URL4;
                              RecordLink1.Description:=RecordLinks.Description;
                              RecordLink1.Type:=RecordLinks.Type;
                              RecordLink1.Note:=RecordLinks.Note;
@@ -143,7 +140,7 @@ page 59098 "Approved File Requsition Card"
                              RecordLink1.Company:=RecordLinks.Company;
                              RecordLink1.Notify:=RecordLinks.Notify;
                              RecordLink1."To User ID":=RecordLinks."To User ID";
-                             RecordLink1.INSERT:=TRUE;
+                             RecordLink1.INSERT(TRUE);
                              //MESSAGE('Link is :%1',RecordLinks.URL1);
 
                           UNTIL RecordLinks.NEXT=0;
@@ -193,9 +190,11 @@ page 59098 "Approved File Requsition Card"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         DocumentType: Option " ",Quote,"Order",Invoice,"Credit Memo","Blanket Order","Return Order",None,JV,"Member Withdrawal","Membership Reg","Loan Batches","Payment Voucher","Petty Cash",Loan,Interbank,Checkoff,"Savings Product Opening","Standing Order",ChangeRequest,Custodial,"File Movement";
         ApprovalEntries: Page "Approval Entries";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         FileLines: Record "File Movement Line";
         FileMovementLine: Record "File Movement Line";
         FileMovementLine1: Record "File Movement Line";

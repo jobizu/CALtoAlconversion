@@ -161,7 +161,8 @@ report 69081 "Net Pay Less Than 1/3"
 
             trigger OnPreDataItem()
             begin
-                CurrReport.CREATETOTALS(Allowances,Deductions,OtherEarn,OtherDeduct,"Total Statutory","Total Deductions","Total Allowances1");
+                // BC29: CREATETOTALS is not supported; totals belong in the report layout
+                // CurrReport.CREATETOTALS(Allowances,Deductions,OtherEarn,OtherDeduct,"Total Statutory","Total Deductions","Total Allowances1");
             end;
 
             trigger OnAfterGetRecord()

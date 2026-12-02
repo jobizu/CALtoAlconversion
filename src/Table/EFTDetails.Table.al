@@ -1,7 +1,9 @@
 table 57019 "EFT Details"
 {
-    LookupPageId = "Missing Page 39004337";
-    DrillDownPageId = "Missing Page 39004337";
+    // BC29: Page 'Missing Page 39004337' is missing
+    // LookupPageId = "Missing Page 39004337";
+    // BC29: Page 'Missing Page 39004337' is missing
+    // DrillDownPageId = "Missing Page 39004337";
 
     fields
     {
@@ -225,7 +227,8 @@ table 57019 "EFT Details"
         }
         field(23; "Bank No"; Code[20])
         {
-            TableRelation = "Missing Table 39005998".Field1;
+            // BC29: Table 'Missing Table 39005998' is missing
+            // TableRelation = "Missing Table 39005998".Field1;
 
             trigger OnValidate()
             begin

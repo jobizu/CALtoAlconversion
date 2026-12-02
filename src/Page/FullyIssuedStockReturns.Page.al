@@ -134,7 +134,7 @@ page 50064 "Fully Issued Stock Returns"
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ApprovalEntries.Setfilters(DATABASE::"Purchase Header","Document Type","No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Purchase Header",BC14Compatibility.ApprovalDocumentType("Document Type"),"No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -396,6 +396,7 @@ page 50064 "Fully Issued Stock Returns"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         ChangeExchangeRate: Page "Change Exchange Rate";
         CopyPurchDoc: Report "Copy Purchase Document";
         MoveNegPurchLines: Report "Move Negative Purchase Lines";

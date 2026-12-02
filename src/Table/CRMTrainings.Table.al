@@ -1,7 +1,9 @@
 table 69500 "CRM Trainings"
 {
-    LookupPageId = "Missing Page 55635";
-    DrillDownPageId = "Missing Page 55635";
+    // BC29: Page 'Missing Page 55635' is missing
+    // LookupPageId = "Missing Page 55635";
+    // BC29: Page 'Missing Page 55635' is missing
+    // DrillDownPageId = "Missing Page 55635";
 
     fields
     {

@@ -377,7 +377,6 @@ page 65103 "Closed Projects"
                         ToolTip = 'Run the Job Calculate WIP batch job.';
                         ApplicationArea = Jobs;
                         Image = CalculateWIP;
-                        PromotedCategory = Process;
 
                         trigger OnAction()
                         var
@@ -396,7 +395,6 @@ page 65103 "Closed Projects"
                         ToolTip = 'Run the Job Post WIP to G/L batch job.';
                         ApplicationArea = Jobs;
                         Image = PostOrder;
-                        PromotedCategory = Process;
 
                         trigger OnAction()
                         var
@@ -461,7 +459,6 @@ page 65103 "Closed Projects"
                 ApplicationArea = Jobs;
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
             }
             action(Action1905887906)
             {
@@ -471,7 +468,6 @@ page 65103 "Closed Projects"
                 ApplicationArea = Jobs;
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
             }
             action(Action1906922906)
             {
@@ -481,7 +477,6 @@ page 65103 "Closed Projects"
                 ApplicationArea = Jobs;
                 Promoted = false;
                 Image = Report;
-                PromotedCategory = Report;
             }
             action("Report Job Quote")
             {
@@ -489,7 +484,6 @@ page 65103 "Closed Projects"
                 ToolTip = 'Open the Job Quote report.';
                 ApplicationArea = Jobs;
                 Image = Report;
-                PromotedCategory = Report;
 
                 trigger OnAction()
                 var
@@ -506,7 +500,6 @@ page 65103 "Closed Projects"
                 ToolTip = 'Send the job quote to the customer. You can change the way that the document is sent in the window that appears.';
                 ApplicationArea = Jobs;
                 Image = SendTo;
-                PromotedCategory = Report;
 
                 trigger OnAction()
                 begin
@@ -525,7 +518,6 @@ page 65103 "Closed Projects"
                     ApplicationArea = Jobs;
                     Promoted = false;
                     Image = Report;
-                    PromotedCategory = Report;
                 }
             }
             group(Action23)
@@ -540,7 +532,6 @@ page 65103 "Closed Projects"
                     ApplicationArea = Jobs;
                     Promoted = false;
                     Image = Report;
-                    PromotedCategory = Report;
                 }
                 action(Action1901294206)
                 {
@@ -550,7 +541,6 @@ page 65103 "Closed Projects"
                     ApplicationArea = Jobs;
                     Promoted = false;
                     Image = Report;
-                    PromotedCategory = Report;
                 }
             }
         }

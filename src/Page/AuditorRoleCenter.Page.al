@@ -231,22 +231,24 @@ page 90000 "Auditor Role Center"
             separator(Action60)
             {
             }
-            action(Action61)
-            {
-                RunObject = report "Intrastat - Checklist";
-                Caption = '&Intrastat - Checklist';
-                ToolTip = 'View a checklist that you can use to find possible errors before printing and also as documentation for what is printed. You can use the report to check the Intrastat journal before you use the Intrastat - Make Disk Tax Auth batch job.';
-                ApplicationArea = Basic, Suite;
-                Image = Report;
-            }
-            action(Action62)
-            {
-                RunObject = report "Intrastat - Form";
-                Caption = 'Intrastat - For&m';
-                ToolTip = 'View all the information that must be transferred to the printed Intrastat form.';
-                ApplicationArea = Basic, Suite;
-                Image = Report;
-            }
+            // BC29: Report 'Intrastat - Checklist' is missing
+            // action(Action61)
+            // {
+                // RunObject = report "Intrastat - Checklist";
+                // Caption = '&Intrastat - Checklist';
+                // ToolTip = 'View a checklist that you can use to find possible errors before printing and also as documentation for what is printed. You can use the report to check the Intrastat journal before you use the Intrastat - Make Disk Tax Auth batch job.';
+                // ApplicationArea = Basic, Suite;
+                // Image = Report;
+            // }
+            // BC29: Report 'Intrastat - Form' is missing
+            // action(Action62)
+            // {
+                // RunObject = report "Intrastat - Form";
+                // Caption = 'Intrastat - For&m';
+                // ToolTip = 'View all the information that must be transferred to the printed Intrastat form.';
+                // ApplicationArea = Basic, Suite;
+                // Image = Report;
+            // }
             separator(Action4)
             {
             }
@@ -460,14 +462,15 @@ page 90000 "Auditor Role Center"
                     RunPageView = where("Template Type" = const(General), Recurring = const(false));
                     Image = Journal;
                 }
-                action(Action1102601002)
-                {
-                    RunObject = page "Intrastat Jnl. Batches";
-                    Caption = 'Intrastat Journals';
-                    ToolTip = 'Summarize the value of your purchases and sales with business partners in the EU for statistical purposes and prepare to send it to the relevant authority.';
-                    ApplicationArea = Basic, Suite;
-                    Image = Report;
-                }
+                // BC29: Page 'Intrastat Jnl. Batches' is missing
+                // action(Action1102601002)
+                // {
+                    // RunObject = page "Intrastat Jnl. Batches";
+                    // Caption = 'Intrastat Journals';
+                    // ToolTip = 'Summarize the value of your purchases and sales with business partners in the EU for statistical purposes and prepare to send it to the relevant authority.';
+                    // ApplicationArea = Basic, Suite;
+                    // Image = Report;
+                // }
             }
             group(Action16)
             {
@@ -746,7 +749,6 @@ page 90000 "Auditor Role Center"
                 ApplicationArea = Basic, Suite;
                 Promoted = false;
                 Image = CreditMemo;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
             action(Action65)
@@ -757,7 +759,6 @@ page 90000 "Auditor Role Center"
                 ApplicationArea = Basic, Suite;
                 Promoted = false;
                 Image = CreditMemo;
-                PromotedCategory = Process;
                 RunPageMode = Create;
             }
         }
@@ -843,7 +844,7 @@ page 90000 "Auditor Role Center"
             }
             action(Action71)
             {
-                RunObject = report "Adjust Exchange Rates";
+                RunObject = report "Exch. Rate Adjustment";
                 Ellipsis = true;
                 Caption = 'Adjust E&xchange Rates';
                 ToolTip = 'Adjust general ledger, customer, vendor, and bank account entries to reflect a more updated balance if the exchange rate has changed since the entries were posted.';
@@ -882,14 +883,15 @@ page 90000 "Auditor Role Center"
             separator(Action73)
             {
             }
-            action(Action81)
-            {
-                RunObject = page "Intrastat Jnl. Batches";
-                Caption = 'Intrastat &Journal';
-                ToolTip = 'Report your trade with other EU countries/regions for Intrastat reporting.';
-                ApplicationArea = Basic, Suite;
-                Image = Journal;
-            }
+            // BC29: Page 'Intrastat Jnl. Batches' is missing
+            // action(Action81)
+            // {
+                // RunObject = page "Intrastat Jnl. Batches";
+                // Caption = 'Intrastat &Journal';
+                // ToolTip = 'Report your trade with other EU countries/regions for Intrastat reporting.';
+                // ApplicationArea = Basic, Suite;
+                // Image = Journal;
+            // }
             action(Action82)
             {
                 RunObject = report "Calc. and Post VAT Settlement";

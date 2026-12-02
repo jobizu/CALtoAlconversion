@@ -74,7 +74,7 @@ page 59104 "Returned File Requsition card"
                 trigger OnAction()
                 begin
                     DocumentType:=DocumentType::"File Movement";
-                    ApprovalEntries.Setfilters(DATABASE::"File Movement Header",DocumentType,"No.");
+                    ApprovalEntries.SetRecordFilters(DATABASE::"File Movement Header",BC14Compatibility.ApprovalDocumentType(DocumentType),"No.");
                     ApprovalEntries.RUN;
                 end;
             }
@@ -82,6 +82,7 @@ page 59104 "Returned File Requsition card"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         DocumentType: Option " ",Quote,"Order",Invoice,"Credit Memo","Blanket Order","Return Order",None,JV,"Member Withdrawal","Membership Reg","Loan Batches","Payment Voucher","Petty Cash",Loan,Interbank,Checkoff,"Savings Product Opening","Standing Order",ChangeRequest,Custodial,"File Movement";
         ApprovalEntries: Page "Approval Entries";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";

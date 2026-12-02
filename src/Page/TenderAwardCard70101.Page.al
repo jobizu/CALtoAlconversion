@@ -470,7 +470,7 @@ page 70101 "Tender Award Card_"
                     var
                         filecu: Codeunit "File Management";
                     begin
-                        FileName:=filecu.OpenFileDialog('Select RFP Minutes Document','RFP Minutes Document','');
+                        FileName:=BC14Compatibility.OpenFileDialog('Select RFP Minutes Document','RFP Minutes Document','');
                         Docno:=No;
                         Docno := CONVERTSTR(No, '/', '_');
                         IF FileName<>'' THEN BEGIN
@@ -636,6 +636,7 @@ page 70101 "Tender Award Card_"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         FileDirectory: Text[100];
         FileName: Text[500];
         ReportID: Integer;

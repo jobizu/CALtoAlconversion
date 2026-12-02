@@ -1,6 +1,7 @@
 table 69241 "HR Employee Attachments"
 {
-    LookupPageId = "Missing Page 51516218";
+    // BC29: Page 'Missing Page 51516218' is missing
+    // LookupPageId = "Missing Page 51516218";
 
     fields
     {

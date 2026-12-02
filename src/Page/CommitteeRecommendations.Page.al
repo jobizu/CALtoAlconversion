@@ -132,23 +132,24 @@ page 55018 "Committee Recommendations"
                     PromotedIsBig = true;
                     Image = NewSum;
                 }
-                action(Print)
-                {
-                    RunObject = report "Missing Report 56005";
-                    Ellipsis = true;
-                    Caption = '&Print';
-                    ToolTip = 'Prepare to print the document. The report request window for the document opens where you can specify what to include on the print-out.';
-                    ApplicationArea = Suite;
-                    Promoted = true;
-                    Image = Print;
-                    PromotedCategory = Process;
+                // BC29: Report 'Missing Report 56005' is missing
+                // action(Print)
+                // {
+                    // RunObject = report "Missing Report 56005";
+                    // Ellipsis = true;
+                    // Caption = '&Print';
+                    // ToolTip = 'Prepare to print the document. The report request window for the document opens where you can specify what to include on the print-out.';
+                    // ApplicationArea = Suite;
+                    // Promoted = true;
+                    // Image = Print;
+                    // PromotedCategory = Process;
 
-                    trigger OnAction()
-                    var
-                        PurchaseHeader: Record "Purchase Header";
-                    begin
-                    end;
-                }
+                    // trigger OnAction()
+                    // var
+                        // PurchaseHeader: Record "Purchase Header";
+                    // begin
+                    // end;
+                // }
             }
         }
     }

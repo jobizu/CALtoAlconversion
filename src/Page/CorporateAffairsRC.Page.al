@@ -198,13 +198,14 @@ page 56215 "Corporate Affairs  RC"
                     ApplicationArea = Suite;
                     Gesture = None;
                 }
-                action(Action3)
-                {
-                    RunObject = page "Missing Page 57144";
-                    Caption = 'Petty Cash Requisition';
-                    ApplicationArea = Suite;
-                    Gesture = None;
-                }
+                // BC29: Page 'Missing Page 57144' is missing
+                // action(Action3)
+                // {
+                    // RunObject = page "Missing Page 57144";
+                    // Caption = 'Petty Cash Requisition';
+                    // ApplicationArea = Suite;
+                    // Gesture = None;
+                // }
                 action(Action2)
                 {
                     RunObject = page "Petty Cash Surrenders";
@@ -219,27 +220,30 @@ page 56215 "Corporate Affairs  RC"
                 Caption = 'Property Contracts';
                 ToolTip = 'Manage your time sheets and assignments.';
                 Image = HumanResources;
-                action(Action7)
-                {
-                    RunObject = page "Missing Page 55305";
-                    Caption = 'Property Contracts List';
-                    ApplicationArea = Suite;
-                    Gesture = None;
-                }
-                action(Action11)
-                {
-                    RunObject = page "Missing Page 55303";
-                    Caption = 'Property Item List';
-                    ApplicationArea = Suite;
-                    Gesture = None;
-                }
-                action(Action12)
-                {
-                    RunObject = page "Missing Page 55300";
-                    Caption = 'Property List';
-                    ApplicationArea = Suite;
-                    Gesture = None;
-                }
+                // BC29: Page 'Missing Page 55305' is missing
+                // action(Action7)
+                // {
+                    // RunObject = page "Missing Page 55305";
+                    // Caption = 'Property Contracts List';
+                    // ApplicationArea = Suite;
+                    // Gesture = None;
+                // }
+                // BC29: Page 'Missing Page 55303' is missing
+                // action(Action11)
+                // {
+                    // RunObject = page "Missing Page 55303";
+                    // Caption = 'Property Item List';
+                    // ApplicationArea = Suite;
+                    // Gesture = None;
+                // }
+                // BC29: Page 'Missing Page 55300' is missing
+                // action(Action12)
+                // {
+                    // RunObject = page "Missing Page 55300";
+                    // Caption = 'Property List';
+                    // ApplicationArea = Suite;
+                    // Gesture = None;
+                // }
                 action(Action15)
                 {
                     RunObject = page "Posted Service Invoices";

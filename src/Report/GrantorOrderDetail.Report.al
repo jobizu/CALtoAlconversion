@@ -298,6 +298,7 @@ report 65006 "Grantor - Order Detail"
     }
 
     var
+        FormatDocumentBC29: Codeunit "Format Document";
         Text000: Label 'Shipment Date: %1';
         Text001: Label 'Sales Order Line: %1';
         CurrExchRate: Record "Currency Exchange Rate";
@@ -336,7 +337,7 @@ report 65006 "Grantor - Order Detail"
     var
         CaptionManagement: Codeunit "Caption Class";
     begin
-        CustFilter := CaptionManagement.GetRecordFiltersWithCaptions(Customer);
+        CustFilter := FormatDocumentBC29.GetRecordFiltersWithCaptions(Customer);
         SalesLineFilter := "Sales Line".GETFILTERS;
         PeriodText := "Sales Line".GETFILTER("Shipment Date");
     end;

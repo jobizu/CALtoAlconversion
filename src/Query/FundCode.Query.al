@@ -42,9 +42,10 @@ query 55027 FundCode
             column(Dimension_Value_ID; "Dimension Value ID")
             {
             }
-            column(Id; Id)
-            {
-            }
+            // BC29: The source of a Column or Filter must be a field defined on the table referenced by its parent DataItem
+            // column(Id; Id)
+            // {
+            // }
             column(Last_Modified_Date_Time; "Last Modified Date Time")
             {
             }

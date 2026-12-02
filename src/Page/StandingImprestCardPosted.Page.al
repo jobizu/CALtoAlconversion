@@ -114,8 +114,8 @@ page 57143 "Standing Imprest Card-Posted"
                             END;
 
 
-                    IF ApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
-                      ApprovalsMgmt.OnSendImpMemoForApproval(Rec);
+                    IF CustomApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(Rec) THEN
+                      CustomApprovalsMgmt.OnSendImpMemoForApproval(Rec);
                 end;
             }
             action(CancelApprovalRequest)
@@ -130,7 +130,7 @@ page 57143 "Standing Imprest Card-Posted"
                 begin
                     TESTFIELD(Status,Status::"Pending Approval");//status must be open.
                     //TESTFIELD("User ID",USERID); //control so that only the initiator of the document can send for approval
-                    ApprovalsMgmt.OnCancelImpMemoApprovalRequest(Rec);
+                    CustomApprovalsMgmt.OnCancelImpMemoApprovalRequest(Rec);
                 end;
             }
             action(Post)
@@ -176,7 +176,7 @@ page 57143 "Standing Imprest Card-Posted"
                     ApprovalEntries: Page "Approval Entries";
                 begin
 
-                    ApprovalEntries.Setfilters(DATABASE::"Imprest Memo",6,"No.");
+                    ApprovalEntries.SetRecordFilters(DATABASE::"Imprest Memo","Approval Document Type"::"Imprest Memo","No.");
                     ApprovalEntries.RUN;
                 end;
             }
@@ -200,6 +200,7 @@ page 57143 "Standing Imprest Card-Posted"
     var
         OpenApprovalEntriesExist: Boolean;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         PaymentPost: Codeunit "Payments-Post";
         Show: Boolean;
         TOR: BigText;
@@ -225,6 +226,7 @@ page 57143 "Standing Imprest Card-Posted"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
     end;

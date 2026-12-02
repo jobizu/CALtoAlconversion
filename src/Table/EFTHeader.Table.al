@@ -1,7 +1,9 @@
 table 57018 "EFT Header"
 {
-    LookupPageId = "Missing Page 39004357";
-    DrillDownPageId = "Missing Page 39004357";
+    // BC29: Page 'Missing Page 39004357' is missing
+    // LookupPageId = "Missing Page 39004357";
+    // BC29: Page 'Missing Page 39004357' is missing
+    // DrillDownPageId = "Missing Page 39004357";
 
     fields
     {

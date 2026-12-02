@@ -275,14 +275,14 @@ table 57017 "Imprest Surrender"
             var
                 UserMgt: Codeunit "User Management";
             begin
-                //UserMgt.ValidateUserID("User ID");
+                //BC14Compatibility.ValidateUserID("User ID");
             end;
 
             trigger OnLookup()
             var
                 UserMgt: Codeunit "User Management";
             begin
-                //UserMgt.LookupUserID("User ID");
+                //BC14Compatibility.LookupUserID("User ID");
             end;
         }
         field(57008; "Document Type"; Option)
@@ -306,6 +306,7 @@ table 57017 "Imprest Surrender"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         NoSeriesMgt: Codeunit "No. Series";
         CashMgt: Record "Cash Management Setup";
         Text000: Label 'Cash management setup does''nt exist';

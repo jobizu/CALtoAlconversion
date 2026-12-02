@@ -157,6 +157,7 @@ report 65000 "Grantors - List"
     }
 
     var
+        FormatDocumentBC29: Codeunit "Format Document";
         FormatAddr: Codeunit "Format Address";
         CustFilter: Text;
         CustAddr: array[8] of Text[50];
@@ -174,6 +175,6 @@ report 65000 "Grantors - List"
     var
         CaptionManagement: Codeunit "Caption Class";
     begin
-        CustFilter := CaptionManagement.GetRecordFiltersWithCaptions(Customer);
+        CustFilter := FormatDocumentBC29.GetRecordFiltersWithCaptions(Customer);
     end;
 }

@@ -46,11 +46,12 @@ codeunit 69005 "Release Payroll period"
     var
         PrepaymentMgt: Codeunit "Prepayment Mgt.";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         WITH PayPeriod DO BEGIN
 
 
-        IF ApprovalsMgmt.IsPayPeriodApprovalsWorkflowEnabled(PayPeriod) AND (PayPeriod.Status = PayPeriod.Status::Open) THEN
+        IF CustomApprovalsMgmt.IsPayPeriodApprovalsWorkflowEnabled(PayPeriod) AND (PayPeriod.Status = PayPeriod.Status::Open) THEN
           ERROR(Text002);
 
         CODEUNIT.RUN(CODEUNIT::"Release Payroll period",PayPeriod);

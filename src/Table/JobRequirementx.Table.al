@@ -1,7 +1,9 @@
 table 69106 "Job Requirementx"
 {
-    LookupPageId = "Missing Page 52273";
-    DrillDownPageId = "Missing Page 52273";
+    // BC29: Page 'Missing Page 52273' is missing
+    // LookupPageId = "Missing Page 52273";
+    // BC29: Page 'Missing Page 52273' is missing
+    // DrillDownPageId = "Missing Page 52273";
 
     fields
     {
@@ -17,7 +19,8 @@ table 69106 "Job Requirementx"
         }
         field(3; "Qualification Code"; Code[10])
         {
-            TableRelation = Qualification.Code where(Field50001 = field("Qualification Type"));
+            // BC29: Reference 'Field50001'
+            // TableRelation = Qualification.Code where(Field50001 = field("Qualification Type"));
             NotBlank = true;
             Editable = true;
 
@@ -50,7 +53,8 @@ table 69106 "Job Requirementx"
         }
         field(9; "Need code"; Code[10])
         {
-            TableRelation = "Missing Table 0";
+            // BC29: Table 'Missing Table 0' is missing
+            // TableRelation = "Missing Table 0";
             DataClassification = ToBeClassified;
         }
         field(10; "Stage Code"; Code[10])

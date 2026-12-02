@@ -182,7 +182,8 @@ table 69646 "Job Applications"
         }
         field(24; "Ethnic Group"; Code[50])
         {
-            TableRelation = "Missing Table 69150";
+            // BC29: Table 'Missing Table 69150' is missing
+            // TableRelation = "Missing Table 69150";
         }
         field(25; Nationality; Code[50])
         {
@@ -215,7 +216,8 @@ table 69646 "Job Applications"
         }
         field(31; "Disability Code"; Code[50])
         {
-            TableRelation = "Missing Table 69642";
+            // BC29: Table 'Missing Table 69642' is missing
+            // TableRelation = "Missing Table 69642";
             DataClassification = ToBeClassified;
         }
         field(32; Disabled; Boolean)
@@ -232,7 +234,8 @@ table 69646 "Job Applications"
         }
         field(35; "Position Id"; Code[50])
         {
-            TableRelation = "Missing Table 69616".Field2;
+            // BC29: Table 'Missing Table 69616' is missing
+            // TableRelation = "Missing Table 69616".Field2;
             DataClassification = ToBeClassified;
         }
         field(36; "Job Title/Designation"; Text[100])
@@ -241,7 +244,8 @@ table 69646 "Job Applications"
         }
         field(37; "Duty Station ID"; Code[50])
         {
-            TableRelation = "Missing Table 69606";
+            // BC29: Table 'Missing Table 69606' is missing
+            // TableRelation = "Missing Table 69606";
             DataClassification = ToBeClassified;
         }
         field(38; "Work Location Details"; Text[300])

@@ -187,7 +187,6 @@ page 69269 "HR Shortlisting Card-Oral"
                 {
                     Caption = '&Print';
                     Image = PrintReport;
-                    PromotedCategory = Category4;
 
                     trigger OnAction()
                     begin

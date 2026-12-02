@@ -470,4 +470,9 @@ tableextension 50025 "Job Ext" extends Job
             DataClassification = ToBeClassified;
         }
     }
+
+    var
+        Cust: Record Customer;
+        FundOp: Record "Funding Oportunity";
+        GFA: Record "Grant Funding Application";
 }

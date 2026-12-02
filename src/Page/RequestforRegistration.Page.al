@@ -447,7 +447,7 @@ page 75167 "Request for Registration"
 
                     trigger OnAction()
                     begin
-                        ShowCustVendBank;
+                        ShowBusinessRelation("Contact Business Relation Link To Table"::" ",TRUE);
                     end;
                 }
             }
@@ -598,7 +598,7 @@ page 75167 "Request for Registration"
 
                         trigger OnAction()
                         begin
-                            CreateCustomer(ChooseCustomerTemplate);
+                            CreateCustomerFromTemplate(ChooseNewCustomerTemplate);
                         end;
                     }
                     action(Vendor)

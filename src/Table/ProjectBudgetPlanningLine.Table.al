@@ -383,7 +383,7 @@ table 65037 "Project Budget Planning Line"
             var
                 UserMgt: Codeunit "User Management";
             begin
-                UserMgt.LookupUserID("User ID");
+                BC14Compatibility.LookupUserID("User ID");
             end;
         }
         field(32; "Work Type Code"; Code[10])
@@ -1159,6 +1159,7 @@ table 65037 "Project Budget Planning Line"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         GLAcc: Record "G/L Account";
         Location: Record Location;
         Item: Record Item;

@@ -221,8 +221,8 @@ page 75072 "Approved Purchase Req Card"
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        ApprovalEntries.Setfilters(DATABASE::"Purchase Header","Document Type","No.");
-                        ApprovalEntries.Setfilters(DATABASE::"Purchase Header",14,"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Purchase Header",BC14Compatibility.ApprovalDocumentType("Document Type"),"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Purchase Header","Approval Document Type"::"Purchase Requisition","No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -503,6 +503,7 @@ page 75072 "Approved Purchase Req Card"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         ChangeExchangeRate: Page "Change Exchange Rate";
         CopyPurchDoc: Report "Copy Purchase Document";
         MoveNegPurchLines: Report "Move Negative Purchase Lines";

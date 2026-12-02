@@ -146,7 +146,8 @@ table 69649 Applicant
         }
         field(24; "Ethnic Group"; Code[30])
         {
-            TableRelation = "Missing Table 69150";
+            // BC29: Table 'Missing Table 69150' is missing
+            // TableRelation = "Missing Table 69150";
         }
         field(25; Nationality; Code[30])
         {
@@ -181,7 +182,8 @@ table 69649 Applicant
         }
         field(31; "Disability Code"; Code[30])
         {
-            TableRelation = "Missing Table 69642";
+            // BC29: Table 'Missing Table 69642' is missing
+            // TableRelation = "Missing Table 69642";
             DataClassification = ToBeClassified;
         }
         field(32; Disabled; Boolean)
@@ -312,10 +314,10 @@ table 69649 Applicant
 
     fieldgroups
     {
-        fieldgroup(DropDown; "Candidate No.", "First Name", "Last Name", "Full Names", Field6)
+        fieldgroup(DropDown; "Candidate No.", "First Name", "Last Name", "Full Names")
         {
         }
-        fieldgroup(Brick; "Last Name", "First Name", Field6, Field140)
+        fieldgroup(Brick; "Last Name", "First Name")
         {
         }
     }

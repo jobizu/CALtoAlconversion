@@ -93,7 +93,6 @@ page 50050 "Project Store Requisitions"
                     ShortcutKey = 'Shift+Ctrl+D';
                     Caption = 'Dimensions';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Dimensions;
 
                     trigger OnAction()
@@ -121,15 +120,14 @@ page 50050 "Project Store Requisitions"
                 {
                     Caption = 'Approvals';
                     Promoted = false;
-                    PromotedIsBig = false;
                     Image = Approvals;
 
                     trigger OnAction()
                     var
                         ApprovalEntries: Page "Approval Entries";
                     begin
-                        //ApprovalEntries.Setfilters(DATABASE::"Purchase Header","Document Type","No.");
-                        ApprovalEntries.Setfilters(DATABASE::"Purchase Header",12,"No.");
+                        //ApprovalEntries.SetRecordFilters(DATABASE::"Purchase Header",BC14Compatibility.ApprovalDocumentType("Document Type"),"No.");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"Purchase Header","Approval Document Type"::"Payroll","No.");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -226,6 +224,7 @@ page 50050 "Project Store Requisitions"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         DimMgt: Codeunit DimensionManagement;
         ReportPrint: Codeunit "Test Report-Print";
         DocPrint: Codeunit "Document-Print";

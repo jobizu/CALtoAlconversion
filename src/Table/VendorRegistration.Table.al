@@ -76,8 +76,10 @@ table 70106 "Vendor Registration"
                   IF RMSetup."Bus. Rel. Code for Vendors" <> '' THEN BEGIN
                     IF (xRec.Contact = '') AND (xRec."Primary Contact No." = '') AND (Contact <> '') THEN BEGIN
                       MODIFY;
-                      UpdateContFromVend.OnModify(Rec);
-                      UpdateContFromVend.InsertNewContactPerson(Rec,FALSE);
+                      // BC29: Standard function only accepts the Vendor table
+                      // UpdateContFromVend.OnModify(Rec);
+                      // BC29: Standard function only accepts the Vendor table
+                      // UpdateContFromVend.InsertNewContactPerson(Rec,FALSE);
                       MODIFY(TRUE);
                     END;
                     EXIT;
@@ -498,7 +500,7 @@ table 70106 "Vendor Registration"
                 PurchPrice.SETRANGE("Vendor No.","No.");
                 IF PurchPrice.FIND('-') THEN BEGIN
                   IF VATPostingSetup.GET('','') THEN;
-                  IF ConfirmManagement.ConfirmProcess(
+                  IF ConfirmManagement.GetResponseOrDefault(
                        STRSUBSTNO(
                          Text002,
                          FIELDCAPTION("Prices Including VAT"),"Prices Including VAT",PurchPrice.TABLECAPTION),TRUE)
@@ -768,7 +770,7 @@ table 70106 "Vendor Registration"
                   IF AccountingPeriod.FINDFIRST THEN BEGIN
                     VendLedgEntry.SETFILTER("Posting Date",'>=%1',AccountingPeriod."Starting Date");
                     IF VendLedgEntry.FINDFIRST THEN
-                      IF NOT ConfirmManagement.ConfirmProcess(STRSUBSTNO(Text009,TABLECAPTION),TRUE) THEN
+                      IF NOT ConfirmManagement.GetResponseOrDefault(STRSUBSTNO(Text009,TABLECAPTION),TRUE) THEN
                         "IC Partner Code" := xRec."IC Partner Code";
                   END;
                 END;
@@ -1443,8 +1445,10 @@ table 70106 "Vendor Registration"
                   IF RMSetup."Bus. Rel. Code for Vendors" <> '' THEN
                     IF (xRec."Secondary Contact" = '') AND (xRec."Secondary Contact No." = '') THEN BEGIN
                       MODIFY;
-                      UpdateContFromVend.OnModify(Rec);
-                      UpdateContFromVend.InsertNewContactPerson(Rec,FALSE);
+                      // BC29: Standard function only accepts the Vendor table
+                      // UpdateContFromVend.OnModify(Rec);
+                      // BC29: Standard function only accepts the Vendor table
+                      // UpdateContFromVend.InsertNewContactPerson(Rec,FALSE);
                       MODIFY(TRUE);
                     END
             end;
@@ -1718,9 +1722,9 @@ table 70106 "Vendor Registration"
         CanNotChangeBlockedDueToPrivacyBlockedErr: Label 'The Blocked field cannot be changed because the user is blocked for privacy reasons.';
         PhoneNoCannotContainLettersErr: Label 'You cannot enter letters in this field.';
 
-    procedure AssistEdit(OldVend: Record Vendor): Boolean
+    procedure AssistEdit(OldVend: Record "Vendor Registration"): Boolean
     var
-        Vend: Record Vendor;
+        Vend: Record "Vendor Registration";
     begin
         WITH Vend DO BEGIN
           Vend := Rec;
@@ -1761,9 +1765,10 @@ table 70106 "Vendor Registration"
           ContBusRel.SETRANGE("Link to Table",ContBusRel."Link to Table"::Vendor);
           ContBusRel.SETRANGE("No.","No.");
           IF NOT ContBusRel.FINDFIRST THEN BEGIN
-            IF NOT ConfirmManagement.ConfirmProcess(STRSUBSTNO(Text003,TABLECAPTION,"No."),TRUE) THEN
+            IF NOT ConfirmManagement.GetResponseOrDefault(STRSUBSTNO(Text003,TABLECAPTION,"No."),TRUE) THEN
               EXIT;
-            UpdateContFromVend.InsertNewContact(Rec,FALSE);
+            // BC29: Standard function only accepts the Vendor table
+            // UpdateContFromVend.InsertNewContact(Rec,FALSE);
             ContBusRel.FINDFIRST;
           END;
           COMMIT;
@@ -2038,10 +2043,10 @@ table 70106 "Vendor Registration"
     local procedure CreateNewVendor(VendorName: Text[100]; ShowVendorCard: Boolean): Code[20]
     var
         Vendor: Record Vendor;
-        MiniVendorTemplate: Record "Mini Vendor Template";
+        MiniVendorTemplate: Codeunit "Vendor Templ. Mgt.";
         VendorCard: Page "Vendor Card";
     begin
-        IF NOT MiniVendorTemplate.NewVendorFromTemplate(Vendor) THEN
+        IF NOT MiniVendorTemplate.InsertVendorFromTemplate(Vendor) THEN
           ERROR(SelectVendorErr);
 
         Vendor.Name := VendorName;
@@ -2148,7 +2153,8 @@ table 70106 "Vendor Registration"
         City := VendorCity;
         County := VendorCounty;
         "Country/Region Code" := VendorCountryCode;
-        UpdateContFromVend.OnModify(Rec);
+        // BC29: Standard function only accepts the Vendor table
+        // UpdateContFromVend.OnModify(Rec);
         Contact := VendorContact;
     end;
 
@@ -2180,7 +2186,8 @@ table 70106 "Vendor Registration"
     begin
         IF NOT VATRegistrationNoFormat.Test("VAT Registration No.","Country/Region Code","No.",DATABASE::Vendor) THEN
           EXIT;
-        VATRegistrationLogMgt.LogVendor(Rec);
+        // BC29: Standard function only accepts the Vendor table
+        // VATRegistrationLogMgt.LogVendor(Rec);
 
         IF ("Country/Region Code" = '') AND (VATRegistrationNoFormat."Country/Region Code" = '') THEN
           EXIT;
@@ -2206,7 +2213,7 @@ table 70106 "Vendor Registration"
         IF NOT Currency.GET("Currency Code") THEN
           EXIT;
 
-        "Currency Id" := Currency.Id;
+        "Currency Id" := Currency.SystemId;
     end;
 
     procedure UpdatePaymentTermsId()
@@ -2221,7 +2228,7 @@ table 70106 "Vendor Registration"
         IF NOT PaymentTerms.GET("Payment Terms Code") THEN
           EXIT;
 
-        "Payment Terms Id" := PaymentTerms.Id;
+        "Payment Terms Id" := PaymentTerms.SystemId;
     end;
 
     procedure UpdatePaymentMethodId()
@@ -2236,7 +2243,7 @@ table 70106 "Vendor Registration"
         IF NOT PaymentMethod.GET("Payment Method Code") THEN
           EXIT;
 
-        "Payment Method Id" := PaymentMethod.Id;
+        "Payment Method Id" := PaymentMethod.SystemId;
     end;
 
     local procedure UpdateCurrencyCode()
@@ -2244,7 +2251,7 @@ table 70106 "Vendor Registration"
         Currency: Record Currency;
     begin
         IF NOT ISNULLGUID("Currency Id") THEN BEGIN
-          Currency.SETRANGE(Id,"Currency Id");
+          Currency.SETRANGE(SystemId,"Currency Id");
           Currency.FINDFIRST;
         END;
 
@@ -2256,7 +2263,7 @@ table 70106 "Vendor Registration"
         PaymentTerms: Record "Payment Terms";
     begin
         IF NOT ISNULLGUID("Payment Terms Id") THEN BEGIN
-          PaymentTerms.SETRANGE(Id,"Payment Terms Id");
+          PaymentTerms.SETRANGE(SystemId,"Payment Terms Id");
           PaymentTerms.FINDFIRST;
         END;
 
@@ -2268,7 +2275,7 @@ table 70106 "Vendor Registration"
         PaymentMethod: Record "Payment Method";
     begin
         IF NOT ISNULLGUID("Payment Method Id") THEN BEGIN
-          PaymentMethod.SETRANGE(Id,"Payment Method Id");
+          PaymentMethod.SETRANGE(SystemId,"Payment Method Id");
           PaymentMethod.FINDFIRST;
         END;
 
@@ -2308,7 +2315,7 @@ table 70106 "Vendor Registration"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeIsContactUpdateNeeded(Vendor: Record Vendor; xVendor: Record Vendor; var UpdateNeeded: Boolean)
+    local procedure OnBeforeIsContactUpdateNeeded(Vendor: Record "Vendor Registration"; xVendor: Record "Vendor Registration"; var UpdateNeeded: Boolean)
     begin
     end;
 
@@ -2329,8 +2336,9 @@ table 70106 "Vendor Registration"
         IF "Invoice Disc. Code" = '' THEN
           "Invoice Disc. Code" := "No.";
 
-        IF NOT (InsertFromContact OR (InsertFromTemplate AND (Contact <> ''))) THEN
-          UpdateContFromVend.OnInsert(Rec);
+        // BC29: Standard function only accepts the Vendor table
+        // IF NOT (InsertFromContact OR (InsertFromTemplate AND (Contact <> ''))) THEN
+          // UpdateContFromVend.OnInsert(Rec);
 
         IF "Purchaser Code" = '' THEN
           SetDefaultPurchaser;
@@ -2350,7 +2358,8 @@ table 70106 "Vendor Registration"
 
         IF IsContactUpdateNeeded THEN BEGIN
           MODIFY;
-          UpdateContFromVend.OnModify(Rec);
+          // BC29: Standard function only accepts the Vendor table
+          // UpdateContFromVend.OnModify(Rec);
           IF NOT FIND THEN BEGIN
             RESET;
             IF FIND THEN;
@@ -2364,15 +2373,17 @@ table 70106 "Vendor Registration"
         PurchPrice: Record "Purchase Price";
         PurchLineDiscount: Record "Purchase Line Discount";
         PurchPrepmtPct: Record "Purchase Prepayment %";
-        SocialListeningSearchTopic: Record "Social Listening Search Topic";
+        // BC29: Table 'Social Listening Search Topic' is missing
+        // SocialListeningSearchTopic: Record "Social Listening Search Topic";
         CustomReportSelection: Record "Custom Report Selection";
         PurchOrderLine: Record "Purchase Line";
-        IntrastatSetup: Record "Intrastat Setup";
         VATRegistrationLogMgt: Codeunit "VAT Registration Log Mgt.";
     begin
-        ApprovalsMgmt.OnCancelVendorApprovalRequest(Rec);
+        // BC29: Standard function only accepts the Vendor table
+        // ApprovalsMgmt.OnCancelVendorApprovalRequest(Rec);
 
-        MoveEntries.MoveVendorEntries(Rec);
+        // BC29: Standard function only accepts the Vendor table
+        // MoveEntries.MoveVendorEntries(Rec);
 
         CommentLine.SETRANGE("Table Name",CommentLine."Table Name"::Vendor);
         CommentLine.SETRANGE("No.","No.");
@@ -2404,7 +2415,8 @@ table 70106 "Vendor Registration"
             Text000,
             TABLECAPTION,"No.");
 
-        UpdateContFromVend.OnDelete(Rec);
+        // BC29: Standard function only accepts the Vendor table
+        // UpdateContFromVend.OnDelete(Rec);
 
         DimMgt.DeleteDefaultDim(DATABASE::Vendor,"No.");
 
@@ -2414,10 +2426,11 @@ table 70106 "Vendor Registration"
         ItemVendor.SETRANGE("Vendor No.","No.");
         ItemVendor.DELETEALL(TRUE);
 
-        IF NOT SocialListeningSearchTopic.ISEMPTY THEN BEGIN
-          SocialListeningSearchTopic.FindSearchTopic(SocialListeningSearchTopic."Source Type"::Vendor,"No.");
-          SocialListeningSearchTopic.DELETEALL;
-        END;
+        // BC29: Social Listening was removed
+        // IF NOT SocialListeningSearchTopic.ISEMPTY THEN BEGIN
+          // SocialListeningSearchTopic.FindSearchTopic(SocialListeningSearchTopic."Source Type"::Vendor,"No.");
+          // SocialListeningSearchTopic.DELETEALL;
+        // END;
 
         PurchPrice.SETCURRENTKEY("Vendor No.");
         PurchPrice.SETRANGE("Vendor No.","No.");
@@ -2435,9 +2448,10 @@ table 70106 "Vendor Registration"
         PurchPrepmtPct.SETRANGE("Vendor No.","No.");
         PurchPrepmtPct.DELETEALL(TRUE);
 
-        VATRegistrationLogMgt.DeleteVendorLog(Rec);
+        // BC29: Standard function only accepts the Vendor table
+        // VATRegistrationLogMgt.DeleteVendorLog(Rec);
 
-        IntrastatSetup.CheckDeleteIntrastatContact(IntrastatSetup."Intrastat Contact Type"::Vendor,"No.");
+        // BC29: Intrastat moved to the Intrastat extension. IntrastatSetup.CheckDeleteIntrastatContact(IntrastatSetup."Intrastat Contact Type"::Vendor,"No.");
 
         CalendarManagement.DeleteCustomizedBaseCalendarData(CustomizedCalendarChange."Source Type"::Vendor,"No.");
     end;

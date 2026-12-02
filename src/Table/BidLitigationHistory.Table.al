@@ -69,10 +69,10 @@ table 70166 "Bid Litigation History"
 
     fieldgroups
     {
-        fieldgroup(DropDown; "Document Type", "No.", Field5050, "Dispute Amount LCY", Field91, Year)
+        fieldgroup(DropDown; "Document Type", "No.", "Dispute Amount LCY", Year)
         {
         }
-        fieldgroup(Brick; "Document Type", "No.", Field5050, "Dispute Amount LCY", Year, Field140)
+        fieldgroup(Brick; "Document Type", "No.", "Dispute Amount LCY", Year)
         {
         }
     }
@@ -127,7 +127,6 @@ table 70166 "Bid Litigation History"
         Opp: Record Opportunity;
         Cont: Record Contact;
         ContBusRel: Record "Contact Business Relation";
-        IntrastatSetup: Record "Intrastat Setup";
         CampaignTargetGrMgt: Codeunit "Campaign Target Group Mgt";
         VATRegistrationLogMgt: Codeunit "VAT Registration Log Mgt.";
     begin

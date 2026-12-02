@@ -14,12 +14,12 @@ page 50000 Password
 
     var
         EnterPassword: Text;
-        custCodeunit: Codeunit "Customer Mgt.";
+        BC14Compatibility: Codeunit "BC14 Compatibility";
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
 
-            IF custCodeunit.ValidateOTP(USERID, EnterPassword)
+            IF BC14Compatibility.ValidateOTP(USERID, EnterPassword)
             THEN
                 MESSAGE('Login Successful!'); //  ELSE
                // ERROR('Invalid ID Number!') ;

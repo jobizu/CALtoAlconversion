@@ -242,7 +242,7 @@ page 57116 "Audit Imprest Memo"
                     ApprovalEntries: Page "Approval Entries";
                 begin
 
-                    ApprovalEntries.Setfilters(DATABASE::"Imprest Memo",6,"No.");
+                    ApprovalEntries.SetRecordFilters(DATABASE::"Imprest Memo","Approval Document Type"::"Imprest Memo","No.");
                     ApprovalEntries.RUN;
                 end;
             }

@@ -70,7 +70,7 @@ page 70066 "Technical Evaluation"
                     filecu: Codeunit "File Management";
                     rec5: Record "Procurement Request";
                 begin
-                    filename:=filecu.OpenFileDialog('Select Technical File(s)','Technical File','*.PDF|*.*');
+                    filename:=BC14Compatibility.OpenFileDialog('Select Technical File(s)','Technical File','*.PDF|*.*');
                     IF filename<>'' THEN BEGIN
                        IF filecu.GetExtension(filename)<>'pdf' THEN BEGIN
                           ERROR('You can Only Attach PDF Files!!!');
@@ -80,7 +80,7 @@ page 70066 "Technical Evaluation"
                        torpath.TESTFIELD(torpath."RFQ Documents Path");
                        rec5.RESET;
                        rec5.GET("Ref No.");
-                       filecu.CopyClientFile(filename,torpath."RFQ Documents Path"+"Ref No."+'_'+filecu.GetFileName(filename),TRUE);
+                       BC14Compatibility.CopyClientFile(filename,torpath."RFQ Documents Path"+"Ref No."+'_'+filecu.GetFileName(filename),TRUE);
                        MESSAGE('File Selected Successfully!');
                        rec5."Technical Minutes":=torpath."RFQ Documents Path"+"Ref No."+'_'+filecu.GetFileName(filename);
                        rec5.MODIFY;
@@ -183,6 +183,7 @@ page 70066 "Technical Evaluation"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         dialogbd: Dialog;
         ProcurementLines: Record "Procurement Request";
         TenderBids: Record "Tender Bids";

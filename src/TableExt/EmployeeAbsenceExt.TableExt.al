@@ -139,14 +139,16 @@ tableextension 50064 "Employee Absence Ext" extends "Employee Absence"
         }
         field(50004; "Created by"; Code[10])
         {
-            TableRelation = "Missing Table 2000000002";
+            // BC29: Table 'Missing Table 2000000002' is missing
+            // TableRelation = "Missing Table 2000000002";
         }
         field(50005; Locked; Boolean)
         {
         }
         field(50006; "Locked by"; Code[10])
         {
-            TableRelation = "Missing Table 2000000002";
+            // BC29: Table 'Missing Table 2000000002' is missing
+            // TableRelation = "Missing Table 2000000002";
         }
         field(50007; "Locking Date"; Date)
         {
@@ -198,7 +200,8 @@ tableextension 50064 "Employee Absence Ext" extends "Employee Absence"
         }
         field(50016; "Last Modified By"; Code[10])
         {
-            TableRelation = "Missing Table 2000000002";
+            // BC29: Table 'Missing Table 2000000002' is missing
+            // TableRelation = "Missing Table 2000000002";
             Editable = false;
         }
         field(50017; "Last Modification Date"; Date)
@@ -288,7 +291,8 @@ tableextension 50064 "Employee Absence Ext" extends "Employee Absence"
         }
         field(50020; "Checked By"; Code[10])
         {
-            TableRelation = "Missing Table 2000000002";
+            // BC29: Table 'Missing Table 2000000002' is missing
+            // TableRelation = "Missing Table 2000000002";
             Editable = false;
         }
         field(50021; "Contract description"; Text[250])
@@ -320,4 +324,7 @@ tableextension 50064 "Employee Absence Ext" extends "Employee Absence"
         {
         }
     }
+
+    var
+        Cust: Record Customer;
 }

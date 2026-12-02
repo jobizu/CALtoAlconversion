@@ -166,7 +166,7 @@ page 75343 "RFI Opening Register Card"
 
                     trigger OnAction()
                     begin
-                        Procurement.PostIFPOpeningRegister(Rec)
+                        ERROR('PostIFPOpeningRegister is not available: it was missing from the C/AL source.');
                     end;
                 }
                 action("Unseal Bid")
@@ -182,7 +182,7 @@ page 75343 "RFI Opening Register Card"
                     begin
                         //Procurement.UnsealBid(Rec);
                         //Procurement.UnsealBid1(Rec,BidOpeningRegisterLine1);
-                        Procurement.UnsealIFP(Rec,BidOpeningRegisterLine1);
+                        ERROR('UnsealIFP is not available: it was missing from the C/AL source.');
                     end;
                 }
                 action("Send Bid Opening Codes")
@@ -246,9 +246,10 @@ page 75343 "RFI Opening Register Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
-                        IF ApprovalsMgmt.CheckBidOpeningApprovalPossible(Rec) THEN
-                          ApprovalsMgmt.OnSendBidOpeningForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckBidOpeningApprovalPossible(Rec) THEN
+                          CustomApprovalsMgmt.OnSendBidOpeningForApproval(Rec);
 
                     end;
                 }
@@ -264,9 +265,10 @@ page 75343 "RFI Opening Register Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                         WorkflowWebhookMgt: Codeunit "Workflow Webhook Management";
                     begin
-                        ApprovalsMgmt.OnCancelBidOpeningApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelBidOpeningApprovalRequest(Rec);
                         WorkflowWebhookMgt.FindAndCancel(RECORDID);
                     end;
                 }
@@ -278,6 +280,7 @@ page 75343 "RFI Opening Register Card"
         Procurement: Codeunit "Procurement Processing";
         Text001: Label 'Do you want to post?';
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         OpenApprovalEntriesExistCurrUser: Boolean;
         OpenApprovalEntriesExist: Boolean;
         OpenApprovalEntriesExistForCurrUser: Boolean;

@@ -14,7 +14,8 @@ table 69049 "Salary Stepsx"
         }
         field(3; "Category code"; Code[20])
         {
-            TableRelation = "Missing Table 50036";
+            // BC29: Table 'Missing Table 50036' is missing
+            // TableRelation = "Missing Table 50036";
         }
         field(4; "Basic amount"; Decimal)
         {
@@ -42,27 +43,33 @@ table 69049 "Salary Stepsx"
         }
         field(12; "House All. Code"; Code[20])
         {
-            TableRelation = "Missing Table 50030".Field1;
+            // BC29: Table 'Missing Table 50030' is missing
+            // TableRelation = "Missing Table 50030".Field1;
         }
         field(13; "Standard Overtime code"; Code[20])
         {
-            TableRelation = "Missing Table 50030".Field1;
+            // BC29: Table 'Missing Table 50030' is missing
+            // TableRelation = "Missing Table 50030".Field1;
         }
         field(14; "Duty Allowance code"; Code[20])
         {
-            TableRelation = "Missing Table 50030".Field1;
+            // BC29: Table 'Missing Table 50030' is missing
+            // TableRelation = "Missing Table 50030".Field1;
         }
         field(15; "Personal Allowance code"; Code[20])
         {
-            TableRelation = "Missing Table 50030".Field1;
+            // BC29: Table 'Missing Table 50030' is missing
+            // TableRelation = "Missing Table 50030".Field1;
         }
         field(16; "Performance Allowance code"; Code[20])
         {
-            TableRelation = "Missing Table 50030".Field1;
+            // BC29: Table 'Missing Table 50030' is missing
+            // TableRelation = "Missing Table 50030".Field1;
         }
         field(17; "Leave travel allowance code"; Code[20])
         {
-            TableRelation = "Missing Table 50030".Field1;
+            // BC29: Table 'Missing Table 50030' is missing
+            // TableRelation = "Missing Table 50030".Field1;
         }
         field(18; "Leave travel allowance"; Decimal)
         {
@@ -81,28 +88,32 @@ table 69049 "Salary Stepsx"
         }
         field(23; "Dog handlers allowance code"; Code[20])
         {
-            TableRelation = "Missing Table 50030".Field1;
+            // BC29: Table 'Missing Table 50030' is missing
+            // TableRelation = "Missing Table 50030".Field1;
         }
         field(24; "Dog handlers allowance"; Decimal)
         {
         }
         field(25; "Std Allowance code"; Code[20])
         {
-            TableRelation = "Missing Table 50030".Field1;
+            // BC29: Table 'Missing Table 50030' is missing
+            // TableRelation = "Missing Table 50030".Field1;
         }
         field(26; "Std Allowance"; Decimal)
         {
         }
         field(27; "Public holiday allowance code"; Code[20])
         {
-            TableRelation = "Missing Table 50030".Field1;
+            // BC29: Table 'Missing Table 50030' is missing
+            // TableRelation = "Missing Table 50030".Field1;
         }
         field(28; "Public holiday allowance"; Decimal)
         {
         }
         field(29; "House allowance leave code"; Code[20])
         {
-            TableRelation = "Missing Table 50030".Field1;
+            // BC29: Table 'Missing Table 50030' is missing
+            // TableRelation = "Missing Table 50030".Field1;
         }
     }
     keys

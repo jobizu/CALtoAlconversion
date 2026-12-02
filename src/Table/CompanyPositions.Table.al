@@ -1,7 +1,9 @@
 table 69600 "Company Positions"
 {
-    LookupPageId = "Missing Page 69832";
-    DrillDownPageId = "Missing Page 69832";
+    // BC29: Page 'Missing Page 69832' is missing
+    // LookupPageId = "Missing Page 69832";
+    // BC29: Page 'Missing Page 69832' is missing
+    // DrillDownPageId = "Missing Page 69832";
 
     fields
     {
@@ -30,7 +32,8 @@ table 69600 "Company Positions"
         }
         field(6; "Designation Group"; Code[30])
         {
-            TableRelation = "Missing Table 69601";
+            // BC29: Table 'Missing Table 69601' is missing
+            // TableRelation = "Missing Table 69601";
             DataClassification = ToBeClassified;
         }
         field(7; "Job Grade ID"; Code[30])
@@ -40,7 +43,8 @@ table 69600 "Company Positions"
         }
         field(8; "Overall Appointment Authority"; Code[30])
         {
-            TableRelation = "Responsibility Center".Code where("Blocked?" = const(false), Field80016 = filter(2 | 1));
+            // BC29: Reference 'Field80016'
+            // TableRelation = "Responsibility Center".Code where("Blocked?" = const(false), Field80016 = filter(2 | 1));
             DataClassification = ToBeClassified;
         }
         field(9; "Seniority Level"; Option)
@@ -51,7 +55,8 @@ table 69600 "Company Positions"
         }
         field(10; "Default Terms of Service"; Code[30])
         {
-            TableRelation = "Missing Table 69617";
+            // BC29: Table 'Missing Table 69617' is missing
+            // TableRelation = "Missing Table 69617";
             DataClassification = ToBeClassified;
         }
         field(11; "Employment Type"; Option)
@@ -72,13 +77,15 @@ table 69600 "Company Positions"
         }
         field(14; "Minimum Academic Qualification"; Code[30])
         {
-            TableRelation = Qualification where(Field69600 = filter(1), Field69604 = filter(No));
+            // BC29: Reference 'Field69600'
+            // TableRelation = Qualification where(Field69600 = filter(1), Field69604 = filter(No));
             DataClassification = ToBeClassified;
 
             trigger OnValidate()
             begin
-                IF Qualification.GET("Minimum Academic Qualification") THEN
-                  "Academic Hierarchy Code":=Qualification."Academic Hierachy Code";
+                // BC29: Qualification field "Academic Hierachy Code" is missing
+                // IF Qualification.GET("Minimum Academic Qualification") THEN
+                  // "Academic Hierarchy Code":=Qualification."Academic Hierachy Code";
             end;
         }
         field(15; "Minimum Work Experience"; Integer)
@@ -96,14 +103,16 @@ table 69600 "Company Positions"
         }
         field(18; "Default Duty Station"; Code[30])
         {
-            TableRelation = "Missing Table 69606";
+            // BC29: Table 'Missing Table 69606' is missing
+            // TableRelation = "Missing Table 69606";
             DataClassification = ToBeClassified;
 
             trigger OnValidate()
             begin
-                IF DesignationGroups.GET("Default Duty Station") THEN BEGIN
-                  "Job Grade ID":=DesignationGroups."Job Grade";
-                  END;
+                // BC29: Table 69601 (Designation Groups) is missing
+                // IF DesignationGroups.GET("Default Duty Station") THEN BEGIN
+                  // "Job Grade ID":=DesignationGroups."Job Grade";
+                  // END;
             end;
         }
         field(19; "Effective Date"; Date)
@@ -118,13 +127,15 @@ table 69600 "Company Positions"
         }
         field(21; "Default Work Shift"; Code[30])
         {
-            TableRelation = "Missing Table 69624";
+            // BC29: Table 'Missing Table 69624' is missing
+            // TableRelation = "Missing Table 69624";
             DataClassification = ToBeClassified;
 
             trigger OnValidate()
             begin
-                IF EmployeeWorkShift.GET("Default Work Shift") THEN
-                  "Work Shift Description":=EmployeeWorkShift.Description;
+                // BC29: Table 69624 (Employee Work Shift) is missing
+                // IF EmployeeWorkShift.GET("Default Work Shift") THEN
+                  // "Work Shift Description":=EmployeeWorkShift.Description;
             end;
         }
         field(22; "Work Shift Description"; Text[100])
@@ -235,10 +246,12 @@ table 69600 "Company Positions"
         NoOfPosts: Decimal;
         HREmp: Record Employee;
         SalaryScales: Record "Salary Scales";
-        EmployeeWorkShift: Record "Missing Table 69624";
+        // BC29: Table 'Missing Table 69624' is missing
+        // EmployeeWorkShift: Record "Missing Table 69624";
         DimMgt: Codeunit DimensionManagement;
         Qualification: Record Qualification;
-        DesignationGroups: Record "Missing Table 69601";
+        // BC29: Table 'Missing Table 69601' is missing
+        // DesignationGroups: Record "Missing Table 69601";
 
     procedure ShowDimensions()
     var

@@ -325,8 +325,8 @@ page 69207 "Leave Application Card"
                     trigger OnAction()
                     begin
                         DocumentType:=DocumentType::"Leave Application";
-                        ApprovalEntries.Setfilters(DATABASE::"HR Leave Application",15,"Application Code");
-                        //ApprovalEntries.Setfilters(DATABASE::"HR Leave Application",DocumentType,"Application Code");
+                        ApprovalEntries.SetRecordFilters(DATABASE::"HR Leave Application","Approval Document Type"::"Leave Application","Application Code");
+                        //ApprovalEntries.SetRecordFilters(DATABASE::"HR Leave Application",BC14Compatibility.ApprovalDocumentType(DocumentType),"Application Code");
                         ApprovalEntries.RUN;
                     end;
                 }
@@ -352,8 +352,8 @@ page 69207 "Leave Application Card"
                         IF NOT DocumentAttachment.FINDSET THEN
                           ERROR('Please Attach Supporting Document');
                         END;
-                        IF ApprovalsMgmt.CheckLeaveAppApprovalsWorkflowEnabled(Rec) THEN
-                          ApprovalsMgmt.OnSendLeaveAppForApproval(Rec);
+                        IF CustomApprovalsMgmt.CheckLeaveAppApprovalsWorkflowEnabled(Rec) THEN
+                          CustomApprovalsMgmt.OnSendLeaveAppForApproval(Rec);
                     end;
                 }
                 action(CancelApprovalRequest)
@@ -366,7 +366,7 @@ page 69207 "Leave Application Card"
                     trigger OnAction()
                     begin
                         //TESTFIELD(Status,Status::"Pending Approval");
-                        ApprovalsMgmt.OnCancelLeaveAppApprovalRequest(Rec);
+                        CustomApprovalsMgmt.OnCancelLeaveAppApprovalRequest(Rec);
                     end;
                 }
                 action(Action1102755071)
@@ -470,6 +470,7 @@ page 69207 "Leave Application Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.ApproveRecordApprovalRequest(RECORDID);
                     end;
@@ -489,6 +490,7 @@ page 69207 "Leave Application Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.RejectRecordApprovalRequest(RECORDID);
                     end;
@@ -507,6 +509,7 @@ page 69207 "Leave Application Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.DelegateRecordApprovalRequest(RECORDID);
                     end;
@@ -525,6 +528,7 @@ page 69207 "Leave Application Card"
                     trigger OnAction()
                     var
                         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+                        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
                     begin
                         ApprovalsMgmt.GetApprovalComment(Rec);
                     end;
@@ -601,7 +605,9 @@ page 69207 "Leave Application Card"
     }
 
     var
+        BC14Compatibility: Codeunit "BC14 Compatibility";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         OpenApprovalEntriesExist: Boolean;
         HREmp: Record Employee;
         EmpJobDesc: Text[250];
@@ -925,7 +931,7 @@ page 69207 "Leave Application Card"
         IF LeaveGjline.FIND('-') THEN BEGIN
         CODEUNIT.RUN(CODEUNIT::"HR Leave Jnl.-Post",LeaveGjline);
         END;
-        Status:=Status::"10";
+        Status:=10;
         MODIFY;
 
         /*END ELSE BEGIN
@@ -962,6 +968,7 @@ page 69207 "Leave Application Card"
     local procedure SetControlAppearance()
     var
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
     begin
         OpenApprovalEntriesExist := ApprovalsMgmt.HasOpenApprovalEntries(RECORDID);
         OpenApprovalEntriesExistForCurrUser := ApprovalsMgmt.HasOpenApprovalEntriesForCurrentUser(RECORDID);
@@ -1015,7 +1022,7 @@ page 69207 "Leave Application Card"
 
     trigger OnModifyRecord(): Boolean
     begin
-        /*IF (Status=Status::"7") OR (Status=Status::"10") THEN
+        /*IF (Status=7) OR (Status=10) THEN
         ERROR('You cannot edit an approved or posted leave application')
         */
     end;

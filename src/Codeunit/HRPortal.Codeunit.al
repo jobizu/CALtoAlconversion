@@ -28,6 +28,7 @@ codeunit 50012 HRPortal
         Leg: BigText;
         obj: BigText;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        CustomApprovalsMgmt: Codeunit "Custom Approvals Mgmt.";
         Payments: Record Payments;
         Payments1: Record Payments;
         Payments2: Record Payments;
@@ -887,8 +888,8 @@ codeunit 50012 HRPortal
         IF ProjectTeam.FINDFIRST= FALSE THEN
           ERROR(TEXT012);
 
-         IF ApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(ImprestMemo) THEN
-          ApprovalsMgmt.OnSendImpMemoForApproval(ImprestMemo);
+         IF CustomApprovalsMgmt.CheckImpMemoApprovalsWorkflowEnabled(ImprestMemo) THEN
+          CustomApprovalsMgmt.OnSendImpMemoForApproval(ImprestMemo);
 
           ImprestMemo1.RESET;
           ImprestMemo1.SETRANGE(Requestor, employeeNo);
@@ -972,8 +973,8 @@ codeunit 50012 HRPortal
           Payments.TESTFIELD("Shortcut Dimension 2 Code");
         //TESTFIELD("Shortcut Dimension 3 Code");
           Payments.TESTFIELD("Imprest Issue Doc. No");
-        IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Payments) THEN
-          ApprovalsMgmt.OnSendPaymentsForApproval(Payments);
+        IF CustomApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Payments) THEN
+          CustomApprovalsMgmt.OnSendPaymentsForApproval(Payments);
             IF Payments1.GET(Payments."Imprest Issue Doc. No") THEN BEGIN
             Payments1.Selected:=TRUE;
             Payments1.MODIFY;
@@ -1312,8 +1313,8 @@ codeunit 50012 HRPortal
           TransportRequisition.TESTFIELD("Purpose of Trip");
 
 
-        IF ApprovalsMgmt.CheckFleetApprovalsWorkflowEnabled(TransportRequisition) THEN
-           ApprovalsMgmt.OnSendFleetForApproval(TransportRequisition);
+        IF CustomApprovalsMgmt.CheckFleetApprovalsWorkflowEnabled(TransportRequisition) THEN
+           CustomApprovalsMgmt.OnSendFleetForApproval(TransportRequisition);
 
           END ELSE BEGIN
           status:='danger*A fleet requisition with the given number does not exist, is no longer open or you are not the owner';
@@ -1682,8 +1683,8 @@ codeunit 50012 HRPortal
         leaveApplications.SETRANGE("Application Code", recordNo);
         leaveApplications.SETRANGE("Employee No", employeeNo);
         IF leaveApplications.FINDSET THEN BEGIN
-           IF ApprovalsMgmt.CheckLeaveAppApprovalsWorkflowEnabled(leaveApplications) THEN
-           ApprovalsMgmt.OnSendLeaveAppForApproval(leaveApplications);
+           IF CustomApprovalsMgmt.CheckLeaveAppApprovalsWorkflowEnabled(leaveApplications) THEN
+           CustomApprovalsMgmt.OnSendLeaveAppForApproval(leaveApplications);
               IF HRLeaveApplication1.GET(leaveApplications."Application Code") THEN BEGIN
                   IF HRLeaveApplication1.Status = HRLeaveApplication1.Status::Open THEN BEGIN
                     status:= 'warning*Your leave application  could not be sent for approval';
@@ -1716,8 +1717,8 @@ codeunit 50012 HRPortal
         leaveApplications.SETRANGE("Application Code", recordNo);
         leaveApplications.SETRANGE("Employee No", employeeNo);
         IF leaveApplications.FINDSET THEN BEGIN
-           //IF ApprovalsMgmt.CheckLeaveAppApprovalsWorkflowEnabled(leaveApplications) THEN
-           ApprovalsMgmt.OnCancelLeaveAppApprovalRequest(leaveApplications);
+           //IF CustomApprovalsMgmt.CheckLeaveAppApprovalsWorkflowEnabled(leaveApplications) THEN
+           CustomApprovalsMgmt.OnCancelLeaveAppApprovalRequest(leaveApplications);
               IF HRLeaveApplication1.GET(leaveApplications."Application Code") THEN BEGIN
                   IF HRLeaveApplication1.Status = leaveApplications.Status THEN BEGIN
                     status:= 'warning*Your leave application  approval could not be cancelled';
@@ -1737,7 +1738,7 @@ codeunit 50012 HRPortal
         ImprestMemo.SETRANGE("No.",recordNo);
         ImprestMemo.SETRANGE(Status, ImprestMemo.Status::"Pending Approval");
         IF ImprestMemo.FINDSET THEN BEGIN
-          ApprovalsMgmt.OnCancelImpMemoApprovalRequest(ImprestMemo);
+          CustomApprovalsMgmt.OnCancelImpMemoApprovalRequest(ImprestMemo);
           ImprestMemo1.RESET;
           ImprestMemo1.SETRANGE(Requestor, employeeNo);
           ImprestMemo1.SETRANGE("No.",recordNo);
@@ -1760,7 +1761,7 @@ codeunit 50012 HRPortal
         Payments.SETRANGE("Payment Type", Payments."Payment Type"::Surrender);
         Payments.SETRANGE("Document Type", Payments."Document Type"::Surrender);
         IF Payments.FINDSET THEN BEGIN
-          ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Payments);
+          CustomApprovalsMgmt.OnCancelPaymentsApprovalRequest(Payments);
 
             IF Payments2.GET(recordNo) THEN BEGIN
               IF NOT (Payments2.Status=Payments2.Status::"Pending Approval") THEN BEGIN
@@ -1828,7 +1829,7 @@ codeunit 50012 HRPortal
                     TransportRequisition.SETRANGE("Transport Requisition No", recordNo);
                     IF TransportRequisition.FINDSET THEN BEGIN
                       TransportRequisition.TESTFIELD(Status,TransportRequisition.Status::"Pending Approval");
-                       ApprovalsMgmt.OnCancelFleetApprovalRequest(TransportRequisition);
+                       CustomApprovalsMgmt.OnCancelFleetApprovalRequest(TransportRequisition);
                         IF TransportRequisition1.GET(recordNo) THEN BEGIN
                             IF NOT (TransportRequisition1.Status= TransportRequisition1.Status::"Pending Approval") THEN BEGIN
                               status:='success*The fleet requisition approval was successfully cancelled';
@@ -1847,7 +1848,7 @@ codeunit 50012 HRPortal
         Payments.SETRANGE("Payment Type", Payments."Payment Type"::"Staff Claim");
         Payments.SETRANGE("Document Type", Payments."Document Type"::"Staff Claims");
         IF Payments.FINDSET THEN BEGIN
-          ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Payments);
+          CustomApprovalsMgmt.OnCancelPaymentsApprovalRequest(Payments);
 
             IF Payments2.GET(recordNo) THEN BEGIN
               IF NOT (Payments2.Status=Payments2.Status::"Pending Approval") THEN BEGIN
@@ -1872,8 +1873,8 @@ codeunit 50012 HRPortal
             leaveApplications.SETRANGE("Employee No", employeeNo);
 
             IF leaveApplications.FINDSET THEN BEGIN
-                // IF ApprovalsMgmt.CheckLeaveAppApprovalsWorkflowEnabled(leaveApplications) THEN
-                ApprovalsMgmt.OnCancelLeaveAppApprovalRequest(leaveApplications);
+                // IF CustomApprovalsMgmt.CheckLeaveAppApprovalsWorkflowEnabled(leaveApplications) THEN
+                CustomApprovalsMgmt.OnCancelLeaveAppApprovalRequest(leaveApplications);
 
                 IF HRLeaveApplication1.GET(leaveApplications."Application Code") THEN BEGIN
                     IF HRLeaveApplication1.Status = leaveApplications.Status THEN BEGIN
@@ -1895,7 +1896,7 @@ codeunit 50012 HRPortal
             ImprestMemo.SETRANGE(Status, ImprestMemo.Status::"Pending Approval");
 
             IF ImprestMemo.FINDSET THEN BEGIN
-                ApprovalsMgmt.OnCancelImpMemoApprovalRequest(ImprestMemo);
+                CustomApprovalsMgmt.OnCancelImpMemoApprovalRequest(ImprestMemo);
 
                 ImprestMemo1.RESET;
                 ImprestMemo1.SETRANGE(Requestor, employeeNo);
@@ -1923,7 +1924,7 @@ codeunit 50012 HRPortal
             Payments.SETRANGE("Document Type", Payments."Document Type"::Surrender);
 
             IF Payments.FINDSET THEN BEGIN
-                ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Payments);
+                CustomApprovalsMgmt.OnCancelPaymentsApprovalRequest(Payments);
 
                 IF Payments2.GET(recordNo) THEN BEGIN
                     IF NOT (Payments2.Status = Payments2.Status::"Pending Approval") THEN BEGIN
@@ -2003,7 +2004,7 @@ codeunit 50012 HRPortal
             IF TransportRequisition.FINDSET THEN BEGIN
                 TransportRequisition.TESTFIELD(Status, TransportRequisition.Status::"Pending Approval");
 
-                ApprovalsMgmt.OnCancelFleetApprovalRequest(TransportRequisition);
+                CustomApprovalsMgmt.OnCancelFleetApprovalRequest(TransportRequisition);
 
                 IF TransportRequisition1.GET(recordNo) THEN BEGIN
                     IF NOT (TransportRequisition1.Status = TransportRequisition1.Status::"Pending Approval") THEN BEGIN
@@ -2025,7 +2026,7 @@ codeunit 50012 HRPortal
             Payments.SETRANGE("Document Type", Payments."Document Type"::"Staff Claims");
 
             IF Payments.FINDSET THEN BEGIN
-                ApprovalsMgmt.OnCancelPaymentsApprovalRequest(Payments);
+                CustomApprovalsMgmt.OnCancelPaymentsApprovalRequest(Payments);
 
                 IF Payments2.GET(recordNo) THEN BEGIN
                     IF NOT (Payments2.Status = Payments2.Status::"Pending Approval") THEN BEGIN
@@ -2119,8 +2120,8 @@ codeunit 50012 HRPortal
           Payments.TESTFIELD("Shortcut Dimension 1 Code");
           Payments.TESTFIELD(Job);
           Payments.TESTFIELD("Job Task No");
-        IF ApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Payments) THEN
-          ApprovalsMgmt.OnSendPaymentsForApproval(Payments);
+        IF CustomApprovalsMgmt.CheckPaymentsApprovalsWorkflowEnabled(Payments) THEN
+          CustomApprovalsMgmt.OnSendPaymentsForApproval(Payments);
               IF Payments2.GET(staffClaim) THEN BEGIN
               IF Payments2.Status=Payments2.Status::"Pending Approval" THEN BEGIN
                 status:='success*The staff claim was successfully sent for approval';

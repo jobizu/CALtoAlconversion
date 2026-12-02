@@ -2,8 +2,10 @@ table 56905 "Job Applicants Qualifications"
 {
     DataCaptionFields = "Employee No.";
     Caption = 'HR Applicant Qualifications';
-    LookupPageId = "Missing Page 39003960";
-    DrillDownPageId = "Missing Page 39003960";
+    // BC29: Page 'Missing Page 39003960' is missing
+    // LookupPageId = "Missing Page 39003960";
+    // BC29: Page 'Missing Page 39003960' is missing
+    // DrillDownPageId = "Missing Page 39003960";
 
     fields
     {
