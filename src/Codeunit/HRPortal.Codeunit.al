@@ -1118,7 +1118,9 @@ codeunit 50012 HRPortal
                 END;
                 PurchaseLine."Document No.":=requisitionNo;
                 PurchaseLine.VALIDATE("Document No.");
+#pragma warning disable AL0603
                 PurchaseLine."Line No.":= getPurchaseLineNo(requisitionNo, PurchaseLine."Document Type");
+#pragma warning restore AL0603
                 PurchaseLine.VALIDATE("Line No.");
                 PurchaseLine."Procurement Plan":= budget;
                 PurchaseLine.VALIDATE("Procurement Plan");

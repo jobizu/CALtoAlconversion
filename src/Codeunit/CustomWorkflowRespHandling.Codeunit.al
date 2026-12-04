@@ -21,7 +21,6 @@ codeunit 50017 "Custom Workflow Resp. Handling"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -136,7 +135,6 @@ codeunit 50017 "Custom Workflow Resp. Handling"
         LastFieldNo: Integer;
         FooterPrinted: Boolean;
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -234,7 +232,6 @@ codeunit 50017 "Custom Workflow Resp. Handling"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;

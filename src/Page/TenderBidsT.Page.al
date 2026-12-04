@@ -101,7 +101,6 @@ page 70151 "Tender Bids T"
         FileDirectory: Text[50];
         FileName: Text[500];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;

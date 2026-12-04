@@ -175,7 +175,6 @@ report 69060 "Send PDF p9"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;

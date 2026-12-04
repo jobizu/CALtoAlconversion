@@ -181,7 +181,6 @@ page 70128 "Awarded Bidders"
         FileDirectory: Text[50];
         FileName: Text[500];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;

@@ -1111,7 +1111,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -1221,7 +1220,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -1348,7 +1346,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -2376,7 +2373,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -3027,7 +3023,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -3210,7 +3205,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -3345,7 +3339,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -3703,7 +3696,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -3881,7 +3873,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -4916,7 +4907,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -5202,7 +5192,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -5905,7 +5894,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -6629,7 +6617,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -6780,7 +6767,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -6936,7 +6922,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
@@ -7338,7 +7323,6 @@ codeunit 70000 "Procurement Processing"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;

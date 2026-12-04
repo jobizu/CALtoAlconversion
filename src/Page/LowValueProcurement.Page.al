@@ -177,7 +177,6 @@ page 70040 "Low Value Procurement"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;

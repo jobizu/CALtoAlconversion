@@ -176,7 +176,6 @@ page 70042 "Request for EOI"
         FileDirectory: Text[100];
         FileName: Text[100];
         ReportID: Integer;
-        Object: Record Object;
         Window: Dialog;
         RunOnceFile: Text[1000];
         TimeOut: Integer;
